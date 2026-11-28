@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Почухай тут</title>
+<meta name="theme-color" content="#1b7b8f">
+<meta name="description" content="Покажи партнеру, де саме чухати спину. Мітка з'являється на його телефоні в реальному часі.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: застосунок на весь екран. Вгорі шапка й підказка, посередині велика спина, внизу панель керування. */
+:root {
+  --bg: #eaf3f0;
+  --glow: rgba(27, 123, 143, .16);
+  --surface: #ffffff;
+  --surface2: #f3f8f6;
+  --ink: #14302c;
+  --muted: #5b7873;
+  --line: #d3e0db;
+  --accent: #e8532b;
+  --accent-soft: rgba(232, 83, 43, .12);
+  --hand: #1b7b8f;
+  --good: #2e8b57;
+  --shadow: 0 10px 30px rgba(20, 48, 44, .10);
+  --hair: #43332c;
+  --skin: #f6dfd0; --skin-dark: #e8c3ab; --skin-line: #c9a38a; --lbl: #2b1d16; --lbl-stroke: #f6dfd0;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+  --font-body: "Nunito Sans", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1514; --glow: rgba(79, 195, 216, .10); --surface: #14262400; --surface: #152624; --surface2: #1b302d;
+    --ink: #e8f3f0; --muted: #94aca8; --line: #2a4440; --accent: #ff7a50; --accent-soft: rgba(255, 122, 80, .16);
+    --hand: #4fc3d8; --good: #5fcf92; --shadow: 0 10px 30px rgba(0, 0, 0, .35); --hair: #1f1815;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1514; --glow: rgba(79, 195, 216, .10); --surface: #152624; --surface2: #1b302d;
+  --ink: #e8f3f0; --muted: #94aca8; --line: #2a4440; --accent: #ff7a50; --accent-soft: rgba(255, 122, 80, .16);
+  --hand: #4fc3d8; --good: #5fcf92; --shadow: 0 10px 30px rgba(0, 0, 0, .35); --hair: #1f1815;
+}
+:root[data-theme="dark"], :root:not([data-theme="light"]) { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { background: radial-gradient(900px 500px at 50% -8%, var(--glow), transparent 70%), var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.4; overscroll-behavior: none; }
+button { font: inherit; color: inherit; }
+h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+.hidden { display: none !important; }
+:focus-visible { outline: 3px solid var(--hand); outline-offset: 2px; }
+.ico { display: inline-flex; line-height: 0; }
+
+.screen { max-width: 560px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); }
+
+/* ---------- Вхід ---------- */
+#lobby { min-height: 100%; display: flex; flex-direction: column; gap: 18px; }
+.hero { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 8px; }
+.logo { width: 64px; height: 64px; border-radius: 20px; background: linear-gradient(145deg, var(--hand), #14302c); display: grid; place-items: center; box-shadow: var(--shadow); }
+.hero h1 { font-size: 38px; font-weight: 800; line-height: 1; }
+.hero p { margin: 0; color: var(--muted); max-width: 38ch; font-size: 17px; }
+.invite { padding: 12px 14px; border-radius: 14px; background: var(--ink); color: var(--bg); font-weight: 700; }
+.label { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.role { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; padding: 14px; border-radius: 20px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; box-shadow: var(--shadow); transition: transform .15s, border-color .15s; }
+.role:active { transform: scale(.98); }
+.role .badge-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.role.scratcher .badge-ico { background: rgba(27, 123, 143, .14); color: var(--hand); }
+.role b { font-family: var(--font-display); font-size: 18px; line-height: 1.1; }
+.role span.d { font-size: 13px; color: var(--muted); line-height: 1.3; }
+.role[aria-pressed="true"] { border-color: var(--ink); }
+.code-row { display: flex; gap: 8px; }
+.code-row input { flex: 1; min-width: 0; min-height: 56px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: .08em; text-transform: uppercase; padding: 0 16px; }
+.code-row input:focus { border-color: var(--hand); outline: none; }
+.btn { min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; padding: 0 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: linear-gradient(180deg, var(--accent), #cf431d); border-color: transparent; color: #fff; font-size: 18px; min-height: 58px; border-radius: 18px; box-shadow: 0 10px 24px rgba(232, 83, 43, .35); }
+.btn.danger { color: var(--accent); border-color: var(--accent); }
+.btn:disabled { opacity: .6; }
+.link { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 6px 0; align-self: flex-start; font-weight: 600; }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.steps li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); font-size: 15px; }
+.steps i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; font-style: normal; font-weight: 800; color: var(--ink); font-size: 13px; }
+.note { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* ---------- Сесія ---------- */
+#session { height: 100%; display: flex; flex-direction: column; gap: 10px; }
+.bar { display: flex; align-items: center; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; min-height: 38px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.chip.on .dot { background: var(--good); box-shadow: 0 0 0 4px rgba(46, 139, 87, .18); }
+.chip.wait .dot { background: #e0a526; animation: blink 1.4s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.spacer { flex: 1; }
+.iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.iconbtn:active { transform: scale(.94); }
+
+.hint { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 10px 14px 12px; box-shadow: var(--shadow); }
+.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); margin: 0 0 2px; }
+.eyebrow.scr { color: var(--hand); }
+.hint h2 { font-size: 20px; font-weight: 800; line-height: 1.15; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; padding: 3px 9px 3px 7px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); }
+.meter { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.meter-bar { position: relative; flex: 1; height: 10px; border-radius: 999px; background: linear-gradient(90deg, #4aa3df, #7fd1a6 40%, #f2c14e 70%, #e8532b); }
+.meter-bar i { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--surface); border: 3px solid var(--ink); transition: left .25s; }
+.meter-text { font-weight: 800; font-size: 14px; min-width: 112px; text-align: right; }
+.hot { color: var(--accent); }
+
+.stage { position: relative; flex: 1; min-height: 200px; border-radius: 26px; border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden;
+  background: radial-gradient(70% 55% at 50% 38%, var(--surface2), var(--surface)); }
+svg.back { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.banner { position: absolute; left: 14px; right: 14px; top: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px; border-radius: 18px; background: var(--ink); color: var(--bg); font-family: var(--font-display); font-weight: 800; font-size: 26px; box-shadow: 0 12px 30px rgba(0, 0, 0, .25); animation: drop .25s ease-out; }
+.banner.stop { background: var(--accent); color: #fff; }
+@keyframes drop { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.corner { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.corner .iconbtn { box-shadow: var(--shadow); }
+.corner .iconbtn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.dock { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; background: var(--surface2); border-radius: 14px; }
+.tabs button { min-height: 36px; border: 0; background: transparent; border-radius: 11px; font-weight: 800; font-size: 14px; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.panel { display: flex; flex-direction: column; gap: 8px; }
+.grp { display: grid; gap: 4px; }
+.grp > small { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-left: 2px; }
+.opts { display: grid; gap: 6px; }
+.opts.c3 { grid-template-columns: repeat(3, 1fr); }
+.opts.c4 { grid-template-columns: repeat(4, 1fr); }
+.opts.c2 { grid-template-columns: repeat(2, 1fr); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface2); font-size: 11.5px; font-weight: 800; color: var(--muted); cursor: pointer; transition: transform .1s; }
+.opt:active { transform: scale(.95); }
+.two .opt { font-size: 10.5px; letter-spacing: -.01em; }
+.opt[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.opt.stop { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.opt.row { flex-direction: row; gap: 8px; font-size: 15px; min-height: 52px; color: var(--ink); }
+.favrow { display: flex; gap: 8px; }
+.favrow .btn { flex: 1; min-height: 44px; font-size: 14px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.pchip { flex: none; border: 1px solid var(--line); background: var(--surface2); border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+/* Налаштування */
+.sheet { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet .backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.sheet .body { position: relative; width: 100%; max-width: 560px; max-height: 88vh; overflow: auto; background: var(--surface); border-radius: 28px 28px 0 0; padding: 18px 18px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; animation: up .25s ease-out; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet h2 { font-size: 22px; }
+.sheet .head { display: flex; align-items: center; justify-content: space-between; }
+.trow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.trow b { font-weight: 700; }
+.trow small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+.switch { position: relative; width: 52px; height: 30px; border-radius: 999px; border: 0; background: var(--line); cursor: pointer; flex: none; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); transition: transform .2s; }
+.switch[aria-checked="true"] { background: var(--good); }
+.switch[aria-checked="true"]::after { transform: translateX(22px); }
+.seg { display: flex; gap: 4px; padding: 3px; background: var(--surface2); border-radius: 14px; border: 1px solid var(--line); }
+.seg button { flex: 1; min-height: 40px; border: 0; background: transparent; border-radius: 11px; font-weight: 700; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tones { display: flex; gap: 10px; flex-wrap: wrap; }
+.tone { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12); }
+.tone[aria-pressed="true"] { border-color: var(--ink); }
+details.diag summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+.toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-weight: 700; font-size: 14px; z-index: 30; max-width: 90vw; text-align: center; box-shadow: var(--shadow); }
+
+/* Спина */
+.z { fill: transparent; stroke: none; }
+.zones-on .z { fill: rgba(20, 48, 44, .035); stroke: rgba(20, 48, 44, .30); stroke-width: .8; stroke-dasharray: 3 3; }
+.zlabels { display: none; pointer-events: none; }
+.zones-on .zlabels { display: block; }
+.zlabels text { font-family: var(--font-body); font-weight: 800; font-size: 8.5px; text-anchor: middle; fill: var(--lbl); opacity: .8; paint-order: stroke; stroke: var(--lbl-stroke); stroke-width: 2.4px; }
+.pulse { transform-box: fill-box; transform-origin: center; animation: pulse 1.5s ease-out infinite; }
+@keyframes pulse { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pulse, .banner, .sheet .body, .chip.wait .dot { animation: none; } .pulse { opacity: .35; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zones-on .z { fill: rgba(255, 255, 255, .04); stroke: rgba(255, 255, 255, .3); } }
+:root[data-theme="dark"] .zones-on .z { fill: rgba(255, 255, 255, .04); stroke: rgba(255, 255, 255, .3); }
+</style>
+</head>
+<body>
+
+<!-- ============ ВХІД ============ -->
+<section id="lobby" class="screen">
+  <div class="hero">
+    <div class="logo"><span class="ico" data-ico="logo" data-size="38" style="color:#fff"></span></div>
+    <h1>Почухай тут</h1>
+    <p>Покажи партнеру пальцем, де саме свербить спина. Мітка з'явиться на його телефоні відразу.</p>
+  </div>
+
+  <div class="invite hidden" id="inviteNote"></div>
+
+  <div>
+    <p class="label">Хто ти зараз</p>
+    <div class="roles" role="group" aria-label="Роль">
+      <button type="button" class="role receiver" id="roleReceiver" aria-pressed="true">
+        <span class="badge-ico"><span class="ico" data-ico="point" data-size="26"></span></span>
+        <b>Мені чухають</b>
+        <span class="d">Я показую, де свербить</span>
+      </button>
+      <button type="button" class="role scratcher" id="roleScratcher" aria-pressed="false">
+        <span class="badge-ico"><span class="ico" data-ico="brush" data-size="26"></span></span>
+        <b>Я чухаю</b>
+        <span class="d">Я бачу мітку й чухаю</span>
+      </button>
+    </div>
+  </div>
+
+  <div>
+    <p class="label"><label for="codeInput">Код кімнати</label></p>
+    <div class="code-row">
+      <input id="codeInput" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" class="btn" id="newCode">Новий</button>
+    </div>
+    <p class="note" style="margin-top:8px">Обидва вводять однаковий код або відкривають посилання-запрошення. Довший код захищає від сторонніх.</p>
+  </div>
+
+  <button type="button" class="btn primary" id="joinBtn">Увійти в кімнату</button>
+  <button type="button" class="btn hidden" id="installBtn"><span class="ico" data-ico="install" data-size="20"></span>Встановити як застосунок</button>
+  <button type="button" class="link" id="soloBtn">Спробувати наодинці на цьому телефоні</button>
+
+  <div>
+    <p class="label">Як це працює</p>
+    <ol class="steps">
+      <li><i>1</i><span>Один ввійшов як «Мені чухають», інший як «Я чухаю», код однаковий.</span></li>
+      <li><i>2</i><span>Той, кому чухають, торкається спини, проводить пальцем по ділянці або обирає зону.</span></li>
+      <li><i>3</i><span>Другий бачить мітку, підказку «лівіше / нижче» і чухає точно туди.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ СЕСІЯ ============ -->
+<section id="session" class="screen hidden">
+  <div class="bar">
+    <span class="chip" id="statusPill"><span class="dot"></span><span id="statusText">—</span></span>
+    <span class="chip" title="Час сесії"><span class="ico" data-ico="clock" data-size="16"></span><span id="timer">0:00</span></span>
+    <span class="spacer"></span>
+    <button type="button" class="iconbtn" id="swapRole" aria-label="Помінятись ролями"><span class="ico" data-ico="swap" data-size="20"></span></button>
+    <button type="button" class="iconbtn" id="inviteBtn" aria-label="Запросити партнера"><span class="ico" data-ico="share" data-size="20"></span></button>
+    <button type="button" class="iconbtn" id="gearBtn" aria-label="Налаштування"><span class="ico" data-ico="gear" data-size="20"></span></button>
+  </div>
+
+  <div class="hint" aria-live="polite">
+    <p class="eyebrow" id="eyebrow"></p>
+    <h2 id="infoTitle"></h2>
+    <div class="badges" id="badges"></div>
+    <div class="meter hidden" id="meter"><div class="meter-bar"><i id="meterThumb"></i></div><span class="meter-text" id="meterText"></span></div>
+  </div>
+
+  <div class="stage">
+    <svg class="back" id="backSvg" viewBox="20 0 260 400" role="img" aria-label="Спина, вигляд ззаду">
+      <defs>
+        <linearGradient id="gSkinR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--skin)"/><stop offset="1" style="stop-color:var(--skin-dark)"/></linearGradient>
+        <linearGradient id="gSkinL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" style="stop-color:var(--skin)"/><stop offset="1" style="stop-color:var(--skin-dark)"/></linearGradient>
+        <radialGradient id="gLight" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gMark" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".6"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity="0"/></radialGradient>
+        <filter id="shadow" x="-20%" y="-10%" width="140%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000" flood-opacity=".22"/></filter>
+        <clipPath id="clipBody"><path id="clipR"/><path id="clipL"/><path id="clipN"/></clipPath>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--hand)"/></marker>
+      </defs>
+      <g id="art" filter="url(#shadow)"></g>
+      <g clip-path="url(#clipBody)">
+        <ellipse cx="150" cy="120" rx="95" ry="60" fill="url(#gLight)"/>
+        <ellipse cx="150" cy="290" rx="80" ry="55" fill="url(#gLight)" opacity=".6"/>
+        <g id="zonesG"></g>
+        <g id="zoneHi"></g>
+      </g>
+      <g id="zoneHiArm"></g>
+      <g id="zlabels" class="zlabels"></g>
+      <g id="layerTarget"></g>
+      <g id="layerLine"></g>
+      <g id="layerHand"></g>
+    </svg>
+    <div class="banner hidden" id="banner" role="status"></div>
+    <div class="corner">
+      <button type="button" class="iconbtn" id="zonesToggle" aria-pressed="true" aria-label="Показати зони"><span class="ico" data-ico="zone" data-size="20"></span></button>
+    </div>
+  </div>
+
+  <!-- Панель для того, кому чухають -->
+  <div class="dock" id="receiverDock">
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" data-tab="mark" aria-selected="true">Мітка</button>
+      <button type="button" role="tab" data-tab="hints" aria-selected="false">Підказки</button>
+      <button type="button" role="tab" data-tab="favs" aria-selected="false">Улюблені</button>
+    </div>
+    <div class="panel" id="panel-mark">
+      <div class="grp"><small>Що показати</small><div class="opts c3" id="modeOpts"></div></div>
+      <div class="two">
+        <div class="grp"><small>Сила</small><div class="opts c3" id="intensityOpts"></div></div>
+        <div class="grp"><small>Як чухати</small><div class="opts c3" id="touchOpts"></div></div>
+      </div>
+    </div>
+    <div class="panel hidden" id="panel-hints">
+      <div class="opts c4" id="sigGrid1"></div>
+      <div class="opts c4" id="sigGrid2"></div>
+    </div>
+    <div class="panel hidden" id="panel-favs">
+      <div class="favrow">
+        <button type="button" class="btn" id="favSave"><span class="ico" data-ico="star" data-size="18"></span>Зберегти місце</button>
+        <button type="button" class="btn" id="clearTarget"><span class="ico" data-ico="trash" data-size="18"></span>Стерти мітку</button>
+      </div>
+      <div class="chips" id="favChips"></div>
+      <p class="note" id="favEmpty">Тут будуть збережені місця. Довге натискання видаляє.</p>
+    </div>
+  </div>
+
+  <!-- Панель для того, хто чухає -->
+  <div class="dock hidden" id="scratcherDock">
+    <p class="note" style="padding:2px 6px">Торкнись або проведи пальцем там, де зараз твоя рука. Пунктирна стрілка веде до мітки.</p>
+    <div class="opts c2" id="sigScratcher"></div>
+  </div>
+</section>
+
+<!-- Налаштування -->
+<div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-label="Налаштування">
+  <div class="backdrop" id="sheetBackdrop"></div>
+  <div class="body">
+    <div class="head"><h2>Налаштування</h2><button type="button" class="iconbtn" id="sheetClose" aria-label="Закрити"><span class="ico" data-ico="close" data-size="20"></span></button></div>
+    <div class="trow"><div><b>Підписи зон</b><small>Показувати межі й назви на спині</small></div><button type="button" class="switch" id="zonesSwitch" role="switch" aria-checked="true" aria-label="Підписи зон"></button></div>
+    <div class="trow"><div><b>Вібрація</b><small>Коли партнер ставить мітку чи підказує</small></div><button type="button" class="switch" id="vibSwitch" role="switch" aria-checked="true" aria-label="Вібрація"></button></div>
+    <div><p class="label">Тема</p><div class="seg" id="themeSeg"></div></div>
+    <div><p class="label">Колір шкіри на малюнку</p><div class="tones" id="tones"></div></div>
+    <div class="trow"><div><b>Ролі</b><small id="roleNow"></small></div><button type="button" class="btn" id="swapRole2"><span class="ico" data-ico="swap" data-size="18"></span>Помінятись</button></div>
+    <details class="diag"><summary>Діагностика зв'язку</summary><pre id="dbgText" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:8px 0 0"></pre></details>
+    <button type="button" class="btn danger" id="leaveBtn">Вийти з кімнати</button>
+  </div>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+  var W = 300, H = 400;
+  var INTENSITY = ["Легко", "Середньо", "Сильно"];
+  var TOUCH = ["Нігті", "Пучки", "Масаж"];
+  var TOUCH_FULL = ["Нігтями", "Пучками", "Масажем"];
+  var MODES = [["point", "Точка", "point"], ["brush", "Мазок", "brush"], ["zone", "Зона", "zone"]];
+  var SIG = {
+    more: "Ще так!", stop: "СТОП", left: "Лівіше", right: "Правіше", up: "Вище", down: "Нижче",
+    light: "Легше", hard: "Сильніше", ask: "Тут?", swap: "Давай помінятись?"
+  };
+  var SIG_ICON = { more: "check", stop: "stop", left: "left", right: "right", up: "up", down: "down", light: "minus", hard: "plus", ask: "ask", swap: "swap" };
+  var cid = Math.random().toString(36).slice(2, 10);
+
+  /* ---------- Іконки ---------- */
+  function bars(n) {
+    return '<path d="M6 19v-3" /><path d="M12 19v-7" ' + (n < 2 ? 'opacity=".28"' : '') + '/><path d="M18 19V8" ' + (n < 3 ? 'opacity=".28"' : '') + '/>';
+  }
+  var ICONS = {
+    logo: '<path d="M7 8c0-2 1.5-3.2 3-3.2s3 1.2 3 3.2v1.5" /><path d="M5.5 11.5c0-1.4 1-2.3 2.2-2.3s2.2.9 2.2 2.3" /><path d="M16.5 9.2c1.3 0 2.2 1 2.2 2.3v4.2c0 3-2.4 5.3-5.4 5.3h-1.1c-2.4 0-4.2-1.4-5.2-3.4L5 13.8" /><circle cx="17.5" cy="5" r="1.1" fill="currentColor" stroke="none"/>',
+    point: '<circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7.5"/>',
+    brush: '<path d="M3.5 16c2.5-7 5 3 8-3.5s5-4 9-6.5"/>',
+    zone: '<rect x="4.5" y="4.5" width="15" height="15" rx="4" stroke-dasharray="3.2 2.6"/>',
+    i0: bars(1), i1: bars(2), i2: bars(3),
+    t0: '<path d="M8 5l-2.5 14M13 5l-2.5 14M18 5l-2.5 14"/>',
+    t1: '<circle cx="6.5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="17.5" cy="12" r="2.1"/>',
+    t2: '<path d="M3.5 9c2-2 4-2 6 0s4 2 6 0 3-1.2 5 0M3.5 15c2-2 4-2 6 0s4 2 6 0 3-1.2 5 0"/>',
+    left: '<path d="M19 12H5M11 6l-6 6 6 6"/>', right: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    minus: '<path d="M6 12h12"/>', plus: '<path d="M12 6v12M6 12h12"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.6" fill="currentColor" stroke="none"/>',
+    ask: '<circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1.2 1-1.2 1.8"/><circle cx="12" cy="16.9" r=".7" fill="currentColor"/>',
+    swap: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',
+    share: '<circle cx="6" cy="12" r="2.2"/><circle cx="17.5" cy="6" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/><path d="M8 11l7.5-4M8 13l7.5 4"/>',
+    star: '<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4L12 16.3 7.2 18.9l1-5.4-4-3.8 5.4-.7z"/>',
+    trash: '<path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    install: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'
+  };
+  function ico(name, size) {
+    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || "") + '</svg>';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ico]"), function (n) {
+    n.innerHTML = ico(n.getAttribute("data-ico"), n.getAttribute("data-size") || 22);
+  });
+
+  var dbg = { cap: "перевіряю…", join: "—", sent: 0, emitIn: 0, err: "—" };
+  function updateDbg() {
+    var d = $("dbgText");
+    if (!d) return;
+    d.textContent = "зв'язок: " + dbg.cap + "\nвхід: " + dbg.join + "\nпартнерів бачу: " + S.peers.length +
+      "\nнадіслано: " + dbg.sent + ", отримано: " + dbg.emitIn + "\nостання помилка: " + dbg.err;
+  }
+
+  /* ---------- Налаштування ---------- */
+  function loadJson(key, def) { try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? def : v; } catch (e) { return def; } }
+  function saveJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+  var TONES = [
+    ["Світла", "#f6dfd0", "#e8c3ab", "#c9a38a", "#2b1d16", "#f6dfd0"],
+    ["Світло-золотиста", "#efcaa9", "#dba983", "#b8855f", "#2b1d16", "#efcaa9"],
+    ["Золотиста", "#d9a77c", "#bf8559", "#9a6540", "#2b1d16", "#d9a77c"],
+    ["Смаглява", "#b17c57", "#946142", "#744a30", "#fff6ee", "#6e4630"],
+    ["Темна", "#7b5340", "#5f3e30", "#47301f", "#fff6ee", "#4a3123"],
+    ["Глибока", "#51382d", "#3d2a21", "#2a1b14", "#fff6ee", "#2a1b14"]
+  ];
+  var SET = Object.assign({ zones: true, vib: true, theme: "auto", tone: 0 }, loadJson("pochukai-set", {}));
+  function applySettings() {
+    var root = document.documentElement, t = TONES[SET.tone] || TONES[0];
+    if (SET.theme === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", SET.theme);
+    root.style.setProperty("--skin", t[1]); root.style.setProperty("--skin-dark", t[2]); root.style.setProperty("--skin-line", t[3]);
+    root.style.setProperty("--lbl", t[4]); root.style.setProperty("--lbl-stroke", t[5]);
+    $("backSvg").classList.toggle("zones-on", !!SET.zones);
+    $("zonesToggle").setAttribute("aria-pressed", String(!!SET.zones));
+    $("zonesSwitch").setAttribute("aria-checked", String(!!SET.zones));
+    $("vibSwitch").setAttribute("aria-checked", String(!!SET.vib));
+    Array.prototype.forEach.call($("themeSeg").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === SET.theme)); });
+    Array.prototype.forEach.call($("tones").children, function (b, i) { b.setAttribute("aria-pressed", String(i === SET.tone)); });
+    saveJson("pochukai-set", SET);
+  }
+
+  var S = {
+    role: "receiver", mode: "point", tab: "mark", code: "", solo: false, joined: false,
+    intensity: 1, touch: 0,
+    target: null, hand: null, signal: null,
+    peers: [], seen: {}, startedAt: 0, hb: null
+  };
+
+  /* ---------- Зони спини ---------- */
+  var ZDEF = [
+    ["neck", "Шия", "Шия", 126, 48, 174, 86, false, 150, 70],
+    ["spine", "Хребет", "", 138, 86, 162, 392, false, 150, 230],
+    ["trap", "Трапеція", "Трапеція", 162, 48, 270, 106, true, 206, 90],
+    ["blade", "Лопатка", "Лопатка", 162, 106, 214, 172, true, 188, 140],
+    ["shoulder", "Плече", "Плече", 214, 106, 270, 172, true, 232, 146],
+    ["mid", "Середина спини", "Середина", 162, 172, 214, 232, true, 188, 202],
+    ["rib", "Бік (ребра)", "Бік", 214, 172, 270, 232, true, 224, 202],
+    ["lower", "Поперек", "Поперек", 162, 232, 214, 292, true, 186, 262],
+    ["waist", "Талія", "Талія", 214, 232, 270, 292, true, 220, 262],
+    ["sacrum", "Крижі", "Крижі", 162, 292, 214, 336, true, 188, 314],
+    ["pelvis", "Таз", "Таз", 214, 292, 270, 336, true, 224, 314],
+    ["glute", "Сідниця", "Сідниця", 162, 336, 270, 392, true, 208, 364]
+  ];
+  var TORSO_R = "M150 64 L163 64 C190 70 218 80 234 96 C246 108 249 128 247 152 C245 192 233 226 227 256 C225 278 233 302 241 332 C247 354 245 374 241 392 L150 392 Z";
+  var ARM_R = "M238 104 C262 112 270 150 270 200 C270 236 268 262 264 292 C260 304 246 304 244 292 C246 258 250 226 250 196 C250 164 246 132 236 116 Z";
+  var NECK = "M137 48 L163 48 L163 72 L137 72 Z";
+
+  function mirrorD(d) {
+    return d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, function (m, x, y) { return (W - parseFloat(x)) + " " + y; });
+  }
+  function rectD(x1, y1, x2, y2) { return "M" + x1 + " " + y1 + " L" + x2 + " " + y1 + " L" + x2 + " " + y2 + " L" + x1 + " " + y2 + " Z"; }
+
+  var ZONES = [], ZMAP = {};
+  (function buildZoneData() {
+    function add(z) { ZONES.push(z); ZMAP[z.id] = z; }
+    ZDEF.slice(0, 2).forEach(function (r) {
+      add({ id: r[0], label: r[1], short: r[2], side: "", r: [r[3], r[4], r[5], r[6]], lx: r[8], ly: r[9] });
+    });
+    ZDEF.slice(2).forEach(function (r) {
+      add({ id: r[0] + "-R", label: r[1], short: r[2], side: "праворуч", r: [r[3], r[4], r[5], r[6]], lx: r[8], ly: r[9] });
+      add({ id: r[0] + "-L", label: r[1], short: r[2], side: "ліворуч", r: [W - r[5], r[4], W - r[3], r[6]], lx: W - r[8], ly: r[9] });
+    });
+    add({ id: "arm-R", label: "Рука", short: "", side: "праворуч", r: null, d: ARM_R, lx: 260, ly: 200 });
+    add({ id: "arm-L", label: "Рука", short: "", side: "ліворуч", r: null, d: mirrorD(ARM_R), lx: W - 260, ly: 200 });
+  })();
+  function zoneName(z) { return z ? z.label + (z.side ? " · " + z.side : "") : "спина"; }
+
+  /* ---------- Малюнок ---------- */
+  function buildArt() {
+    var torsoL = mirrorD(TORSO_R), armL = mirrorD(ARM_R);
+    $("clipR").setAttribute("d", TORSO_R); $("clipL").setAttribute("d", torsoL); $("clipN").setAttribute("d", NECK);
+
+    var ribsR = "", ribsL = "", i, y, d;
+    for (i = 0; i < 6; i++) {
+      y = 150 + i * 12; d = "M156 " + y + " C186 " + (y + 4) + " 214 " + (y + 8) + " 234 " + (y + 20);
+      ribsR += '<path d="' + d + '"/>'; ribsL += '<path d="' + mirrorD(d) + '"/>';
+    }
+    var vert = "";
+    for (y = 76; y <= 296; y += 13) vert += '<circle cx="150" cy="' + y + '" r="2.1"/>';
+    var scapR = "M172 116 C198 112 212 128 210 150 C208 168 188 172 176 160 C168 146 168 128 172 116 Z";
+    var trapR = "M163 66 C192 80 214 100 224 120";
+    var latR = "M214 164 C224 198 228 230 226 258";
+
+    $("art").innerHTML =
+      '<g fill="var(--skin-dark)" stroke="var(--skin-line)" stroke-width="1.6" stroke-linejoin="round">' +
+        '<path d="' + ARM_R + '"/><path d="' + armL + '"/></g>' +
+      '<g fill="var(--skin)" stroke="var(--skin-line)" stroke-width="1.6"><circle cx="125" cy="30" r="5"/><circle cx="175" cy="30" r="5"/></g>' +
+      '<circle cx="150" cy="28" r="25" fill="var(--hair)"/>' +
+      '<path d="M132 22 C140 10 160 10 168 22" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="' + NECK + '" fill="var(--skin-dark)" stroke="var(--skin-line)" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="' + TORSO_R + '" fill="url(#gSkinR)" stroke="var(--skin-line)" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="' + torsoL + '" fill="url(#gSkinL)" stroke="var(--skin-line)" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<g fill="none" stroke="var(--skin-line)" stroke-width="1.4" stroke-linecap="round" opacity=".75">' +
+        '<path d="' + scapR + '"/><path d="' + mirrorD(scapR) + '"/>' +
+        '<path d="' + trapR + '"/><path d="' + mirrorD(trapR) + '"/>' +
+        '<path d="' + latR + '"/><path d="' + mirrorD(latR) + '"/>' +
+      '</g>' +
+      '<g fill="none" stroke="var(--skin-line)" stroke-width="1" stroke-linecap="round" opacity=".45">' + ribsR + ribsL + '</g>' +
+      '<g fill="var(--skin-line)" opacity=".8">' + vert + '<circle cx="182" cy="318" r="2.6"/><circle cx="118" cy="318" r="2.6"/></g>' +
+      '<path d="M142 302 L158 302 L150 338 Z" fill="none" stroke="var(--skin-line)" stroke-width="1.2" opacity=".6"/>';
+
+    var zg = "", zl = "";
+    ZONES.forEach(function (z) {
+      if (z.r) zg += '<path class="z" data-z="' + z.id + '" d="' + rectD(z.r[0], z.r[1], z.r[2], z.r[3]) + '"/>';
+      if (z.short) zl += '<text x="' + z.lx + '" y="' + z.ly + '">' + z.short + '</text>';
+    });
+    $("zonesG").innerHTML = zg;
+    $("zlabels").innerHTML = zl;
+  }
+
+  /* ---------- Попадання по спині ---------- */
+  var hitEls = null;
+  function inShape(el, X, Y) {
+    var pt = $("backSvg").createSVGPoint();
+    pt.x = X; pt.y = Y;
+    return el.isPointInFill(pt);
+  }
+  function buildHitShapes() {
+    var g = document.createElementNS(NS, "g");
+    g.setAttribute("visibility", "hidden"); g.setAttribute("pointer-events", "none");
+    function p(d) { var e = document.createElementNS(NS, "path"); e.setAttribute("d", d); g.appendChild(e); return e; }
+    hitEls = { body: [p(TORSO_R), p(mirrorD(TORSO_R)), p(NECK)], arm: [p(ARM_R), p(mirrorD(ARM_R))] };
+    $("backSvg").appendChild(g);
+  }
+  function zoneAt(X, Y) {
+    var i, z;
+    for (i = 0; i < ZONES.length; i++) {
+      z = ZONES[i];
+      if (z.r && X >= z.r[0] && X < z.r[2] && Y >= z.r[1] && Y < z.r[3]) return z;
+    }
+    return null;
+  }
+  function resolve(X, Y) {
+    var i;
+    for (i = 0; i < hitEls.body.length; i++) if (inShape(hitEls.body[i], X, Y)) return { z: zoneAt(X, Y) };
+    if (inShape(hitEls.arm[0], X, Y)) return { z: ZMAP["arm-R"] };
+    if (inShape(hitEls.arm[1], X, Y)) return { z: ZMAP["arm-L"] };
+    return null;
+  }
+
+  /* ---------- Опис і відстань ---------- */
+  function describe(t) {
+    if (!t) return "";
+    if (t.m === "zone") return zoneName(ZMAP[t.z]) + " (вся зона)";
+    if (t.m === "brush" && t.path && t.path.length > 1) {
+      var names = [], last = "", i, n;
+      for (i = 0; i < t.path.length; i++) {
+        n = zoneName(zoneAt(t.path[i][0] * W, t.path[i][1] * H));
+        if (n !== last) { names.push(n); last = n; }
+      }
+      var uniq = names.filter(function (v, k) { return names.indexOf(v) === k; });
+      return uniq.slice(0, 3).join(" → ") + (uniq.length > 3 ? " …" : "");
+    }
+    return zoneName(zoneAt(t.x * W, t.y * H));
+  }
+  function nearest(t, h) {
+    var hx = h.x * W, hy = h.y * H, best = null, bd = 1e9, i, px, py, d;
+    if (t.m === "brush" && t.path && t.path.length) {
+      for (i = 0; i < t.path.length; i++) {
+        px = t.path[i][0] * W; py = t.path[i][1] * H; d = Math.hypot(px - hx, py - hy);
+        if (d < bd) { bd = d; best = { X: px, Y: py }; }
+      }
+      return best;
+    }
+    if (t.m === "zone") {
+      var z = ZMAP[t.z];
+      if (z && z.r) return { X: Math.min(z.r[2], Math.max(z.r[0], hx)), Y: Math.min(z.r[3], Math.max(z.r[1], hy)) };
+    }
+    return { X: t.x * W, Y: t.y * H };
+  }
+  function analyze(t, h) {
+    var n = nearest(t, h), hx = h.x * W, hy = h.y * H;
+    return { d: Math.hypot(n.X - hx, n.Y - hy), nx: n.X, ny: n.Y, dx: n.X - hx, dy: n.Y - hy };
+  }
+  function heat(d) {
+    if (d < 18) return { t: "Влучив!", hot: true };
+    if (d < 45) return { t: "Гаряче", hot: true };
+    if (d < 90) return { t: "Тепло", hot: false };
+    if (d < 150) return { t: "Прохолодно", hot: false };
+    return { t: "Холодно", hot: false };
+  }
+  function directionText(a) {
+    if (a.d < 18) return "";
+    var parts = [];
+    if (Math.abs(a.dx) > 14) parts.push(a.dx < 0 ? "лівіше" : "правіше");
+    if (Math.abs(a.dy) > 14) parts.push(a.dy < 0 ? "вище" : "нижче");
+    return parts.length ? "Рухайся " + parts.join(" і ") : "";
+  }
+
+  /* ---------- Малювання міток ---------- */
+  function el(name, attrs) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function addZoneShape(z, opacity) {
+    if (!z) return;
+    if (z.r) $("zoneHi").appendChild(el("path", { d: rectD(z.r[0], z.r[1], z.r[2], z.r[3]), fill: "var(--accent)", opacity: opacity }));
+    else $("zoneHiArm").appendChild(el("path", { d: z.d, fill: "var(--accent)", opacity: opacity }));
+  }
+  function renderScene(e) {
+    var t = e.target, h = e.hand;
+    var lt = $("layerTarget"), lh = $("layerHand"), ll = $("layerLine");
+    lt.textContent = ""; lh.textContent = ""; ll.textContent = ""; $("zoneHi").textContent = ""; $("zoneHiArm").textContent = "";
+    var R = [13, 19, 26][t ? t.i : 1] || 19;
+
+    if (t) {
+      if (t.m === "zone") {
+        addZoneShape(ZMAP[t.z], ".3");
+        lt.appendChild(el("circle", { cx: t.x * W, cy: t.y * H, r: 5, fill: "var(--accent)" }));
+        var pz = el("circle", { cx: t.x * W, cy: t.y * H, r: 14, fill: "none", stroke: "var(--accent)", "stroke-width": 3 });
+        pz.setAttribute("class", "pulse"); lt.appendChild(pz);
+      } else if (t.m === "brush" && t.path && t.path.length > 1) {
+        var pts = t.path.map(function (p) { return (p[0] * W).toFixed(1) + "," + (p[1] * H).toFixed(1); }).join(" ");
+        lt.appendChild(el("polyline", { points: pts, fill: "none", stroke: "var(--accent)", "stroke-width": R * 1.5, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: [".22", ".32", ".44"][t.i] || ".32" }));
+        lt.appendChild(el("polyline", { points: pts, fill: "none", stroke: "var(--accent)", "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": "1 6" }));
+        var f = t.path[0], l = t.path[t.path.length - 1];
+        lt.appendChild(el("circle", { cx: f[0] * W, cy: f[1] * H, r: 5, fill: "var(--accent)" }));
+        lt.appendChild(el("circle", { cx: l[0] * W, cy: l[1] * H, r: 5, fill: "var(--surface)", stroke: "var(--accent)", "stroke-width": 3 }));
+      } else {
+        var cx = t.x * W, cy = t.y * H;
+        var zp = zoneAt(cx, cy);
+        if (zp && zp.id !== "spine") addZoneShape(zp, ".1");
+        lt.appendChild(el("circle", { cx: cx, cy: cy, r: R * 1.5, fill: "url(#gMark)" }));
+        var pl = el("circle", { cx: cx, cy: cy, r: R, fill: "none", stroke: "var(--accent)", "stroke-width": 3 });
+        pl.setAttribute("class", "pulse"); lt.appendChild(pl);
+        lt.appendChild(el("circle", { cx: cx, cy: cy, r: R, fill: "var(--accent)", opacity: [".2", ".3", ".42"][t.i] || ".3" }));
+        lt.appendChild(el("circle", { cx: cx, cy: cy, r: 4.5, fill: "var(--accent)", stroke: "#fff", "stroke-width": 1.5 }));
+        lt.appendChild(el("circle", { cx: cx, cy: cy, r: R, fill: "none", stroke: "var(--accent)", "stroke-width": 2 }));
+      }
+    }
+    if (h) {
+      var hx = h.x * W, hy = h.y * H;
+      if (t) {
+        var a = analyze(t, h);
+        if (a.d >= 18) ll.appendChild(el("line", { x1: hx, y1: hy, x2: a.nx, y2: a.ny, stroke: "var(--hand)", "stroke-width": 2.5, "stroke-dasharray": "5 5", "stroke-linecap": "round", "marker-end": "url(#arr)", opacity: ".85" }));
+      }
+      lh.appendChild(el("circle", { cx: hx, cy: hy, r: 9, fill: "var(--hand)", stroke: "#fff", "stroke-width": 3 }));
+      lh.appendChild(el("circle", { cx: hx, cy: hy, r: 15, fill: "none", stroke: "var(--hand)", "stroke-width": 2, opacity: ".6" }));
+    }
+  }
+
+  /* ---------- Спільний стан двох людей ---------- */
+  function otherPeer() {
+    for (var i = 0; i < S.peers.length; i++) if (S.peers[i].role !== S.role) return S.peers[i];
+    return null;
+  }
+  function effective() {
+    var o = otherPeer(), t, h;
+    if (S.role === "receiver") { t = S.target; h = o && o.hand ? o.hand : (S.solo ? S.hand : null); }
+    else { t = o && o.target ? o.target : (S.solo ? S.target : null); h = S.hand; }
+    return { target: t, hand: h, peer: o };
+  }
+
+  var bannerTimer = null;
+  function showBanner(key) {
+    var b = $("banner");
+    b.innerHTML = '<span class="ico">' + ico(SIG_ICON[key] || "check", 28) + '</span><span></span>';
+    b.lastChild.textContent = SIG[key] || "…";
+    b.className = "banner" + (key === "stop" ? " stop" : "");
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { b.className = "banner hidden"; }, 3500);
+  }
+  function toast(text) {
+    var t = $("toast"); t.textContent = text; t.classList.remove("hidden");
+    clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.add("hidden"); }, 2200);
+  }
+  var lastBuzz = 0;
+  function buzz(ms) {
+    if (!SET.vib || !navigator.vibrate) return;
+    var n = Date.now();
+    if (n - lastBuzz < 500) return;
+    lastBuzz = n;
+    try { navigator.vibrate(ms); } catch (e) {}
+  }
+  function onSignal(sig) { showBanner(sig.k); buzz(70); }
+
+  function badge(iconName, text) {
+    var s = document.createElement("span");
+    s.className = "badge";
+    s.innerHTML = ico(iconName, 14) + "<span></span>";
+    s.lastChild.textContent = text;
+    return s;
+  }
+  function modeHint() {
+    return S.mode === "brush" ? "Проведи пальцем по ділянці, яку треба почухати" :
+           S.mode === "zone" ? "Торкнись зони, яку треба почухати цілком" : "Торкнись спини там, де свербить";
+  }
+  function render() {
+    var e = effective(), t = e.target, h = e.hand;
+    renderScene(e);
+
+    var pill = $("statusPill");
+    if (S.solo) { pill.className = "chip"; $("statusText").textContent = "Наодинці"; }
+    else if (e.peer) { pill.className = "chip on"; $("statusText").textContent = "Партнер тут"; }
+    else { pill.className = "chip wait"; $("statusText").textContent = "Чекаю партнера"; }
+    $("inviteBtn").classList.toggle("hidden", S.solo);
+
+    var rc = S.role === "receiver";
+    $("receiverDock").classList.toggle("hidden", !rc);
+    $("scratcherDock").classList.toggle("hidden", rc);
+    var eb = $("eyebrow");
+    eb.textContent = rc ? "Мені чухають" : "Я чухаю";
+    eb.className = "eyebrow" + (rc ? "" : " scr");
+    $("roleNow").textContent = "Зараз: " + (rc ? "мені чухають" : "я чухаю");
+
+    var a = (t && h) ? analyze(t, h) : null, ht = a ? heat(a.d) : null, dir = a ? directionText(a) : "";
+    var title = $("infoTitle"), badges = $("badges");
+    badges.textContent = "";
+    if (t) {
+      title.textContent = (rc ? "" : "Чухати: ") + describe(t);
+      badges.appendChild(badge("i" + t.i, INTENSITY[t.i]));
+      badges.appendChild(badge("t" + t.t, TOUCH_FULL[t.t]));
+      badges.appendChild(badge(t.m === "brush" ? "brush" : (t.m === "zone" ? "zone" : "point"), t.m === "brush" ? "Мазок" : (t.m === "zone" ? "Зона" : "Точка")));
+    } else if (rc) {
+      title.textContent = modeHint();
+    } else {
+      title.textContent = e.peer ? "Партнер ще не обрав місце" : "Чекаю, поки партнер зайде";
+    }
+    var meter = $("meter");
+    if (a) {
+      meter.classList.remove("hidden");
+      $("meterThumb").style.left = Math.round(Math.max(0, Math.min(1, 1 - a.d / 200)) * 100) + "%";
+      var mt = $("meterText");
+      mt.textContent = ht.t + (!rc && dir ? " · " + dir.replace("Рухайся ", "") : "");
+      mt.className = "meter-text" + (ht.hot ? " hot" : "");
+    } else meter.classList.add("hidden");
+    updateOpts();
+    updateDbg();
+  }
+
+  /* ---------- Кнопки вибору ---------- */
+  function buildOpts(box, items, get, set) {
+    box.textContent = "";
+    items.forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.setAttribute("data-v", n[0]);
+      b.innerHTML = ico(n[2], 22) + "<span></span>";
+      b.lastChild.textContent = n[1];
+      b.addEventListener("click", function () { set(n[0]); });
+      box.appendChild(b);
+    });
+    box._get = get;
+  }
+  function updateOpt(box) {
+    var v = String(box._get()), i, bs = box.children;
+    for (i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(bs[i].getAttribute("data-v") === v));
+  }
+  function updateOpts() { updateOpt($("modeOpts")); updateOpt($("intensityOpts")); updateOpt($("touchOpts")); }
+  function buildSigButtons(box, keys, row) {
+    box.textContent = "";
+    keys.forEach(function (k) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt" + (k === "stop" ? " stop" : "") + (row ? " row" : "");
+      b.innerHTML = ico(SIG_ICON[k], 22) + "<span></span>";
+      b.lastChild.textContent = SIG[k];
+      b.addEventListener("click", function () { sendSignal(k); });
+      box.appendChild(b);
+    });
+  }
+  function sendSignal(k) {
+    S.signal = { k: k, n: Date.now() }; push(true);
+    toast("Надіслано: " + SIG[k]);
+  }
+  function setTab(tab) {
+    S.tab = tab;
+    Array.prototype.forEach.call($("tabs").children, function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === tab)); });
+    ["mark", "hints", "favs"].forEach(function (k) { $("panel-" + k).classList.toggle("hidden", k !== tab); });
+  }
+
+  /* ---------- Улюблені ---------- */
+  function loadFavs() { var a = loadJson("pochukai-fav2", []); return Array.isArray(a) ? a : []; }
+  function renderFavs() {
+    var favs = loadFavs(), box = $("favChips");
+    $("favEmpty").classList.toggle("hidden", !!favs.length);
+    box.textContent = "";
+    favs.forEach(function (f, idx) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "pchip"; b.textContent = describe(f) + " · " + INTENSITY[f.i];
+      var timer = null, longPress = false;
+      b.addEventListener("pointerdown", function () { longPress = false; timer = setTimeout(function () { longPress = true; var a = loadFavs(); a.splice(idx, 1); saveJson("pochukai-fav2", a); renderFavs(); toast("Видалено"); }, 700); });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, function () { clearTimeout(timer); }); });
+      b.addEventListener("click", function () {
+        if (longPress) return;
+        S.target = JSON.parse(JSON.stringify(f)); S.intensity = f.i; S.touch = f.t; S.mode = f.m || "point"; push(true); render();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- Зв'язок між телефонами (MQTT через публічний брокер) ---------- */
+  function payload() {
+    var p = { cid: cid, role: S.role, signal: S.signal };
+    if (S.role === "receiver") p.target = S.target; else p.hand = S.hand;
+    return p;
+  }
+  var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081"];
+  var client = null, topicBase = "", peerStates = {}, lastPush = 0, pushTimer = null;
+  dbg.cap = "MQTT через публічний брокер";
+
+  function mergePeers() {
+    var now = Date.now(), out = [], k;
+    for (k in peerStates) { if (now - peerStates[k].ts < 12000) out.push(peerStates[k].s); else delete peerStates[k]; }
+    S.peers = out;
+  }
+  function push(force) {
+    if (!client || !client.connected) return;
+    var now = Date.now();
+    clearTimeout(pushTimer);
+    if (!force && now - lastPush < 120) { pushTimer = setTimeout(function () { push(true); }, 130); return; }
+    lastPush = now;
+    try { client.publish(topicBase + cid, JSON.stringify(payload())); dbg.sent++; }
+    catch (e) { dbg.err = "надсилання: " + (e && e.message || e); }
+    updateDbg();
+  }
+  function onMessage(topic, buf) {
+    var id = topic.slice(topicBase.length), d;
+    if (id === cid) return;
+    try { d = JSON.parse(buf.toString()); } catch (e) { return; }
+    if (!d || d.cid !== id) return;
+    dbg.emitIn++;
+    var old = peerStates[id], isNew = !old;
+    peerStates[id] = { s: d, ts: Date.now() };
+    mergePeers();
+    if (d.signal && d.signal.n !== S.seen[id]) { if (!isNew) onSignal(d.signal); S.seen[id] = d.signal.n; }
+    if (!isNew && d.role === "receiver" && S.role === "scratcher" && d.target && JSON.stringify(d.target) !== JSON.stringify(old.s.target)) buzz(30);
+    if (isNew) push(true);
+    render();
+  }
+  function hash36(s) {
+    var a = 5381, b = 52711, i, ch;
+    for (i = 0; i < s.length; i++) { ch = s.charCodeAt(i); a = ((a * 33) ^ ch) >>> 0; b = ((b * 31) + ch) >>> 0; }
+    return a.toString(36) + b.toString(36);
+  }
+  function netJoin(code, done) {
+    if (typeof mqtt === "undefined") { done(new Error("бібліотека зв'язку не завантажилась, перевір інтернет")); return; }
+    topicBase = "pochukai-app/" + hash36(code) + "/";
+    var idx = 0, finished = false;
+    function tryNext() {
+      if (idx >= BROKERS.length) { if (!finished) { finished = true; done(new Error("жоден сервер зв'язку не відповів")); } return; }
+      var url = BROKERS[idx++], ok = false, moved = false;
+      dbg.join = "підключаюсь: " + url; updateDbg();
+      var c = mqtt.connect(url, { connectTimeout: 6000, reconnectPeriod: 0, clientId: "pochukai_" + cid + Math.random().toString(16).slice(2, 6) });
+      c.on("connect", function () {
+        ok = true; client = c;
+        c.subscribe(topicBase + "+", function (err) {
+          if (err) dbg.err = "підписка: " + err.message;
+          dbg.join = "підключено: " + url.replace("wss://", "");
+          if (!finished) { finished = true; done(null); }
+          push(true);
+        });
+      });
+      c.on("message", onMessage);
+      c.on("error", function (e) { dbg.err = url.replace("wss://", "") + ": " + (e && e.message || e); updateDbg(); });
+      c.on("close", function () {
+        if (!ok && !moved) { moved = true; try { c.end(true); } catch (e) {} tryNext(); }
+        else if (ok) { dbg.join = "зв'язок обірвано, відновлюю"; updateDbg(); }
+      });
+    }
+    tryNext();
+  }
+
+  /* ---------- Вхід і вихід ---------- */
+  var wakeLock = null;
+  function requestWake() {
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }, function () {}); } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && S.joined) requestWake(); });
+
+  function enterSession() {
+    $("lobby").classList.add("hidden");
+    $("session").classList.remove("hidden");
+    document.body.style.height = "100%";
+    S.joined = true; S.startedAt = Date.now();
+    saveJson("pochukai-last", { code: S.code, role: S.role });
+    requestWake();
+    render();
+  }
+  function join() {
+    var code = $("codeInput").value.trim().toUpperCase();
+    if (!code) { toast("Введи код кімнати"); return; }
+    S.code = code; S.solo = false;
+    var jb = $("joinBtn");
+    jb.disabled = true; jb.textContent = "З'єдную…";
+    netJoin(code, function (err) {
+      jb.disabled = false; jb.textContent = "Увійти в кімнату";
+      if (err) {
+        dbg.join = "помилка: " + (err.message || err);
+        S.solo = true; enterSession(); toast("Немає зв'язку. Працює наодинці.");
+        return;
+      }
+      enterSession();
+      clearInterval(S.hb);
+      S.hb = setInterval(function () {
+        if (client && !client.connected && !client.reconnecting) { try { client.reconnect(); } catch (e) {} }
+        push(true); mergePeers(); render();
+      }, 3000);
+    });
+  }
+  function leave() {
+    closeSheet();
+    clearInterval(S.hb);
+    try { if (client) client.end(true); } catch (e) {}
+    try { if (wakeLock) wakeLock.release(); } catch (e) {}
+    client = null; wakeLock = null; peerStates = {}; S.peers = []; S.seen = {}; S.solo = false; S.joined = false; S.signal = null;
+    $("session").classList.add("hidden");
+    $("lobby").classList.remove("hidden");
+  }
+  function inviteLink() {
+    var other = S.role === "receiver" ? "scratcher" : "receiver";
+    return location.origin + location.pathname + "?room=" + encodeURIComponent(S.code) + "&role=" + other;
+  }
+  function openSheet() { $("sheet").classList.remove("hidden"); }
+  function closeSheet() { $("sheet").classList.add("hidden"); }
+  function swapRole() { S.role = S.role === "receiver" ? "scratcher" : "receiver"; push(true); render(); toast("Тепер: " + (S.role === "receiver" ? "мені чухають" : "я чухаю")); }
+
+  /* ---------- Дотики до спини ---------- */
+  function pointFromEvent(ev) {
+    var svg = $("backSvg"), pt = svg.createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    var m = svg.getScreenCTM();
+    if (!m) return null;
+    var p = pt.matrixTransform(m.inverse());
+    return { X: Math.min(W, Math.max(0, p.x)), Y: Math.min(H, Math.max(0, p.y)) };
+  }
+  var dragging = false, brushPts = null;
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function applyPoint(P, hit, first) {
+    if (S.role === "receiver") {
+      if (S.mode === "zone") {
+        if (!hit.z) return;
+        S.target = { m: "zone", z: hit.z.id, x: r3(hit.z.lx / W), y: r3(hit.z.ly / H), i: S.intensity, t: S.touch };
+      } else if (S.mode === "brush") {
+        if (first) brushPts = [[P.X, P.Y]];
+        else {
+          var l = brushPts[brushPts.length - 1];
+          if (Math.hypot(P.X - l[0], P.Y - l[1]) > 6 && brushPts.length < 70) brushPts.push([P.X, P.Y]);
+        }
+        var sx = 0, sy = 0;
+        brushPts.forEach(function (p) { sx += p[0]; sy += p[1]; });
+        S.target = { m: "brush", path: brushPts.map(function (p) { return [r3(p[0] / W), r3(p[1] / H)]; }), x: r3(sx / brushPts.length / W), y: r3(sy / brushPts.length / H), i: S.intensity, t: S.touch };
+      } else {
+        S.target = { m: "point", x: r3(P.X / W), y: r3(P.Y / H), i: S.intensity, t: S.touch };
+      }
+    } else {
+      S.hand = { x: r3(P.X / W), y: r3(P.Y / H) };
+    }
+    push(); render();
+  }
+  var svgEl = $("backSvg");
+  svgEl.addEventListener("pointerdown", function (ev) {
+    var P = pointFromEvent(ev); if (!P) return;
+    var hit = resolve(P.X, P.Y); if (!hit) return;
+    dragging = true;
+    try { svgEl.setPointerCapture(ev.pointerId); } catch (e) {}
+    applyPoint(P, hit, true);
+  });
+  svgEl.addEventListener("pointermove", function (ev) {
+    if (!dragging) return;
+    var P = pointFromEvent(ev); if (!P) return;
+    var hit = resolve(P.X, P.Y); if (!hit) return;
+    applyPoint(P, hit, false);
+  });
+  function endDrag() { if (dragging) { dragging = false; push(true); } }
+  svgEl.addEventListener("pointerup", endDrag);
+  svgEl.addEventListener("pointercancel", endDrag);
+
+  /* ---------- Кнопки й старт ---------- */
+  function setLobbyRole(r) {
+    S.role = r;
+    $("roleReceiver").setAttribute("aria-pressed", String(r === "receiver"));
+    $("roleScratcher").setAttribute("aria-pressed", String(r === "scratcher"));
+  }
+  function randomCode() {
+    var words = ["КІТ", "ЛАПА", "ХВІСТ", "МУРР", "ПУХ", "ВУСИК", "ЛІВІШЕ", "НИЖЧЕ"], w = words[Math.floor(Math.random() * words.length)];
+    return w + "-" + (10000 + Math.floor(Math.random() * 90000));
+  }
+
+  $("roleReceiver").addEventListener("click", function () { setLobbyRole("receiver"); });
+  $("roleScratcher").addEventListener("click", function () { setLobbyRole("scratcher"); });
+  $("newCode").addEventListener("click", function () { $("codeInput").value = randomCode(); });
+  $("joinBtn").addEventListener("click", join);
+  $("codeInput").addEventListener("keydown", function (e) { if (e.key === "Enter") join(); });
+  $("soloBtn").addEventListener("click", function () { S.solo = true; S.code = ""; enterSession(); });
+  $("leaveBtn").addEventListener("click", leave);
+  $("swapRole").addEventListener("click", swapRole);
+  $("swapRole2").addEventListener("click", function () { swapRole(); closeSheet(); });
+  $("gearBtn").addEventListener("click", openSheet);
+  $("sheetClose").addEventListener("click", closeSheet);
+  $("sheetBackdrop").addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+  $("inviteBtn").addEventListener("click", function () {
+    var url = inviteLink();
+    if (navigator.share) {
+      navigator.share({ title: "Почухай тут", text: "Заходь, почухаєш мені спину", url: url }).catch(function () {});
+      return;
+    }
+    try { navigator.clipboard.writeText(url).then(function () { toast("Посилання скопійовано"); }, function () { toast(url); }); }
+    catch (e) { toast(url); }
+  });
+  $("zonesToggle").addEventListener("click", function () { SET.zones = !SET.zones; applySettings(); });
+  $("zonesSwitch").addEventListener("click", function () { SET.zones = !SET.zones; applySettings(); });
+  $("vibSwitch").addEventListener("click", function () { SET.vib = !SET.vib; applySettings(); if (SET.vib) buzz(40); });
+  $("clearTarget").addEventListener("click", function () { S.target = null; brushPts = null; push(true); render(); });
+  $("favSave").addEventListener("click", function () {
+    if (!S.target) { toast("Спочатку постав мітку"); return; }
+    var a = loadFavs(); a.push(JSON.parse(JSON.stringify(S.target)));
+    saveJson("pochukai-fav2", a.slice(-8)); renderFavs(); toast("Збережено");
+  });
+  Array.prototype.forEach.call($("tabs").children, function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
+  setInterval(function () {
+    if (!S.joined) return;
+    var s = Math.floor((Date.now() - S.startedAt) / 1000), m = Math.floor(s / 60);
+    $("timer").textContent = m + ":" + ("0" + (s % 60)).slice(-2);
+  }, 1000);
+
+  /* Налаштування: тема й колір шкіри */
+  [["auto", "Авто"], ["light", "Світла"], ["dark", "Темна"]].forEach(function (t) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = t[1]; b.setAttribute("data-v", t[0]);
+    b.addEventListener("click", function () { SET.theme = t[0]; applySettings(); });
+    $("themeSeg").appendChild(b);
+  });
+  TONES.forEach(function (t, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tone"; b.style.background = t[1]; b.setAttribute("aria-label", t[0]);
+    b.addEventListener("click", function () { SET.tone = i; applySettings(); });
+    $("tones").appendChild(b);
+  });
+
+  buildArt();
+  buildHitShapes();
+  buildOpts($("modeOpts"), MODES, function () { return S.mode; }, function (v) { S.mode = v; render(); });
+  buildOpts($("intensityOpts"), INTENSITY.map(function (n, i) { return [i, n, "i" + i]; }), function () { return S.intensity; }, function (v) { S.intensity = +v; if (S.target) S.target.i = +v; push(true); render(); });
+  buildOpts($("touchOpts"), TOUCH.map(function (n, i) { return [i, n, "t" + i]; }), function () { return S.touch; }, function (v) { S.touch = +v; if (S.target) S.target.t = +v; push(true); render(); });
+  buildSigButtons($("sigGrid1"), ["left", "right", "up", "down"]);
+  buildSigButtons($("sigGrid2"), ["light", "hard", "more", "stop"]);
+  buildSigButtons($("sigScratcher"), ["ask", "swap"], true);
+  renderFavs();
+  applySettings();
+
+  // запрошення за посиланням або останній код
+  (function initLobby() {
+    var q = new URLSearchParams(location.search), room = q.get("room"), role = q.get("role"), last = loadJson("pochukai-last", null);
+    if (room) {
+      $("codeInput").value = room.toUpperCase().slice(0, 14);
+      setLobbyRole(role === "scratcher" ? "scratcher" : "receiver");
+      var n = $("inviteNote");
+      n.textContent = "Тебе запросили в кімнату " + room.toUpperCase() + ". Натисни «Увійти в кімнату».";
+      n.classList.remove("hidden");
+    } else {
+      $("codeInput").value = (last && last.code) || randomCode();
+      if (last && last.role) setLobbyRole(last.role);
+    }
+  })();
+
+  /* Встановлення як застосунок і офлайн-оболонка */
+  var deferredInstall = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); deferredInstall = e;
+    $("installBtn").classList.remove("hidden");
+  });
+  $("installBtn").addEventListener("click", function () {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    deferredInstall.userChoice.then(function () { deferredInstall = null; $("installBtn").classList.add("hidden"); });
+  });
+  window.addEventListener("appinstalled", function () { $("installBtn").classList.add("hidden"); });
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
