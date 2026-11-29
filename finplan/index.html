@@ -98,7 +98,7 @@ tbody tr:hover td{background:var(--soft)}
 a.lnk{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .drop{position:fixed;inset:12px;border:3px dashed var(--g1);border-radius:14px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:none;place-items:center;font-size:22px;font-weight:700;z-index:50}
 .drop.on{display:grid}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;transition:.25s;z-index:60;font-size:15px;max-width:min(92vw,600px)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;transition:.25s;z-index:90;font-size:15px;max-width:min(92vw,600px)}
 /* цикл тижня */
 .cycle{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 0 16px;counter-reset:st;position:relative}
 .cycle a{position:relative;display:block;padding:34px 12px 10px;text-decoration:none;color:var(--ink);border-radius:10px;transition:background .15s}
@@ -152,6 +152,11 @@ dl.gl{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px 18px;margin
 @media(max-width:700px){dl.gl{grid-template-columns:minmax(0,1fr)}dl.gl dd{margin-bottom:6px}}
 .hx h2{margin-top:28px}
 @media print{#gate,.cycle,#toast{display:none!important}.card,.panel{break-inside:avoid}}
+#snapDlg{position:fixed;inset:0;z-index:70;display:grid;place-items:start center;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(4px);padding:8vh 16px 16px;overflow:auto}
+#snapDlg .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(760px,100%);box-shadow:0 20px 60px rgb(0 0 0/.18)}
+#snapDlg .box{position:relative}#snapDlg .sh{padding-right:48px}#snapX{position:absolute;right:16px;top:16px}
+#snapDlg table td{vertical-align:middle}
+.sname{font-weight:700}.ssub{font-size:12px;color:var(--mute)}
 #gate{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(6px);padding:16px}
 #gate form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(420px,100%);box-shadow:0 20px 60px rgb(0 0 0/.18);display:grid;gap:12px}
 #gate input{width:100%}#gate .err{color:var(--neg);font-size:14px;min-height:20px;margin:0}
@@ -183,6 +188,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px}
   </div>
   <div class="btns">
     <button id="bProf" title="Профіль параметрів (логін і пароль)">Профіль: не вибрано</button>
+    <button id="bSnaps" title="Зберегти поточні налаштування під назвою або повернутися до збережених">Збережені налаштування</button>
     <button id="bUndo" title="Скасувати останню зміну параметрів (Ctrl+Z)" disabled>↶ Скасувати</button>
     <button id="bTheme" title="Тема оформлення">Тема: авто</button>
     <button id="bExport" class="pri">Експорт у xlsx</button>
@@ -403,6 +409,13 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px}
     </div>
   </section>
 </main>
+<div id="snapDlg" hidden role="dialog" aria-modal="true" aria-labelledby="snapT"><div class="box">
+  <div class="sh"><div><h2 id="snapT" style="margin:0">Збережені налаштування</h2><p class="mute sm" id="snapWhere" style="margin:4px 0 0"></p></div><button class="mini" id="snapX" aria-label="Закрити">✕</button></div>
+  <p class="mute sm">Зберігаються всі параметри: тижні, норми, бюджети, прострочене, виключення, умови постачальників, аліаси й правила груп. Файли продажів і боргів не входять.</p>
+  <div class="btns" style="margin:10px 0 14px"><input id="snapName" placeholder="Назва, напр. «Бюджет 150 млн, без Баласту»" style="flex:1 1 300px" maxlength="80"><button class="pri" id="snapSave">Зберегти поточні</button></div>
+  <div class="scroll"><table id="tSnaps"></table></div>
+  <div class="btns" style="margin-top:14px"><button class="mini" id="snapOpenF">Відкрити з файлу…</button><input type="file" id="fSnap" accept=".json,application/json" hidden><span class="mute sm" id="snapFileNote"></span></div>
+</div></div>
 <div id="gate" hidden><form id="gForm" autocomplete="on">
   <h2 style="margin:0">Вхід у фінплан</h2>
   <p class="mute" style="margin:0" id="gInfo">Дані зашифровані. Введіть логін і пароль, щоб їх відкрити. Ваші параметри збережуться в профіль з тим самим логіном.</p>
@@ -511,7 +524,7 @@ async function loadSat(file, slot) {
     if (split) by.forEach((a, i) => { if (a.length) D.sat[i] = { file: file.name, rows: a }; });
     else { if (slot == null || slot < 0) slot = satOf(file.name); if (slot < 0) return toast('Не зрозумів, якого сателіта файл «' + file.name + '». Завантажте його кнопкою в потрібному рядку («Дані» → «Борги сателітів»).'); D.sat[slot] = { file: file.name, rows: got.rows }; }
     toast('Борги сателітів: ' + (split ? by.map((a, i) => a.length ? SATS[i] : '').filter(Boolean).join(', ') : SATS[slot] + ', ' + got.rows.length + ' рядків') + (got.loose ? '. Формат нестандартний: перевірте суми у вкладці «Борги».' : ''));
-    if (!store.set('fin2.data', D)) toast('Файл завантажено, але браузер не зберіг його між візитами (завеликий)');
+    if (!saveD()) toast(ACC.bundle ? 'Файл завантажено, але він завеликий, щоб пережити оновлення сторінки: після оновлення завантажте його знову' : 'Файл завантажено, але браузер не зберіг його між візитами (завеликий)');
     recalc(true);
   } catch (e) { toast('Не вдалося прочитати файл: ' + e.message); }
 }
@@ -533,7 +546,7 @@ async function loadFile(file, expect) {
       if (per) { pushHist(); P.periodStart = per[0]; P.periodEnd = per[1]; const mon = E.fromISO(per[1]) + 1 + ((8 - E.toDate(E.fromISO(per[1]) + 1).getUTCDay()) % 7); P.week1 = E.iso(mon); }
       toast('Продажі: ' + nf0.format(got.rows.length) + ' рядків' + (per ? ', період ' + dm(E.fromISO(per[0])) + '–' + dm(E.fromISO(per[1])) + ', 1-й тиждень з ' + dm(E.fromISO(P.week1)) : '. Перевірте дати у вкладці «Дані»'));
     } else toast(LBL[got.type][0].toUpperCase() + LBL[got.type].slice(1) + ': ' + nf0.format(got.rows.length) + ' рядків');
-    if (!store.set('fin2.data', D)) toast('Файл завантажено, але браузер не зберіг його між візитами (завеликий)');
+    if (!saveD()) toast(ACC.bundle ? 'Файл завантажено, але він завеликий, щоб пережити оновлення сторінки: після оновлення завантажте його знову' : 'Файл завантажено, але браузер не зберіг його між візитами (завеликий)');
     recalc(true);
   } catch (e) { toast('Не вдалося прочитати файл: ' + e.message); }
 }
@@ -582,11 +595,11 @@ async function pList() { if (PB.cloud) return PB.list; return Object.values(loca
 async function profKey(pass, salt) {
   if (!crypto?.subtle) throw new Error('браузер не підтримує шифрування на цій сторінці');
   const b = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, b, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, b, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
 }
 async function profSeal(login, k, salt, prev, params) {
   const iv = crypto.getRandomValues(new Uint8Array(12)), now = new Date().toISOString();
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ login, P: params || P, saved: now })));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ login, P: params || P, snaps: params ? [] : (PROF.snaps || []), saved: now })));
   return { v: 1, login, salt: b64(salt), iv: b64(iv), ct: b64(ct), updated: now, created: prev?.created || now, disabled: !!prev?.disabled };
 }
 async function profOpen(rec, pass) {
@@ -617,7 +630,7 @@ $('#pIn').onclick = async () => {
   try { const rec = await pGet(c[0]);
     if (!rec) return toast('Профілю «' + c[0] + '» немає. Створіть його або попросіть адміністратора.');
     if (rec.disabled) return toast('Профіль «' + rec.login + '» заблоковано адміністратором.');
-    const o = await profOpen(rec, c[1]); pushHist(); P = Object.assign(clone(base.params), o.body.P); migrate(); pinData(); Object.assign(PROF, { key: o.key, salt: o.salt, login: rec.login }); sessionStorage.setItem('fin2.prof', rec.login);
+    const o = await profOpen(rec, c[1]); pushHist(); P = Object.assign(clone(base.params), o.body.P); migrate(); pinData(); Object.assign(PROF, { key: o.key, salt: o.salt, login: rec.login }); PROF.snaps = o.body.snaps || []; sessionStorage.setItem('fin2.prof', rec.login); profRemember();
     $('#pPass').value = ''; recalc(true); profUI(); toast('Завантажено параметри профілю «' + rec.login + '»'); }
   catch (e) { toast('Не вдалося увійти: ' + (e.message || e.code)); }
 };
@@ -629,14 +642,14 @@ async function createProfile(login, pass, params) {
 }
 $('#pNew').onclick = async () => {
   const c = creds(); if (!c) return;
-  try { const o = await createProfile(c[0], c[1]); Object.assign(PROF, { key: o.k, salt: o.salt, login: c[0] }); sessionStorage.setItem('fin2.prof', c[0]); $('#pPass').value = ''; profUI(); toast('Профіль «' + c[0] + '» створено з поточних параметрів'); }
+  try { const o = await createProfile(c[0], c[1]); Object.assign(PROF, { key: o.k, salt: o.salt, login: c[0] }); PROF.snaps = store.get('fin2.snaps') || []; sessionStorage.setItem('fin2.prof', c[0]); profRemember(); $('#pPass').value = ''; profUI(); toast('Профіль «' + c[0] + '» створено з поточних параметрів'); }
   catch (e) { toast('Не вдалося створити профіль: ' + (e.message || (e.code === 'invalid_argument' ? 'немає права запису (потрібен доступ «Учасник» або вище)' : e.code))); }
 };
 $('#pSave').onclick = async () => { await profPersist(); toast('Профіль збережено'); };
-$('#pOut').onclick = async () => { await profPersist(); Object.assign(PROF, { key: null, salt: null, login: null }); sessionStorage.removeItem('fin2.prof'); profUI(); toast('Ви вийшли з профілю. Параметри на екрані лишилися, але більше не зберігаються у профіль.'); };
+$('#pOut').onclick = async () => { await profPersist(); Object.assign(PROF, { key: null, salt: null, login: null }); PROF.snaps = []; sessionStorage.removeItem('fin2.prof'); sess.del('fin2.pk'); profUI(); toast('Ви вийшли з профілю. Параметри на екрані лишилися, але більше не зберігаються у профіль.'); };
 $('#pChg').onclick = async () => {
   const np = $('#pNewPass').value; if (!np || np.length < 6) return toast('Новий пароль: щонайменше 6 символів');
-  try { const salt = crypto.getRandomValues(new Uint8Array(16)); PROF.key = await profKey(np, salt); PROF.salt = salt; await profPersist(); $('#pNewPass').value = ''; toast('Пароль змінено'); } catch (e) { toast('Не вдалося змінити пароль'); }
+  try { const salt = crypto.getRandomValues(new Uint8Array(16)); PROF.key = await profKey(np, salt); PROF.salt = salt; await profPersist(); profRemember(); $('#pNewPass').value = ''; toast('Пароль змінено'); } catch (e) { toast('Не вдалося змінити пароль'); }
 };
 async function saveFile(name, blob, ok) {
   try { if (!dl) { try { dl = await window.claude?.use?.('downloads'); } catch (e) {} }
@@ -651,6 +664,67 @@ $('#fProf').onchange = async e => {
     const ex = !!(await pGet(rec.login)); await pPut(Object.assign({}, rec, { disabled: false })); profUI(); $('#pLogin').value = rec.login; $('#pPass').focus();
     toast('Профіль «' + rec.login + '» ' + (ex ? 'оновлено' : 'додано') + ' з файлу. Введіть пароль і натисніть «Увійти».'); }
   catch (er) { toast('Не вдалося імпортувати: ' + (er.message || er.code)); }
+};
+
+/* ---------- сесія вкладки: після оновлення сторінки все лишається (sessionStorage, очищується при закритті вкладки) ---------- */
+const sess = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { sessionStorage.removeItem(k); } catch (e) {} } };
+// завантажені файли: на сайті з шифрованими даними — лише в сесії вкладки (у постійну пам'ять браузера відкриті дані не пишемо)
+function saveD() { if (ACC.bundle) return sess.set('fin2.sessD', D); return store.set('fin2.data', D); }
+async function profRemember() { try { if (!PROF.key) return; const raw = await crypto.subtle.exportKey('raw', PROF.key); sess.set('fin2.pk', { l: PROF.login, s: b64(PROF.salt), k: b64(raw) }); } catch (e) {} }
+async function profRestore(keepP) {
+  const pk = sess.get('fin2.pk'); if (!pk || PROF.key) return;
+  try { const rec = await pGet(pk.l); if (!rec || rec.disabled) return sess.del('fin2.pk');
+    const k = await crypto.subtle.importKey('raw', unb64(pk.k), 'AES-GCM', true, ['encrypt', 'decrypt']);
+    const body = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, k, unb64(rec.ct))));
+    Object.assign(PROF, { key: k, salt: unb64(pk.s), login: rec.login }); PROF.snaps = body.snaps || [];
+    if (!keepP) { P = Object.assign(clone(base.params), body.P); migrate(); pinData(); recalc(true); }
+    profUI();
+  } catch (e) { sess.del('fin2.pk'); }
+}
+
+/* ---------- збережені налаштування (іменовані знімки параметрів у профілі користувача) ---------- */
+const snapsGet = () => PROF.key ? (PROF.snaps = PROF.snaps || []) : (store.get('fin2.snaps') || []);
+function snapsSet(a) { if (PROF.key) { PROF.snaps = a; profPersist(); } else store.set('fin2.snaps', a); }
+const snapInfo = sp => { const W = (sp.weeks || []).slice(0, sp.nW || 8), b = W.filter(w => w.budget != null).length, pl = W.filter(w => w.plan != null).length, x = W.reduce((a, w) => a + (w.excl || []).length, 0);
+  return 'горизонт ' + (sp.nW || W.length) + ' тиж. з ' + (sp.week1 ? dm(E.fromISO(sp.week1)) : '—') + ' · бюджет закупівлі в ' + b + ' тиж. · план оплат у ' + pl + ' · виключень ' + x + ((sp.overrides || []).length ? ' · умов ' + sp.overrides.length : ''); };
+let snapArm = null;
+function renderSnaps() {
+  const L = snapsGet().slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  $('#snapWhere').textContent = PROF.key ? 'Ваш профіль «' + PROF.login + '»: налаштування зашифровані вашим паролем і зберігаються в цьому браузері. Щоб відкрити на іншому комп’ютері, збережіть у файл.' : 'Ви не в профілі: налаштування зберігаються лише в цьому браузері.';
+  $('#tSnaps').innerHTML = '<thead><tr><th>Назва</th><th>Збережено</th><th>Дії</th></tr></thead><tbody>' + (L.length ? L.map(x => { const id = esc(x.name);
+    return `<tr><td><div class="sname">${id}</div><div class="ssub">${esc(snapInfo(x.P))}</div></td><td class="sm">${fdt(x.at)}</td><td><div class="btns"><button class="mini pri" data-sn="open" data-n="${id}">Відкрити</button><button class="mini" data-sn="file" data-n="${id}">У файл</button><button class="mini" data-sn="upd" data-n="${id}" title="Перезаписати поточними параметрами">Оновити</button><button class="mini" data-sn="del" data-n="${id}">${snapArm === x.name ? 'Точно видалити?' : 'Видалити'}</button></div></td></tr>`; }).join('') : '<tr><td colspan="3" class="mute">Ще нічого не збережено. Введіть назву і натисніть «Зберегти поточні».</td></tr>') + '</tbody>';
+  $('#snapFileNote').textContent = ACC.dk ? 'Файл шифрується ключем даних сайту: відкрити його зможе лише користувач із доступом.' : '';
+}
+function snapApply(x) { pushHist(); P = Object.assign(clone(base.params), clone(x.P)); migrate(); pinData(); recalc(true); toast('Відкрито «' + x.name + '». Повернути як було: «Скасувати» (Ctrl+Z).'); }
+function snapPut(name, params) { const a = snapsGet().filter(x => key(x.name) !== key(name)), ex = a.length !== snapsGet().length; a.push({ name, at: new Date().toISOString(), P: clone(params) }); snapsSet(a); return ex; }
+$('#bSnaps').onclick = () => { $('#snapDlg').hidden = false; renderSnaps(); setTimeout(() => $('#snapName').focus(), 30); };
+$('#snapX').onclick = () => { $('#snapDlg').hidden = true; };
+$('#snapDlg').addEventListener('click', e => { if (e.target.id === 'snapDlg') $('#snapDlg').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#snapDlg').hidden) $('#snapDlg').hidden = true; });
+$('#snapSave').onclick = () => { const n = $('#snapName').value.trim(); if (!n) { $('#snapName').focus(); return toast('Введіть назву налаштувань'); }
+  const ex = snapPut(n, P); $('#snapName').value = ''; renderSnaps(); toast((ex ? 'Оновлено' : 'Збережено') + ' «' + n + '»' + (PROF.key ? ' у профілі «' + PROF.login + '»' : '')); };
+$('#snapName').onkeydown = e => { if (e.key === 'Enter') $('#snapSave').click(); };
+$('#tSnaps').addEventListener('click', async e => {
+  const b = e.target.closest('[data-sn]'); if (!b) return; const n = b.dataset.n, x = snapsGet().find(y => y.name === n); if (!x) return;
+  if (b.dataset.sn === 'open') { snapApply(x); $('#snapDlg').hidden = true; }
+  else if (b.dataset.sn === 'upd') { snapPut(n, P); renderSnaps(); toast('«' + n + '» перезаписано поточними параметрами'); }
+  else if (b.dataset.sn === 'del') { if (snapArm !== n) { snapArm = n; renderSnaps(); setTimeout(() => { if (snapArm === n) { snapArm = null; renderSnaps(); } }, 5000); return; } snapArm = null; snapsSet(snapsGet().filter(y => y.name !== n)); renderSnaps(); toast('«' + n + '» видалено'); }
+  else if (b.dataset.sn === 'file') {
+    const body = { v: 1, kind: 'finplan-settings', name: x.name, at: x.at, by: PROF.login || ACC.login || '' };
+    let out = Object.assign({}, body, { P: x.P });
+    if (ACC.dk) { const iv = crypto.getRandomValues(new Uint8Array(12)); out = Object.assign({}, body, { enc: true, iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ACC.dk, new TextEncoder().encode(JSON.stringify(x.P)))) }); }
+    saveFile('Налаштування_' + x.name.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.json', new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }), 'Налаштування «' + x.name + '» збережено у файл');
+  }
+});
+$('#snapOpenF').onclick = () => $('#fSnap').click();
+$('#fSnap').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const o = JSON.parse(await f.text()); if (!o || o.kind !== 'finplan-settings') throw new Error('це не файл налаштувань фінплану');
+    let sp = o.P; if (o.enc) { if (!ACC.dk) throw new Error('файл зашифровано: спершу увійдіть на сайт');
+      try { sp = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, ACC.dk, unb64(o.ct)))); } catch (er) { throw new Error('файл зашифровано іншим ключем даних'); } }
+    const x = { name: o.name || f.name.replace(/\.json$/i, ''), at: o.at || new Date().toISOString(), P: sp };
+    snapPut(x.name, x.P); snapApply(x); renderSnaps();
+  } catch (er) { toast('Не вдалося відкрити: ' + er.message); }
 };
 
 /* ---------- шлюз: зашифровані дані сайту (data.enc.json) + доступи (access.json) ----------
@@ -691,9 +765,9 @@ function gate() {
 // після входу: той самий логін і пароль відкривають (або створюють) профіль параметрів
 async function gateProfile(login, pass) {
   try { const rec = await pGet(login);
-    if (!rec) { const o = await createProfile(login, pass); Object.assign(PROF, { key: o.k, salt: o.salt, login }); sessionStorage.setItem('fin2.prof', login); profUI(); return; }
+    if (!rec) { const o = await createProfile(login, pass); Object.assign(PROF, { key: o.k, salt: o.salt, login }); PROF.snaps = store.get('fin2.snaps') || []; sessionStorage.setItem('fin2.prof', login); profRemember(); profUI(); return; }
     if (rec.disabled) return toast('Профіль «' + rec.login + '» заблоковано адміністратором');
-    const o = await profOpen(rec, pass); P = Object.assign(clone(base.params), o.body.P); migrate(); pinData(); Object.assign(PROF, { key: o.key, salt: o.salt, login: rec.login }); sessionStorage.setItem('fin2.prof', rec.login);
+    const o = await profOpen(rec, pass); P = Object.assign(clone(base.params), o.body.P); migrate(); pinData(); Object.assign(PROF, { key: o.key, salt: o.salt, login: rec.login }); PROF.snaps = o.body.snaps || []; sessionStorage.setItem('fin2.prof', rec.login); profRemember();
     recalc(true); profUI(); toast('Завантажено ваші параметри (профіль «' + rec.login + '»)');
   } catch (e) { toast('Дані відкрито, але профіль параметрів не відкрився: ' + (e.message || e.code)); }
 }
@@ -785,7 +859,7 @@ $('#admNew').onclick = () => { $('#admGo').dataset.mode = 'new'; $('#admMode').t
 
 /* ---------- розрахунок ---------- */
 let tm = 0;
-function recalc(now) { clearTimeout(tm); tm = setTimeout(() => { ensureWeeks(); R = E.compute(D.sales, D.defer, P, D.debts, satFlat()); derive(); store.set('fin2.params', P); profAuto(); render(); }, now ? 0 : 120); }
+function recalc(now) { clearTimeout(tm); tm = setTimeout(() => { ensureWeeks(); R = E.compute(D.sales, D.defer, P, D.debts, satFlat()); derive(); store.set('fin2.params', P); sess.set('fin2.sessP', P); sess.set('fin2.sessF', F); profAuto(); render(); }, now ? 0 : 120); }
 
 function derive() {
   const nW = R.meta.nW, J = nW + 2, B6 = R.meta.B6;
@@ -1401,11 +1475,11 @@ $('#tAlias').addEventListener('change', e => { const t = e.target; if (t.dataset
 $('#tAlias').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { pushHist(); P.aliases.splice(+d.dataset.del, 1); recalc(true); } });
 $('#tSatLoad').addEventListener('click', e => {
   const b = e.target.closest('[data-sat]'); if (b) { st.satSlot = +b.dataset.sat; $('#fSat').click(); return; }
-  const d = e.target.closest('[data-satdel]'); if (d) { D.sat[+d.dataset.satdel] = null; store.set('fin2.data', D); recalc(true); toast('Борги сателіта прибрано'); }
+  const d = e.target.closest('[data-satdel]'); if (d) { D.sat[+d.dataset.satdel] = null; saveD(); recalc(true); toast('Борги сателіта прибрано'); }
 });
 $('#addAlias').onclick = () => { P.aliases.push({ fileName: '', owner: '' }); renderForms(); };
 $('#resetParams').onclick = () => { pushHist(); P = clone(base.params); recalc(true); toast('Параметри як у книзі v2 (можна скасувати)'); };
-$('#resetData').onclick = () => { D = clone(base); D.debts = unpackDebts(D.debts); D.sat = [null, null, null]; store.del('fin2.data'); recalc(true); toast('Повернуто дані за замовчуванням'); };
+$('#resetData').onclick = () => { D = clone(base); D.debts = unpackDebts(D.debts); D.sat = [null, null, null]; store.del('fin2.data'); sess.del('fin2.sessD'); recalc(true); toast('Повернуто дані за замовчуванням'); };
 
 /* ---------- вкладки ---------- */
 const views = ['plan', 'weeks', 'excl', 'suppliers', 'items', 'debts', 'sat0', 'sat1', 'sat2', 'groups', 'data', 'admin', 'help'];
@@ -1478,13 +1552,13 @@ const DEFAULT_PARAMS = {"periodStart": "2026-11-04", "periodEnd": "2026-11-24", 
     if (window.__DATA) base = window.__DATA;
     else if (ACC.on) { $('#src').textContent = 'Очікую вхід…'; g = await gate(); if (g) { base = g.bundle; ACC.bundle = g.bundle; } else { noData = true; base = empty(); } }
     else { try { base = await (await fetch('data.json')).json(); } catch (e) { noData = true; base = empty(); } }
-    D = (ACC.bundle ? null : store.get('fin2.data')) || clone(base); D.debts = unpackDebts(D.debts || []); if (!D.source) D.source = base.source;
+    D = (ACC.bundle ? sess.get('fin2.sessD') : store.get('fin2.data')) || clone(base); D.debts = unpackDebts(D.debts || []); if (!D.source) D.source = base.source;
     D.sat = Array.isArray(D.sat) ? D.sat.concat([null, null, null]).slice(0, 3) : [null, null, null];
-    P = Object.assign(clone(base.params), store.get('fin2.params') || {});
+    const sp = sess.get('fin2.sessP'); P = Object.assign(clone(base.params), sp || store.get('fin2.params') || {}); Object.assign(F, sess.get('fin2.sessF') || {});
     migrate(); pinData();
     if (sessionStorage.getItem('fin2.prof')) { $('#pLogin').value = sessionStorage.getItem('fin2.prof'); }
     recalc(true); profUI();
-    if (g && g.pass) gateProfile(g.login, g.pass);
+    if (g && g.pass) gateProfile(g.login, g.pass); else profRestore(!!sp);
     if (noData && !D.sales.length) { location.hash = 'data'; toast('Завантажте продажі, відстрочки й графік боргів у вкладці «Дані» або перетягніть файли у вікно'); }
   } catch (e) { $('#src').textContent = 'Не вдалося запустити розрахунок: ' + e.message + '. Завантажте файли у вкладці «Дані».'; location.hash = 'data'; }
 })();
