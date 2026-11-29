@@ -9,6 +9,15 @@
    "wk": "R8uEiyIOsYt3JjJVB+R6F1p5WPQDIJRaTtWTlWe9M0S8SH4trsbmgxz/aE2C513i",
    "created": "2026-11-29T09:24:17.080Z",
    "changed": "2026-11-29T10:05:27.062Z"
+  },
+  "комерція": {
+   "login": "комерція",
+   "admin": false,
+   "salt": "gUZlnuKRW9ofCbAe9AW61A==",
+   "iv": "gCTCcO1AmqZ93Nhx",
+   "wk": "av44ARrtbteQDKtZRJtpN1IlS1ZNQImdGbjgG/FxI1PvepIY//ZdzkAAi1VFGbFW",
+   "created": "2026-11-29T10:10:55.988Z",
+   "changed": "2026-11-29T10:10:55.988Z"
   }
  }
 }
