@@ -406,8 +406,9 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px}
 <div id="gate" hidden><form id="gForm" autocomplete="on">
   <h2 style="margin:0">Вхід у фінплан</h2>
   <p class="mute" style="margin:0" id="gInfo">Дані зашифровані. Введіть логін і пароль, щоб їх відкрити. Ваші параметри збережуться в профіль з тим самим логіном.</p>
-  <label class="sm">Логін<input id="gLogin" name="username" autocomplete="username" required></label>
-  <label class="sm">Пароль<input id="gPass" name="password" type="password" autocomplete="current-password" required></label>
+  <label class="sm">Логін<input id="gLogin" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+  <label class="sm">Пароль<input id="gPass" name="password" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" required></label>
+  <label class="sm mute"><input type="checkbox" onchange="document.getElementById('gPass').type=this.checked?'text':'password'"> показати пароль</label>
   <p class="err" id="gErr" role="alert"></p>
   <div class="btns"><button class="pri" id="gGo" type="submit">Увійти</button><button type="button" id="gSkip">Без даних</button></div>
 </form></div>
