@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Фінплан закупівель</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тверезий робочий інструмент фінансиста: спершу відповідь «чи вистачає грошей», далі деталі
+   IDEA: щотижнева нарада із закупівель: касовий план на 8 тижнів, борги поруч, але окремо від потреби
+   PICTURE: великий потижневий графік оплат (нові закупівлі + борги + прострочене) з лінією накопичення
+   COLOUR and TYPE: білий / графіт, чорнило, жовтий #ffd84a лише під головною цифрою і лінією накопичення; синій, бірюза, сірий для груп; Manrope
+   LAYOUT: шапка з даними → липка панель фільтрів → KPI → графік + групи → роки → топи → календар боргів → вкладки-таблиці */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#101418,#e8ecf0);--mute:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e7eb,#252c34);--soft:light-dark(#f4f6f8,#161c22);--card:light-dark(#ffffff,#13181d);
+--y:#ffd84a;--yink:#101418;--g1:light-dark(#2f6fde,#6d9bf0);--g2:light-dark(#0f9b8e,#3cc7b8);--g3:light-dark(#a3adb7,#66717c);
+--pn:light-dark(#101418,#dfe5ea);--ps:light-dark(#7a4fd6,#b39cf5);--pd:light-dark(#e07b2e,#f0a05f);--po:light-dark(#b42318,#ff8a7a);--neg:light-dark(#b42318,#ff8a7a);--ok:light-dark(#18794e,#5fd39b);--focus:light-dark(#2f6fde,#6d9bf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,2.6vw,32px) max(3.5vw,14px);max-width:1360px;margin:0 auto}
+h1{font-size:clamp(26px,3.2vw,38px);line-height:1.08;margin:0 0 6px;text-wrap:balance;font-weight:800}
+h2{font-size:20px;margin:0 0 10px;font-weight:700;line-height:1.25}
+h3{font-size:16px;margin:0 0 8px}
+.mute{color:var(--mute);font-size:14px}.sm{font-size:13px}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;padding-bottom:14px}.top>div:first-child{flex:1 1 560px}#src{font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:600 15px Manrope,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.ghost{border-color:transparent;background:transparent}
+button.mini{min-height:34px;padding:0 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input,select{font:16px Manrope,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:40px}
+input[type=number]{text-align:right;width:110px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--g1)}
+input.c{width:76px;min-height:34px;padding:3px 6px}input.w{width:130px;min-height:34px;padding:3px 6px}
+.filters{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--line)}
+.filters .band{padding-block:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-radius:0;min-height:38px;font-size:14px;background:var(--card)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.gchip{display:inline-flex;align-items:center;gap:6px}
+.gchip i,.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;flex:none}
+.fsearch{flex:1 1 220px;max-width:360px}
+.chipx{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--y);color:var(--yink);font-weight:700;white-space:nowrap;border:0;min-height:28px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--card);padding:14px 16px;position:relative}
+.kpi span{font-size:13px;color:var(--mute);display:block}
+.kpi b{display:block;font-size:clamp(21px,2.3vw,28px);line-height:1.15;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;margin:2px 0}
+.kpi small{font-size:13px;color:var(--mute);display:block}
+.kpi .ii{display:inline-grid}
+.kpi.key{background:var(--y);color:var(--yink)}.kpi.key span,.kpi.key small{color:#3b3f45}
+.kpi.bad b{color:var(--neg)}.kpi.good b{color:var(--ok)}
+.ii{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1px solid currentColor;font-size:11px;font-weight:700;cursor:help;margin-left:4px;vertical-align:1px;opacity:.7}
+.alerts{display:grid;gap:6px;margin-bottom:16px}
+.al{padding:8px 12px;border-radius:8px;background:var(--soft);font-size:14px;border-left:4px solid var(--g3)}
+.al.bad{border-left-color:var(--neg)}.al.good{border-left-color:var(--ok)}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}
+.grid2e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.grid2,.grid2e{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card)}
+.hd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:8px}.hd h2{margin:0}
+.fig{position:relative;min-height:360px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}.lg span{display:inline-flex;align-items:center;gap:5px}
+.bars .r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:10px;align-items:center;font-size:14px;padding:6px 4px;border-radius:6px;cursor:pointer}
+.bars .r:hover{background:var(--soft)}.bars .r.on{background:var(--soft);outline:1px solid var(--line)}
+.bars .r .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .t{height:14px;background:var(--soft);border-radius:4px;overflow:hidden;display:flex}.bars .t div{height:100%}
+.bars .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.years{width:100%}.years th,.years td{padding:6px 5px;font-size:13px}.years td:first-child{white-space:nowrap}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin:28px 0 16px}
+.tabs a{flex:none;padding:12px 14px;color:var(--mute);text-decoration:none;font-weight:700;border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+.scroll{overflow-x:auto}.tall{max-height:70vh;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:700;position:sticky;top:0;background:var(--card);z-index:1}
+th[data-s]{cursor:pointer;user-select:none}th[data-s]:hover{color:var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink)}tr.sub td{font-weight:700;background:var(--soft)}
+tr.hl td{background:color-mix(in srgb,var(--y) 22%,transparent)}
+tbody tr:hover td{background:var(--soft)}
+.neg{color:var(--neg)}.okc{color:var(--ok)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tools input[type=search]{flex:1 1 220px}
+.pager{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;flex-wrap:wrap}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 28px}
+.form label{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:15px;padding:6px 0;border-bottom:1px solid var(--line)}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.chip.bad{color:var(--neg)}.chip.ok{color:var(--ok)}
+a.lnk{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.drop{position:fixed;inset:12px;border:3px dashed var(--g1);border-radius:14px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:none;place-items:center;font-size:22px;font-weight:700;z-index:50}
+.drop.on{display:grid}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;transition:.25s;z-index:60;font-size:15px;max-width:min(92vw,600px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#tip{position:fixed;z-index:70;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.18);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;max-width:320px;display:none}
+#tip b{font-size:14px}#tip .row{display:flex;justify-content:space-between;gap:14px}#tip .row span:last-child{font-variant-numeric:tabular-nums;font-weight:700}
+.cal{display:grid;grid-auto-flow:column;grid-template-rows:18px repeat(7,minmax(14px,1fr));gap:3px;overflow-x:auto;padding-bottom:4px}
+.cal div{min-width:16px;border-radius:3px}.cal .m{font-size:11px;color:var(--mute);white-space:nowrap;overflow:visible}
+.cal .d{background:var(--soft);cursor:default}.cal .d.h{outline:2px solid var(--ink)}
+.calw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}.calw .dn{display:grid;grid-template-rows:18px repeat(7,minmax(14px,1fr));gap:3px;font-size:11px;color:var(--mute)}
+.spark{width:90px;height:22px;display:block}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+details>summary{cursor:pointer;font-weight:700;min-height:32px}
+.xm td.x{text-align:center;white-space:nowrap}.xm td.x label{display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;min-width:118px;font-variant-numeric:tabular-nums;cursor:pointer}.xm td.x.on{background:color-mix(in srgb,var(--neg) 12%,transparent)}.xm td.x.on label{text-decoration:line-through;color:var(--mute)}
+.wsel{display:flex;flex-wrap:wrap;gap:6px}.wsel button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.kbd{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute)}
+@media(max-width:600px){.filters{position:static}table{font-size:13px}.kpi{padding:12px}.filters .band{gap:8px}.hide-s{display:none}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.fig rect.bar{transition:opacity .15s}}
+@media print{.filters,.tabs,.btns,.tools,.pager{display:none}.band{max-width:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1 id="title">Закупівлі, оплати й борги по тижнях</h1>
+    <div class="mute" id="src">Завантаження даних…</div>
+  </div>
+  <div class="btns">
+    <button id="bProf" title="Профіль параметрів (логін і пароль)">Профіль: не вибрано</button>
+    <button id="bUndo" title="Скасувати останню зміну параметрів (Ctrl+Z)" disabled>↶ Скасувати</button>
+    <button id="bTheme" title="Тема оформлення">Тема: авто</button>
+    <button id="bExport" class="pri">Експорт у xlsx</button>
+  </div>
+</header>
+
+<div class="filters" id="filters"><div class="band">
+  <div class="seg" id="fGroups" role="group" aria-label="Групи"></div>
+  <input type="search" class="fsearch" id="fQ" placeholder="Постачальник або власник ліцензії  ( / )" list="dlOwners" aria-label="Фільтр за постачальником">
+  <datalist id="dlOwners"></datalist>
+  <label class="btns sm">Тижні <select id="fFrom" aria-label="З тижня"></select>–<select id="fTo" aria-label="По тиждень"></select></label>
+  <div class="seg" id="fYears" role="group" aria-label="Рік"></div>
+  <button class="mini ghost" id="fReset" hidden>Скинути фільтри</button>
+</div></div>
+
+<main class="band">
+  <div class="drop" id="drop">Відпустіть файл: продажі, відстрочки чи графік боргів визначу за заголовками; борги сателітів — за назвою файлу (Аптека Конекс, Конекс-Фарм, Фармавін)</div>
+  <section class="kpis" id="kpis" aria-live="polite"></section>
+  <div class="alerts" id="alerts"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="hd"><h2 id="chTitle">Оплати по тижнях</h2>
+        <div class="seg" id="chMode" role="group" aria-label="Що показати">
+          <button data-m="pay" aria-pressed="true">Оплати</button><button data-m="buy" aria-pressed="false">Закупівлі</button><button data-m="stock" aria-pressed="false">Залишок і дефектура</button>
+        </div></div>
+      <div class="fig" id="chart"><svg id="svg" role="img" aria-label="Потижневий графік"></svg></div>
+      <div class="lg" id="chLg"></div>
+      <div class="mute sm" style="margin-top:4px">Наведіть на тиждень, щоб побачити розклад; клік відфільтрує дашборд за цим тижнем.</div>
+    </div>
+    <div class="card">
+      <h2>Закупівлі за групами</h2>
+      <div class="bars" id="gbars"></div>
+      <h3 style="margin-top:18px">Підсумки по роках</h3>
+      <div class="scroll"><table class="years" id="tYears"></table></div>
+      <div class="mute sm" id="yearsNote" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="grid2e" style="margin-top:24px">
+    <div class="card">
+      <div class="hd"><h2>Топ постачальників</h2>
+        <div class="btns"><select id="topM" aria-label="Показник"><option value="buy">за закупівлями</option><option value="pay">за оплатами нових закупівель</option><option value="later">за оплатами після горизонту</option><option value="lost">за дефектурою</option><option value="cut">за недозакупкою через бюджет</option></select>
+        <select id="topN" aria-label="Скільки"><option>10</option><option>20</option><option>30</option></select></div></div>
+      <div class="bars" id="topSup"></div>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Найбільші борги постачальникам</h2><span class="lg" style="margin:0"><span><i style="background:var(--po)"></i>Прострочено</span><span><i style="background:var(--pd)"></i>За графіком у вибраних тижнях</span></span></div>
+      <div class="bars" id="topDebt"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="hd"><h2>Календар боргів за графіком (постачальники й сателіти)</h2><span class="mute sm" id="calNote"></span></div>
+    <div class="calw"><div class="dn"><span></span><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div><div class="cal" id="cal"></div></div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <a href="#plan">Фінплан</a><a href="#weeks">Параметри тижнів</a><a href="#excl">Виключення</a><a href="#suppliers">Постачальники</a><a href="#items">Товари</a><a href="#debts">Борги</a><a href="#sat0">Аптека Конекс</a><a href="#sat1">Конекс-Фарм</a><a href="#sat2">Фармавін</a><a href="#groups">Групи і правила</a><a href="#data">Дані</a><a href="#admin" id="tabAdmin" hidden>Адмінка профілів</a><a href="#help">Як рахується</a>
+  </nav>
+
+  <section id="v-plan">
+    <div class="tools"><span class="mute">Повний фінплан моделі по тижнях (фільтри групи й постачальника тут не діють, щоб накопичення і сигнал були як у книзі).</span>
+      <label class="mute"><input type="checkbox" id="planDet"> детально по групах</label><button class="mini" data-copy="tPlan">Копіювати таблицю</button></div>
+    <div class="scroll tall"><table id="tPlan"></table></div>
+  </section>
+
+  <section id="v-weeks" hidden>
+    <p class="mute">Параметри задаються на кожен тиждень окремо. Порожній бюджет на закупівлю = без обмеження. «Фактично сплачено» замінює розрахункові оплати в накопиченні. Що не купувати, вирішуєте ви у вкладці «Виключення». Усе перераховується одразу.</p>
+    <div class="tools"><button class="mini" id="wCopy1">Скопіювати тиждень 1 на всі</button><button class="mini" id="wAdd">+ тиждень</button><button class="mini" id="wDel">− тиждень</button><button class="mini" id="wShift" title="Понеділок 1-го тижня +7 днів, параметри зсуваються на тиждень">Зсунути горизонт на тиждень →</button></div>
+    <div class="scroll"><table id="tWeeks"></table></div>
+  </section>
+
+  <section id="v-excl" hidden>
+    <p class="mute">Програма лише рахує потребу. Що не купувати, вирішуєте ви: відмітьте комірку «власник × група» у потрібному тижні, і її потреба не піде в закупівлю й бюджет. Залишок цих товарів далі зменшується продажами, тож у наступні тижні потреба буде більшою. Матриця зберігається окремо для кожного тижня.</p>
+    <div class="tools"><div class="wsel" id="xWeeks" role="group" aria-label="Тиждень"></div></div>
+    <div class="tools"><input type="search" id="xq" placeholder="Пошук власника"><label class="mute"><input type="checkbox" id="xOnly"> лише з виключеннями</label>
+      <button class="mini" id="xNext">Скопіювати цей тиждень на наступні</button><button class="mini" id="xClear">Очистити тиждень</button><button class="mini" data-copy="tExcl">Копіювати таблицю</button></div>
+    <div class="scroll tall"><table id="tExcl" class="xm"></table></div>
+    <h2 style="margin-top:24px">Виключено по тижнях</h2>
+    <div class="scroll"><table id="tExclSum"></table></div>
+  </section>
+
+  <section id="v-suppliers" hidden>
+    <div class="tools"><input type="search" id="sq" placeholder="Пошук у таблиці"><label class="mute"><input type="checkbox" id="sOnlyOvr"> лише з індивідуальними умовами</label><button class="mini" data-copy="tSup">Копіювати таблицю</button></div>
+    <p class="mute">Відстрочка, день закупівлі й оплати (1=Пн … 7=Нд) редагуються в рядку: це індивідуальні умови з найвищим пріоритетом. Клік на назву розгортає тижні. Борги підтягуються за точним збігом назви (або аліасом).</p>
+    <div class="scroll"><table id="tSup"></table></div>
+    <div class="pager" id="sPager"></div>
+  </section>
+
+  <section id="v-items" hidden>
+    <div class="tools">
+      <input type="search" id="iq" placeholder="Пошук товару">
+      <select id="iStat" aria-label="Статус"><option value="">Усі статуси</option></select>
+      <label class="mute"><input type="checkbox" id="iWeeks"> закупівлі по тижнях</label>
+      <button class="mini" data-copy="tItems">Копіювати сторінку</button>
+    </div>
+    <div class="scroll"><table id="tItems"></table></div>
+    <div class="pager" id="iPager"></div>
+  </section>
+
+  <section id="v-debts" hidden>
+    <div class="tools"><input type="search" id="dq" placeholder="Пошук постачальника в графіку боргів"><button class="mini" data-copy="tDebts">Копіювати таблицю</button></div>
+    <p class="mute">Борги не змішуються з залишками й не змінюють потребу в закупівлях. Прострочене окремо: у план оплат воно потрапляє лише сумою, яку ви вносите у «Параметрах тижнів».</p>
+    <h2>Сателіти</h2>
+    <p class="mute">Окремий рядок у графіку майбутніх платежів: борги сателітів по датах, згорнуті в тижні так само, як борги постачальникам. Розбивка до постачальника — у вкладці кожного сателіта.</p>
+    <div class="scroll"><table id="tSat"></table></div>
+    <h2 style="margin-top:24px">Постачальники</h2>
+    <div class="scroll tall"><table id="tDebts"></table></div>
+    <div class="pager" id="dPager"></div>
+  </section>
+
+  <section id="v-sat0" hidden data-sat-tab="0"></section>
+  <section id="v-sat1" hidden data-sat-tab="1"></section>
+  <section id="v-sat2" hidden data-sat-tab="2"></section>
+
+  <section id="v-groups" hidden>
+    <div class="scroll"><table id="tGroups"></table></div>
+    <h2 style="margin-top:28px">Правила: комбінація → група і пріоритет</h2>
+    <p class="mute">Пріоритет для обмеження бюджетом: група, далі ABC (A→C), XYZ (X→Z), KLM (K→M). KLM «-» вважається M; ABC «-» = «---». Групу можна змінити.</p>
+    <div class="scroll"><table id="tRules" class="stack"></table></div>
+  </section>
+
+  <section id="v-data" hidden>
+    <div class="panel" id="profPanel"><h2>Профілі параметрів (логін і пароль)</h2>
+      <p class="mute">Профіль зберігає всі ваші налаштування: параметри тижнів, матрицю виключень, бюджети, норми, дні закупівлі й оплати, індивідуальні умови, аліаси, правила груп. Файли продажів і боргів у профіль не входять (їх завантажуєте щотижня). Поки ви увійшли, кожна зміна автоматично зберігається у профіль.</p>
+      <div class="btns" id="profForm"><input id="pLogin" placeholder="Логін" autocomplete="username" style="width:180px"><input id="pPass" type="password" placeholder="Пароль" autocomplete="current-password" style="width:180px">
+        <button id="pIn" class="pri">Увійти</button><button id="pNew">Створити профіль з поточних параметрів</button></div>
+      <div class="btns" id="profOn" hidden><span id="pWho" style="font-weight:700"></span><button id="pSave">Зберегти зараз</button><button id="pExp">Експорт профілю у файл</button><button id="pOut">Вийти</button>
+        <input id="pNewPass" type="password" placeholder="Новий пароль" autocomplete="new-password" style="width:170px"><button id="pChg">Змінити пароль</button></div>
+      <p class="mute sm" id="pWhere"></p>
+      <div class="btns" style="margin-top:8px"><button id="pImp" class="mini">Імпорт профілю з файлу</button><input type="file" id="fProf" accept=".json" hidden><span class="mute sm" id="pList"></span></div>
+      <p class="mute sm">Як це захищено: параметри профілю шифруються вашим паролем (PBKDF2 + AES-GCM) ще в браузері; у сховище потрапляють лише зашифровані дані, тож навіть адміністратор не бачить параметрів і не знає паролів. Забутий пароль не відновлюється: адміністратор може лише задати новий, перезаписавши профіль поточними параметрами. Блокування профілю — правило сторінки, а не криптографія. Файл профілю (експорт/імпорт) теж зашифрований.</p>
+    </div>
+    <div class="panel"><h2>Нові дані</h2>
+      <p class="mute">Щотижня: завантажте продажі (назва з періодом, напр. «04.11-24.11», задасть дати), відстрочки й «Графік оплат». Можна перетягнути файли у вікно.</p>
+      <div class="btns"><button id="bSales">Продажі (xlsx)</button><button id="bDefer">Відстрочки (xlsx)</button><button id="bDebts">Графік боргів (xlsx)</button></div>
+      <input type="file" id="fSales" accept=".xlsx,.xls,.csv" hidden><input type="file" id="fDefer" accept=".xlsx,.xls,.csv" hidden><input type="file" id="fDebts" accept=".xlsx,.xls,.csv" hidden>
+      <p class="mute" id="dataInfo"></p>
+    </div>
+    <div class="panel"><h2>Борги сателітів</h2>
+      <p class="mute">Формат як у «Графік оплат»: рядок заголовка з «Поставщик/Контрагент», «Просрочено», далі дати (дд.мм.рр), у кінці «Всего долг»; рядки «Общий итог» пропускаються. Кожен файл — один сателіт: усі рядки файлу йдуть у його рядок графіка. Якщо в одному файлі є рядки з назвами кількох сателітів, вони розкладаються по сателітах.</p>
+      <div class="scroll"><table id="tSatLoad"></table></div>
+      <input type="file" id="fSat" accept=".xlsx,.xls,.csv" hidden></div>
+    <div class="panel"><h2>Період і горизонт</h2><div class="form" id="fParams"></div></div>
+    <div class="panel"><h2>Аліаси назв</h2><p class="mute">Якщо у файлі відстрочок чи боргів компанія названа інакше, ніж «Власник ліцензії» в продажах.</p>
+      <div class="scroll"><table id="tAlias"></table></div><div class="btns" style="margin-top:10px"><button id="addAlias">Додати аліас</button></div></div>
+    <div class="panel"><h2>Скидання</h2><div class="btns"><button id="resetParams">Параметри як у книзі v2</button><button id="resetData">Дані за замовчуванням</button></div>
+      <p class="mute">Параметри й завантажені файли зберігаються лише у вашому браузері й нікуди не надсилаються.</p></div>
+  </section>
+
+  <section id="v-admin" hidden>
+    <div class="panel"><h2>Адмінка профілів</h2><p class="mute" id="admWhere"></p>
+      <div class="scroll"><table id="tAdm"></table></div></div>
+    <div class="panel"><h2>Створити профіль або задати новий пароль</h2>
+      <p class="mute">Профіль створюється з параметрів, які зараз на екрані: налаштуйте тижні, виключення й умови, потім створіть профіль і передайте логін та пароль колезі. <button class="mini" id="admNew">Новий профіль</button></p>
+      <div class="btns"><input id="admLogin" placeholder="Логін" style="width:200px" autocomplete="off"><input id="admPass" type="password" placeholder="Пароль (від 6 символів)" style="width:220px" autocomplete="new-password"><button id="admGo" class="pri" data-mode="new">Зберегти</button></div>
+      <p class="mute sm" id="admMode">Новий профіль із параметрів, що зараз на екрані.</p></div>
+  </section>
+
+  <section id="v-help" hidden>
+    <div class="panel" style="max-width:900px">
+      <h2>Логіка розрахунку (книга «ABC_XYZ_KLM_3_групи_v2.xlsx», логіка від 26.11)</h2>
+      <ul>
+        <li>Продажі й залишки в цінах закупівлі з ПДВ. Середньоденний продаж = продажі за базовий період / днів періоду.</li>
+        <li>Група: комбінація ABC/XYZ/KLM → «Правила». Норма покриття по тижнях: Ядро 18, Оборот 14, Баласт 8 днів.</li>
+        <li>Розрахункова потреба тижня = середньоденний продаж × норма − залишок на день закупівлі; далі потижнево (залишок після поставки − 7 днів продажу). Це інформація, а не рішення: програма сама нічого не викреслює.</li>
+        <li>Матриця виключень (вкладка «Виключення»): ви відмічаєте тиждень × власник × група, і потреба цієї комірки не йде в закупівлю й бюджет. Потреба до закупівлі = розрахункова − виключене. Дефектура = продаж, на який не вистачило товару.</li>
+        <li>Бюджет на закупівлю тижня: якщо менший за потребу до закупівлі, купуємо від групи 1 до 3, у групі за ABC, XYZ, KLM; комбінація, що не вміщується, купується частково.</li>
+        <li>Оплата нових закупівель = день закупівлі + відстрочка, зсув до дня оплати контракту. Умови: індивідуальні → файл відстрочок (з аліасом) → відстрочка тижня за замовчуванням.</li>
+        <li>Борги з «Графіка оплат» згортаються в тижні за датами. Прострочене окремо, у план потрапляє введеною сумою. Борги й залишки не змішуються.</li>
+        <li>Сателіти (Аптека Конекс, Конекс-Фарм, Фармавін) — окремий рядок графіка платежів, файли того самого формату; їхнє прострочене теж вноситься вручну окремою колонкою. Оплати за моделлю = нові закупівлі + борги постачальникам + прострочене + борги сателітів + прострочене сателітів.</li>
+        <li>Горизонт — N тижнів від понеділка 1-го тижня, не обмежений 31.12. Підсумки по роках — за роком початку тижня.</li>
+        <li>Сигнал: накопичені оплати (факт, якщо внесено, інакше модель) більші за накопичений плановий бюджет → «Дефіцит бюджету». Повернення коштів від продажів не враховуються.</li>
+      </ul>
+      <h2>Ще не підтверджено</h2>
+      <ul><li>Горизонт 8 тижнів за замовчуванням.</li><li>Файл сателіта має той самий формат, що «Графік оплат»; один файл = один сателіт.</li><li>Нові тижні («+ тиждень», зсув горизонту) отримують виключення останнього тижня, їх можна змінити.</li><li>Матриця правил, дні закупівлі/оплати й умови контрактів одні на весь запуск, не по тижнях.</li><li>У частково фінансованій комбінації бюджет ділиться пропорційно між товарами.</li><li>Підсумки по роках — за роком початку тижня.</li></ul>
+      <p class="mute">Рушій — точна копія формул книги v2 (звірено до 1e-6 грн). На стартових даних: закупівлі тижнів 1–5 (до 03.01) 707,1 млн; борги за графіком із простроченим 1 423,4 млн, з них прострочено 176,1 млн.</p>
+      <p class="mute">Гарячі клавіші: <span class="kbd">/</span> пошук постачальника, <span class="kbd">Ctrl+Z</span> скасувати зміну параметрів.</p>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<div id="tip" role="tooltip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="engine_v2.js"></script>
+<script>
+{
+const E = window.FinEngineV2, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf0 = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 });
+const f0 = v => v == null || !isFinite(v) ? '' : nf0.format(Math.round(v));
+const mln = v => (v / 1e6).toLocaleString('uk-UA', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' млн';
+const pct = (a, b) => b ? (a / b * 100).toLocaleString('uk-UA', { maximumFractionDigits: 1 }) + '%' : '—';
+const DAYS = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+const MON = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+const dm = n => { const d = E.toDate(n); return String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0'); };
+const dmy = n => dm(n) + '.' + String(E.toDate(n).getUTCFullYear()).slice(2);
+const GN = ['Ядро', 'Оборот', 'Баласт'], GC = ['var(--g1)', 'var(--g2)', 'var(--g3)'];
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3500); };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const clone = o => JSON.parse(JSON.stringify(o));
+const key = s => String(s == null ? '' : s).toLowerCase().trim();
+const SATS = ['Аптека Конекс', 'Конекс-Фарм', 'Фармавін'];
+const satOf = s => { const t = key(s).replace(/[«»"'’ʼ]/g, ''); return /конекс[\s-]*фарм/.test(t) ? 1 : /аптека.*конекс|конекс.*аптека/.test(t) ? 0 : /фармав[іиi]н/.test(t) ? 2 : -1; };
+const satFlat = () => SATS.flatMap((_, i) => (D.sat && D.sat[i] && D.sat[i].rows) || []);
+
+let base = null, D = null, P = null, R = null, V = null;
+const F = { g: [true, true, true], q: '', from: 0, to: 99 };
+const st = { xw: 0, mode: 'pay', sSort: 'buy', sDir: -1, sPage: 0, iSort: 'buyT', iDir: -1, iPage: 0, dSort: 'total', dDir: -1, dPage: 0, open: new Set(), hist: [] };
+
+/* ---------- тема ---------- */
+const THEMES = [['', 'авто'], ['light', 'світла'], ['dark', 'темна']];
+let theme = store.get('fin2.theme') || '';
+function applyTheme() { if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme; $('#bTheme').textContent = 'Тема: ' + THEMES.find(t => t[0] === theme)[1]; }
+$('#bTheme').onclick = () => { theme = THEMES[(THEMES.findIndex(t => t[0] === theme) + 1) % 3][0]; store.set('fin2.theme', theme); applyTheme(); draw(); };
+applyTheme();
+
+/* ---------- дані ---------- */
+const unpackDebts = arr => arr.map(d => ({ name: d.name, overdue: d.overdue || 0, byDate: (d.byDate || []).map(x => Array.isArray(x) ? { date: x[0], amount: x[1] } : x) }));
+const norm = s => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim();
+function readBook(buf) { const wb = XLSX.read(buf, { type: 'array', cellDates: false }); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null, blankrows: false }); }
+function detect(rows) {
+  for (let h = 0; h < Math.min(rows.length, 10); h++) {
+    const raw = rows[h] || [], hdr = raw.map(norm), find = (...w) => hdr.findIndex(c => w.some(x => c.includes(x)));
+    const iN = find('поставщик', 'постачальник', 'контрагент'), iO = find('просроч', 'простроч');
+    if (iN >= 0 && iO >= 0) {
+      const dc = [];
+      raw.forEach((c, i) => { if (i <= iO) return; let d = null; if (typeof c === 'number' && c > 30000 && c < 80000) d = Math.round(c) - 25569; else if (c != null) d = E.parseDMY(String(c)); if (d != null) dc.push([i, d]); });
+      const out = [];
+      for (const r of rows.slice(h + 1)) {
+        if (!r || r[iN] == null || r[iN] === '') continue; const nm = String(r[iN]);
+        if (/^(общий|загальн|итог|разом|всього|всего)/i.test(nm.trim())) continue;
+        out.push({ name: nm, overdue: typeof r[iO] === 'number' ? r[iO] : 0, byDate: dc.filter(([i]) => typeof r[i] === 'number' && r[i]).map(([i, d]) => ({ date: d, amount: r[i] })) });
+      }
+      return { type: 'debts', rows: out };
+    }
+    const iT = find('товар'), iW = find('власник'), iA = hdr.indexOf('abc'), iS = find('продаж'), iR = find('залишок');
+    if (iT >= 0 && iW >= 0 && iA >= 0 && iS >= 0) {
+      const iX = hdr.indexOf('xyz'), iK = hdr.indexOf('klm');
+      return { type: 'sales', rows: rows.slice(h + 1).filter(r => r && r[iT] != null && r[iT] !== '').map(r => [r[iT], r[iW], r[iA], iX < 0 ? '' : r[iX], iK < 0 ? '' : r[iK], r[iS], iR < 0 ? 0 : r[iR]]) };
+    }
+    const iM = find('маркет', 'власник'), iP = find('постачальник'), iD = find('відтермін', 'відстроч');
+    if (iM >= 0 && iD >= 0) { const iTop = find('топ'); return { type: 'defer', rows: rows.slice(h + 1).filter(r => r && r[iM] != null && r[iM] !== '').map(r => [r[iM], iP < 0 ? '' : r[iP], iTop < 0 ? '' : r[iTop], r[iD]]) }; }
+  }
+  return null;
+}
+// запасний розбір графіка (для файлів сателітів із нестандартними заголовками): рядок, де ≥3 клітинки — дати
+function detectLooseDebts(rows) {
+  const asDay = c => typeof c === 'number' && c > 30000 && c < 80000 ? Math.round(c) - 25569 : c != null ? E.parseDMY(String(c)) : null;
+  for (let h = 0; h < Math.min(rows.length, 15); h++) {
+    const raw = rows[h] || [], dc = []; raw.forEach((c, i) => { const d = asDay(c); if (d != null) dc.push([i, d]); });
+    if (dc.length < 3) continue;
+    const hdr = raw.map(norm), first = dc[0][0];
+    let iO = hdr.findIndex((c, i) => i < first && /просроч|простроч/.test(c));
+    let iN = hdr.findIndex((c, i) => i < first && /поставщ|постач|контрагент|сател|назва|наимен|найменув|компан|організ|организ/.test(c));
+    if (iN < 0) { for (let i = 0; i < first; i++) if (i !== iO && rows.slice(h + 1, h + 20).some(r => r && typeof r[i] === 'string' && r[i].trim())) { iN = i; break; } }
+    if (iN < 0) continue;
+    const out = [];
+    for (const r of rows.slice(h + 1)) {
+      if (!r || r[iN] == null || r[iN] === '') continue; const nm = String(r[iN]);
+      if (/^(общий|загальн|итог|разом|всього|всего)/i.test(nm.trim())) continue;
+      out.push({ name: nm, overdue: iO >= 0 && typeof r[iO] === 'number' ? r[iO] : 0, byDate: dc.filter(([i]) => typeof r[i] === 'number' && r[i]).map(([i, d]) => ({ date: d, amount: r[i] })) });
+    }
+    return { type: 'debts', rows: out, loose: true };
+  }
+  return null;
+}
+async function loadSat(file, slot) {
+  try {
+    const rows = readBook(await file.arrayBuffer());
+    let got = detect(rows); if (!got || got.type !== 'debts') got = detectLooseDebts(rows);
+    if (!got || !got.rows.length) return toast('У «' + file.name + '» не знайшов графіка боргів: потрібні назва контрагента і колонки з датами.');
+    D.sat = D.sat || [null, null, null];
+    // файл із рядками кількох сателітів розкладаємо по них; інакше весь файл — вибраний сателіт
+    const by = [[], [], []]; for (const r of got.rows) { const i = satOf(r.name); if (i >= 0) by[i].push(r); }
+    const split = by.filter(a => a.length).length >= 2;
+    if (split) by.forEach((a, i) => { if (a.length) D.sat[i] = { file: file.name, rows: a }; });
+    else { if (slot == null || slot < 0) slot = satOf(file.name); if (slot < 0) return toast('Не зрозумів, якого сателіта файл «' + file.name + '». Завантажте його кнопкою в потрібному рядку («Дані» → «Борги сателітів»).'); D.sat[slot] = { file: file.name, rows: got.rows }; }
+    toast('Борги сателітів: ' + (split ? by.map((a, i) => a.length ? SATS[i] : '').filter(Boolean).join(', ') : SATS[slot] + ', ' + got.rows.length + ' рядків') + (got.loose ? '. Формат нестандартний: перевірте суми у вкладці «Борги».' : ''));
+    if (!store.set('fin2.data', D)) toast('Файл завантажено, але браузер не зберіг його між візитами (завеликий)');
+    recalc(true);
+  } catch (e) { toast('Не вдалося прочитати файл: ' + e.message); }
+}
+function periodFromName(name) {
+  const m = String(name).match(/(\d{1,2})\.(\d{1,2})\s*[-–]\s*(\d{1,2})\.(\d{1,2})/); if (!m) return null;
+  const y = E.toDate(E.fromISO(P.periodEnd)).getUTCFullYear(), p = n => String(n).padStart(2, '0');
+  const s = E.fromISO(y + '-' + p(m[2]) + '-' + p(m[1])), e = E.fromISO(y + '-' + p(m[4]) + '-' + p(m[3]));
+  return [E.iso(s > e ? s - 365 : s), E.iso(e)];
+}
+const LBL = { sales: 'продажі', defer: 'відстрочки', debts: 'графік боргів' };
+async function loadFile(file, expect) {
+  try {
+    const got = detect(readBook(await file.arrayBuffer()));
+    if (!got) return toast('Не знайшов потрібних колонок у «' + file.name + '». Перевірте заголовки.');
+    if (expect && got.type !== expect) toast('Файл розпізнано як ' + LBL[got.type]);
+    D[got.type] = got.rows; D.source[got.type] = file.name;
+    if (got.type === 'sales') {
+      const per = periodFromName(file.name);
+      if (per) { pushHist(); P.periodStart = per[0]; P.periodEnd = per[1]; const mon = E.fromISO(per[1]) + 1 + ((8 - E.toDate(E.fromISO(per[1]) + 1).getUTCDay()) % 7); P.week1 = E.iso(mon); }
+      toast('Продажі: ' + nf0.format(got.rows.length) + ' рядків' + (per ? ', період ' + dm(E.fromISO(per[0])) + '–' + dm(E.fromISO(per[1])) + ', 1-й тиждень з ' + dm(E.fromISO(P.week1)) : '. Перевірте дати у вкладці «Дані»'));
+    } else toast(LBL[got.type][0].toUpperCase() + LBL[got.type].slice(1) + ': ' + nf0.format(got.rows.length) + ' рядків');
+    if (!store.set('fin2.data', D)) toast('Файл завантажено, але браузер не зберіг його між візитами (завеликий)');
+    recalc(true);
+  } catch (e) { toast('Не вдалося прочитати файл: ' + e.message); }
+}
+for (const [b, f, t] of [['#bSales', '#fSales', 'sales'], ['#bDefer', '#fDefer', 'defer'], ['#bDebts', '#fDebts', 'debts']]) {
+  $(b).onclick = () => $(f).click(); $(f).onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0], t); e.target.value = ''; };
+}
+const drop = $('#drop');
+addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('on'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) drop.classList.remove('on'); });
+addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('on'); for (const f of e.dataTransfer.files) satOf(f.name) >= 0 ? loadSat(f) : loadFile(f); });
+$('#fSat').onchange = e => { if (e.target.files[0]) loadSat(e.target.files[0], st.satSlot); e.target.value = ''; };
+
+/* ---------- параметри, історія ---------- */
+function pushHist() { st.hist.push(JSON.stringify(P)); if (st.hist.length > 40) st.hist.shift(); $('#bUndo').disabled = false; }
+function undo() { if (!st.hist.length) return; P = JSON.parse(st.hist.pop()); $('#bUndo').disabled = !st.hist.length; recalc(true); toast('Зміну скасовано'); }
+$('#bUndo').onclick = undo;
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#fQ').focus(); }
+});
+function ensureWeeks() { const W = P.weeks; while (W.length < P.nW) W.push(Object.assign(clone(W[W.length - 1] || { order: true, norms: [18, 14, 8], defDefer: 14, excl: [] }), { budget: null, plan: null, actual: null, overdue: null, overdueSat: null })); if (W.length > P.nW) W.length = P.nW; }
+
+/* ---------- міграція збережених параметрів (до 29.11) ---------- */
+function migrate() {
+  for (const c in P.rules) P.rules[c] = E.normGroup(P.rules[c]);
+  const owners = [...new Set(D.sales.map(r => E.ekey(r[1])).filter(Boolean))];
+  for (const w of P.weeks) {
+    if (!Array.isArray(w.excl)) w.excl = [];
+    // раніше «купувати Баласт = Ні» тепер записується як ваше виключення групи 3 для всіх власників
+    if (w.buyBallast === false) for (const o of owners) if (!w.excl.includes(o + '|3')) w.excl.push(o + '|3');
+    delete w.buyBallast;
+  }
+}
+
+/* ---------- профілі: параметри, зашифровані паролем (PBKDF2-SHA256 → AES-GCM) ----------
+   Сховище: база веб-сторінки (колекція profiles, доступна з будь-якого пристрою), якщо вона є; інакше localStorage цього браузера. */
+const PROF = { key: null, login: null, salt: null, h: 0, q: Promise.resolve() };
+const PB = { db: null, user: null, owner: false, cloud: false, list: [], ready: false };
+const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const pid = l => 'p-' + [...new TextEncoder().encode(key(l))].map(b => b.toString(16).padStart(2, '0')).join('');
+const localAll = () => store.get('fin2.profiles') || {};
+async function pGet(l) { if (PB.cloud) { const sn = await PB.db.collection('profiles').doc(pid(l)).get(); return sn.exists ? sn.data() : null; } return localAll()[key(l)] || null; }
+async function pPut(rec) { if (PB.cloud) return PB.db.collection('profiles').doc(pid(rec.login)).set(rec); const all = localAll(); all[key(rec.login)] = rec; if (!store.set('fin2.profiles', all)) throw new Error('браузер не зберіг профіль'); }
+async function pDelete(l) { if (PB.cloud) return PB.db.collection('profiles').doc(pid(l)).delete(); const all = localAll(); delete all[key(l)]; store.set('fin2.profiles', all); }
+async function pList() { if (PB.cloud) return PB.list; return Object.values(localAll()); }
+async function profKey(pass, salt) {
+  if (!crypto?.subtle) throw new Error('браузер не підтримує шифрування на цій сторінці');
+  const b = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, b, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function profSeal(login, k, salt, prev, params) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), now = new Date().toISOString();
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ login, P: params || P, saved: now })));
+  return { v: 1, login, salt: b64(salt), iv: b64(iv), ct: b64(ct), updated: now, created: prev?.created || now, disabled: !!prev?.disabled };
+}
+async function profOpen(rec, pass) {
+  const salt = unb64(rec.salt), k = await profKey(pass, salt);
+  let pt; try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, k, unb64(rec.ct)); } catch (e) { throw new Error('невірний пароль'); }
+  return { key: k, salt, body: JSON.parse(new TextDecoder().decode(pt)) };
+}
+// записи по черзі, один за одним
+const profPersist = () => (PROF.q = PROF.q.then(async () => {
+  if (!PROF.key) return; const prev = await pGet(PROF.login);
+  if (prev?.disabled) { toast('Профіль «' + PROF.login + '» заблоковано адміністратором: зміни не зберігаються'); return; }
+  await pPut(await profSeal(PROF.login, PROF.key, PROF.salt, prev));
+}).catch(e => toast('Не вдалося зберегти профіль: ' + (e.message || e.code))));
+const profAuto = () => { if (!PROF.key) return; clearTimeout(PROF.h); PROF.h = setTimeout(profPersist, 1500); };
+async function profUI() {
+  const on = !!PROF.key; $('#profForm').hidden = on; $('#profOn').hidden = !on;
+  $('#pWho').textContent = on ? 'Ви в профілі «' + PROF.login + '», зміни зберігаються автоматично' : '';
+  $('#bProf').textContent = 'Профіль: ' + (on ? PROF.login : 'не вибрано');
+  $('#pWhere').textContent = PB.cloud ? 'Профілі зберігаються в базі цієї веб-сторінки: вхід працює з будь-якого комп’ютера, де відкрито цю сторінку.' : 'Профілі зберігаються лише в цьому браузері (база сторінки недоступна).';
+  $('#tabAdmin').hidden = !(PB.owner || !PB.cloud);
+  if (!PB.cloud) { const n = (await pList()).map(r => r.login); $('#pList').textContent = n.length ? 'Профілі в цьому браузері: ' + n.join(', ') : 'У цьому браузері ще немає профілів.'; } else $('#pList').textContent = '';
+  renderAdmin();
+}
+const creds = () => { const l = $('#pLogin').value.trim(), pw = $('#pPass').value; if (!l || !pw) { toast('Введіть логін і пароль'); return null; } if (l.length > 60) { toast('Логін задовгий (до 60 символів)'); return null; } return [l, pw]; };
+$('#bProf').onclick = () => { location.hash = 'data'; setTimeout(() => (PROF.key ? $('#pSave') : $('#pLogin')).focus(), 50); };
+$('#pIn').onclick = async () => {
+  const c = creds(); if (!c) return;
+  try { const rec = await pGet(c[0]);
+    if (!rec) return toast('Профілю «' + c[0] + '» немає. Створіть його або попросіть адміністратора.');
+    if (rec.disabled) return toast('Профіль «' + rec.login + '» заблоковано адміністратором.');
+    const o = await profOpen(rec, c[1]); pushHist(); P = Object.assign(clone(base.params), o.body.P); migrate(); Object.assign(PROF, { key: o.key, salt: o.salt, login: rec.login }); sessionStorage.setItem('fin2.prof', rec.login);
+    $('#pPass').value = ''; recalc(true); profUI(); toast('Завантажено параметри профілю «' + rec.login + '»'); }
+  catch (e) { toast('Не вдалося увійти: ' + (e.message || e.code)); }
+};
+async function createProfile(login, pass, params) {
+  if (pass.length < 6) throw new Error('пароль має бути щонайменше 6 символів');
+  if (await pGet(login)) throw new Error('профіль «' + login + '» уже є');
+  const salt = crypto.getRandomValues(new Uint8Array(16)), k = await profKey(pass, salt);
+  await pPut(await profSeal(login, k, salt, null, params)); return { k, salt };
+}
+$('#pNew').onclick = async () => {
+  const c = creds(); if (!c) return;
+  try { const o = await createProfile(c[0], c[1]); Object.assign(PROF, { key: o.k, salt: o.salt, login: c[0] }); sessionStorage.setItem('fin2.prof', c[0]); $('#pPass').value = ''; profUI(); toast('Профіль «' + c[0] + '» створено з поточних параметрів'); }
+  catch (e) { toast('Не вдалося створити профіль: ' + (e.message || (e.code === 'invalid_argument' ? 'немає права запису (потрібен доступ «Учасник» або вище)' : e.code))); }
+};
+$('#pSave').onclick = async () => { await profPersist(); toast('Профіль збережено'); };
+$('#pOut').onclick = async () => { await profPersist(); Object.assign(PROF, { key: null, salt: null, login: null }); sessionStorage.removeItem('fin2.prof'); profUI(); toast('Ви вийшли з профілю. Параметри на екрані лишилися, але більше не зберігаються у профіль.'); };
+$('#pChg').onclick = async () => {
+  const np = $('#pNewPass').value; if (!np || np.length < 6) return toast('Новий пароль: щонайменше 6 символів');
+  try { const salt = crypto.getRandomValues(new Uint8Array(16)); PROF.key = await profKey(np, salt); PROF.salt = salt; await profPersist(); $('#pNewPass').value = ''; toast('Пароль змінено'); } catch (e) { toast('Не вдалося змінити пароль'); }
+};
+async function saveFile(name, blob, ok) {
+  try { if (!dl) { try { dl = await window.claude?.use?.('downloads'); } catch (e) {} }
+    if (dl) await dl.save({ filename: name, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    toast(ok); } catch (e) { toast(e && e.code === 'declined' ? 'Збереження скасовано' : 'Не вдалося зберегти файл'); }
+}
+$('#pExp').onclick = async () => { await profPersist(); await PROF.q; const rec = await pGet(PROF.login); saveFile('Профіль_' + PROF.login + '.json', new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' }), 'Профіль збережено у файл (зашифрований вашим паролем)'); };
+$('#pImp').onclick = () => $('#fProf').click();
+$('#fProf').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const rec = JSON.parse(await f.text()); if (!rec || rec.v !== 1 || !rec.login || !rec.ct) throw new Error('це не файл профілю');
+    const ex = !!(await pGet(rec.login)); await pPut(Object.assign({}, rec, { disabled: false })); profUI(); $('#pLogin').value = rec.login; $('#pPass').focus();
+    toast('Профіль «' + rec.login + '» ' + (ex ? 'оновлено' : 'додано') + ' з файлу. Введіть пароль і натисніть «Увійти».'); }
+  catch (er) { toast('Не вдалося імпортувати: ' + (er.message || er.code)); }
+};
+
+/* ---------- адмінка профілів (власник сторінки; у файловій версії — будь-хто на цьому комп’ютері) ---------- */
+const fdt = s => { if (!s) return '—'; const d = new Date(s); return d.toLocaleDateString('uk-UA') + ' ' + d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }); };
+let admArm = null;
+async function renderAdmin() {
+  if ($('#tabAdmin').hidden) return;
+  const L = (await pList()).slice().sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
+  $('#admWhere').textContent = PB.cloud ? 'Профілі в базі сторінки: ' + L.length + '. Бачите й керуєте лише ви як власник сторінки.' : 'Профілі в цьому браузері: ' + L.length + '.';
+  $('#tAdm').innerHTML = '<thead><tr><th>Логін</th><th>Створено</th><th>Остання зміна</th><th>Стан</th><th class="n">Розмір</th><th>Дії</th></tr></thead><tbody>' + (L.length ? L.map(r => { const id = esc(r.login);
+    return `<tr><td><b>${id}</b>${PROF.login && key(PROF.login) === key(r.login) ? ' <span class="chip ok">ви зараз тут</span>' : ''}</td><td>${fdt(r.created)}</td><td>${fdt(r.updated)}</td><td>${r.disabled ? '<span class="chip bad">заблоковано</span>' : '<span class="chip ok">активний</span>'}</td><td class="n">${nf0.format(Math.round((r.ct || '').length * 0.75 / 1024))} КБ</td>
+    <td><div class="btns"><button class="mini" data-adm="block" data-l="${id}">${r.disabled ? 'Розблокувати' : 'Заблокувати'}</button><button class="mini" data-adm="pass" data-l="${id}" title="Пароль старого профілю невідомий нікому, тож профіль перезаписується параметрами, які зараз на екрані, з новим паролем">Новий пароль…</button><button class="mini" data-adm="exp" data-l="${id}">Файл</button><button class="mini ${admArm === r.login ? 'pri' : ''}" data-adm="del" data-l="${id}">${admArm === r.login ? 'Точно видалити?' : 'Видалити'}</button></div></td></tr>`; }).join('') : '<tr><td colspan="6" class="mute">Профілів ще немає.</td></tr>') + '</tbody>';
+}
+$('#tAdm').addEventListener('click', async e => {
+  const b = e.target.closest('[data-adm]'); if (!b) return; const l = b.dataset.l, act = b.dataset.adm;
+  try { const rec = await pGet(l); if (!rec && act !== 'del') return toast('Профіль не знайдено');
+    if (act === 'block') { await pPut(Object.assign({}, rec, { disabled: !rec.disabled })); toast('Профіль «' + l + '» ' + (rec.disabled ? 'розблоковано' : 'заблоковано')); }
+    else if (act === 'del') { if (admArm !== l) { admArm = l; renderAdmin(); setTimeout(() => { if (admArm === l) { admArm = null; renderAdmin(); } }, 5000); return; }
+      admArm = null; await pDelete(l); if (PROF.login && key(PROF.login) === key(l)) Object.assign(PROF, { key: null, salt: null, login: null }); toast('Профіль «' + l + '» видалено'); }
+    else if (act === 'exp') saveFile('Профіль_' + rec.login + '.json', new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' }), 'Профіль збережено у файл');
+    else if (act === 'pass') { $('#admLogin').value = rec.login; $('#admPass').value = ''; $('#admPass').focus(); $('#admMode').textContent = 'Новий пароль для «' + rec.login + '»: профіль буде перезаписано параметрами, що зараз на екрані.'; $('#admGo').dataset.mode = 'reset'; return; }
+    if (!PB.cloud) profUI();
+  } catch (er) { toast('Не вдалося: ' + (er.message || er.code)); }
+});
+$('#admGo').onclick = async () => {
+  const l = $('#admLogin').value.trim(), pw = $('#admPass').value, mode = $('#admGo').dataset.mode || 'new';
+  if (!l || pw.length < 6) return toast('Логін і пароль (щонайменше 6 символів)');
+  try {
+    if (mode === 'reset') { const prev = await pGet(l); const salt = crypto.getRandomValues(new Uint8Array(16)); await pPut(await profSeal(prev ? prev.login : l, await profKey(pw, salt), salt, prev)); toast('Профіль «' + l + '»: пароль змінено, параметри — як зараз на екрані'); }
+    else { await createProfile(l, pw); toast('Профіль «' + l + '» створено з параметрів, що зараз на екрані. Передайте логін і пароль колезі.'); }
+    $('#admPass').value = ''; $('#admGo').dataset.mode = 'new'; $('#admMode').textContent = ''; if (!PB.cloud) profUI();
+  } catch (er) { toast('Не вдалося: ' + (er.message || er.code)); }
+};
+$('#admNew').onclick = () => { $('#admGo').dataset.mode = 'new'; $('#admMode').textContent = 'Новий профіль із параметрів, що зараз на екрані.'; $('#admLogin').value = ''; $('#admLogin').focus(); };
+// підключення бази сторінки (у файловій версії її немає — тоді localStorage)
+(async () => {
+  try {
+    const db = await window.claude?.use?.('db');
+    if (db) {
+      PB.db = db; PB.cloud = true; PB.user = await window.claude.use('user'); PB.owner = (await PB.user?.isOwner?.()) ?? false;
+      if (PB.owner) db.collection('profiles').onSnapshot(sn => { PB.list = sn.docs.map(d => d.data()); renderAdmin(); }, err => toast('Список профілів недоступний: ' + err.code));
+    }
+  } catch (e) { PB.cloud = false; }
+  PB.ready = true; profUI();
+})();
+
+/* ---------- розрахунок ---------- */
+let tm = 0;
+function recalc(now) { clearTimeout(tm); tm = setTimeout(() => { ensureWeeks(); R = E.compute(D.sales, D.defer, P, D.debts, satFlat()); derive(); store.set('fin2.params', P); profAuto(); render(); }, now ? 0 : 120); }
+
+function derive() {
+  const nW = R.meta.nW, J = nW + 2, B6 = R.meta.B6;
+  const defIdx = new Map(); for (const r of D.defer) if (r[0] != null && !defIdx.has(key(r[0]))) defIdx.set(key(r[0]), r);
+  const alias = new Map(); for (const a of P.aliases || []) if (a.owner) alias.set(key(a.owner), a.fileName);
+  const ovr = new Map(); for (const o of P.overrides || []) if (o.owner) ovr.set(key(o.owner), o);
+  // борги по тижнях (те саме правило, що в рушії)
+  const debts = (D.debts || []).map(d => {
+    const wk = new Array(J).fill(0); let tot = 0; const days = [];
+    for (const x of d.byDate) {
+      const dd = typeof x.date === 'number' ? x.date : E.parseDMY(x.date); if (dd == null) continue;
+      const a = +x.amount || 0, idx = dd < B6 ? 0 : Math.min(nW + 1, Math.floor((dd - B6) / 7) + 1);
+      wk[idx] += a; tot += a; days.push([dd, a]);
+    }
+    return { name: String(d.name), k: key(d.name), overdue: +d.overdue || 0, wk, total: tot, days };
+  });
+  const debtByKey = new Map(); for (const d of debts) { const o = debtByKey.get(d.k); if (o) { o.push(d); } else debtByKey.set(d.k, [d]); }
+  for (const c of R.contracts) {
+    const k = key(c.owner), o = ovr.get(k), fileName = alias.has(k) ? alias.get(k) : c.owner, dr = defIdx.get(key(fileName));
+    c.supplier = dr && dr[1] ? String(dr[1]) : '';
+    c.src = o && o.defer != null && o.defer !== '' ? 'Індивідуальні умови' : (c.own != null ? 'Файл відстрочок' + (alias.has(k) ? ' (аліас)' : '') : 'За замовчуванням тижня');
+    c.deferShow = c.own != null ? c.own : R.weeks[0]?.defDefer;
+    const dl = debtByKey.get(k) || (alias.has(k) ? debtByKey.get(key(alias.get(k))) : null) || [];
+    c.debts = dl; c.sku = 0; c.items = [];
+  }
+  for (const it of R.items) {
+    it.gi = E.GROUPS.indexOf(it.group); it.payJ = new Array(J).fill(0);
+    for (let k = 0; k < nW; k++) it.payJ[it.c.payIdx[k]] += it.buy[k];
+    it.buyT = it.buy.reduce((a, b) => a + b, 0); it.wantT = it.want.reduce((a, b) => a + b, 0); it.needT = it.need.reduce((a, b) => a + b, 0); it.excT = it.exc.reduce((a, b) => a + b, 0); it.cutT = Math.max(0, it.wantT - it.buyT);
+    it.lostT = it.lost.reduce((a, b) => a + b, 0); it.endT = it.endStock[nW - 1]; it.daily = it.G;
+    it.status = it.G <= 0 ? 'Немає продажів' : it.cutT > 0.5 ? 'Недозакуплено через бюджет' : it.excT > 0.5 ? 'Виключено вами' : it.lostT > 0.5 ? 'Дефектура' : it.needT <= 0.5 ? 'Потреби немає (запас вище норми)' : 'Тримаємо норму';
+    it.c.sku++; it.c.items.push(it);
+  }
+  const fold = d => {
+    const wk = new Array(J).fill(0); let tot = 0, ovd = 0; const days = [];
+    for (const r of d) { ovd += +r.overdue || 0; for (const x of r.byDate) { const dd = typeof x.date === 'number' ? x.date : E.parseDMY(x.date); if (dd == null) continue; const a = +x.amount || 0, idx = dd < B6 ? 0 : Math.min(nW + 1, Math.floor((dd - B6) / 7) + 1); wk[idx] += a; tot += a; days.push([dd, a]); } }
+    return { wk, total: tot, overdue: ovd, days };
+  };
+  const sat = SATS.map((name, i) => { const s = D.sat && D.sat[i], rows = s ? s.rows : []; return Object.assign({ name, file: s ? s.file : '', n: rows.length, loaded: !!s, rows: rows.map(r => Object.assign({ name: String(r.name), k: key(r.name) }, fold([r]))) }, fold(rows)); });
+  // потреба по власнику × групі × тижню для матриці виключень
+  const xNeed = new Map();
+  for (const it of R.items) { let a = xNeed.get(it.xk); if (!a) { a = new Array(nW).fill(0); xNeed.set(it.xk, a); } for (let k = 0; k < nW; k++) a[k] += it.need[k]; }
+  const years = [...new Set(R.rows.filter(r => r.year).map(r => r.year))];
+  V = { nW, J, debts, sat, xNeed, years, overdueManual: R.rows.map(r => r.overdue || 0), overdueSatManual: R.rows.map(r => r.overdueSat || 0) };
+}
+
+/* ---------- фільтри ---------- */
+const qOk = s => !F.q || key(s).includes(key(F.q));
+const gOk = it => F.g[it.gi];
+const inRange = j => j >= F.from && j <= F.to;
+const isFull = () => F.from === 0 && F.to === V.nW;
+const filtered = () => !F.g.every(Boolean) || !!F.q;
+function series() {
+  const J = V.J, z = () => new Array(J).fill(0);
+  const S = { buy: [z(), z(), z()], want: z(), need: z(), exc: z(), lost: z(), stock: z(), pay: z(), debt: z(), ovd: z(), sat: z(), osat: z(), sales: z() };
+  for (const it of R.items) {
+    if (!gOk(it) || !qOk(it.owner)) continue; const g = it.gi;
+    S.stock[0] += it.AA; S.sales[0] += it.Z;
+    for (let k = 0; k < V.nW; k++) { S.buy[g][k + 1] += it.buy[k]; S.want[k + 1] += it.want[k]; S.need[k + 1] += it.need[k]; S.exc[k + 1] += it.exc[k]; S.lost[k + 1] += it.lost[k]; S.stock[k + 1] += it.endStock[k]; S.sales[k + 1] += it.sold[k]; }
+    for (let j = 0; j < J; j++) S.pay[j] += it.payJ[j];
+  }
+  for (const d of V.debts) if (qOk(d.name)) for (let j = 0; j < J; j++) S.debt[j] += d.wk[j];
+  if (!F.q) for (let j = 0; j < J; j++) S.ovd[j] = V.overdueManual[j];
+  // сателіти: не залежать від фільтра груп; фільтр постачальника — за назвою сателіта
+  for (const s of V.sat) if (qOk(s.name)) for (let j = 0; j < J; j++) S.sat[j] += s.wk[j];
+  if (!F.q) for (let j = 0; j < J; j++) S.osat[j] = V.overdueSatManual[j];
+  S.buyT = S.buy[0].map((_, j) => S.buy[0][j] + S.buy[1][j] + S.buy[2][j]);
+  S.model = S.pay.map((v, j) => v + S.debt[j] + S.ovd[j] + S.sat[j] + S.osat[j]);
+  return S;
+}
+const sumR = (a, f = F.from, t = F.to) => { let s = 0; for (let j = f; j <= Math.min(t, a.length - 1); j++) s += a[j]; return s; };
+const wLabel = j => j === 0 ? 'Т0' : j <= V.nW ? 'Т' + j : 'Пізніше';
+const wDates = j => { const r = R.rows[j]; return r.start != null ? dm(r.start) + '–' + dm(r.end) : 'після ' + dm(R.rows[V.nW].end); };
+
+function renderFilters() {
+  $('#fGroups').innerHTML = GN.map((g, i) => `<button data-g="${i}" aria-pressed="${F.g[i]}" class="gchip"><i style="background:${GC[i]}"></i>${g}</button>`).join('');
+  const opts = Array.from({ length: V.J }, (_, j) => `<option value="${j}">${wLabel(j)}${j && j <= V.nW ? ' · ' + dm(R.rows[j].start) : ''}</option>`).join('');
+  if (F.to === 99) F.to = V.nW; F.to = Math.min(F.to, V.J - 1); F.from = Math.min(F.from, F.to);
+  $('#fFrom').innerHTML = opts; $('#fTo').innerHTML = opts; $('#fFrom').value = F.from; $('#fTo').value = F.to;
+  const yb = [['', 'Усі'], ...V.years.map(y => [y, String(y)])];
+  const yr = yearRange();
+  $('#fYears').innerHTML = yb.map(([y, l]) => `<button data-y="${y}" aria-pressed="${yr === String(y)}">${l}</button>`).join('');
+  $('#fReset').hidden = !(filtered() || !isFull());
+  const names = [...new Set([...R.contracts.map(c => c.owner), ...V.debts.map(d => d.name), ...V.sat.filter(s => s.loaded).map(s => s.name)])].sort((a, b) => a.localeCompare(b, 'uk'));
+  if ($('#dlOwners').childElementCount !== names.length) $('#dlOwners').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+}
+function yearRange() {
+  if (isFull()) return '';
+  for (const y of V.years) { const js = R.rows.map((r, j) => r.year === y ? j : -1).filter(j => j >= 0); let f = js[0], t = js[js.length - 1]; if (y === V.years[0]) f = 0; if (F.from === f && F.to === t) return String(y); }
+  return null;
+}
+$('#fGroups').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const i = +b.dataset.g; F.g[i] = !F.g[i]; if (!F.g.some(Boolean)) F.g = [true, true, true]; render(); };
+$('#fYears').onclick = e => { const b = e.target.closest('[data-y]'); if (!b) return; const y = b.dataset.y; if (!y) { F.from = 0; F.to = V.nW; } else { const js = R.rows.map((r, j) => r.year === +y ? j : -1).filter(j => j >= 0); F.from = +y === V.years[0] ? 0 : js[0]; F.to = js[js.length - 1]; } render(); };
+$('#fFrom').onchange = e => { F.from = +e.target.value; if (F.to < F.from) F.to = F.from; render(); };
+$('#fTo').onchange = e => { F.to = +e.target.value; if (F.from > F.to) F.from = F.to; render(); };
+$('#fQ').oninput = e => { F.q = e.target.value.trim(); st.sPage = st.iPage = st.dPage = 0; clearTimeout(F.h); F.h = setTimeout(render, 150); };
+$('#fReset').onclick = () => { F.g = [true, true, true]; F.q = ''; $('#fQ').value = ''; F.from = 0; F.to = V.nW; render(); };
+const setQ = q => { F.q = F.q === q ? '' : q; $('#fQ').value = F.q; st.sPage = st.iPage = st.dPage = 0; render(); };
+
+/* ---------- рендер ---------- */
+function render() {
+  if (!R) return;
+  renderFilters();
+  const S = series(); V.S = S;
+  const m = R.meta, T = R.totals;
+  $('#src').textContent = 'Продажі: ' + D.source.sales + ' (' + dm(m.B3) + '–' + dm(m.B4) + ', ' + nf0.format(R.items.length) + ' SKU) · відстрочки: ' + D.source.defer + ' · борги: ' + D.source.debts + ' · горизонт ' + m.nW + ' тиж. з ' + dmy(m.B6) + ' · грн у цінах закупівлі з ПДВ';
+  const rng = isFull() ? 'весь горизонт' : wLabel(F.from) + (F.to !== F.from ? '–' + wLabel(F.to) : '') + ', ' + (F.from <= V.nW ? dm(R.rows[F.from].start ?? m.B6) : '…') + '–' + (F.to <= V.nW && R.rows[F.to].end != null ? dm(R.rows[F.to].end) : 'пізніше');
+  const fl = [F.g.every(Boolean) ? '' : GN.filter((_, i) => F.g[i]).join(', '), F.q ? '«' + F.q + '»' : ''].filter(Boolean).join(' · ');
+  $('#title').textContent = filtered() ? 'Закупівлі, оплати й борги: ' + fl : 'Закупівлі, оплати й борги по тижнях';
+  const buy = sumR(S.buyT), want = sumR(S.want), need = sumR(S.need), exc = sumR(S.exc), pay = sumR(S.pay), debt = sumR(S.debt), ovd = sumR(S.ovd), lost = sumR(S.lost), sales = sumR(S.sales);
+  const sat = sumR(S.sat), osat = sumR(S.osat), satL = V.sat.filter(s => s.loaded && qOk(s.name)), satOvd = satL.reduce((a, s) => a + s.overdue, 0);
+  const ovdTot = V.debts.filter(d => qOk(d.name)).reduce((a, d) => a + d.overdue, 0);
+  const lastJ = Math.min(F.to, V.nW), stockEnd = S.stock[lastJ];
+  const def = R.rows.find(r => r.signal === 'Дефіцит бюджету'), anyPlan = R.rows.some(r => r.plan != null);
+  const k = [
+    ['Закупівлі', mln(buy), want - buy > 0.5 ? 'до закупівлі ' + mln(want) + ', через бюджет не куплено ' + mln(want - buy) : 'потреба до закупівлі покрита', 'key', 'Закупівлі у вибраних тижнях: розрахункова потреба мінус ваші виключення, у межах бюджету на закупівлю.'],
+    ['Виключено вами', mln(exc), 'з розрахункової потреби ' + mln(need), '', 'Потреба комірок «тиждень × власник × група», які ви відмітили у вкладці «Виключення». У закупівлю й бюджет не йде.'],
+    ['Оплати нових закупівель', mln(pay), F.to < V.J - 1 ? 'ще ' + mln(sumR(S.pay, F.to + 1, V.J - 1)) + ' пізніше' : 'з них після горизонту ' + mln(S.pay[V.J - 1]), '', 'Оплата = день закупівлі + відстрочка, зсув до дня оплати контракту.'],
+    ['Борги постачальникам', mln(debt), 'без простроченого · постачальників: ' + V.debts.filter(d => qOk(d.name)).length, '', 'Графік оплат, згорнутий у тижні за датами. Не впливає на потребу в закупівлях.'],
+    ['Прострочено', mln(ovdTot), ovd > 0.5 ? 'у плані оплат ' + mln(ovd) : 'суму до сплати ще не внесено', ovdTot - sumR(V.overdueManual, 0, V.J - 1) > 0.5 ? 'bad' : '', 'Прострочене з графіка боргів. У план потрапляє лише сума, внесена вручну у «Параметрах тижнів».'],
+    ['Борги сателітів', satL.length ? mln(sat) : 'не завантажено', satL.length ? satL.map(s => s.name).join(', ') + (satOvd > 0.5 ? ' · прострочено ' + mln(satOvd) : '') : 'вкладка «Дані» → «Борги сателітів»', satOvd - sumR(V.overdueSatManual, 0, V.J - 1) > 0.5 ? 'bad' : '', 'Окремий рядок графіка платежів: борги сателітів за датами у вибраних тижнях, без простроченого.'],
+    ['Оплати разом', mln(pay + debt + ovd + sat + osat), 'нові закупівлі + борги + сателіти + прострочене', '', 'Оплати за моделлю у вибраних тижнях.'],
+    ['Дефектура', mln(lost), pct(lost, sales + lost) + ' попиту втрачено', lost > 0.5 ? 'bad' : '', 'Продажі, на які не вистачило товару.'],
+    ['Залишок на кінець ' + wLabel(lastJ), mln(stockEnd), 'на старті ' + mln(S.stock[0]), '', 'Залишок товару в цінах закупівлі на кінець тижня.'],
+    ['Бюджет оплат', !anyPlan ? 'не задано' : def ? 'Дефіцит бюджету' : 'достатньо', !anyPlan ? 'внесіть плановий бюджет у «Параметрах тижнів»' : def ? 'з Т' + def.n + ' (' + dm(def.start) + '), розрив ' + mln(-def.gap) : 'накопичені оплати в межах плану', !anyPlan ? '' : def ? 'bad' : 'good', 'Сигнал по всій моделі: накопичені оплати проти накопиченого планового бюджету.']
+  ];
+  $('#kpis').innerHTML = k.map(x => `<div class="kpi ${x[3]}"><span>${x[0]}<span class="ii" title="${esc(x[4])}">i</span></span><b>${x[1]}</b><small>${esc(x[2])}</small></div>`).join('');
+  // попередження
+  const al = [];
+  if (def) al.push(['bad', 'Дефіцит бюджету з тижня Т' + def.n + ' (' + dm(def.start) + '–' + dm(def.end) + '): накопичені оплати ' + mln(def.cumPay) + ' проти плану ' + mln(def.cumPlan) + '.']);
+  const ovdLeft = T.overdueTotal - sumR(V.overdueManual, 0, V.J - 1);
+  if (ovdLeft > 0.5) al.push(['bad', 'Прострочене без плану оплати: ' + mln(ovdLeft) + '. Розподіліть його по тижнях у «Параметрах тижнів».']);
+  const satOvdLeft = T.overdueSatTotal - sumR(V.overdueSatManual, 0, V.J - 1);
+  if (satOvdLeft > 0.5) al.push(['bad', 'Прострочене сателітів без плану оплати: ' + mln(satOvdLeft) + '. Внесіть його в колонку «Оплата простроченого сателітів» у «Параметрах тижнів».']);
+  const satLike = V.debts.filter(d => satOf(d.name) >= 0);
+  if (satLike.length) al.push(['info', 'У графіку боргів постачальникам є рядки, схожі на сателітів (' + satLike.map(d => d.name).join(', ') + '). Вони рахуються як постачальники; якщо їх також завантажено файлом сателіта, суми задвоюються.']);
+  const cut = R.rows.filter(r => r.n >= 1 && r.n <= V.nW && r.want - r.buyT > 0.5);
+  if (cut.length) al.push(['info', 'Бюджет на закупівлю менший за потребу до закупівлі в ' + cut.map(r => 'Т' + r.n).join(', ') + ': не вміщується ' + mln(cut.reduce((a, r) => a + r.want - r.buyT, 0)) + ' (за вашим правилом пріоритету, від найменш пріоритетних товарів).']);
+  const dflt = R.contracts.filter(c => c.src.startsWith('За замовч')).length;
+  if (dflt) al.push(['info', dflt + ' з ' + R.contracts.length + ' власників не знайдено у файлі відстрочок: для них відстрочка тижня за замовчуванням (' + R.weeks[0].defDefer + ' дн.).']);
+  if (filtered()) al.push(['info', 'Діє фільтр: ' + fl + '. Борги фільтруються лише за постачальником; прострочене в плані показано лише без фільтра постачальника. Період: ' + rng + '.']);
+  $('#alerts').innerHTML = al.map(a => `<div class="al ${a[0]}">${esc(a[1])}</div>`).join('');
+  renderGroupBars(S); renderYears(S); renderTop(); renderTopDebt(); renderCal(); draw();
+  renderPlan(); renderWeeks(); renderExcl(); renderSup(); renderItems(); renderDebts(); renderSatAll(); renderGroups(); renderForms();
+  window.__fin = { R, V, S, F };
+}
+
+function renderGroupBars(S) {
+  const vals = [0, 1, 2].map(g => sumR(S.buy[g])), sku = [0, 0, 0];
+  for (const it of R.items) if (qOk(it.owner)) sku[it.gi]++;
+  const mx = Math.max(1, ...vals), tot = vals.reduce((a, b) => a + b, 0);
+  $('#gbars').innerHTML = vals.map((v, g) => `<div class="r ${F.g[g] && !F.g.every(Boolean) ? 'on' : ''}" data-g="${g}" title="Клік: показати лише цю групу"><span class="nm"><span class="swatch" style="background:${GC[g]}"></span>${GN[g]}<br><span class="mute sm">${nf0.format(sku[g])} SKU · ${pct(v, tot)}</span></span><div class="t"><div style="width:${(v / mx * 100).toFixed(1)}%;background:${GC[g]}"></div></div><span class="v">${mln(v)}</span></div>`).join('');
+}
+$('#gbars').onclick = e => { const r = e.target.closest('[data-g]'); if (!r) return; const g = +r.dataset.g; const only = F.g.filter(Boolean).length === 1 && F.g[g]; F.g = only ? [true, true, true] : [0, 1, 2].map(i => i === g); render(); };
+
+function renderYears(S) {
+  const cols = [...V.years.map(y => [String(y), R.rows.map((r, j) => r.year === y || (j === 0 && y === V.years[0]) ? j : -1).filter(j => j >= 0)]), ['Пізніше', [V.J - 1]]];
+  const line = (l, a) => `<tr><td>${l}</td>${cols.map(([, js]) => `<td class="n">${mln(js.reduce((s, j) => s + a[j], 0))}</td>`).join('')}</tr>`;
+  $('#tYears').innerHTML = `<thead><tr><th></th>${cols.map(c => `<th class="n">${c[0]}</th>`).join('')}</tr></thead><tbody>${line('Закупівлі', S.buyT)}${line('Нові закупівлі', S.pay)}${line('Борги постачальникам', S.debt)}${line('Борги сателітів', S.sat)}${line('Прострочене', S.ovd.map((v, j) => v + S.osat[j]))}<tr class="tot"><td>Оплати</td>${cols.map(([, js]) => `<td class="n">${mln(js.reduce((s, j) => s + S.model[j], 0))}</td>`).join('')}</tr></tbody>`;
+  $('#yearsNote').textContent = 'Оплати = нові закупівлі + борги постачальникам + борги сателітів + прострочене. Рік — за датою початку тижня; Т0 (' + dm(R.meta.B4 + 1) + '–' + dm(R.meta.B6 - 1) + ') у ' + V.years[0] + '. Фільтри групи й постачальника діють, вибір тижнів — ні.';
+}
+
+function supAgg() {
+  const M = new Map();
+  for (const it of R.items) {
+    if (!gOk(it)) continue; let a = M.get(it.c); if (!a) { a = { c: it.c, buy: 0, pay: 0, later: 0, lost: 0, cut: 0, want: 0, wk: new Array(V.J).fill(0) }; M.set(it.c, a); }
+    for (let k = 0; k < V.nW; k++) if (inRange(k + 1)) { a.buy += it.buy[k]; a.lost += it.lost[k]; a.want += it.want[k]; a.cut += it.want[k] - it.buy[k]; }
+    for (let k = 0; k < V.nW; k++) a.wk[k + 1] += it.buy[k];
+    for (let j = 0; j < V.J; j++) { if (inRange(j)) a.pay += it.payJ[j]; if (j > F.to) a.later += it.payJ[j]; }
+  }
+  for (const c of R.contracts) if (!M.has(c)) M.set(c, { c, buy: 0, pay: 0, later: 0, lost: 0, cut: 0, want: 0, wk: new Array(V.J).fill(0) });
+  for (const a of M.values()) { a.owner = a.c.owner; a.debt = a.c.debts.reduce((s, d) => s + sumR(d.wk), 0); a.ovd = a.c.debts.reduce((s, d) => s + d.overdue, 0); a.sku = a.c.sku; a.defer = a.c.deferShow; }
+  return [...M.values()];
+}
+function renderTop() {
+  const m = $('#topM').value, n = +$('#topN').value;
+  const L = supAgg().filter(a => qOk(a.owner) && a[m] > 0.5).sort((a, b) => b[m] - a[m]).slice(0, n), mx = Math.max(1, ...L.map(a => a[m]));
+  $('#topSup').innerHTML = L.length ? L.map(a => `<div class="r ${F.q === a.owner ? 'on' : ''}" data-q="${esc(a.owner)}" title="Клік: фільтр за цим власником"><span class="nm">${esc(a.owner)}<br><span class="mute sm">${a.sku} SKU · відстрочка ${a.defer ?? '—'} дн.</span></span><div class="t"><div style="width:${(a[m] / mx * 100).toFixed(1)}%;background:${m === 'lost' || m === 'cut' ? 'var(--neg)' : m === 'buy' ? 'var(--g1)' : 'var(--pn)'}"></div></div><span class="v">${mln(a[m])}</span></div>`).join('') : '<p class="mute">Немає даних за цим фільтром.</p>';
+}
+$('#topM').onchange = renderTop; $('#topN').onchange = renderTop;
+$('#topSup').onclick = e => { const r = e.target.closest('[data-q]'); if (r) setQ(R.contracts.find(c => esc(c.owner) === r.dataset.q).owner); };
+function renderTopDebt() {
+  const L = V.debts.filter(d => qOk(d.name)).map(d => ({ d, a: d.overdue, b: sumR(d.wk) })).filter(x => x.a + x.b > 0.5).sort((x, y) => (y.a + y.b) - (x.a + x.b)).slice(0, +$('#topN').value);
+  const mx = Math.max(1, ...L.map(x => x.a + x.b));
+  $('#topDebt').innerHTML = L.length ? L.map(x => `<div class="r ${F.q === x.d.name ? 'on' : ''}" data-q="${esc(x.d.name)}" title="Прострочено ${f0(x.a)} · за графіком ${f0(x.b)} грн"><span class="nm">${esc(x.d.name)}<br><span class="mute sm">прострочено ${mln(x.a)}</span></span><div class="t"><div style="width:${(x.a / mx * 100).toFixed(1)}%;background:var(--po)"></div><div style="width:${(x.b / mx * 100).toFixed(1)}%;background:var(--pd)"></div></div><span class="v">${mln(x.a + x.b)}</span></div>`).join('') : '<p class="mute">Немає боргів за цим фільтром.</p>';
+}
+$('#topDebt').onclick = e => { const r = e.target.closest('[data-q]'); if (r) setQ(V.debts.find(d => esc(d.name) === r.dataset.q).name); };
+
+function renderCal() {
+  const M = new Map(), who = new Map();
+  for (const d of [...V.debts, ...V.sat.map(s => Object.assign({}, s, { name: 'Сателіт: ' + s.name }))]) if (qOk(d.name.replace('Сателіт: ', ''))) for (const [dd, a] of d.days) { M.set(dd, (M.get(dd) || 0) + a); const w = who.get(dd) || []; w.push([d.name, a]); who.set(dd, w); }
+  if (!M.size) { $('#cal').innerHTML = '<p class="mute">У графіку боргів немає дат.</p>'; $('#calNote').textContent = ''; return; }
+  const ds = [...M.keys()], lo = Math.min(...ds), hi = Math.max(...ds), start = lo - ((E.toDate(lo).getUTCDay() + 6) % 7);
+  const mx = Math.max(...M.values()); let h = '', lastM = -1;
+  V.calWho = who;
+  for (let w = start; w <= hi; w += 7) {
+    const mo = E.toDate(w + 6).getUTCMonth(); h += `<div class="m">${mo !== lastM ? MON[mo] : ''}</div>`; lastM = mo;
+    for (let d = w; d < w + 7; d++) {
+      const v = M.get(d) || 0, inH = d >= R.meta.B6 && d <= R.rows[V.nW].end;
+      h += `<div class="d${inRange(d < R.meta.B6 ? 0 : Math.min(V.nW + 1, Math.floor((d - R.meta.B6) / 7) + 1)) && !isFull() ? ' h' : ''}" data-day="${d}" style="${v ? `background:color-mix(in srgb,var(--pd) ${Math.round(18 + 82 * Math.sqrt(v / mx))}%,var(--soft))` : ''}${inH ? '' : ';opacity:.55'}"></div>`;
+    }
+  }
+  $('#cal').innerHTML = h;
+  const top = [...M.entries()].sort((a, b) => b[1] - a[1])[0];
+  $('#calNote').textContent = dmy(lo) + ' – ' + dmy(hi) + ' · найбільший день ' + dmy(top[0]) + ': ' + mln(top[1]) + ' · бліді клітинки поза горизонтом';
+}
+
+/* ---------- підказки ---------- */
+const tip = $('#tip');
+function showTip(html, e) { tip.innerHTML = html; tip.style.display = 'block'; const w = tip.offsetWidth, h = tip.offsetHeight; let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14; tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px'; }
+const hideTip = () => { tip.style.display = 'none'; };
+const trow = (l, v, c) => `<div class="row"><span>${c ? `<span class="swatch" style="background:${c}"></span>` : ''}${l}</span><span>${v}</span></div>`;
+$('#cal').addEventListener('mousemove', e => {
+  const c = e.target.closest('[data-day]'); if (!c) return hideTip(); const d = +c.dataset.day, w = (V.calWho.get(d) || []).sort((a, b) => b[1] - a[1]);
+  showTip(`<b>${DAYS[(E.toDate(d).getUTCDay() + 6) % 7 + 1]}, ${dmy(d)}</b>${trow('Разом', f0(w.reduce((a, x) => a + x[1], 0)) + ' грн')}${w.slice(0, 5).map(x => trow(esc(x[0]), f0(x[1]))).join('')}${w.length > 5 ? `<div class="mute">ще ${w.length - 5}</div>` : ''}`, e);
+});
+$('#cal').addEventListener('mouseleave', hideTip);
+
+/* ---------- головний графік ---------- */
+const svg = $('#svg');
+const LG = {
+  pay: [['Оплата нових закупівель', 'var(--pn)'], ['Борги постачальникам', 'var(--pd)'], ['Борги сателітів', 'var(--ps)'], ['Прострочене (у плані)', 'var(--po)'], ['Оплати накопичено', 'var(--y)', 1], ['Плановий бюджет накопичено', 'var(--mute)', 2]],
+  buy: [[GN[0], GC[0]], [GN[1], GC[1]], [GN[2], GC[2]], ['Потреба до закупівлі (без бюджету)', 'var(--ink)', 3]],
+  stock: [['Залишок на кінець тижня', 'var(--g1)', 1], ['Дефектура', 'var(--neg)']]
+};
+function draw() {
+  if (!R || !V.S) return;
+  const S = V.S, W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const small = W < 520, js = []; for (let j = F.from; j <= F.to; j++) js.push(j);
+  const mode = st.mode; $('#chTitle').textContent = { pay: 'Оплати по тижнях', buy: 'Закупівлі по тижнях', stock: 'Залишок і дефектура' }[mode];
+  const anyPlan = !filtered() && R.rows.some(r => r.plan != null);
+  let stacks, lines = [];
+  if (mode === 'pay') {
+    stacks = js.map(j => [S.pay[j], S.debt[j], S.sat[j], S.ovd[j] + S.osat[j]]);
+    let c = 0; lines.push({ v: js.map(j => (c += S.model[j])), col: 'var(--y)', dot: 1 });
+    if (anyPlan) { let p = 0; lines.push({ v: js.map(j => (p += (R.rows[j].plan || 0))), col: 'var(--mute)', dash: 1 }); }
+  } else if (mode === 'buy') stacks = js.map(j => [S.buy[0][j], S.buy[1][j], S.buy[2][j]]);
+  else { stacks = js.map(j => [S.lost[j]]); lines.push({ v: js.map(j => S.stock[j]), col: 'var(--g1)', dot: 1 }); }
+  const cols = mode === 'pay' ? ['var(--pn)', 'var(--pd)', 'var(--ps)', 'var(--po)'] : mode === 'buy' ? GC : ['var(--neg)'];
+  const hi0 = Math.max(1, ...stacks.map(s => s.reduce((a, b) => a + b, 0)), ...(mode === 'buy' ? js.map(j => S.want[j]) : []));
+  const step = (() => { const r = hi0 / 5, p = 10 ** Math.floor(Math.log10(r)); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= r); })();
+  const hi = Math.ceil(hi0 / step) * step;
+  const nT = Math.round(hi / step), hiL0 = Math.max(1, ...lines.flatMap(l => l.v)), stepL = (() => { const r = hiL0 / nT, p = 10 ** Math.floor(Math.log10(r)); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= r); })(), hiL = stepL * nT;
+  const pl = small ? 34 : 70, pr = lines.length ? (small ? 34 : 70) : 10, pt = small ? 12 : 26, pb = 34, cw = W - pl - pr, ch = H - pt - pb;
+  const y = v => pt + (1 - v / hi) * ch, yL = v => pt + (1 - v / hiL) * ch, band = cw / js.length, bw = Math.min(56, band * .62);
+  const ml = v => small ? Math.round(v / 1e6) : (v / 1e6).toLocaleString('uk-UA') + ' млн';
+  let s = '';
+  for (let i = 0; i <= nT; i++) { const v = i * step; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${i ? 'var(--line)' : 'var(--mute)'}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${ml(v)}</text>`; if (lines.length) s += `<text x="${W - pr + 6}" y="${y(v) + 4}" font-size="12" fill="var(--mute)">${ml(i * stepL)}</text>`; }
+  if (lines.length && !small) s += `<text x="${W - 2}" y="${pt - 12}" text-anchor="end" font-size="11" fill="var(--mute)">${mode === 'pay' ? 'накопичено →' : 'залишок →'}</text><text x="${pl - 6}" y="${pt - 12}" text-anchor="end" font-size="11" fill="var(--mute)">${mode === 'stock' ? '← дефектура' : '← за тиждень'}</text>`;
+  js.forEach((j, i) => {
+    const cx = pl + band * (i + .5); let acc = 0;
+    stacks[i].forEach((v, q) => { if (v <= 0) return; const y0 = y(acc), y1 = y(acc + v); acc += v; s += `<rect class="bar" x="${cx - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(0, y0 - y1 - (q < stacks[i].length - 1 ? 0 : 0))}" fill="${cols[q]}"/>`; });
+    if (mode === 'buy' && S.want[j] - S.buyT[j] > 0.5) s += `<rect x="${cx - bw / 2}" y="${y(S.want[j])}" width="${bw}" height="${y(S.buyT[j]) - y(S.want[j])}" fill="none" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width="1.5"/>`;
+    const lab = small ? wLabel(j).replace('Пізніше', '…') : wLabel(j);
+    s += `<text x="${cx}" y="${H - 18}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${lab}</text>`;
+    if (!small && j >= 1 && j <= V.nW) s += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--mute)">${dm(R.rows[j].start)}</text>`;
+    if (R.rows[j].signal === 'Дефіцит бюджету' && mode === 'pay' && !filtered()) s += `<text x="${cx}" y="${pt + 10}" text-anchor="middle" font-size="13" fill="var(--neg)" font-weight="800">!</text>`;
+  });
+  for (const l of lines) {
+    const pts = l.v.map((v, i) => [pl + band * (i + .5), yL(v)]);
+    s += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${l.col}" stroke-width="${l.dash ? 2 : 3}" ${l.dash ? 'stroke-dasharray="6 4"' : ''} stroke-linejoin="round"/>`;
+    if (l.dot) s += pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${l.col}" stroke="var(--ink)" stroke-width="1.2"/>`).join('');
+  }
+  js.forEach((j, i) => { s += `<rect data-j="${j}" x="${pl + band * i}" y="${pt}" width="${band}" height="${ch + pb}" fill="transparent" style="cursor:pointer"/>`; });
+  svg.innerHTML = s;
+  $('#chLg').innerHTML = LG[mode].filter(x => !(x[2] === 2 && !anyPlan)).map(([l, c, t]) => `<span><i style="${t === 1 ? `background:${c};border-radius:50%;outline:1.5px solid var(--ink)` : t === 2 ? `background:none;border-top:2px dashed ${c};height:0;border-radius:0` : t === 3 ? 'background:none;outline:1.5px dashed var(--ink)' : `background:${c}`}"></i>${l}</span>`).join('');
+}
+svg.addEventListener('mousemove', e => {
+  const r = e.target.closest('[data-j]'); if (!r) return hideTip(); const j = +r.dataset.j, S = V.S, row = R.rows[j];
+  let cP = 0; for (let x = F.from; x <= j; x++) cP += S.model[x];
+  showTip(`<b>${wLabel(j)} · ${wDates(j)}</b>` + (st.mode === 'pay' ? trow('Нові закупівлі', f0(S.pay[j]), 'var(--pn)') + trow('Борги постачальникам', f0(S.debt[j]), 'var(--pd)') + trow('Борги сателітів', f0(S.sat[j]), 'var(--ps)') + trow('Прострочене', f0(S.ovd[j] + S.osat[j]), 'var(--po)') + trow('Разом', f0(S.model[j])) + trow('Накопичено', f0(cP)) + (row.plan != null ? trow('План оплат', f0(row.plan)) : '') + (row.signal ? trow('Сигнал', esc(row.signal)) : '')
+    : st.mode === 'buy' ? GN.map((g, q) => trow(g, f0(S.buy[q][j]), GC[q])).join('') + trow('Разом', f0(S.buyT[j])) + trow('Розрахункова потреба', f0(S.need[j])) + trow('Виключено вами', f0(S.exc[j])) + trow('До закупівлі', f0(S.want[j])) + (row.budget != null ? trow('Бюджет закупівлі', f0(row.budget)) : '')
+    : trow('Залишок на кінець', f0(S.stock[j]), 'var(--g1)') + trow('Дефектура', f0(S.lost[j]), 'var(--neg)') + trow('Продажі', f0(S.sales[j]))) + '<div class="mute">Клік: лише цей тиждень</div>', e);
+});
+svg.addEventListener('mouseleave', hideTip);
+svg.addEventListener('click', e => { const r = e.target.closest('[data-j]'); if (!r) return; const j = +r.dataset.j; if (F.from === j && F.to === j) { F.from = 0; F.to = V.nW; } else { F.from = F.to = j; } hideTip(); render(); });
+$('#chMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; st.mode = b.dataset.m; $$('#chMode button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); };
+const ro = new ResizeObserver(() => draw()); ro.observe($('#chart'));
+
+/* ---------- таблиці: спільне ---------- */
+function sorter(list, f, dir) { return list.sort((a, b) => { const x = a[f], y = b[f]; return (typeof x === 'string' ? x.localeCompare(y, 'uk') : (x ?? -1e18) - (y ?? -1e18)) * dir; }); }
+const th = (lbl, f, cls, s, d) => `<th class="${cls || ''}" data-s="${f}" aria-sort="${s === f ? (d < 0 ? 'descending' : 'ascending') : 'none'}">${lbl}${s === f ? (d < 0 ? ' ↓' : ' ↑') : ''}</th>`;
+function pager(el, page, total, size, k, fn) {
+  const n = Math.max(1, Math.ceil(total / size));
+  el.innerHTML = `<button class="mini" data-p="-1" ${page ? '' : 'disabled'}>←</button><span>${page + 1} / ${n} · ${nf0.format(total)} рядків</span><button class="mini" data-p="1" ${page + 1 < n ? '' : 'disabled'}>→</button>`;
+  el.onclick = e => { const p = e.target.closest('button')?.dataset.p; if (p) { st[k] += +p; fn(); } };
+}
+function sortClick(tbl, sk, dk, pk, fn, txt) { $(tbl).addEventListener('click', e => { const s = e.target.closest('th[data-s]'); if (!s) return; const f = s.dataset.s; st[dk] = st[sk] === f ? -st[dk] : (txt.includes(f) ? 1 : -1); st[sk] = f; st[pk] = 0; fn(); }); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const t = $('#' + b.dataset.copy), txt = [...t.rows].map(r => [...r.cells].map(c => { const i = c.querySelector('input,select'); return (i ? (i.type === 'checkbox' ? (i.checked ? 'Так' : 'Ні') : i.value || i.placeholder) : c.innerText).replace(/\s+/g, ' ').trim(); }).join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Таблицю скопійовано: вставте в Excel'); } catch (er) { toast('Браузер не дав скопіювати'); }
+});
+
+/* ---------- фінплан ---------- */
+function renderPlan() {
+  const det = $('#planDet').checked, rows = R.rows;
+  const C = [['Розрахункова потреба', r => r.need], ['Виключено вами', r => r.excT], ...(det ? GN.map((g, i) => ['Виключ.: ' + g, r => r.exc[i]]) : []), ['Потреба до закупівлі', r => r.want], ['Бюджет на закупівлю', r => r.budget, 1], ['Закупівлі', r => r.buyT], ...(det ? GN.map((g, i) => ['Закуп.: ' + g, r => r.buy[i]]) : []), ['Не вмістилось у бюджет', r => Math.max(0, r.want - r.buyT)],
+    ['Оплата нових закупівель', r => r.payNew], ['Борги постачальникам', r => r.debt], ['Прострочене (вручну)', r => r.overdue],  ['Борги сателітів', r => r.debtSat], ...(det ? SATS.map((n, i) => ['Сателіт: ' + n, r => V.sat[i].wk[r.n]]) : []), ['Прострочене сателітів (вручну)', r => r.overdueSat], ['Оплати за моделлю', r => r.model], ['Фактично сплачено', r => r.actual, 1], ['Плановий бюджет оплат', r => r.plan, 1],
+    ['Накопичені оплати', r => r.cumPay, 1], ['Накопичений план', r => r.cumPlan, 1], ['Запас / (дефіцит)', r => r.gap, 1], ...(det ? GN.map((g, i) => ['Продажі: ' + g, r => r.sales[i]]) : []), ['Продажі', r => r.salesT], ['Залишок на кінець', r => r.stock, 1], ['Дефектура', r => r.lost]];
+  let h = `<thead><tr><th>Тиждень</th><th>Дати</th>${C.map(c => `<th class="n">${c[0]}</th>`).join('')}<th>Сигнал</th></tr></thead><tbody>`;
+  const line = (r, j) => `<tr class="${inRange(j) && !(isFull()) ? 'hl' : ''}"><td><b>${wLabel(j)}</b></td><td style="white-space:nowrap">${wDates(j)}</td>${C.map(c => { const v = c[1](r); return `<td class="n ${c[0].startsWith('Запас') && v < 0 ? 'neg' : ''}">${f0(v)}</td>`; }).join('')}<td style="white-space:nowrap">${r.signal === 'Дефіцит бюджету' ? '<b class="neg">Дефіцит бюджету</b>' : esc(r.signal || '')}</td></tr>`;
+  const subtotal = (l, rs, cls) => `<tr class="${cls}"><td colspan="2">${l}</td>${C.map(c => `<td class="n">${c[2] ? '' : f0(rs.reduce((a, r) => a + (c[1](r) || 0), 0))}</td>`).join('')}<td></td></tr>`;
+  for (const y of V.years) {
+    const rs = rows.filter((r, j) => r.year === y || (j === 0 && y === V.years[0]));
+    for (const r of rs) h += line(r, r.n);
+    h += subtotal('Разом ' + y, rs, 'sub');
+  }
+  h += line(rows[V.J - 1], V.J - 1) + subtotal('Разом', rows, 'tot');
+  $('#tPlan').innerHTML = h + '</tbody>';
+}
+$('#planDet').onchange = renderPlan;
+
+/* ---------- параметри тижнів ---------- */
+const WF = [['order', 'Закупівля в тижні?', 'cb'], ['norms.0', 'Норма Ядро', 'n'], ['norms.1', 'Норма Оборот', 'n'], ['norms.2', 'Норма Баласт', 'n'], ['defDefer', 'Відстрочка за замовч.', 'n'], ['budget', 'Бюджет на закупівлю', 'm'], ['plan', 'Плановий бюджет оплат', 'm'], ['actual', 'Фактично сплачено', 'm'], ['overdue', 'Оплата простроченого', 'm'], ['overdueSat', 'Оплата простроченого сателітів', 'm']];
+function renderWeeks() {
+  let h = `<thead><tr><th>Тиждень</th><th>Дати</th>${WF.map(f => `<th class="n">${f[1]}</th>`).join('')}<th class="n">Розрахункова потреба</th><th class="n">Виключено вами</th><th class="n">Закупівлі</th></tr></thead><tbody>`;
+  const w0 = P.week0 || {};
+  h += `<tr><td><b>Т0</b></td><td>${wDates(0)}</td>${WF.map(f => ['plan', 'actual', 'overdue', 'overdueSat'].includes(f[0]) ? `<td class="n"><input class="w" type="number" step="100000" min="0" data-w="-1" data-f="${f[0]}" value="${w0[f[0]] ?? ''}" placeholder="—"></td>` : '<td class="n mute">—</td>').join('')}<td></td><td></td><td></td></tr>`;
+  P.weeks.forEach((w, k) => {
+    const r = R.rows[k + 1];
+    h += `<tr><td><b>Т${k + 1}</b></td><td style="white-space:nowrap">${wDates(k + 1)}</td>${WF.map(([f, l, t]) => { const v = f.startsWith('norms') ? w.norms[+f[6]] : w[f];
+      return `<td class="n">${t === 'cb' ? `<input type="checkbox" data-w="${k}" data-f="${f}" ${v !== false ? 'checked' : ''} aria-label="${l} Т${k + 1}">` : `<input class="${t === 'm' ? 'w' : 'c'}" type="number" min="0" ${t === 'm' ? 'step="100000" placeholder="—"' : ''} data-w="${k}" data-f="${f}" value="${v ?? ''}" aria-label="${l} Т${k + 1}">`}</td>`; }).join('')}<td class="n">${f0(r.need)}</td><td class="n">${r.excT > 0.5 ? `<a class="lnk" href="#excl" data-xw="${k}">${f0(r.excT)}</a>` : '—'}</td><td class="n"><b>${f0(r.buyT)}</b></td></tr>`;
+  });
+  $('#tWeeks').innerHTML = h + '</tbody>';
+}
+$('#tWeeks').addEventListener('change', e => {
+  const t = e.target, w = t.dataset.w, f = t.dataset.f; if (w == null) return; pushHist();
+  const val = t.type === 'checkbox' ? t.checked : t.value === '' ? null : Number(t.value);
+  if (+w < 0) { P.week0 = P.week0 || {}; P.week0[f] = val; }
+  else if (f.startsWith('norms')) P.weeks[+w].norms[+f[6]] = val ?? 0;
+  else P.weeks[+w][f] = f === 'defDefer' ? (val ?? 14) : val;
+  recalc();
+});
+$('#tWeeks').addEventListener('click', e => { const a = e.target.closest('[data-xw]'); if (a) st.xw = +a.dataset.xw; });
+$('#wCopy1').onclick = () => { pushHist(); const a = P.weeks[0]; P.weeks = P.weeks.map((w, k) => k ? Object.assign(clone(a), { plan: w.plan, actual: w.actual, overdue: w.overdue, overdueSat: w.overdueSat, budget: w.budget, excl: w.excl || [] }) : w); recalc(true); toast('Норми, «закупівля в тижні» й відстрочку тижня 1 скопійовано на всі тижні (виключення не змінено)'); };
+$('#wAdd').onclick = () => { pushHist(); P.nW++; recalc(true); };
+$('#wDel').onclick = () => { if (P.nW <= 1) return; pushHist(); P.nW--; recalc(true); };
+$('#wShift').onclick = () => { pushHist(); P.week1 = E.iso(E.fromISO(P.week1) + 7); const first = P.weeks.shift(); P.weeks.push(Object.assign(clone(P.weeks[P.weeks.length - 1] || first), { budget: null, plan: null, actual: null, overdue: null, overdueSat: null })); P.week0 = { plan: null, actual: null, overdue: null, overdueSat: null }; recalc(true); toast('Горизонт зсунуто: 1-й тиждень з ' + dm(E.fromISO(P.week1)) + '. Не забудьте завантажити свіжі продажі й борги.'); };
+
+/* ---------- матриця виключень: тиждень × власник × група ---------- */
+function renderExcl() {
+  const nW = V.nW; st.xw = Math.min(st.xw, nW - 1); const k = st.xw, w = P.weeks[k], ex = new Set((w.excl || []).map(E.ekey));
+  $('#xWeeks').innerHTML = Array.from({ length: nW }, (_, i) => { const n = (P.weeks[i].excl || []).length; return `<button class="mini" data-xw="${i}" aria-pressed="${i === k}" title="${n ? 'Відмічено комірок: ' + n : 'Без виключень'}">Т${i + 1} · ${dm(R.rows[i + 1].start)}${n ? ' · ✕' + n : ''}</button>`; }).join('');
+  const q = key($('#xq').value), only = $('#xOnly').checked;
+  const L = R.contracts.map(c => { const o = E.ekey(c.owner), nd = [1, 2, 3].map(g => (V.xNeed.get(o + '|' + g) || [])[k] || 0), on = [1, 2, 3].map(g => ex.has(o + '|' + g)); return { c, o, nd, on, tot: nd[0] + nd[1] + nd[2], x: nd.reduce((a, v, g) => a + (on[g] ? v : 0), 0) }; })
+    .filter(a => (!q || key(a.c.owner).includes(q)) && (!only || a.on.some(Boolean)) && qOk(a.c.owner)).sort((a, b) => b.tot - a.tot || a.c.owner.localeCompare(b.c.owner, 'uk'));
+  const allOn = g => L.length && L.every(a => a.on[g]);
+  let h = `<thead><tr><th>Власник ліцензії</th>${GN.map((g, i) => `<th class="n"><label class="gchip" title="Виключити групу для всіх власників у списку"><input type="checkbox" data-xall="${i + 1}" ${allOn(i) ? 'checked' : ''}><span class="swatch" style="background:${GC[i]}"></span>${i + 1}. ${g}</label></th>`).join('')}<th class="n">Потреба тижня</th><th class="n">Виключено</th><th class="n">До закупівлі</th></tr></thead><tbody>`;
+  for (const a of L) h += `<tr><td>${esc(a.c.owner)}</td>${a.nd.map((v, g) => `<td class="x ${a.on[g] ? 'on' : ''}"><label><span>${v > 0.5 ? f0(v) : '<span class="mute">0</span>'}</span><input type="checkbox" data-xo="${esc(a.o)}" data-xg="${g + 1}" ${a.on[g] ? 'checked' : ''} aria-label="Виключити ${esc(a.c.owner)} група ${g + 1} Т${k + 1}"></label></td>`).join('')}<td class="n">${f0(a.tot)}</td><td class="n ${a.x > 0.5 ? 'neg' : ''}">${f0(a.x)}</td><td class="n"><b>${f0(a.tot - a.x)}</b></td></tr>`;
+  if (!L.length) h += '<tr><td colspan="7" class="mute">Нічого не знайдено.</td></tr>';
+  const sm = f => L.reduce((s, a) => s + f(a), 0);
+  h += `<tr class="tot"><td>Разом Т${k + 1} (${L.length})</td>${[0, 1, 2].map(g => `<td class="n">${f0(sm(a => a.nd[g]))}</td>`).join('')}<td class="n">${f0(sm(a => a.tot))}</td><td class="n">${f0(sm(a => a.x))}</td><td class="n">${f0(sm(a => a.tot - a.x))}</td></tr>`;
+  $('#tExcl').innerHTML = h + '</tbody>';
+  let t = `<thead><tr><th>Тиждень</th><th class="n">Розрахункова потреба</th>${GN.map((g, i) => `<th class="n">Виключено: ${i + 1}. ${g}</th>`).join('')}<th class="n">Виключено разом</th><th class="n">Комірок</th><th class="n">До закупівлі</th><th class="n">Закупівлі (з бюджетом)</th></tr></thead><tbody>`;
+  for (let i = 0; i < nW; i++) { const r = R.rows[i + 1]; t += `<tr class="${i === k ? 'hl' : ''}"><td><a class="lnk" data-xw="${i}">Т${i + 1}</a> · ${wDates(i + 1)}</td><td class="n">${f0(r.need)}</td>${r.exc.map(v => `<td class="n">${f0(v)}</td>`).join('')}<td class="n">${f0(r.excT)}</td><td class="n">${(P.weeks[i].excl || []).length}</td><td class="n">${f0(r.want)}</td><td class="n"><b>${f0(r.buyT)}</b></td></tr>`; }
+  $('#tExclSum').innerHTML = t + '</tbody>';
+}
+const xSet = (k, list, on) => { const w = P.weeks[k], s = new Set((w.excl || []).map(E.ekey)); for (const x of list) on ? s.add(x) : s.delete(x); w.excl = [...s]; };
+$('#xWeeks').onclick = e => { const b = e.target.closest('[data-xw]'); if (b) { st.xw = +b.dataset.xw; renderExcl(); } };
+$('#tExclSum').onclick = e => { const b = e.target.closest('[data-xw]'); if (b) { st.xw = +b.dataset.xw; renderExcl(); } };
+$('#tExcl').addEventListener('change', e => {
+  const t = e.target; pushHist();
+  if (t.dataset.xo != null) xSet(st.xw, [t.dataset.xo + '|' + t.dataset.xg], t.checked);
+  else if (t.dataset.xall) { const q = key($('#xq').value), only = $('#xOnly').checked, k = st.xw, ex = new Set((P.weeks[k].excl || []).map(E.ekey));
+    const os = R.contracts.map(c => E.ekey(c.owner)).filter((o, i) => (!q || key(R.contracts[i].owner).includes(q)) && qOk(R.contracts[i].owner) && (!only || [1, 2, 3].some(g => ex.has(o + '|' + g))));
+    xSet(k, os.map(o => o + '|' + t.dataset.xall), t.checked); }
+  recalc(true);
+});
+$('#xq').oninput = () => renderExcl(); $('#xOnly').onchange = () => renderExcl();
+$('#xNext').onclick = () => { pushHist(); const k = st.xw, src = [...(P.weeks[k].excl || [])]; for (let i = k + 1; i < P.weeks.length; i++) P.weeks[i].excl = [...src]; recalc(true); toast('Виключення Т' + (k + 1) + ' скопійовано на Т' + (k + 2) + '–Т' + P.weeks.length); };
+$('#xClear').onclick = () => { pushHist(); P.weeks[st.xw].excl = []; recalc(true); toast('Виключення Т' + (st.xw + 1) + ' очищено (можна скасувати)'); };
+
+/* ---------- постачальники ---------- */
+const ovrOf = o => P.overrides.find(x => key(x.owner) === key(o));
+const spark = a => { const v = a.slice(1, V.nW + 1), mx = Math.max(1, ...v); return `<svg class="spark" viewBox="0 0 90 22" preserveAspectRatio="none" aria-hidden="true">${v.map((x, i) => `<rect x="${i * 90 / v.length + 1}" y="${22 - x / mx * 20}" width="${90 / v.length - 2}" height="${x / mx * 20}" fill="var(--g1)"/>`).join('')}</svg>`; };
+function renderSup() {
+  const q = key($('#sq').value), only = $('#sOnlyOvr').checked;
+  let L = supAgg().filter(a => qOk(a.owner) && (!q || key(a.owner).includes(q) || key(a.c.supplier).includes(q)) && (!only || ovrOf(a.owner)));
+  sorter(L, st.sSort, st.sDir);
+  const size = 50; st.sPage = Math.min(st.sPage, Math.max(0, Math.ceil(L.length / size) - 1));
+  const pg = L.slice(st.sPage * size, st.sPage * size + size), S = st.sSort, Dd = st.sDir;
+  let h = `<thead><tr>${th('Власник ліцензії', 'owner', '', S, Dd)}<th>Умови</th>${th('Відстрочка', 'defer', 'n', S, Dd)}<th class="n">День закуп.</th><th class="n">День опл.</th>${th('SKU', 'sku', 'n', S, Dd)}<th>По тижнях</th>${th('Закупівлі', 'buy', 'n', S, Dd)}${th('Недозакуплено', 'cut', 'n', S, Dd)}${th('Оплати нових', 'pay', 'n', S, Dd)}${th('Оплати пізніше', 'later', 'n', S, Dd)}${th('Борги за графіком', 'debt', 'n', S, Dd)}${th('Прострочено', 'ovd', 'n', S, Dd)}${th('Дефектура', 'lost', 'n', S, Dd)}</tr></thead><tbody>`;
+  for (const a of pg) {
+    const c = a.c, o = ovrOf(c.owner) || {}, id = esc(c.owner);
+    h += `<tr><td><a class="lnk" data-open="${id}">${esc(c.owner)}</a>${c.supplier ? `<br><span class="mute sm">${esc(c.supplier)}</span>` : ''}</td><td><span class="chip">${esc(c.src)}</span></td>
+    <td class="n"><input class="c" type="number" min="0" data-o="${id}" data-f="defer" value="${o.defer ?? ''}" placeholder="${c.deferShow ?? ''}" aria-label="Відстрочка"></td>
+    <td class="n"><input class="c" style="width:58px" type="number" min="1" max="7" data-o="${id}" data-f="buyDay" value="${o.buyDay ?? ''}" placeholder="${c.buyDay}" title="${DAYS[c.buyDay] || ''}" aria-label="День закупівлі"></td>
+    <td class="n"><input class="c" style="width:58px" type="number" min="1" max="7" data-o="${id}" data-f="payDay" value="${o.payDay ?? ''}" placeholder="${c.payDay}" title="${DAYS[c.payDay] || ''}" aria-label="День оплати"></td>
+    <td class="n">${a.sku}</td><td>${spark(a.wk)}</td><td class="n"><b>${f0(a.buy)}</b></td><td class="n ${a.cut > 0.5 ? 'neg' : ''}">${f0(a.cut)}</td><td class="n">${f0(a.pay)}</td><td class="n">${f0(a.later)}</td><td class="n">${c.debts.length ? f0(a.debt) : '<span class="mute">—</span>'}</td><td class="n ${a.ovd > 0.5 ? 'neg' : ''}">${c.debts.length ? f0(a.ovd) : '<span class="mute">—</span>'}</td><td class="n ${a.lost > 0.5 ? 'neg' : ''}">${f0(a.lost)}</td></tr>`;
+    if (st.open.has(c.owner)) {
+      const J = V.J, dw = new Array(J).fill(0); c.debts.forEach(d => d.wk.forEach((v, j) => dw[j] += v));
+      h += `<tr><td colspan="14" style="background:var(--soft)"><div class="scroll"><table><tr><th>Показник</th>${Array.from({ length: J }, (_, j) => `<th class="n">${wLabel(j)}</th>`).join('')}</tr>
+      <tr><td>Закупівля</td>${Array.from({ length: J }, (_, j) => `<td class="n">${j && j <= V.nW ? f0(c.buy[j - 1]) : ''}</td>`).join('')}</tr>
+      <tr><td>Тиждень оплати</td>${Array.from({ length: J }, (_, j) => `<td class="n">${j && j <= V.nW ? wLabel(c.payIdx[j - 1]) : ''}</td>`).join('')}</tr>
+      <tr><td>Оплата нових закупівель</td>${c.pay.map(v => `<td class="n">${f0(v)}</td>`).join('')}</tr>
+      <tr><td>Борги за графіком</td>${dw.map(v => `<td class="n">${f0(v)}</td>`).join('')}</tr></table></div>
+      <div class="mute sm" style="margin-top:6px">Товарів: ${c.items.length}. <a class="lnk" data-items="${id}">Показати товари цього власника</a></div></td></tr>`;
+    }
+  }
+  if (!pg.length) h += '<tr><td colspan="14" class="mute">Нічого не знайдено.</td></tr>';
+  const sm = f => L.reduce((s, a) => s + a[f], 0);
+  h += `<tr class="tot"><td colspan="5">Разом за фільтром (${nf0.format(L.length)})</td><td class="n">${nf0.format(sm('sku'))}</td><td></td><td class="n">${f0(sm('buy'))}</td><td class="n">${f0(sm('cut'))}</td><td class="n">${f0(sm('pay'))}</td><td class="n">${f0(sm('later'))}</td><td class="n">${f0(sm('debt'))}</td><td class="n">${f0(sm('ovd'))}</td><td class="n">${f0(sm('lost'))}</td></tr>`;
+  $('#tSup').innerHTML = h + '</tbody>'; pager($('#sPager'), st.sPage, L.length, size, 'sPage', renderSup);
+}
+sortClick('#tSup', 'sSort', 'sDir', 'sPage', renderSup, ['owner']);
+$('#tSup').addEventListener('click', e => {
+  const a = e.target.closest('[data-open]'); if (a) { const o = R.contracts.find(c => esc(c.owner) === a.dataset.open).owner; st.open.has(o) ? st.open.delete(o) : st.open.add(o); return renderSup(); }
+  const it = e.target.closest('[data-items]'); if (it) { F.q = R.contracts.find(c => esc(c.owner) === it.dataset.items).owner; $('#fQ').value = F.q; location.hash = 'items'; render(); }
+});
+$('#tSup').addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.o) return; pushHist();
+  const owner = R.contracts.find(c => esc(c.owner) === t.dataset.o).owner;
+  let o = ovrOf(owner); if (!o) { o = { owner }; P.overrides.push(o); }
+  o[t.dataset.f] = t.value === '' ? null : Number(t.value);
+  if (o.defer == null && o.buyDay == null && o.payDay == null) P.overrides.splice(P.overrides.indexOf(o), 1);
+  recalc();
+});
+$('#sq').oninput = () => { st.sPage = 0; renderSup(); }; $('#sOnlyOvr').onchange = () => { st.sPage = 0; renderSup(); };
+
+/* ---------- товари ---------- */
+const STATUSES = ['Тримаємо норму', 'Недозакуплено через бюджет', 'Виключено вами', 'Дефектура', 'Потреби немає (запас вище норми)', 'Немає продажів'];
+$('#iStat').innerHTML += STATUSES.map(s => `<option>${s}</option>`).join('');
+function renderItems() {
+  const q = key($('#iq').value), sv = $('#iStat').value, wk = $('#iWeeks').checked, nW = V.nW;
+  const L = R.items.filter(i => gOk(i) && qOk(i.owner) && (!q || key(i.name).includes(q)) && (!sv || i.status === sv));
+  sorter(L, st.iSort, st.iDir);
+  const size = 100; st.iPage = Math.min(st.iPage, Math.max(0, Math.ceil(L.length / size) - 1));
+  const pg = L.slice(st.iPage * size, st.iPage * size + size), S = st.iSort, Dd = st.iDir;
+  let h = `<thead><tr>${th('Товар', 'name', '', S, Dd)}<th>Власник / група</th>${th('Пріоритет', 'prio', 'n', S, Dd)}${th('Залишок ' + dm(R.meta.B4), 'stock', 'n', S, Dd)}${th('Сер.-денний продаж', 'daily', 'n', S, Dd)}${th('Сток на день закупівлі', 'H', 'n', S, Dd)}${wk ? Array.from({ length: nW }, (_, k) => `<th class="n">Т${k + 1}</th>`).join('') : ''}${th('Розрахункова потреба', 'needT', 'n', S, Dd)}${th('Виключено вами', 'excT', 'n', S, Dd)}${th('Закупівлі', 'buyT', 'n', S, Dd)}${th('Не вмістилось у бюджет', 'cutT', 'n', S, Dd)}${th('Залишок кінця', 'endT', 'n', S, Dd)}${th('Дефектура', 'lostT', 'n', S, Dd)}${th('Статус', 'status', '', S, Dd)}</tr></thead><tbody>`;
+  for (const i of pg) h += `<tr><td>${esc(i.name)}</td><td><a class="lnk" data-q="${esc(i.owner)}">${esc(i.owner)}</a><br><span class="mute sm"><span class="swatch" style="background:${GC[i.gi]}"></span>${GN[i.gi]} · ${esc(i.combo)}</span></td><td class="n">${i.prio}</td><td class="n">${f0(i.stock)}</td><td class="n">${f0(i.G)}</td><td class="n">${f0(i.H)}</td>${wk ? i.buy.map(v => `<td class="n">${f0(v)}</td>`).join('') : ''}<td class="n">${f0(i.needT)}</td><td class="n">${f0(i.excT)}</td><td class="n"><b>${f0(i.buyT)}</b></td><td class="n ${i.cutT > 0.5 ? 'neg' : ''}">${f0(i.cutT)}</td><td class="n">${f0(i.endT)}</td><td class="n ${i.lostT > 0.5 ? 'neg' : ''}">${f0(i.lostT)}</td><td><span class="chip ${i.status === 'Тримаємо норму' ? 'ok' : i.status.startsWith('Недо') || i.status === 'Дефектура' ? 'bad' : ''}">${i.status}</span></td></tr>`;
+  if (!pg.length) h += '<tr><td colspan="14" class="mute">Нічого не знайдено.</td></tr>';
+  const sm = f => L.reduce((a, i) => a + f(i), 0);
+  h += `<tr class="tot"><td colspan="3">Разом за фільтром (${nf0.format(L.length)} SKU)</td><td class="n">${f0(sm(i => i.stock))}</td><td class="n">${f0(sm(i => i.G))}</td><td class="n">${f0(sm(i => i.H))}</td>${wk ? Array.from({ length: nW }, (_, k) => `<td class="n">${f0(sm(i => i.buy[k]))}</td>`).join('') : ''}<td class="n">${f0(sm(i => i.needT))}</td><td class="n">${f0(sm(i => i.excT))}</td><td class="n">${f0(sm(i => i.buyT))}</td><td class="n">${f0(sm(i => i.cutT))}</td><td class="n">${f0(sm(i => i.endT))}</td><td class="n">${f0(sm(i => i.lostT))}</td><td></td></tr>`;
+  $('#tItems').innerHTML = h + '</tbody>'; pager($('#iPager'), st.iPage, L.length, size, 'iPage', renderItems);
+}
+sortClick('#tItems', 'iSort', 'iDir', 'iPage', renderItems, ['name', 'status', 'prio']);
+$('#tItems').addEventListener('click', e => { const a = e.target.closest('[data-q]'); if (a) setQ(R.contracts.find(c => esc(c.owner) === a.dataset.q).owner); });
+for (const id of ['#iq', '#iStat', '#iWeeks']) $(id).addEventListener('input', () => { st.iPage = 0; renderItems(); });
+
+/* ---------- борги ---------- */
+function renderDebts() {
+  const q = key($('#dq').value), J = V.J;
+  const L = V.debts.filter(d => qOk(d.name) && (!q || d.k.includes(q))).map(d => Object.assign(d, { all: d.overdue + d.total, inR: sumR(d.wk) }));
+  sorter(L, st.dSort, st.dDir);
+  const size = 60; st.dPage = Math.min(st.dPage, Math.max(0, Math.ceil(L.length / size) - 1));
+  const pg = L.slice(st.dPage * size, st.dPage * size + size), S = st.dSort, Dd = st.dDir;
+  const owners = new Set(R.contracts.map(c => key(c.owner)));
+  let h = `<thead><tr>${th('Постачальник', 'name', '', S, Dd)}${th('Прострочено', 'overdue', 'n', S, Dd)}${Array.from({ length: J }, (_, j) => `<th class="n">${wLabel(j)}${j && j <= V.nW ? '<br>' + dm(R.rows[j].start) : ''}</th>`).join('')}${th('Вибрані тижні', 'inR', 'n', S, Dd)}${th('За графіком', 'total', 'n', S, Dd)}${th('Разом із простроченим', 'all', 'n', S, Dd)}</tr></thead><tbody>`;
+  for (const d of pg) h += `<tr><td>${owners.has(d.k) ? `<a class="lnk" data-q="${esc(d.name)}" title="Є у продажах: клік — фільтр">${esc(d.name)}</a>` : esc(d.name)}</td><td class="n ${d.overdue > 0.5 ? 'neg' : ''}">${f0(d.overdue)}</td>${d.wk.map((v, j) => `<td class="n" style="${inRange(j) && !(F.from === 0 && F.to === J - 1) ? 'background:color-mix(in srgb,var(--y) 22%,transparent)' : ''}">${v ? f0(v) : ''}</td>`).join('')}<td class="n">${f0(d.inR)}</td><td class="n">${f0(d.total)}</td><td class="n"><b>${f0(d.all)}</b></td></tr>`;
+  if (!pg.length) h += `<tr><td colspan="${J + 5}" class="mute">Нічого не знайдено.</td></tr>`;
+  const sm = f => L.reduce((a, d) => a + f(d), 0);
+  h += `<tr class="tot"><td>Разом (${L.length})</td><td class="n">${f0(sm(d => d.overdue))}</td>${Array.from({ length: J }, (_, j) => `<td class="n">${f0(sm(d => d.wk[j]))}</td>`).join('')}<td class="n">${f0(sm(d => d.inR))}</td><td class="n">${f0(sm(d => d.total))}</td><td class="n">${f0(sm(d => d.all))}</td></tr>`;
+  $('#tDebts').innerHTML = h + '</tbody>'; pager($('#dPager'), st.dPage, L.length, size, 'dPage', renderDebts);
+}
+sortClick('#tDebts', 'dSort', 'dDir', 'dPage', renderDebts, ['name']);
+$('#tDebts').addEventListener('click', e => { const a = e.target.closest('a[data-q]'); if (a) setQ(V.debts.find(d => esc(d.name) === a.dataset.q).name); });
+$('#dq').oninput = () => { st.dPage = 0; renderDebts(); };
+
+/* ---------- сателіти ---------- */
+const WH = (J) => Array.from({ length: J }, (_, j) => `<th class="n">${wLabel(j)}${j && j <= V.nW ? '<br>' + dm(R.rows[j].start) : ''}</th>`).join('');
+const hlS = j => inRange(j) && !isFull() ? 'background:color-mix(in srgb,var(--y) 22%,transparent)' : '';
+function renderSatAll() {
+  const J = V.J;
+  let h = `<thead><tr><th>Сателіт</th><th>Файл</th><th class="n">Постачальників</th><th class="n">Прострочено</th>${WH(J)}<th class="n">Вибрані тижні</th><th class="n">За графіком</th><th class="n">Разом із простроченим</th></tr></thead><tbody>`;
+  V.sat.forEach((x, i) => { h += `<tr><td><a class="lnk" href="#sat${i}"><b>${esc(x.name)}</b></a></td><td>${x.loaded ? esc(x.file) : '<span class="mute">не завантажено</span>'}</td><td class="n">${x.n || ''}</td><td class="n ${x.overdue > 0.5 ? 'neg' : ''}">${f0(x.overdue)}</td>${x.wk.map((v, j) => `<td class="n" style="${hlS(j)}">${v ? f0(v) : ''}</td>`).join('')}<td class="n">${f0(sumR(x.wk))}</td><td class="n">${f0(x.total)}</td><td class="n"><b>${f0(x.total + x.overdue)}</b></td></tr>`; });
+  const sm = f => V.sat.reduce((a, x) => a + f(x), 0);
+  h += `<tr class="tot"><td colspan="2">Разом сателіти</td><td class="n">${sm(x => x.n)}</td><td class="n">${f0(sm(x => x.overdue))}</td>${Array.from({ length: J }, (_, j) => `<td class="n">${f0(sm(x => x.wk[j]))}</td>`).join('')}<td class="n">${f0(sm(x => sumR(x.wk)))}</td><td class="n">${f0(sm(x => x.total))}</td><td class="n">${f0(sm(x => x.total + x.overdue))}</td></tr>`;
+  $('#tSat').innerHTML = h + '</tbody>';
+  V.sat.forEach((_, i) => renderSatTab(i));
+}
+st.satQ = ['', '', '']; st.satSort = ['all', 'all', 'all']; st.satDir = [-1, -1, -1];
+function renderSatTab(i) {
+  const el = $('#v-sat' + i), x = V.sat[i], J = V.J;
+  if (el.contains(document.activeElement) && document.activeElement.matches('input[type=search]')) { const t = el.querySelector('table'); if (t) t.outerHTML = satTable(i); return; }
+  el.innerHTML = `<div class="hd"><h2>${esc(x.name)}: борги по постачальниках</h2><div class="btns"><button class="mini" data-sat="${i}">${x.loaded ? 'Замінити файл' : 'Завантажити файл'} (xlsx)</button>${x.loaded ? `<button class="mini" data-copy="tSatT${i}">Копіювати таблицю</button>` : ''}</div></div>
+    ${x.loaded ? `<p class="mute">Файл: ${esc(x.file)} · постачальників: ${x.n} · прострочено ${mln(x.overdue)} · за графіком ${mln(x.total)} · у вибраних тижнях ${mln(sumR(x.wk))}. Сума всіх рядків — це рядок «${esc(x.name)}» у графіку платежів і фінплані. Прострочене в план потрапляє лише сумою з колонки «Оплата простроченого сателітів».</p>
+    <div class="tools"><input type="search" data-satq="${i}" value="${esc(st.satQ[i])}" placeholder="Пошук постачальника"></div>` : '<p class="mute">Файл ще не завантажено. Формат як у «Графік оплат»: «Поставщик», «Просрочено», далі дати, «Всего долг».</p>'}
+    ${x.loaded ? '<div class="scroll tall">' + satTable(i) + '</div>' : ''}`;
+}
+function satTable(i) {
+  const x = V.sat[i], J = V.J, q = key(st.satQ[i]);
+  const L = x.rows.filter(d => !q || d.k.includes(q)).map(d => Object.assign(d, { all: d.overdue + d.total, inR: sumR(d.wk) }));
+  sorter(L, st.satSort[i], st.satDir[i]);
+  let h = `<table id="tSatT${i}" data-sati="${i}"><thead><tr>${th('Постачальник', 'name', '', st.satSort[i], st.satDir[i])}${th('Прострочено', 'overdue', 'n', st.satSort[i], st.satDir[i])}${WH(J)}${th('Вибрані тижні', 'inR', 'n', st.satSort[i], st.satDir[i])}${th('За графіком', 'total', 'n', st.satSort[i], st.satDir[i])}${th('Разом із простроченим', 'all', 'n', st.satSort[i], st.satDir[i])}</tr></thead><tbody>`;
+  for (const d of L) h += `<tr><td>${esc(d.name)}</td><td class="n ${d.overdue > 0.5 ? 'neg' : ''}">${f0(d.overdue)}</td>${d.wk.map((v, j) => `<td class="n" style="${hlS(j)}">${v ? f0(v) : ''}</td>`).join('')}<td class="n">${f0(d.inR)}</td><td class="n">${f0(d.total)}</td><td class="n"><b>${f0(d.all)}</b></td></tr>`;
+  if (!L.length) h += `<tr><td colspan="${J + 5}" class="mute">Нічого не знайдено.</td></tr>`;
+  const sm = f => L.reduce((a, d) => a + f(d), 0);
+  h += `<tr class="tot"><td>Разом ${esc(x.name)} (${L.length})</td><td class="n">${f0(sm(d => d.overdue))}</td>${Array.from({ length: J }, (_, j) => `<td class="n">${f0(sm(d => d.wk[j]))}</td>`).join('')}<td class="n">${f0(sm(d => d.inR))}</td><td class="n">${f0(sm(d => d.total))}</td><td class="n">${f0(sm(d => d.all))}</td></tr>`;
+  return h + '</tbody></table>';
+}
+for (let i = 0; i < 3; i++) {
+  const el = $('#v-sat' + i);
+  el.addEventListener('input', e => { const t = e.target; if (t.dataset.satq != null) { st.satQ[i] = t.value; renderSatTab(i); } });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-sat]'); if (b) { st.satSlot = +b.dataset.sat; $('#fSat').click(); return; }
+    const s = e.target.closest('th[data-s]'); if (!s) return; const f = s.dataset.s; st.satDir[i] = st.satSort[i] === f ? -st.satDir[i] : (f === 'name' ? 1 : -1); st.satSort[i] = f; renderSatTab(i);
+  });
+}
+
+/* ---------- групи ---------- */
+function renderGroups() {
+  const G = [0, 1, 2].map(g => ({ sku: 0, sales: 0, stock: 0, need: 0, exc: 0, buy: 0, lost: 0, end: 0 }));
+  const combos = new Map();
+  for (const it of R.items) {
+    if (!qOk(it.owner)) continue; const g = G[it.gi]; g.sku++; g.sales += it.sales; g.stock += it.stock; g.need += it.needT; g.exc += it.excT; g.buy += it.buyT; g.lost += it.lostT; g.end += it.endT;
+    const c = combos.get(it.combo) || { combo: it.combo, group: it.group, prio: it.prio, sku: 0, sales: 0, stock: 0, buy: 0 }; c.sku++; c.sales += it.sales; c.stock += it.stock; c.buy += it.buyT; combos.set(it.combo, c);
+  }
+  const T = G.reduce((a, g) => { for (const k in g) a[k] = (a[k] || 0) + g[k]; return a; }, {}), B5 = R.meta.B5, w1 = R.weeks[0];
+  const row = (l, g, n) => `<td class="n">${nf0.format(g.sku)}</td><td class="n">${pct(g.sku, T.sku)}</td><td class="n">${f0(g.sales)}</td><td class="n">${pct(g.sales, T.sales)}</td><td class="n">${f0(g.stock)}</td><td class="n">${g.sales ? (g.stock / (g.sales / B5)).toLocaleString('uk-UA', { maximumFractionDigits: 1 }) : '—'}</td><td class="n">${n}</td><td class="n">${f0(g.need)}</td><td class="n">${f0(g.exc)}</td><td class="n">${f0(g.buy)}</td><td class="n">${pct(g.buy, T.buy)}</td><td class="n">${f0(g.end)}</td><td class="n">${f0(g.lost)}</td>`;
+  $('#tGroups').innerHTML = `<thead><tr><th>Група</th><th class="n">SKU</th><th class="n">Частка SKU</th><th class="n">Продаж за період</th><th class="n">Частка продажу</th><th class="n">Залишок</th><th class="n">Днів запасу</th><th class="n">Норма Т1, дн</th><th class="n">Розрахункова потреба</th><th class="n">Виключено вами</th><th class="n">Закупівлі</th><th class="n">Частка закупівель</th><th class="n">Залишок кінця</th><th class="n">Дефектура</th></tr></thead><tbody>` +
+    G.map((g, i) => `<tr><td><b><span class="swatch" style="background:${GC[i]}"></span>${E.GROUPS[i]}</b></td>${row('', g, w1.norms[i])}</tr>`).join('') + `<tr class="tot"><td>Разом</td>${row('', T, '')}</tr></tbody>`;
+  const C = [...combos.values()].sort((a, b) => a.prio - b.prio);
+  $('#tRules').innerHTML = `<thead><tr><th>Комбінація</th><th>Група</th><th class="n">Пріоритет</th><th class="n">SKU</th><th class="n">Продаж за період</th><th class="n">Залишок</th><th class="n">Закупівлі</th></tr></thead><tbody>` +
+    C.map(c => `<tr><td><b>${esc(c.combo)}</b></td><td>${P.rules[c.combo] ? `<select data-rule="${esc(c.combo)}" aria-label="Група для ${esc(c.combo)}">${E.GROUPS.map(g => `<option ${g === P.rules[c.combo] ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>` : esc(c.group)}</td><td class="n">${c.prio}</td><td class="n">${nf0.format(c.sku)}</td><td class="n">${f0(c.sales)}</td><td class="n">${f0(c.stock)}</td><td class="n">${f0(c.buy)}</td></tr>`).join('') + '</tbody>';
+}
+$('#tRules').addEventListener('change', e => { const c = e.target.dataset.rule; if (c) { pushHist(); P.rules[c] = e.target.value; recalc(); } });
+
+/* ---------- дані й форми ---------- */
+const PF = [['periodStart', 'Початок періоду продажів', 'date'], ['periodEnd', 'Кінець періоду (дата залишку)', 'date'], ['week1', 'Понеділок 1-го тижня закупівель', 'date'], ['nW', 'Горизонт, тижнів', 'number'], ['defBuyDay', 'День закупівлі за замовч. (1=Пн … 7=Нд)', 'number'], ['defPayDay', 'День оплати за замовч. (1=Пн … 7=Нд)', 'number']];
+function renderForms() {
+  if (document.activeElement && document.activeElement.closest('#fParams,#tAlias')) return;
+  $('#fParams').innerHTML = PF.map(([f, l, t]) => `<label>${l} <input type="${t}" data-p="${f}" value="${esc(P[f] ?? '')}" ${t === 'number' ? 'min="1" step="1" style="width:90px"' : ''}></label>`).join('');
+  $('#tAlias').innerHTML = '<tr><th>Назва у файлі відстрочок</th><th>Власник ліцензії в продажах</th><th></th></tr>' + P.aliases.map((a, i) => `<tr><td><input data-a="${i}" data-f="fileName" value="${esc(a.fileName)}" aria-label="Назва у файлі"></td><td><input data-a="${i}" data-f="owner" value="${esc(a.owner)}" aria-label="Власник"></td><td><button class="mini" data-del="${i}" aria-label="Видалити">✕</button></td></tr>`).join('');
+  $('#dataInfo').textContent = 'Зараз: продажі ' + D.source.sales + ' (' + nf0.format(D.sales.length) + ' рядків) · відстрочки ' + D.source.defer + ' (' + D.defer.length + ') · графік боргів ' + D.source.debts + ' (' + (D.debts || []).length + ' постачальників) · сателіти: ' + (V.sat.filter(s => s.loaded).map(s => s.name).join(', ') || 'не завантажено') + '.';
+  $('#tSatLoad').innerHTML = '<thead><tr><th>Сателіт</th><th>Файл</th><th class="n">Рядків</th><th class="n">Прострочено</th><th class="n">За графіком</th><th></th></tr></thead><tbody>' + V.sat.map((s, i) => `<tr><td><b>${esc(s.name)}</b></td><td>${s.loaded ? esc(s.file) : '<span class="mute">не завантажено</span>'}</td><td class="n">${s.n || ''}</td><td class="n">${s.loaded ? f0(s.overdue) : ''}</td><td class="n">${s.loaded ? f0(s.total) : ''}</td><td><button class="mini" data-sat="${i}">${s.loaded ? 'Замінити' : 'Завантажити'} (xlsx)</button>${s.loaded ? ` <button class="mini" data-satdel="${i}" aria-label="Прибрати">✕</button>` : ''}</td></tr>`).join('') + '</tbody>';
+}
+$('#fParams').addEventListener('change', e => { const t = e.target, f = t.dataset.p; if (!f || t.value === '') return; pushHist(); P[f] = t.type === 'number' ? Math.max(1, Math.round(+t.value)) : t.value; recalc(true); });
+$('#tAlias').addEventListener('change', e => { const t = e.target; if (t.dataset.a != null) { pushHist(); P.aliases[+t.dataset.a][t.dataset.f] = t.value; recalc(); } });
+$('#tAlias').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { pushHist(); P.aliases.splice(+d.dataset.del, 1); recalc(true); } });
+$('#tSatLoad').addEventListener('click', e => {
+  const b = e.target.closest('[data-sat]'); if (b) { st.satSlot = +b.dataset.sat; $('#fSat').click(); return; }
+  const d = e.target.closest('[data-satdel]'); if (d) { D.sat[+d.dataset.satdel] = null; store.set('fin2.data', D); recalc(true); toast('Борги сателіта прибрано'); }
+});
+$('#addAlias').onclick = () => { P.aliases.push({ fileName: '', owner: '' }); renderForms(); };
+$('#resetParams').onclick = () => { pushHist(); P = clone(base.params); recalc(true); toast('Параметри як у книзі v2 (можна скасувати)'); };
+$('#resetData').onclick = () => { D = clone(base); D.debts = unpackDebts(D.debts); D.sat = [null, null, null]; store.del('fin2.data'); recalc(true); toast('Повернуто дані за замовчуванням'); };
+
+/* ---------- вкладки ---------- */
+const views = ['plan', 'weeks', 'excl', 'suppliers', 'items', 'debts', 'sat0', 'sat1', 'sat2', 'groups', 'data', 'admin', 'help'];
+function route() { const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan'; for (const x of views) $('#v-' + x).hidden = x !== v; for (const a of $$('#tabs a')) { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } }
+addEventListener('hashchange', () => { route(); if (views.includes(location.hash.slice(1))) $('#tabs').scrollIntoView({ block: 'start' }); }); route();
+
+/* ---------- експорт ---------- */
+let dl = null;
+(async () => { try { dl = await window.claude?.use?.('downloads'); } catch (e) { dl = null; } })();
+function sheet(aoa, widths) {
+  const ws = XLSX.utils.aoa_to_sheet(aoa), rg = XLSX.utils.decode_range(ws['!ref']);
+  for (let r = 1; r <= rg.e.r; r++) for (let c = 0; c <= rg.e.c; c++) { const a = ws[XLSX.utils.encode_cell({ r, c })]; if (a && a.t === 'n' && (Math.abs(a.v) >= 1000 || !Number.isInteger(a.v))) a.z = '#,##0'; }
+  ws['!cols'] = widths.map(w => ({ wch: w })); return ws;
+}
+function buildXlsx() {
+  const wb = XLSX.utils.book_new(), T = R.totals, nW = V.nW, J = V.J, S = V.S, WL = Array.from({ length: J }, (_, j) => wLabel(j));
+  const kp = [['Показник', 'Значення, грн']];
+  for (const n of $$('#kpis .kpi')) kp.push([n.querySelector('span').firstChild.textContent, n.querySelector('b').textContent, n.querySelector('small').textContent]);
+  kp.push([], ['Закупівлі в горизонті (уся модель)', T.buyT], ['Оплати нових закупівель (уся модель)', T.payNew], ['Борги постачальникам за графіком', T.debt], ['Прострочено за графіком', T.overdueTotal], ['Борги сателітів за графіком', T.debtSat], ['Прострочено сателітів', T.overdueSatTotal], ['Розрахункова потреба', T.need], ['Виключено вами', T.exc], ['Оплати за моделлю', T.model], ['Дефектура', T.lost], [],
+    ['Фільтр', filtered() ? $('#title').textContent : 'немає'], ['Тижні', wLabel(F.from) + '–' + wLabel(F.to)], ['Продажі', D.source.sales], ['Відстрочки', D.source.defer], ['Борги', D.source.debts], ...V.sat.map(x => ['Сателіт ' + x.name, x.loaded ? x.file : 'не завантажено']), ['Базовий період', dmy(R.meta.B3) + '–' + dmy(R.meta.B4)], ['1-й тиждень', dmy(R.meta.B6)], ['Сформовано', new Date().toLocaleString('uk-UA')]);
+  XLSX.utils.book_append_sheet(wb, sheet(kp, [40, 22, 50]), 'Дашборд');
+  const fp = [['Тиждень', 'Початок', 'Кінець', 'Рік', ...E.GROUPS.map(g => 'Закупівлі: ' + g), 'Закупівлі разом', 'Розрахункова потреба', ...E.GROUPS.map(g => 'Виключено: ' + g), 'Потреба до закупівлі', 'Бюджет на закупівлю', 'Оплата нових закупівель', 'Борги постачальникам', 'Прострочене (вручну)', ...SATS.map(n => 'Сателіт: ' + n), 'Борги сателітів', 'Прострочене сателітів (вручну)', 'Оплати за моделлю', 'Фактично сплачено', 'Плановий бюджет оплат', 'Накопичені оплати', 'Накопичений план', 'Запас / (дефіцит)', 'Сигнал', ...E.GROUPS.map(g => 'Продажі: ' + g), 'Залишок на кінець', 'Дефектура']];
+  for (const r of R.rows) fp.push([wLabel(r.n), r.start != null ? E.iso(r.start) : '', r.end != null ? E.iso(r.end) : '', r.year || '', ...r.buy, r.buyT, r.need, ...r.exc, r.want, r.budget ?? '', r.payNew, r.debt, r.overdue, ...V.sat.map(x => x.wk[r.n]), r.debtSat, r.overdueSat, r.model, r.actual ?? '', r.plan ?? '', r.cumPay ?? '', r.cumPlan ?? '', r.gap ?? '', r.signal || '', ...r.sales, r.stock, r.lost]);
+  XLSX.utils.book_append_sheet(wb, sheet(fp, [10, 11, 11, 6].concat(Array(34).fill(16))), 'Фінплан');
+  const wp = [['Тиждень', 'Початок', ...WF.map(f => f[1])]];
+  P.weeks.forEach((w, k) => wp.push(['Т' + (k + 1), E.iso(R.rows[k + 1].start), w.order !== false ? 'Так' : 'Ні', ...w.norms, w.defDefer, w.budget ?? '', w.plan ?? '', w.actual ?? '', w.overdue ?? '', w.overdueSat ?? '']));
+  wp.push([], ['Т0: план', P.week0?.plan ?? '', 'факт', P.week0?.actual ?? '', 'прострочене', P.week0?.overdue ?? '', 'прострочене сателітів', P.week0?.overdueSat ?? '']);
+  XLSX.utils.book_append_sheet(wb, sheet(wp, [10, 11].concat(Array(10).fill(16))), 'Параметри тижнів');
+  const xs = [['Тиждень', 'Початок', 'Власник ліцензії', 'Група', 'Виключена потреба']];
+  const ownerOf = new Map(R.contracts.map(c => [E.ekey(c.owner), c.owner]));
+  P.weeks.forEach((w, k) => { for (const x of (w.excl || [])) { const [o, g] = [x.slice(0, x.lastIndexOf('|')), +x.slice(x.lastIndexOf('|') + 1)]; xs.push(['Т' + (k + 1), E.iso(R.rows[k + 1].start), ownerOf.get(o) || o, E.GROUPS[g - 1] || g, (V.xNeed.get(x) || [])[k] || 0]); } });
+  XLSX.utils.book_append_sheet(wb, sheet(xs, [10, 11, 30, 14, 18]), 'Виключення');
+  const ct = [['Власник ліцензії', 'Постачальник', 'Умови', 'Відстрочка', 'День закупівлі', 'День оплати', 'SKU', ...WL.slice(1, nW + 1).map(w => 'Закупівля ' + w), ...WL.slice(1, nW + 1).map(w => 'Тиждень оплати ' + w), ...WL.map(w => 'Оплата ' + w), 'Борги за графіком', 'Прострочено']];
+  for (const c of R.contracts) ct.push([c.owner, c.supplier, c.src, c.deferShow ?? '', c.buyDay, c.payDay, c.sku, ...c.buy, ...c.payIdx.map(wLabel), ...c.pay, c.debts.reduce((a, d) => a + d.total, 0), c.debts.reduce((a, d) => a + d.overdue, 0)]);
+  XLSX.utils.book_append_sheet(wb, sheet(ct, [28, 24, 22].concat(Array(40).fill(13))), 'Постачальники');
+  const it = [['Товар', 'Власник ліцензії', 'Група', 'Комбінація', 'Пріоритет', 'Продажі за період', 'Залишок', 'Сер.-денний продаж', 'Сток на день закупівлі', ...WL.slice(1, nW + 1).map(w => 'Розрахункова потреба ' + w), ...WL.slice(1, nW + 1).map(w => 'Виключено ' + w), ...WL.slice(1, nW + 1).map(w => 'Закупівля ' + w), ...WL.slice(1, nW + 1).map(w => 'Залишок кінець ' + w), ...WL.slice(1, nW + 1).map(w => 'Дефектура ' + w), 'Закупівлі разом', 'Недозакуплено', 'Дефектура разом', 'Статус']];
+  for (const i of R.items) it.push([i.name, i.owner, i.group, i.combo, i.prio, i.sales, i.stock, i.G, i.H, ...i.need, ...i.exc, ...i.buy, ...i.endStock, ...i.lost, i.buyT, i.cutT, i.lostT, i.status]);
+  XLSX.utils.book_append_sheet(wb, sheet(it, [46, 22, 22, 10].concat(Array(45).fill(13))), 'Товари');
+  const db = [['Постачальник', 'Прострочено', ...WL, 'За графіком', 'Разом']];
+  for (const d of V.debts) db.push([d.name, d.overdue, ...d.wk, d.total, d.total + d.overdue]);
+  XLSX.utils.book_append_sheet(wb, sheet(db, [34].concat(Array(J + 3).fill(14))), 'Борги по тижнях');
+  V.sat.forEach(x => { if (!x.loaded) return; const a = [['Постачальник', 'Прострочено', ...WL, 'За графіком', 'Разом']]; for (const d of x.rows) a.push([d.name, d.overdue, ...d.wk, d.total, d.total + d.overdue]); a.push(['Разом ' + x.name, x.overdue, ...x.wk, x.total, x.total + x.overdue], [], ['Файл', x.file]); XLSX.utils.book_append_sheet(wb, sheet(a, [34].concat(Array(J + 3).fill(14))), x.name.slice(0, 31)); });
+  const ru = [['Комбінація', 'Група']]; for (const c in P.rules) ru.push([c, P.rules[c]]);
+  ru.push([], ['Індивідуальні умови: власник', 'Відстрочка', 'День закупівлі', 'День оплати']); for (const o of P.overrides) ru.push([o.owner, o.defer ?? '', o.buyDay ?? '', o.payDay ?? '']);
+  ru.push([], ['Аліас: назва у файлі', 'Власник ліцензії']); for (const a of P.aliases) ru.push([a.fileName, a.owner]);
+  XLSX.utils.book_append_sheet(wb, sheet(ru, [30, 24, 16, 16]), 'Правила й умови');
+  return XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
+}
+$('#bExport').onclick = async () => {
+  if (!R) return; const btn = $('#bExport'); btn.disabled = true; btn.textContent = 'Готую файл…';
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const buf = buildXlsx(), name = 'Фінплан_закупівель_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    if (!dl) { try { dl = await window.claude?.use?.('downloads'); } catch (e) {} }
+    if (dl) { await dl.save({ filename: name, data: new Blob([buf]) }); toast('Файл збережено'); }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  } catch (e) { toast(e && e.code === 'declined' ? 'Збереження скасовано' : 'Не вдалося зберегти файл' + (e && e.code ? ' (' + e.code + ')' : '')); }
+  btn.disabled = false; btn.textContent = 'Експорт у xlsx';
+};
+
+/* ---------- старт ---------- */
+const DEFAULT_PARAMS = {"periodStart": "2026-11-04", "periodEnd": "2026-11-24", "week1": "2026-11-30", "nW": 8, "defBuyDay": 1, "defPayDay": 1, "weeks": [{"order": true, "norms": [18, 14, 8], "defDefer": 14, "budget": null, "plan": null, "actual": null, "overdue": null, "excl": [], "overdueSat": null}, {"order": true, "norms": [18, 14, 8], "defDefer": 14, "budget": null, "plan": null, "actual": null, "overdue": null, "excl": [], "overdueSat": null}, {"order": true, "norms": [18, 14, 8], "defDefer": 14, "budget": null, "plan": null, "actual": null, "overdue": null, "excl": [], "overdueSat": null}, {"order": true, "norms": [18, 14, 8], "defDefer": 14, "budget": null, "plan": null, "actual": null, "overdue": null, "excl": [], "overdueSat": null}, {"order": true, "norms": [18, 14, 8], "defDefer": 14, "budget": null, "plan": null, "actual": null, "overdue": null, "excl": [], "overdueSat": null}, {"order": true, "norms": [18, 14, 8], "defDefer": 14, "budget": null, "plan": null, "actual": null, "overdue": null, "excl": [], "overdueSat": null}, {"order": true, "norms": [18, 14, 8], "defDefer": 14, "budget": null, "plan": null, "actual": null, "overdue": null, "excl": [], "overdueSat": null}, {"order": true, "norms": [18, 14, 8], "defDefer": 14, "budget": null, "plan": null, "actual": null, "overdue": null, "excl": [], "overdueSat": null}], "week0": {"plan": null, "actual": null, "overdue": null, "overdueSat": null}, "rules": {"AXK": "1. Ядро", "AXL": "1. Ядро", "AXM": "2. Оборот", "AYK": "1. Ядро", "AYL": "1. Ядро", "AYM": "2. Оборот", "AZK": "1. Ядро", "AZL": "1. Ядро", "AZM": "2. Оборот", "BXK": "1. Ядро", "BXL": "2. Оборот", "BXM": "2. Оборот", "BYK": "1. Ядро", "BYL": "2. Оборот", "BYM": "2. Оборот", "BZK": "1. Ядро", "BZL": "2. Оборот", "BZM": "2. Оборот", "CXK": "2. Оборот", "CXL": "2. Оборот", "CXM": "3. Баласт", "CYK": "2. Оборот", "CYL": "2. Оборот", "CYM": "3. Баласт", "CZK": "3. Баласт", "CZL": "3. Баласт", "CZM": "3. Баласт", "---": "3. Баласт"}, "overrides": [], "aliases": [{"fileName": "ПРО-Фарма", "owner": "Профарма"}]};
+(async () => {
+  try {
+    let noData = false;
+    if (window.__DATA) base = window.__DATA;
+    else { try { base = await (await fetch('data.json')).json(); } catch (e) { noData = true; base = { source: { sales: '—', defer: '—', debts: '—' }, params: DEFAULT_PARAMS, sales: [], defer: [], debts: [] }; } }
+    D = store.get('fin2.data') || clone(base); D.debts = unpackDebts(D.debts || []); if (!D.source) D.source = base.source;
+    D.sat = Array.isArray(D.sat) ? D.sat.concat([null, null, null]).slice(0, 3) : [null, null, null];
+    P = Object.assign(clone(base.params), store.get('fin2.params') || {});
+    migrate();
+    if (sessionStorage.getItem('fin2.prof')) { $('#pLogin').value = sessionStorage.getItem('fin2.prof'); }
+    recalc(true);
+    if (noData && !D.sales.length) { location.hash = 'data'; toast('Завантажте продажі, відстрочки й графік боргів у вкладці «Дані» або перетягніть файли у вікно'); }
+  } catch (e) { $('#src').textContent = 'Не вдалося запустити розрахунок: ' + e.message + '. Завантажте файли у вкладці «Дані».'; location.hash = 'data'; }
+})();
+}
+</script>
+</body>
+</html>
