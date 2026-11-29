@@ -4,10 +4,11 @@
   "oleksandr": {
    "login": "oleksandr",
    "admin": true,
-   "salt": "CU+4PM+RAlP8Op2zf1Er3g==",
-   "iv": "72V6JKTSQuXCc3Bj",
-   "wk": "/JRRlhS/WFujdLdaZ9mkGLJzKtJWvT+A8XCGm0g7kxTKN/g0oPzxiQmBUFu43G+b",
-   "created": "2026-11-29T09:24:17.080Z"
+   "salt": "no0LWMUmogrgVMMNx/GqMg==",
+   "iv": "lujcPpMiFObUaZJF",
+   "wk": "R8uEiyIOsYt3JjJVB+R6F1p5WPQDIJRaTtWTlWe9M0S8SH4trsbmgxz/aE2C513i",
+   "created": "2026-11-29T09:24:17.080Z",
+   "changed": "2026-11-29T10:05:27.062Z"
   }
  }
 }
