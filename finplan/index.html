@@ -347,9 +347,9 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px}
       <p class="mute">Щотижня: завантажте нові продажі, відстрочки, графік оплат і файли сателітів у вкладці «Дані», налаштуйте параметри, потім натисніть кнопку. Вийде зашифрований <b>data.enc.json</b> (з поточними даними й параметрами як стартовими для всіх), його треба покласти в ту саму папку на GitHub.</p>
       <div class="btns"><button id="accPub" class="pri">Зашифрувати поточні дані у data.enc.json</button></div>
       <p class="mute sm" id="accPubInfo"></p></div>
-    <div class="panel"><h2>Адмінка профілів</h2><p class="mute" id="admWhere"></p>
+    <div class="panel"><h2>Профілі параметрів у цьому браузері</h2><p class="mute" id="admWhere"></p>
       <div class="scroll"><table id="tAdm"></table></div></div>
-    <div class="panel"><h2>Створити профіль або задати новий пароль</h2>
+    <div class="panel"><h2>Створити користувача або задати новий пароль</h2><p class="mute sm" id="admAccNote"></p>
       <p class="mute">Профіль створюється з параметрів, які зараз на екрані: налаштуйте тижні, виключення й умови, потім створіть профіль і передайте логін та пароль колезі. <button class="mini" id="admNew">Новий профіль</button></p>
       <div class="btns"><input id="admLogin" placeholder="Логін" style="width:200px" autocomplete="off"><input id="admPass" type="password" placeholder="Пароль (від 6 символів)" style="width:220px" autocomplete="new-password"><button id="admGo" class="pri" data-mode="new">Зберегти</button></div>
       <p class="mute sm" id="admMode">Новий профіль із параметрів, що зараз на екрані.</p></div>
@@ -710,7 +710,7 @@ function renderAcc() {
   const L = Object.values(ACC.users).sort((a, b) => a.login.localeCompare(b.login));
   $('#tAcc').innerHTML = '<thead><tr><th>Логін</th><th>Роль</th><th>Додано</th><th>Пароль змінено</th><th>Дії</th></tr></thead><tbody>' + L.map(u => { const id = esc(u.login);
     return `<tr><td><b>${id}</b>${key(u.login) === key(ACC.login) ? ' <span class="chip ok">ви</span>' : ''}</td><td>${u.admin ? 'адміністратор' : 'користувач'}</td><td>${fdt(u.created)}</td><td>${fdt(u.changed || u.created)}</td><td><div class="btns"><button class="mini" data-acc="pass" data-l="${id}">Новий пароль…</button>${key(u.login) === key(ACC.login) ? '' : `<button class="mini ${accArm === u.login ? 'pri' : ''}" data-acc="del" data-l="${id}">${accArm === u.login ? 'Точно прибрати?' : 'Прибрати доступ'}</button>`}</div></td></tr>`; }).join('') + '</tbody>';
-  $('#accState').textContent = ACC.dirty ? 'Є незбережені зміни доступів: завантажте access.json і покладіть його на GitHub.' : 'Доступи як на сайті.';
+  $('#accState').className = ACC.dirty ? 'al bad' : 'mute sm'; $('#admAccNote').textContent = ACC.on && ACC.admin ? 'Логін і пароль, збережені тут, одразу дають і вхід на сайт (після того, як access.json опиниться на GitHub).' : ''; $('#accState').textContent = ACC.dirty ? 'Є незбережені зміни доступів: завантажте access.json і покладіть його на GitHub.' : 'Доступи як на сайті.';
   $('#accPubInfo').textContent = 'Зараз на сайті: дані від ' + fdt(ACC.bundle?.published) + ' (' + (ACC.bundle?.source?.sales || '—') + ').';
 }
 $('#tAcc').addEventListener('click', e => {
@@ -719,6 +719,7 @@ $('#tAcc').addEventListener('click', e => {
   if (accArm !== l) { accArm = l; renderAcc(); setTimeout(() => { if (accArm === l) { accArm = null; renderAcc(); } }, 5000); return; }
   accArm = null; delete ACC.users[key(l)]; ACC.dirty = true; renderAcc(); toast('Доступ «' + l + '» прибрано. Завантажте access.json і покладіть на GitHub.');
 });
+addEventListener('beforeunload', e => { if (ACC.dirty) { e.preventDefault(); e.returnValue = ''; } });
 $('#accGen').onclick = () => { $('#accPass').value = genPass(); };
 $('#accGo').onclick = async () => {
   const l = $('#accLogin').value.trim(), pw = $('#accPass').value;
@@ -744,8 +745,8 @@ async function renderAdmin() {
   if ($('#tabAdmin').hidden) return;
   const L = (await pList()).slice().sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   $('#admWhere').textContent = PB.cloud ? 'Профілі в базі сторінки: ' + L.length + '. Бачите й керуєте лише ви як власник сторінки.' : 'Профілі в цьому браузері: ' + L.length + '.';
-  $('#tAdm').innerHTML = '<thead><tr><th>Логін</th><th>Створено</th><th>Остання зміна</th><th>Стан</th><th class="n">Розмір</th><th>Дії</th></tr></thead><tbody>' + (L.length ? L.map(r => { const id = esc(r.login);
-    return `<tr><td><b>${id}</b>${PROF.login && key(PROF.login) === key(r.login) ? ' <span class="chip ok">ви зараз тут</span>' : ''}</td><td>${fdt(r.created)}</td><td>${fdt(r.updated)}</td><td>${r.disabled ? '<span class="chip bad">заблоковано</span>' : '<span class="chip ok">активний</span>'}</td><td class="n">${nf0.format(Math.round((r.ct || '').length * 0.75 / 1024))} КБ</td>
+  $('#tAdm').innerHTML = '<thead><tr><th>Логін</th><th>Створено</th><th>Остання зміна</th><th>Стан</th><th class="n">Розмір</th>' + (ACC.on ? '<th>Вхід на сайт</th>' : '') + '<th>Дії</th></tr></thead><tbody>' + (L.length ? L.map(r => { const id = esc(r.login);
+    return `<tr><td><b>${id}</b>${PROF.login && key(PROF.login) === key(r.login) ? ' <span class="chip ok">ви зараз тут</span>' : ''}</td><td>${fdt(r.created)}</td><td>${fdt(r.updated)}</td><td>${r.disabled ? '<span class="chip bad">заблоковано</span>' : '<span class="chip ok">активний</span>'}</td><td class="n">${nf0.format(Math.round((r.ct || '').length * 0.75 / 1024))} КБ</td>${ACC.on ? (ACC.users[key(r.login)] ? '<td><span class="chip ok">є</span></td>' : '<td><span class="chip bad">немає</span></td>') : ''}
     <td><div class="btns"><button class="mini" data-adm="block" data-l="${id}">${r.disabled ? 'Розблокувати' : 'Заблокувати'}</button><button class="mini" data-adm="pass" data-l="${id}" title="Пароль старого профілю невідомий нікому, тож профіль перезаписується параметрами, які зараз на екрані, з новим паролем">Новий пароль…</button><button class="mini" data-adm="exp" data-l="${id}">Файл</button><button class="mini ${admArm === r.login ? 'pri' : ''}" data-adm="del" data-l="${id}">${admArm === r.login ? 'Точно видалити?' : 'Видалити'}</button></div></td></tr>`; }).join('') : '<tr><td colspan="6" class="mute">Профілів ще немає.</td></tr>') + '</tbody>';
 }
 $('#tAdm').addEventListener('click', async e => {
@@ -753,7 +754,7 @@ $('#tAdm').addEventListener('click', async e => {
   try { const rec = await pGet(l); if (!rec && act !== 'del') return toast('Профіль не знайдено');
     if (act === 'block') { await pPut(Object.assign({}, rec, { disabled: !rec.disabled })); toast('Профіль «' + l + '» ' + (rec.disabled ? 'розблоковано' : 'заблоковано')); }
     else if (act === 'del') { if (admArm !== l) { admArm = l; renderAdmin(); setTimeout(() => { if (admArm === l) { admArm = null; renderAdmin(); } }, 5000); return; }
-      admArm = null; await pDelete(l); if (PROF.login && key(PROF.login) === key(l)) Object.assign(PROF, { key: null, salt: null, login: null }); toast('Профіль «' + l + '» видалено'); }
+      admArm = null; await pDelete(l); if (ACC.admin && ACC.users[key(l)] && key(l) !== key(ACC.login)) { delete ACC.users[key(l)]; ACC.dirty = true; renderAcc(); } if (PROF.login && key(PROF.login) === key(l)) Object.assign(PROF, { key: null, salt: null, login: null }); toast('Профіль «' + l + '» видалено'); }
     else if (act === 'exp') saveFile('Профіль_' + rec.login + '.json', new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' }), 'Профіль збережено у файл');
     else if (act === 'pass') { $('#admLogin').value = rec.login; $('#admPass').value = ''; $('#admPass').focus(); $('#admMode').textContent = 'Новий пароль для «' + rec.login + '»: профіль буде перезаписано параметрами, що зараз на екрані.'; $('#admGo').dataset.mode = 'reset'; return; }
     if (!PB.cloud) profUI();
@@ -765,6 +766,7 @@ $('#admGo').onclick = async () => {
   try {
     if (mode === 'reset') { const prev = await pGet(l); const salt = crypto.getRandomValues(new Uint8Array(16)); await pPut(await profSeal(prev ? prev.login : l, await profKey(pw, salt), salt, prev)); toast('Профіль «' + l + '»: пароль змінено, параметри — як зараз на екрані'); }
     else { await createProfile(l, pw); toast('Профіль «' + l + '» створено з параметрів, що зараз на екрані. Передайте логін і пароль колезі.'); }
+    if (ACC.on && ACC.admin && ACC.raw) { const pa = ACC.users[key(l)]; ACC.users[key(l)] = await accWrap(pa ? pa.login : l, pw, pa?.admin, pa); ACC.dirty = true; renderAcc(); toast('«' + l + '»: профіль і доступ до сайту готові. Натисніть «Завантажити access.json» і надішліть файл.'); }
     $('#admPass').value = ''; $('#admGo').dataset.mode = 'new'; $('#admMode').textContent = ''; if (!PB.cloud) profUI();
   } catch (er) { toast('Не вдалося: ' + (er.message || er.code)); }
 };
