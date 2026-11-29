@@ -1,0 +1,13 @@
+{
+ "v": 1,
+ "users": {
+  "oleksandr": {
+   "login": "oleksandr",
+   "admin": true,
+   "salt": "CU+4PM+RAlP8Op2zf1Er3g==",
+   "iv": "72V6JKTSQuXCc3Bj",
+   "wk": "/JRRlhS/WFujdLdaZ9mkGLJzKtJWvT+A8XCGm0g7kxTKN/g0oPzxiQmBUFu43G+b",
+   "created": "2026-11-29T09:24:17.080Z"
+  }
+ }
+}

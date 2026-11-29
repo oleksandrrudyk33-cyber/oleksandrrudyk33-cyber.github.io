@@ -99,6 +99,9 @@ a.lnk{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;c
 .drop{position:fixed;inset:12px;border:3px dashed var(--g1);border-radius:14px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:none;place-items:center;font-size:22px;font-weight:700;z-index:50}
 .drop.on{display:grid}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;transition:.25s;z-index:60;font-size:15px;max-width:min(92vw,600px)}
+#gate{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(6px);padding:16px}
+#gate form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(420px,100%);box-shadow:0 20px 60px rgb(0 0 0/.18);display:grid;gap:12px}
+#gate input{width:100%}#gate .err{color:var(--neg);font-size:14px;min-height:20px;margin:0}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #tip{position:fixed;z-index:70;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.18);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;max-width:320px;display:none}
 #tip b{font-size:14px}#tip .row{display:flex;justify-content:space-between;gap:14px}#tip .row span:last-child{font-variant-numeric:tabular-nums;font-weight:700}
@@ -279,6 +282,17 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px}
   </section>
 
   <section id="v-admin" hidden>
+    <div class="panel" id="accPanel" hidden><h2>Доступ до даних на сайті</h2>
+      <p class="mute">Дані на сайті лежать зашифрованими (файл <b>data.enc.json</b>), а логіни з паролями, що їх відкривають, у файлі <b>access.json</b>. Після змін завантажте файл кнопкою нижче і покладіть його в папку <a href="https://github.com/oleksandrrudyk33-cyber/oleksandrrudyk33-cyber.github.io/upload/main/finplan" target="_blank" rel="noopener">finplan на GitHub</a> (Add file → Upload files, замінивши старий). Зміни діють через 1–2 хвилини після завантаження.</p>
+      <div class="scroll"><table id="tAcc"></table></div>
+      <h3 style="margin-top:14px">Додати користувача або змінити пароль</h3>
+      <div class="btns"><input id="accLogin" placeholder="Логін" style="width:200px" autocomplete="off"><input id="accPass" type="text" placeholder="Пароль (від 8 символів)" style="width:220px" autocomplete="off"><label class="sm"><input type="checkbox" id="accAdm"> адміністратор</label><button id="accGo" class="pri">Додати / змінити</button><button id="accGen" class="mini">Згенерувати пароль</button></div>
+      <p class="mute sm" id="accState"></p>
+      <div class="btns"><button id="accDl">Завантажити access.json</button></div>
+      <h3 style="margin-top:14px">Оновити дані на сайті</h3>
+      <p class="mute">Щотижня: завантажте нові продажі, відстрочки, графік оплат і файли сателітів у вкладці «Дані», налаштуйте параметри, потім натисніть кнопку. Вийде зашифрований <b>data.enc.json</b> (з поточними даними й параметрами як стартовими для всіх), його треба покласти в ту саму папку на GitHub.</p>
+      <div class="btns"><button id="accPub" class="pri">Зашифрувати поточні дані у data.enc.json</button></div>
+      <p class="mute sm" id="accPubInfo"></p></div>
     <div class="panel"><h2>Адмінка профілів</h2><p class="mute" id="admWhere"></p>
       <div class="scroll"><table id="tAdm"></table></div></div>
     <div class="panel"><h2>Створити профіль або задати новий пароль</h2>
@@ -309,6 +323,14 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px}
     </div>
   </section>
 </main>
+<div id="gate" hidden><form id="gForm" autocomplete="on">
+  <h2 style="margin:0">Вхід у фінплан</h2>
+  <p class="mute" style="margin:0" id="gInfo">Дані зашифровані. Введіть логін і пароль, щоб їх відкрити. Ваші параметри збережуться в профіль з тим самим логіном.</p>
+  <label class="sm">Логін<input id="gLogin" name="username" autocomplete="username" required></label>
+  <label class="sm">Пароль<input id="gPass" name="password" type="password" autocomplete="current-password" required></label>
+  <p class="err" id="gErr" role="alert"></p>
+  <div class="btns"><button class="pri" id="gGo" type="submit">Увійти</button><button type="button" id="gSkip">Без даних</button></div>
+</form></div>
 <div id="toast" role="status"></div>
 <div id="tip" role="tooltip"></div>
 
@@ -469,7 +491,7 @@ function migrate() {
    Сховище: база веб-сторінки (колекція profiles, доступна з будь-якого пристрою), якщо вона є; інакше localStorage цього браузера. */
 const PROF = { key: null, login: null, salt: null, h: 0, q: Promise.resolve() };
 const PB = { db: null, user: null, owner: false, cloud: false, list: [], ready: false };
-const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const b64 = u => { const a = new Uint8Array(u); let t = ''; for (let i = 0; i < a.length; i += 0x8000) t += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(t); }, unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 const pid = l => 'p-' + [...new TextEncoder().encode(key(l))].map(b => b.toString(16).padStart(2, '0')).join('');
 const localAll = () => store.get('fin2.profiles') || {};
 async function pGet(l) { if (PB.cloud) { const sn = await PB.db.collection('profiles').doc(pid(l)).get(); return sn.exists ? sn.data() : null; } return localAll()[key(l)] || null; }
@@ -503,7 +525,7 @@ async function profUI() {
   $('#pWho').textContent = on ? 'Ви в профілі «' + PROF.login + '», зміни зберігаються автоматично' : '';
   $('#bProf').textContent = 'Профіль: ' + (on ? PROF.login : 'не вибрано');
   $('#pWhere').textContent = PB.cloud ? 'Профілі зберігаються в базі цієї веб-сторінки: вхід працює з будь-якого комп’ютера, де відкрито цю сторінку.' : 'Профілі зберігаються лише в цьому браузері (база сторінки недоступна).';
-  $('#tabAdmin').hidden = !(PB.owner || !PB.cloud);
+  $('#tabAdmin').hidden = !(PB.owner || !PB.cloud || ACC.admin); renderAcc();
   if (!PB.cloud) { const n = (await pList()).map(r => r.login); $('#pList').textContent = n.length ? 'Профілі в цьому браузері: ' + n.join(', ') : 'У цьому браузері ще немає профілів.'; } else $('#pList').textContent = '';
   renderAdmin();
 }
@@ -514,7 +536,7 @@ $('#pIn').onclick = async () => {
   try { const rec = await pGet(c[0]);
     if (!rec) return toast('Профілю «' + c[0] + '» немає. Створіть його або попросіть адміністратора.');
     if (rec.disabled) return toast('Профіль «' + rec.login + '» заблоковано адміністратором.');
-    const o = await profOpen(rec, c[1]); pushHist(); P = Object.assign(clone(base.params), o.body.P); migrate(); Object.assign(PROF, { key: o.key, salt: o.salt, login: rec.login }); sessionStorage.setItem('fin2.prof', rec.login);
+    const o = await profOpen(rec, c[1]); pushHist(); P = Object.assign(clone(base.params), o.body.P); migrate(); pinData(); Object.assign(PROF, { key: o.key, salt: o.salt, login: rec.login }); sessionStorage.setItem('fin2.prof', rec.login);
     $('#pPass').value = ''; recalc(true); profUI(); toast('Завантажено параметри профілю «' + rec.login + '»'); }
   catch (e) { toast('Не вдалося увійти: ' + (e.message || e.code)); }
 };
@@ -548,6 +570,90 @@ $('#fProf').onchange = async e => {
     const ex = !!(await pGet(rec.login)); await pPut(Object.assign({}, rec, { disabled: false })); profUI(); $('#pLogin').value = rec.login; $('#pPass').focus();
     toast('Профіль «' + rec.login + '» ' + (ex ? 'оновлено' : 'додано') + ' з файлу. Введіть пароль і натисніть «Увійти».'); }
   catch (er) { toast('Не вдалося імпортувати: ' + (er.message || er.code)); }
+};
+
+/* ---------- шлюз: зашифровані дані сайту (data.enc.json) + доступи (access.json) ----------
+   Ключ даних (32 байти) зашифровано окремо паролем кожного користувача (PBKDF2-SHA256 250 000 → AES-GCM). */
+const ACC = { on: false, users: {}, enc: null, raw: null, dk: null, login: null, admin: false, dirty: false, bundle: null };
+async function accDK(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function accWrap(login, pass, admin, prev) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const wk = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await profKey(pass, salt), ACC.raw);
+  return { login, admin: !!admin, salt: b64(salt), iv: b64(iv), wk: b64(wk), created: prev?.created || new Date().toISOString(), changed: new Date().toISOString() };
+}
+async function accOpenData(raw) {
+  const dk = await accDK(raw), e = ACC.enc;
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, dk, unb64(e.ct));
+  ACC.raw = raw; ACC.dk = dk; return JSON.parse(new TextDecoder().decode(pt));
+}
+async function accUnlock(login, pass) {
+  const u = ACC.users[key(login)]; if (!u) throw new Error('невірний логін або пароль');
+  let raw; try { raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(u.iv) }, await profKey(pass, unb64(u.salt)), unb64(u.wk))); } catch (e) { throw new Error('невірний логін або пароль'); }
+  let bundle; try { bundle = await accOpenData(raw); } catch (e) { throw new Error('дані на сайті зашифровані іншим ключем: попросіть адміністратора оновити access.json'); }
+  ACC.login = u.login; ACC.admin = !!u.admin; sessionStorage.setItem('fin2.acc', JSON.stringify({ l: u.login, a: ACC.admin, k: b64(raw) })); return bundle;
+}
+// вікно входу; повертає розшифровані дані або null («Без даних»)
+function gate() {
+  return new Promise(async res => {
+    const ss = (() => { try { return JSON.parse(sessionStorage.getItem('fin2.acc')); } catch (e) { return null; } })();
+    if (ss && ss.k && ACC.users[key(ss.l)]) { try { const b = await accOpenData(unb64(ss.k)); ACC.login = ss.l; ACC.admin = !!ACC.users[key(ss.l)].admin; return res({ bundle: b }); } catch (e) { sessionStorage.removeItem('fin2.acc'); } }
+    $('#gate').hidden = false; $('#gLogin').value = sessionStorage.getItem('fin2.prof') || store.get('fin2.lastLogin') || ''; setTimeout(() => ($('#gLogin').value ? $('#gPass') : $('#gLogin')).focus(), 30);
+    $('#gForm').onsubmit = async ev => {
+      ev.preventDefault(); const l = $('#gLogin').value.trim(), pw = $('#gPass').value; if (!l || !pw) return;
+      $('#gGo').disabled = true; $('#gErr').textContent = 'Перевіряю…';
+      try { const b = await accUnlock(l, pw); store.set('fin2.lastLogin', ACC.login); $('#gate').hidden = true; $('#gPass').value = ''; res({ bundle: b, login: ACC.login, pass: pw }); }
+      catch (er) { $('#gErr').textContent = 'Не вдалося увійти: ' + er.message; $('#gGo').disabled = false; }
+    };
+    $('#gSkip').onclick = () => { $('#gate').hidden = true; res(null); };
+  });
+}
+// після входу: той самий логін і пароль відкривають (або створюють) профіль параметрів
+async function gateProfile(login, pass) {
+  try { const rec = await pGet(login);
+    if (!rec) { const o = await createProfile(login, pass); Object.assign(PROF, { key: o.k, salt: o.salt, login }); sessionStorage.setItem('fin2.prof', login); profUI(); return; }
+    if (rec.disabled) return toast('Профіль «' + rec.login + '» заблоковано адміністратором');
+    const o = await profOpen(rec, pass); P = Object.assign(clone(base.params), o.body.P); migrate(); pinData(); Object.assign(PROF, { key: o.key, salt: o.salt, login: rec.login }); sessionStorage.setItem('fin2.prof', rec.login);
+    recalc(true); profUI(); toast('Завантажено ваші параметри (профіль «' + rec.login + '»)');
+  } catch (e) { toast('Дані відкрито, але профіль параметрів не відкрився: ' + (e.message || e.code)); }
+}
+// період продажів завжди з опублікованих даних; горизонт — з них же, коли дані нові
+function pinData() {
+  if (!ACC.bundle) return; const bp = ACC.bundle.params;
+  P.periodStart = bp.periodStart; P.periodEnd = bp.periodEnd;
+  if (store.get('fin2.pubSeen') !== ACC.bundle.published) { P.week1 = bp.week1; store.set('fin2.pubSeen', ACC.bundle.published); }
+}
+const genPass = () => { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(12))].map(x => a[x % a.length]).join(''); };
+let accArm = null;
+function renderAcc() {
+  $('#accPanel').hidden = !(ACC.on && ACC.admin && ACC.raw); if ($('#accPanel').hidden) return;
+  const L = Object.values(ACC.users).sort((a, b) => a.login.localeCompare(b.login));
+  $('#tAcc').innerHTML = '<thead><tr><th>Логін</th><th>Роль</th><th>Додано</th><th>Пароль змінено</th><th>Дії</th></tr></thead><tbody>' + L.map(u => { const id = esc(u.login);
+    return `<tr><td><b>${id}</b>${key(u.login) === key(ACC.login) ? ' <span class="chip ok">ви</span>' : ''}</td><td>${u.admin ? 'адміністратор' : 'користувач'}</td><td>${fdt(u.created)}</td><td>${fdt(u.changed || u.created)}</td><td><div class="btns"><button class="mini" data-acc="pass" data-l="${id}">Новий пароль…</button>${key(u.login) === key(ACC.login) ? '' : `<button class="mini ${accArm === u.login ? 'pri' : ''}" data-acc="del" data-l="${id}">${accArm === u.login ? 'Точно прибрати?' : 'Прибрати доступ'}</button>`}</div></td></tr>`; }).join('') + '</tbody>';
+  $('#accState').textContent = ACC.dirty ? 'Є незбережені зміни доступів: завантажте access.json і покладіть його на GitHub.' : 'Доступи як на сайті.';
+  $('#accPubInfo').textContent = 'Зараз на сайті: дані від ' + fdt(ACC.bundle?.published) + ' (' + (ACC.bundle?.source?.sales || '—') + ').';
+}
+$('#tAcc').addEventListener('click', e => {
+  const b = e.target.closest('[data-acc]'); if (!b) return; const l = b.dataset.l, u = ACC.users[key(l)]; if (!u) return;
+  if (b.dataset.acc === 'pass') { $('#accLogin').value = u.login; $('#accAdm').checked = !!u.admin; $('#accPass').value = genPass(); $('#accPass').focus(); return; }
+  if (accArm !== l) { accArm = l; renderAcc(); setTimeout(() => { if (accArm === l) { accArm = null; renderAcc(); } }, 5000); return; }
+  accArm = null; delete ACC.users[key(l)]; ACC.dirty = true; renderAcc(); toast('Доступ «' + l + '» прибрано. Завантажте access.json і покладіть на GitHub.');
+});
+$('#accGen').onclick = () => { $('#accPass').value = genPass(); };
+$('#accGo').onclick = async () => {
+  const l = $('#accLogin').value.trim(), pw = $('#accPass').value;
+  if (!l || l.length > 60) return toast('Введіть логін (до 60 символів)'); if (pw.length < 8) return toast('Пароль: щонайменше 8 символів');
+  const prev = ACC.users[key(l)]; ACC.users[key(l)] = await accWrap(prev ? prev.login : l, pw, $('#accAdm').checked, prev); ACC.dirty = true;
+  renderAcc(); toast((prev ? 'Пароль для «' : 'Додано «') + l + '». Запишіть пароль і завантажте access.json на GitHub.');
+};
+$('#accDl').onclick = () => { saveFile('access.json', new Blob([JSON.stringify({ v: 1, users: ACC.users }, null, 1)], { type: 'application/json' }), 'access.json збережено: покладіть його в папку finplan на GitHub'); ACC.dirty = false; renderAcc(); };
+$('#accPub').onclick = async () => {
+  if (!ACC.dk) return; const btn = $('#accPub'); btn.disabled = true;
+  try { const pub = new Date().toISOString();
+    const bundle = { source: D.source, params: clone(P), sales: D.sales, defer: D.defer, debts: (D.debts || []).map(d => ({ name: d.name, overdue: d.overdue, byDate: d.byDate.map(x => [x.date, x.amount]) })), sat: D.sat, published: pub };
+    const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ACC.dk, new TextEncoder().encode(JSON.stringify(bundle)));
+    await saveFile('data.enc.json', new Blob([JSON.stringify({ v: 1, iv: b64(iv), ct: b64(ct), published: pub })], { type: 'application/json' }), 'data.enc.json збережено: покладіть його в папку finplan на GitHub');
+  } catch (e) { toast('Не вдалося зашифрувати дані: ' + e.message); }
+  btn.disabled = false;
 };
 
 /* ---------- адмінка профілів (власник сторінки; у файловій версії — будь-хто на цьому комп’ютері) ---------- */
@@ -1199,14 +1305,20 @@ const DEFAULT_PARAMS = {"periodStart": "2026-11-04", "periodEnd": "2026-11-24", 
 (async () => {
   try {
     let noData = false;
+    const empty = () => ({ source: { sales: '—', defer: '—', debts: '—' }, params: DEFAULT_PARAMS, sales: [], defer: [], debts: [] });
+    let g = null;
+    if (!window.__DATA) { try { const [a, d] = await Promise.all([fetch('access.json', { cache: 'no-cache' }), fetch('data.enc.json', { cache: 'no-cache' })]);
+      if (a.ok && d.ok) { ACC.users = {}; for (const u of Object.values((await a.json()).users || {})) ACC.users[key(u.login)] = u; ACC.enc = await d.json(); ACC.on = true; } } catch (e) {} }
     if (window.__DATA) base = window.__DATA;
-    else { try { base = await (await fetch('data.json')).json(); } catch (e) { noData = true; base = { source: { sales: '—', defer: '—', debts: '—' }, params: DEFAULT_PARAMS, sales: [], defer: [], debts: [] }; } }
-    D = store.get('fin2.data') || clone(base); D.debts = unpackDebts(D.debts || []); if (!D.source) D.source = base.source;
+    else if (ACC.on) { $('#src').textContent = 'Очікую вхід…'; g = await gate(); if (g) { base = g.bundle; ACC.bundle = g.bundle; } else { noData = true; base = empty(); } }
+    else { try { base = await (await fetch('data.json')).json(); } catch (e) { noData = true; base = empty(); } }
+    D = (ACC.bundle ? null : store.get('fin2.data')) || clone(base); D.debts = unpackDebts(D.debts || []); if (!D.source) D.source = base.source;
     D.sat = Array.isArray(D.sat) ? D.sat.concat([null, null, null]).slice(0, 3) : [null, null, null];
     P = Object.assign(clone(base.params), store.get('fin2.params') || {});
-    migrate();
+    migrate(); pinData();
     if (sessionStorage.getItem('fin2.prof')) { $('#pLogin').value = sessionStorage.getItem('fin2.prof'); }
-    recalc(true);
+    recalc(true); profUI();
+    if (g && g.pass) gateProfile(g.login, g.pass);
     if (noData && !D.sales.length) { location.hash = 'data'; toast('Завантажте продажі, відстрочки й графік боргів у вкладці «Дані» або перетягніть файли у вікно'); }
   } catch (e) { $('#src').textContent = 'Не вдалося запустити розрахунок: ' + e.message + '. Завантажте файли у вкладці «Дані».'; location.hash = 'data'; }
 })();
