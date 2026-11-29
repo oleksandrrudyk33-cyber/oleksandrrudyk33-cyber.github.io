@@ -99,6 +99,59 @@ a.lnk{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;c
 .drop{position:fixed;inset:12px;border:3px dashed var(--g1);border-radius:14px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:none;place-items:center;font-size:22px;font-weight:700;z-index:50}
 .drop.on{display:grid}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;transition:.25s;z-index:60;font-size:15px;max-width:min(92vw,600px)}
+/* цикл тижня */
+.cycle{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 0 16px;counter-reset:st;position:relative}
+.cycle a{position:relative;display:block;padding:34px 12px 10px;text-decoration:none;color:var(--ink);border-radius:10px;transition:background .15s}
+.cycle a:hover{background:var(--soft)}
+.cycle a::before{counter-increment:st;content:counter(st);position:absolute;left:12px;top:4px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 13px Manrope,sans-serif;background:var(--soft);color:var(--mute);border:2px solid var(--line);z-index:1}
+.cycle a::after{content:"";position:absolute;left:40px;right:-12px;top:15px;height:2px;background:var(--line)}
+.cycle a:last-child::after{display:none}
+.cycle a.ok::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+.cycle a.warn::before{background:var(--y);border-color:var(--y);color:var(--yink)}
+.cycle a.bad::before{background:var(--neg);border-color:var(--neg);color:#fff}
+.cycle a.ok::after{background:var(--ok)}
+.cycle b{display:block;font-size:14px}.cycle small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.cycle a.bad small{color:var(--neg)}
+@media(max-width:900px){.cycle{grid-template-columns:minmax(0,1fr)}.cycle a{padding:8px 12px 8px 46px}.cycle a::before{top:8px}.cycle a::after{display:none}}
+.al a{margin-left:8px;font-weight:700;color:inherit}
+.tabs a .bd{display:inline-block;min-width:18px;padding:0 6px;margin-left:6px;border-radius:99px;font-size:12px;line-height:18px;background:var(--y);color:var(--yink);text-align:center}
+.tabs a .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:6px;vertical-align:2px;background:var(--line)}.tabs a .dot.on{background:var(--ok)}
+/* матриця виключень: смужка потреби під числом */
+.xm td.x{position:relative}.xm td.x .hb{position:absolute;right:40px;bottom:5px;height:3px;border-radius:2px;opacity:.55;max-width:calc(100% - 16px)}
+.xm td.x.on{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--neg) 14%,transparent) 0 6px,transparent 6px 12px)}
+.xm td.x.on .hb{opacity:.15}
+/* як рахується */
+.hx{max-width:1100px}
+.hx .lead{font-size:18px;max-width:780px;margin:0 0 22px}
+.flow{display:grid;gap:14px;margin:8px 0 26px}
+.lane{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center}
+.lane>h4{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.chain{display:flex;flex-wrap:wrap;gap:6px 0;align-items:stretch}
+.nd{position:relative;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-width:118px;margin-right:22px}
+.nd::after{content:"→";position:absolute;right:-18px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:700}
+.nd:last-child::after{display:none}
+.nd b{display:block;font-size:15px;font-variant-numeric:tabular-nums}.nd span{display:block;font-size:12px;color:var(--mute);line-height:1.3}
+.nd.op{border-style:dashed}.nd.op b{color:var(--mute)}
+.nd.you{border-color:var(--g1);box-shadow:inset 3px 0 0 var(--g1)}
+.nd.key{background:var(--y);border-color:var(--y);color:var(--yink)}.nd.key span{color:#3b3f45}
+.nd.sig{border-width:2px;border-color:var(--ink)}.nd.sig.bad{border-color:var(--neg)}.nd.sig.bad b{color:var(--neg)}
+.merge{border-left:3px solid var(--y);padding-left:12px;margin-left:120px}
+@media(max-width:800px){.lane{grid-template-columns:minmax(0,1fr)}.merge{margin-left:0}}
+.hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:8px 0 26px}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.gcard{border:1px solid var(--line);border-radius:12px;padding:14px;border-top:5px solid var(--gc)}
+.gcard h3{display:flex;justify-content:space-between;align-items:baseline}.gcard h3 span{font-size:13px;color:var(--mute);font-weight:600}
+.big{font-size:30px;font-weight:800;line-height:1}
+.steps{list-style:none;padding:0;margin:8px 0 26px;display:grid;gap:8px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:8px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:14px}
+.steps li a{font-weight:700}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;max-width:560px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.ex .m{text-align:right}.ex .t{border-top:1px solid var(--ink);padding-top:4px;font-weight:800}.ex .sub{color:var(--mute)}
+dl.gl{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px 18px;margin:8px 0 26px}dl.gl dt{font-weight:700}dl.gl dd{margin:0;color:var(--mute)}
+@media(max-width:700px){dl.gl{grid-template-columns:minmax(0,1fr)}dl.gl dd{margin-bottom:6px}}
+.hx h2{margin-top:28px}
+@media print{#gate,.cycle,#toast{display:none!important}.card,.panel{break-inside:avoid}}
 #gate{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(6px);padding:16px}
 #gate form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(420px,100%);box-shadow:0 20px 60px rgb(0 0 0/.18);display:grid;gap:12px}
 #gate input{width:100%}#gate .err{color:var(--neg);font-size:14px;min-height:20px;margin:0}
@@ -148,6 +201,7 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px}
 <main class="band">
   <div class="drop" id="drop">Відпустіть файл: продажі, відстрочки чи графік боргів визначу за заголовками; борги сателітів — за назвою файлу (Аптека Конекс, Конекс-Фарм, Фармавін)</div>
   <section class="kpis" id="kpis" aria-live="polite"></section>
+  <nav class="cycle" id="cycle" aria-label="Щотижневий цикл"></nav>
   <div class="alerts" id="alerts"></div>
 
   <div class="grid2">
@@ -302,24 +356,50 @@ details>summary{cursor:pointer;font-weight:700;min-height:32px}
   </section>
 
   <section id="v-help" hidden>
-    <div class="panel" style="max-width:900px">
-      <h2>Логіка розрахунку (книга «ABC_XYZ_KLM_3_групи_v2.xlsx», логіка від 26.11)</h2>
+    <div class="hx" id="helpBox">
+      <h2 style="margin-top:0">Як рахується фінплан</h2>
+      <p class="lead">Програма рахує, скільки треба купити, коли за це платити і скільки ще висить боргів. Вирішуєте ви: що не купувати, скільки грошей виділити на тиждень і коли гасити прострочене. Числа на схемі нижче живі: це ваші поточні дані за весь горизонт.</p>
+      <div class="flow" id="hFlow"></div>
+      <p class="mute sm" style="margin-top:-14px">Синя рамка — ваше рішення або ручне введення. Жовте — головні підсумки. Пунктир — правило, а не сума.</p>
+      <h2>Приклад на ваших даних</h2>
+      <div class="tools"><div class="wsel" id="hWeeks" role="group" aria-label="Тиждень прикладу"></div></div>
+      <div class="grid2e" id="hEx"></div>
+      <h2>Три групи</h2>
+      <p class="mute">Група товару визначається комбінацією ABC (виручка), XYZ (стабільність продажів) і KLM (частота) за матрицею у вкладці «Групи і правила». Від групи залежать норма запасу і черга, коли бюджету не вистачає.</p>
+      <div class="hgrid" id="hGroups"></div>
+      <h2>Щотижневий цикл</h2>
+      <ol class="steps">
+        <li><div><a href="#data">Оновіть дані.</a> Продажі за останні 3 тижні, відстрочки, «Графік оплат» і файли трьох сателітів. Можна просто перетягнути файли у вікно. На сайті адміністратор потім натискає «Зашифрувати поточні дані» і кладе файл на GitHub, щоб усі побачили нові дані.</div></li>
+        <li><div><a href="#weeks">Зсуньте горизонт</a>, якщо почався новий тиждень: кнопка «Зсунути горизонт на тиждень». Параметри й виключення їдуть разом з тижнями.</div></li>
+        <li><div><a href="#weeks">Розподіліть прострочене</a> постачальникам і сателітам по тижнях: скільки реально гасите і коли. Поки не внесено, у плані його немає, і над дашбордом горить нагадування.</div></li>
+        <li><div><a href="#weeks">Внесіть бюджети:</a> на закупівлю (обмежує закупівлі), плановий бюджет оплат (для сигналу) і фактично сплачене за минулий тиждень.</div></li>
+        <li><div><a href="#excl">Відмітьте виключення:</a> кого і яку групу не купуємо в якому тижні. Підказка: «Скопіювати цей тиждень на наступні».</div></li>
+        <li><div><a href="#plan">Перевірте сигнал</a> у фінплані й зробіть «Експорт у xlsx» для наради.</div></li>
+      </ol>
+      <h2>Словник</h2>
+      <dl class="gl">
+        <dt>Розрахункова потреба</dt><dd>Скільки треба докупити, щоб на день закупівлі було запасу на норму днів групи. Інформація, а не рішення.</dd>
+        <dt>Виключено вами</dt><dd>Потреба комірок «тиждень × власник × група», які ви відмітили. Не йде в закупівлю й бюджет.</dd>
+        <dt>Потреба до закупівлі</dt><dd>Розрахункова мінус виключене.</dd>
+        <dt>Не вмістилось у бюджет</dt><dd>Потреба до закупівлі мінус закупівлі, якщо бюджет на закупівлю менший.</dd>
+        <dt>Дефектура</dt><dd>Продажі, на які не вистачило залишку. Росте, якщо щось виключити або урізати бюджетом.</dd>
+        <dt>Борги постачальникам</dt><dd>Майбутні платежі з «Графіка оплат», згорнуті в тижні за датами. На потребу не впливають.</dd>
+        <dt>Борги сателітів</dt><dd>Те саме для Аптека Конекс, Конекс-Фарм і Фармавін, окремим рядком.</dd>
+        <dt>Прострочено</dt><dd>Колонка «Просрочено» з графіка. У план потрапляє лише сума, яку ви внесли в тиждень.</dd>
+        <dt>Оплати за моделлю</dt><dd>Нові закупівлі + борги постачальникам + прострочене + борги сателітів + прострочене сателітів.</dd>
+        <dt>Дефіцит бюджету</dt><dd>Накопичені оплати (факт, де внесено, інакше модель) перевищили накопичений плановий бюджет оплат.</dd>
+        <dt>Т0</dt><dd>Дні між кінцем періоду продажів і першим понеділком горизонту: закупівель немає, але борги й продажі із залишку є.</dd>
+      </dl>
+      <h2>Дані й доступ</h2>
       <ul>
-        <li>Продажі й залишки в цінах закупівлі з ПДВ. Середньоденний продаж = продажі за базовий період / днів періоду.</li>
-        <li>Група: комбінація ABC/XYZ/KLM → «Правила». Норма покриття по тижнях: Ядро 18, Оборот 14, Баласт 8 днів.</li>
-        <li>Розрахункова потреба тижня = середньоденний продаж × норма − залишок на день закупівлі; далі потижнево (залишок після поставки − 7 днів продажу). Це інформація, а не рішення: програма сама нічого не викреслює.</li>
-        <li>Матриця виключень (вкладка «Виключення»): ви відмічаєте тиждень × власник × група, і потреба цієї комірки не йде в закупівлю й бюджет. Потреба до закупівлі = розрахункова − виключене. Дефектура = продаж, на який не вистачило товару.</li>
-        <li>Бюджет на закупівлю тижня: якщо менший за потребу до закупівлі, купуємо від групи 1 до 3, у групі за ABC, XYZ, KLM; комбінація, що не вміщується, купується частково.</li>
-        <li>Оплата нових закупівель = день закупівлі + відстрочка, зсув до дня оплати контракту. Умови: індивідуальні → файл відстрочок (з аліасом) → відстрочка тижня за замовчуванням.</li>
-        <li>Борги з «Графіка оплат» згортаються в тижні за датами. Прострочене окремо, у план потрапляє введеною сумою. Борги й залишки не змішуються.</li>
-        <li>Сателіти (Аптека Конекс, Конекс-Фарм, Фармавін) — окремий рядок графіка платежів, файли того самого формату; їхнє прострочене теж вноситься вручну окремою колонкою. Оплати за моделлю = нові закупівлі + борги постачальникам + прострочене + борги сателітів + прострочене сателітів.</li>
-        <li>Горизонт — N тижнів від понеділка 1-го тижня, не обмежений 31.12. Підсумки по роках — за роком початку тижня.</li>
-        <li>Сигнал: накопичені оплати (факт, якщо внесено, інакше модель) більші за накопичений плановий бюджет → «Дефіцит бюджету». Повернення коштів від продажів не враховуються.</li>
+        <li>Продажі й залишки в цінах закупівлі з ПДВ. Повернення коштів від продажів у фінплан не входять.</li>
+        <li>На сайті дані лежать зашифрованими. Їх відкриває логін і пароль у вікні входу; пароль ніде не зберігається і не відновлюється.</li>
+        <li>Ваші параметри (тижні, бюджети, виключення, умови) зберігаються у профіль з тим самим логіном, зашифровані вашим паролем, у цьому браузері. На інший комп’ютер — «Експорт профілю у файл».</li>
+        <li>Логінами керує адміністратор: «Адмінка профілів» → «Доступ до даних на сайті».</li>
       </ul>
-      <h2>Ще не підтверджено</h2>
-      <ul><li>Горизонт 8 тижнів за замовчуванням.</li><li>Файл сателіта має той самий формат, що «Графік оплат»; один файл = один сателіт.</li><li>Нові тижні («+ тиждень», зсув горизонту) отримують виключення останнього тижня, їх можна змінити.</li><li>Матриця правил, дні закупівлі/оплати й умови контрактів одні на весь запуск, не по тижнях.</li><li>У частково фінансованій комбінації бюджет ділиться пропорційно між товарами.</li><li>Підсумки по роках — за роком початку тижня.</li></ul>
-      <p class="mute">Рушій — точна копія формул книги v2 (звірено до 1e-6 грн). На стартових даних: закупівлі тижнів 1–5 (до 03.01) 707,1 млн; борги за графіком із простроченим 1 423,4 млн, з них прострочено 176,1 млн.</p>
-      <p class="mute">Гарячі клавіші: <span class="kbd">/</span> пошук постачальника, <span class="kbd">Ctrl+Z</span> скасувати зміну параметрів.</p>
+      <h2>Домовленості, які можна змінити</h2>
+      <ul class="mute"><li>Горизонт 8 тижнів за замовчуванням.</li><li>Нові тижні («+ тиждень», зсув горизонту) отримують виключення останнього тижня.</li><li>Матриця правил, дні закупівлі й оплати та умови контрактів одні на весь горизонт.</li><li>У комбінації, що вміщується в бюджет частково, бюджет ділиться пропорційно між товарами.</li><li>Підсумки по роках — за роком початку тижня.</li></ul>
+      <p class="mute">Рушій — точна копія формул Excel-моделі (звірено до 0,00001 грн). Гарячі клавіші: <span class="kbd">/</span> пошук постачальника, <span class="kbd">Ctrl+Z</span> скасувати зміну параметрів, <span class="kbd">?</span> ця сторінка.</p>
     </div>
   </section>
 </main>
@@ -597,7 +677,7 @@ function gate() {
   return new Promise(async res => {
     const ss = (() => { try { return JSON.parse(sessionStorage.getItem('fin2.acc')); } catch (e) { return null; } })();
     if (ss && ss.k && ACC.users[key(ss.l)]) { try { const b = await accOpenData(unb64(ss.k)); ACC.login = ss.l; ACC.admin = !!ACC.users[key(ss.l)].admin; return res({ bundle: b }); } catch (e) { sessionStorage.removeItem('fin2.acc'); } }
-    $('#gate').hidden = false; $('#gLogin').value = sessionStorage.getItem('fin2.prof') || store.get('fin2.lastLogin') || ''; setTimeout(() => ($('#gLogin').value ? $('#gPass') : $('#gLogin')).focus(), 30);
+    $('#gate').hidden = false; if (ACC.enc?.published) $('#gInfo').textContent = 'Дані зашифровані (оновлено ' + fdt(ACC.enc.published) + '). Введіть логін і пароль, щоб їх відкрити. Ваші параметри збережуться в профіль з тим самим логіном.'; $('#gLogin').value = sessionStorage.getItem('fin2.prof') || store.get('fin2.lastLogin') || ''; setTimeout(() => ($('#gLogin').value ? $('#gPass') : $('#gLogin')).focus(), 30);
     $('#gForm').onsubmit = async ev => {
       ev.preventDefault(); const l = $('#gLogin').value.trim(), pw = $('#gPass').value; if (!l || !pw) return;
       $('#gGo').disabled = true; $('#gErr').textContent = 'Перевіряю…';
@@ -834,21 +914,103 @@ function render() {
   const al = [];
   if (def) al.push(['bad', 'Дефіцит бюджету з тижня Т' + def.n + ' (' + dm(def.start) + '–' + dm(def.end) + '): накопичені оплати ' + mln(def.cumPay) + ' проти плану ' + mln(def.cumPlan) + '.']);
   const ovdLeft = T.overdueTotal - sumR(V.overdueManual, 0, V.J - 1);
-  if (ovdLeft > 0.5) al.push(['bad', 'Прострочене без плану оплати: ' + mln(ovdLeft) + '. Розподіліть його по тижнях у «Параметрах тижнів».']);
+  if (ovdLeft > 0.5) al.push(['bad', 'Прострочене без плану оплати: ' + mln(ovdLeft) + '. Розподіліть його по тижнях у «Параметрах тижнів».', '#weeks', 'Розподілити']);
   const satOvdLeft = T.overdueSatTotal - sumR(V.overdueSatManual, 0, V.J - 1);
-  if (satOvdLeft > 0.5) al.push(['bad', 'Прострочене сателітів без плану оплати: ' + mln(satOvdLeft) + '. Внесіть його в колонку «Оплата простроченого сателітів» у «Параметрах тижнів».']);
+  if (satOvdLeft > 0.5) al.push(['bad', 'Прострочене сателітів без плану оплати: ' + mln(satOvdLeft) + '. Внесіть його в колонку «Оплата простроченого сателітів» у «Параметрах тижнів».', '#weeks', 'Внести']);
   const satLike = V.debts.filter(d => satOf(d.name) >= 0);
   if (satLike.length) al.push(['info', 'У графіку боргів постачальникам є рядки, схожі на сателітів (' + satLike.map(d => d.name).join(', ') + '). Вони рахуються як постачальники; якщо їх також завантажено файлом сателіта, суми задвоюються.']);
   const cut = R.rows.filter(r => r.n >= 1 && r.n <= V.nW && r.want - r.buyT > 0.5);
-  if (cut.length) al.push(['info', 'Бюджет на закупівлю менший за потребу до закупівлі в ' + cut.map(r => 'Т' + r.n).join(', ') + ': не вміщується ' + mln(cut.reduce((a, r) => a + r.want - r.buyT, 0)) + ' (за вашим правилом пріоритету, від найменш пріоритетних товарів).']);
+  if (cut.length) al.push(['info', 'Бюджет на закупівлю менший за потребу до закупівлі в ' + cut.map(r => 'Т' + r.n).join(', ') + ': не вміщується ' + mln(cut.reduce((a, r) => a + r.want - r.buyT, 0)) + ' (за вашим правилом пріоритету, від найменш пріоритетних товарів).', '#plan', 'Фінплан']);
   const dflt = R.contracts.filter(c => c.src.startsWith('За замовч')).length;
-  if (dflt) al.push(['info', dflt + ' з ' + R.contracts.length + ' власників не знайдено у файлі відстрочок: для них відстрочка тижня за замовчуванням (' + R.weeks[0].defDefer + ' дн.).']);
+  if (dflt) al.push(['info', dflt + ' з ' + R.contracts.length + ' власників не знайдено у файлі відстрочок: для них відстрочка тижня за замовчуванням (' + R.weeks[0].defDefer + ' дн.).', '#suppliers', 'Умови']);
   if (filtered()) al.push(['info', 'Діє фільтр: ' + fl + '. Борги фільтруються лише за постачальником; прострочене в плані показано лише без фільтра постачальника. Період: ' + rng + '.']);
-  $('#alerts').innerHTML = al.map(a => `<div class="al ${a[0]}">${esc(a[1])}</div>`).join('');
+  $('#alerts').innerHTML = al.map(a => `<div class="al ${a[0]}">${esc(a[1])}${a[2] ? `<a href="${a[2]}">${a[3]} →</a>` : ''}</div>`).join('');
+  renderCycle(T); renderTabBadges(); renderHelp();
   renderGroupBars(S); renderYears(S); renderTop(); renderTopDebt(); renderCal(); draw();
   renderPlan(); renderWeeks(); renderExcl(); renderSup(); renderItems(); renderDebts(); renderSatAll(); renderGroups(); renderForms();
   window.__fin = { R, V, S, F };
 }
+
+// щотижневий цикл: де ви зараз і що ще не зроблено (нічого не рахує, лише показує стан)
+function renderCycle(T) {
+  const nW = V.nW, m = R.meta, satN = V.sat.filter(x => x.loaded).length;
+  const ovdAll = T.overdueTotal + T.overdueSatTotal, ovdIn = sumR(V.overdueManual, 0, V.J - 1) + sumR(V.overdueSatManual, 0, V.J - 1), ovdLeft = ovdAll - ovdIn;
+  const wb = P.weeks.slice(0, nW).filter(w => w.budget != null || w.plan != null).length;
+  const xc = P.weeks.slice(0, nW).reduce((a, w) => a + (w.excl || []).length, 0), xw = P.weeks.slice(0, nW).filter(w => (w.excl || []).length).length;
+  const def = R.rows.find(r => r.signal === 'Дефіцит бюджету'), anyPlan = R.rows.some(r => r.plan != null);
+  const st = [
+    ['#data', !D.sales.length ? 'bad' : satN < 3 ? 'warn' : 'ok', 'Дані', D.sales.length ? 'продажі ' + dm(m.B3) + '–' + dm(m.B4) + ' · сателіти ' + satN + '/3' : 'не завантажено'],
+    ['#weeks', ovdAll < 0.5 ? 'ok' : ovdLeft > 0.5 ? 'bad' : 'ok', 'Прострочене', ovdAll < 0.5 ? 'немає' : ovdLeft > 0.5 ? 'не розподілено ' + mln(ovdLeft) + ' з ' + mln(ovdAll) : 'розподілено ' + mln(ovdAll)],
+    ['#weeks', wb ? (wb === nW ? 'ok' : 'warn') : '', 'Бюджети', wb ? 'задано в ' + wb + ' з ' + nW + ' тижнів' : 'не задано (без обмежень)'],
+    ['#excl', xc ? 'ok' : '', 'Виключення', xc ? 'комірок: ' + xc + ' · тижнів: ' + xw + ' · ' + mln(T.exc) : 'нічого не виключено'],
+    ['#plan', !anyPlan ? '' : def ? 'bad' : 'ok', 'Сигнал', !anyPlan ? 'внесіть плановий бюджет оплат' : def ? 'Дефіцит бюджету з Т' + def.n + ' (' + dm(def.start) + ')' : 'оплати в межах плану']];
+  $('#cycle').innerHTML = st.map(x => `<a href="${x[0]}" class="${x[1]}"><b>${x[2]}</b><small>${esc(x[3])}</small></a>`).join('');
+}
+function renderTabBadges() {
+  for (const a of $$('#tabs a')) {
+    const h = a.getAttribute('href'); if (!a.dataset.t) a.dataset.t = a.textContent; let x = '';
+    if (h === '#excl') { const n = P.weeks.slice(0, V.nW).reduce((s, w) => s + (w.excl || []).length, 0); if (n) x = `<span class="bd" title="Виключених комірок">${n}</span>`; }
+    const sm = /^#sat(\d)$/.exec(h); if (sm) { const on = V.sat[+sm[1]]?.loaded; x = `<span class="dot ${on ? 'on' : ''}" title="${on ? 'Завантажено' : 'Не завантажено'}"></span>`; }
+    if (h === '#weeks') { const left = R.totals.overdueTotal + R.totals.overdueSatTotal - sumR(V.overdueManual, 0, V.J - 1) - sumR(V.overdueSatManual, 0, V.J - 1); if (left > 0.5) x = '<span class="bd" style="background:var(--neg);color:#fff" title="Прострочене не розподілено">!</span>'; }
+    a.innerHTML = esc(a.dataset.t) + x;
+  }
+}
+// «Як рахується»: живі числа на схемі
+st.hw = 0;
+function renderHelp() {
+  if ($('#v-help').hidden) return;
+  const T = R.totals, m = R.meta, days = m.B4 - m.B3 + 1, J = V.J;
+  let sales = 0; for (const r of D.sales) sales += +r[5] || 0;
+  const satN = V.sat.filter(x => x.loaded).length, def = R.rows.find(r => r.signal === 'Дефіцит бюджету'), anyPlan = R.rows.some(r => r.plan != null);
+  const cut = T.want - T.buyT, budgets = P.weeks.slice(0, V.nW).filter(w => w.budget != null).length;
+  const nd = (t, v, sub, cls = '') => `<div class="nd ${cls}"><b>${v}</b><span>${t}${sub ? '<br>' + sub : ''}</span></div>`;
+  $('#hFlow').innerHTML = `
+    <div class="lane"><h4>Закупівлі</h4><div class="chain">
+      ${nd('Продажі ' + dm(m.B3) + '–' + dm(m.B4), mln(sales), days + ' дн.')}
+      ${nd('Середньоденний продаж', mln(sales / days), 'продажі / дні')}
+      ${nd('× норма днів − залишок', '18 · 14 · 8', 'Ядро · Оборот · Баласт', 'op')}
+      ${nd('Розрахункова потреба', mln(T.need), 'Т1–Т' + V.nW)}
+      ${nd('− Виключено вами', mln(T.exc), 'вкладка «Виключення»', 'you')}
+      ${nd('Потреба до закупівлі', mln(T.want))}
+      ${nd('Бюджет на закупівлю', budgets ? 'у ' + budgets + ' тиж.' : 'без обмежень', cut > 0.5 ? 'не вмістилось ' + mln(cut) : 'пріоритет: група → ABC → XYZ → KLM', 'you')}
+      ${nd('Закупівлі', mln(T.buyT), '', 'key')}
+      ${nd('+ відстрочка → оплати нових', mln(T.payNew), 'день закупівлі + відстрочка')}
+    </div></div>
+    <div class="lane"><h4>Борги</h4><div class="chain">
+      ${nd('«Графік оплат»', V.debts.length + ' пост.', 'дати платежів')}
+      ${nd('Борги постачальникам', mln(T.debt), 'згорнуто в тижні')}
+      ${nd('Прострочено', mln(T.overdueTotal), 'з графіка')}
+      ${nd('Ваша сума по тижнях', mln(T.overdue), 'у «Параметрах тижнів»', 'you')}
+    </div></div>
+    <div class="lane"><h4>Сателіти</h4><div class="chain">
+      ${nd('Файли сателітів', satN + ' з 3', 'формат «Графік оплат»')}
+      ${nd('Борги сателітів', mln(T.debtSat))}
+      ${nd('Прострочене сателітів', mln(T.overdueSat), 'вносите вручну', 'you')}
+    </div></div>
+    <div class="merge"><div class="chain">
+      ${nd('Оплати за моделлю', mln(T.model), 'усе разом, з «пізніше»', 'key')}
+      ${nd('Плановий бюджет оплат', anyPlan ? 'задано' : 'не задано', 'накопичено по тижнях', 'you')}
+      ${nd('Сигнал', !anyPlan ? '—' : def ? 'Дефіцит бюджету' : 'в межах плану', def ? 'з Т' + def.n : '', 'sig ' + (def ? 'bad' : ''))}
+    </div></div>`;
+  // приклад тижня
+  st.hw = Math.min(st.hw, V.nW - 1); const k = st.hw, r = R.rows[k + 1], w = P.weeks[k];
+  $('#hWeeks').innerHTML = Array.from({ length: V.nW }, (_, i) => `<button class="mini" data-hw="${i}" aria-pressed="${i === k}">Т${i + 1} · ${dm(R.rows[i + 1].start)}</button>`).join('');
+  const ln = (t, v, c = '') => `<span class="${c}">${t}</span><span class="m ${c}">${f0(v)}</span>`;
+  $('#hEx').innerHTML = `<div class="card"><h3>Закупівлі Т${k + 1} (${wDates(k + 1)})</h3><div class="ex">
+      ${ln('Розрахункова потреба', r.need)}${ln('− Виключено вами', r.excT)}${ln('= Потреба до закупівлі', r.want, 't')}
+      ${w.budget != null ? ln('Бюджет на закупівлю', w.budget) : '<span class="sub">Бюджет на закупівлю</span><span class="m sub">без обмежень</span>'}${ln('− Не вмістилось у бюджет', Math.max(0, Math.round(r.want - r.buyT)))}${ln('= Закупівлі', r.buyT, 't')}</div>
+      <p class="mute sm">Норми тижня: ${w.norms.join(' · ')} дн.; ${w.order ? 'закупівля в тижні є' : 'закупівлі в тижні немає'}. Дефектура тижня: ${f0(r.lost)}.</p></div>
+    <div class="card"><h3>Оплати Т${k + 1}</h3><div class="ex">
+      ${ln('Нові закупівлі (з попередніх тижнів теж)', r.payNew)}${ln('Борги постачальникам за графіком', r.debt)}${ln('Прострочене (ваша сума)', r.overdue)}${ln('Борги сателітів', r.debtSat)}${ln('Прострочене сателітів', r.overdueSat)}${ln('= Оплати за моделлю', r.model, 't')}
+      ${r.actual != null ? ln('Фактично сплачено', r.actual) : ''}${ln('Накопичено оплат з Т0', r.cumPay, 'sub')}${r.plan != null || anyPlan ? ln('Накопичений план', r.cumPlan, 'sub') : ''}</div>
+      <p class="mute sm">${!anyPlan ? 'Плановий бюджет оплат не задано, тож сигналу немає.' : r.signal === 'Дефіцит бюджету' ? 'Дефіцит бюджету: розрив ' + f0(-r.gap) + ' грн.' : 'У межах плану, запас ' + f0(r.gap) + ' грн.'}</p></div>`.replace(/<span class="[^"]*">[^<]*<\/span><span class="m [^"]*"><\/span>/g, '');
+  // групи
+  const sku = [0, 0, 0]; for (const it of R.items) sku[it.gi]++;
+  const prio = ['купується першим', 'другим', 'останнім'];
+  $('#hGroups').innerHTML = GN.map((g, i) => `<div class="gcard" style="--gc:${GC[i]}"><h3>${i + 1}. ${g}<span>${nf0.format(sku[i])} SKU</span></h3><div class="big">${P.weeks[0].norms[i]} дн.</div><p class="mute sm" style="margin:4px 0 0">норма запасу в Т1 · ${prio[i]}, коли бюджету замало · закупівлі за горизонт ${mln(T.buy[i])}</p></div>`).join('');
+}
+$('#hWeeks').onclick = e => { const b = e.target.closest('[data-hw]'); if (b) { st.hw = +b.dataset.hw; renderHelp(); } };
+addEventListener('keydown', e => { if (e.key === '?' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) location.hash = 'help'; });
 
 function renderGroupBars(S) {
   const vals = [0, 1, 2].map(g => sumR(S.buy[g])), sku = [0, 0, 0];
@@ -1052,7 +1214,8 @@ function renderExcl() {
     .filter(a => (!q || key(a.c.owner).includes(q)) && (!only || a.on.some(Boolean)) && qOk(a.c.owner)).sort((a, b) => b.tot - a.tot || a.c.owner.localeCompare(b.c.owner, 'uk'));
   const allOn = g => L.length && L.every(a => a.on[g]);
   let h = `<thead><tr><th>Власник ліцензії</th>${GN.map((g, i) => `<th class="n"><label class="gchip" title="Виключити групу для всіх власників у списку"><input type="checkbox" data-xall="${i + 1}" ${allOn(i) ? 'checked' : ''}><span class="swatch" style="background:${GC[i]}"></span>${i + 1}. ${g}</label></th>`).join('')}<th class="n">Потреба тижня</th><th class="n">Виключено</th><th class="n">До закупівлі</th></tr></thead><tbody>`;
-  for (const a of L) h += `<tr><td>${esc(a.c.owner)}</td>${a.nd.map((v, g) => `<td class="x ${a.on[g] ? 'on' : ''}"><label><span>${v > 0.5 ? f0(v) : '<span class="mute">0</span>'}</span><input type="checkbox" data-xo="${esc(a.o)}" data-xg="${g + 1}" ${a.on[g] ? 'checked' : ''} aria-label="Виключити ${esc(a.c.owner)} група ${g + 1} Т${k + 1}"></label></td>`).join('')}<td class="n">${f0(a.tot)}</td><td class="n ${a.x > 0.5 ? 'neg' : ''}">${f0(a.x)}</td><td class="n"><b>${f0(a.tot - a.x)}</b></td></tr>`;
+  const xMax = Math.max(1, ...L.map(a => Math.max(...a.nd)));
+  for (const a of L) h += `<tr><td>${esc(a.c.owner)}</td>${a.nd.map((v, g) => `<td class="x ${a.on[g] ? 'on' : ''}"><i class="hb" style="width:${(Math.sqrt(v / xMax) * 100).toFixed(1)}%;background:${GC[g]}"></i><label><span>${v > 0.5 ? f0(v) : '<span class="mute">0</span>'}</span><input type="checkbox" data-xo="${esc(a.o)}" data-xg="${g + 1}" ${a.on[g] ? 'checked' : ''} aria-label="Виключити ${esc(a.c.owner)} група ${g + 1} Т${k + 1}"></label></td>`).join('')}<td class="n">${f0(a.tot)}</td><td class="n ${a.x > 0.5 ? 'neg' : ''}">${f0(a.x)}</td><td class="n"><b>${f0(a.tot - a.x)}</b></td></tr>`;
   if (!L.length) h += '<tr><td colspan="7" class="mute">Нічого не знайдено.</td></tr>';
   const sm = f => L.reduce((s, a) => s + f(a), 0);
   h += `<tr class="tot"><td>Разом Т${k + 1} (${L.length})</td>${[0, 1, 2].map(g => `<td class="n">${f0(sm(a => a.nd[g]))}</td>`).join('')}<td class="n">${f0(sm(a => a.tot))}</td><td class="n">${f0(sm(a => a.x))}</td><td class="n">${f0(sm(a => a.tot - a.x))}</td></tr>`;
@@ -1244,7 +1407,7 @@ $('#resetData').onclick = () => { D = clone(base); D.debts = unpackDebts(D.debts
 /* ---------- вкладки ---------- */
 const views = ['plan', 'weeks', 'excl', 'suppliers', 'items', 'debts', 'sat0', 'sat1', 'sat2', 'groups', 'data', 'admin', 'help'];
 function route() { const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan'; for (const x of views) $('#v-' + x).hidden = x !== v; for (const a of $$('#tabs a')) { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } }
-addEventListener('hashchange', () => { route(); if (views.includes(location.hash.slice(1))) $('#tabs').scrollIntoView({ block: 'start' }); }); route();
+addEventListener('hashchange', () => { route(); if (location.hash === '#help' && R) renderHelp(); if (views.includes(location.hash.slice(1))) $('#tabs').scrollIntoView({ block: 'start' }); }); route();
 
 /* ---------- експорт ---------- */
 let dl = null;
