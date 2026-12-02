@@ -57,6 +57,8 @@ body.land #sheet.closed{top:auto;width:auto;max-width:75%;border-left:0;border-t
 .st td{padding:3px 4px;text-align:right;border-top:1px solid #392c4f}
 .st td:first-child,.st th:first-child{text-align:left}
 .in{width:72px;background:#2f2442;color:#fff3e6;border:1px solid #5b4a7a;border-radius:8px;padding:6px;font:inherit}
+.ic{float:left;width:36px;height:24px;margin:0 7px 0 0;object-fit:contain}
+.btn:after{content:'';display:block;clear:both}
 .city{background:#2f2442;border-radius:10px;padding:7px 8px;margin-bottom:6px}
 .city .nm{display:flex;justify-content:space-between;margin-bottom:5px;font-weight:700}
 .city .nm span{font-weight:400;font-size:12.5px}
@@ -468,6 +470,12 @@ function damage(th,d){
 function boom(x,y,col,n){
   for(let i=0;i<n;i++){const a=Math.random()*6.28,v=15+Math.random()*50;
     st.fx.push({k:'p',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.4,col})}
+  if(n>=8){
+    st.fx.push({k:'glow',x,y,life:.28,max:.28,r:n>=16?22:13});
+    st.fx.push({k:'ring',x,y,life:.5,max:.5,r:n>=16?18:10,col});
+    if(n>=12) for(let i=0;i<3;i++) st.fx.push({k:'smoke',x:x+Math.random()*6-3,y:y+Math.random()*6-3,vx:Math.random()*8-4,vy:-5-Math.random()*8,life:1.4,max:1.4,r:3+Math.random()*3});
+  }
+  if(st.fx.length>400) st.fx.splice(0,st.fx.length-400);
 }
 function hitCity(c,D){
   stat('cityHits');stat('dmgTaken',D.dmg);
@@ -523,7 +531,7 @@ function update(dt){
   for(const u of st.units){
     const T=TYPES[u.type];
     if(u.moving){
-      const dx=u.mx-u.x,dy=u.my-u.y,d=Math.hypot(dx,dy),v=T.speed*dt;
+      const dx=u.mx-u.x,dy=u.my-u.y,d=Math.hypot(dx,dy),v=T.speed*dt;u.ang=Math.atan2(dy,dx);
       if(d<=v){u.x=u.mx;u.y=u.my;u.moving=false}else{u.x+=dx/d*v;u.y+=dy/d*v}
       continue;
     }
@@ -532,6 +540,7 @@ function update(dt){
     if(st.stock[T.res]<T.use){u.dry=true;continue}
     u.dry=false;
     const tg=pickTarget(u,T);if(!tg) continue;
+    u.ang=Math.atan2(tg.y-u.y,tg.x-u.x);
     st.stock[T.res]-=T.use;stat('use_'+T.res,T.use);stat('usdSpent',SHOT_USD[u.type]||0);u.cd=T.rate;
     if(T.kind==='gun'){
       st.fx.push({k:'tr',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,life:.07,col:T.col});sfx('gun');
@@ -561,7 +570,7 @@ function update(dt){
   }
   st.shots=st.shots.filter(m=>m.life>0);
   st.threats=st.threats.filter(t=>!t.dead);
-  for(const f of st.fx){f.life-=dt;if(f.k==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt}}
+  for(const f of st.fx){f.life-=dt;if(f.k==='p'||f.k==='smoke'){f.x+=f.vx*dt;f.y+=f.vy*dt}}
   st.fx=st.fx.filter(f=>f.life>0);
 
   if(st.cities.every(c=>c.hp<=0)) return gameOver();
@@ -970,6 +979,7 @@ function updateGround(dt){
     if(tick) u.sup=supplied(u);
     u.fight=nearestFoe(u,G.range*CS);
     if(u.fight){
+      u.ang=Math.atan2(u.fight.y-u.y,u.fight.x-u.x);
       const F=GT[u.fight.type];
       let dmg=G.atk*.7*(u.sup?1:.5)*dt/(1+F.def*.08);
       if(u.fight.dig) dmg*=.7;
@@ -980,7 +990,7 @@ function updateGround(dt){
     if(!u.sup) u.hp-=.5*dt;
     aiOrders(u,tick);
     if(!u.fight&&u.path.length){
-      const j=u.path[0],tx=cellX(j),ty=cellY(j),dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy),v=G.speed*(u.sup?1:.7)*dt;
+      const j=u.path[0],tx=cellX(j),ty=cellY(j),dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy),v=G.speed*(u.sup?1:.7)*dt;u.ang=Math.atan2(dy,dx);
       if(d<=v){u.x=tx;u.y=ty;u.path.shift()}else{u.x+=dx/d*v;u.y+=dy/d*v}
       u.cap=0;
     } else if(!u.fight&&!u.path.length){
@@ -1107,6 +1117,101 @@ function drawCover(x,y,T,strong,col){
     ctx.setLineDash([]);
   }
 }
+// ---------- Графіка: силуети техніки, що нагадують реальні відповідники (вигляд зверху) ----------
+const SPR={},DK='#1c1626';
+const _R=(c,x,y,w,h,f,st)=>{if(f){c.fillStyle=f;c.fillRect(x,y,w,h)}if(st){c.strokeStyle=st;c.strokeRect(x,y,w,h)}};
+const _L=(c,x1,y1,x2,y2,w,col)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()};
+const _C=(c,x,y,r,f,st)=>{c.beginPath();c.arc(x,y,r,0,6.283);if(f){c.fillStyle=f;c.fill()}if(st){c.strokeStyle=st;c.stroke()}};
+const _T=(c,pts,f,st)=>{c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();if(f){c.fillStyle=f;c.fill()}if(st){c.strokeStyle=st;c.stroke()}};
+const _wheels=(c,xs,col,y)=>{for(const x of xs){_R(c,x,-y-1,2.2,1.4,col);_R(c,x,y-.4,2.2,1.4,col)}};
+const _tracks=(c,x,w,h,col)=>{_R(c,x,-h-1.4,w,1.5,col+'99');_R(c,x,h-.1,w,1.5,col+'99')};
+// наша ППО
+SPR.mg=(c,col)=>{c.lineWidth=.9;_R(c,-5,-3,9,6,DK,col);_R(c,-6.2,-4.6,2.6,1.6,col);_R(c,-6.2,3,2.6,1.6,col);_L(c,-5,0,-9,0,1,col);_C(c,1,0,2.3,col+'55',col);_L(c,1,-1.1,9,-1.1,1.1,col);_L(c,1,1.1,9,1.1,1.1,col)};           // ЗУ-23-2 на причепі
+SPR.zu=(c,col)=>{c.lineWidth=.9;_R(c,-7,-4,14,8,DK,col);_tracks(c,-7,14,4,col);_R(c,-3.5,-3,7,6,col+'44',col);_L(c,3,-1.8,11,-1.8,1.2,col);_L(c,3,1.8,11,1.8,1.2,col);_C(c,-5,0,1.7,DK,col)}; // «Гепард»
+SPR.sam=(c,col)=>{c.lineWidth=.9;_R(c,-8,-3.6,15,7.2,DK,col);_wheels(c,[-7,-3,1,4.5],col,3.6);_R(c,-8,-2.5,3,5,col+'44',col);_R(c,-2,-3,9,6,col+'33',col);for(const y of [-2.2,-.7,.7,2.2]){_L(c,-1,y,7,y,.9,col);_C(c,7.5,y,.5,col)}}; // «Оса»
+SPR.s300=(c,col)=>{c.lineWidth=.9;_R(c,-9.5,-3.2,4.4,6.4,col+'55',col);_R(c,-4.8,-3.6,14,7.2,DK,col);for(const y of [-2.7,-.9,.9,2.7]) _R(c,-3.4,y-.7,12.4,1.4,col+'88',col);_wheels(c,[-7,-2,3,7],col,3.6)}; // С-300 ПУ
+SPR.pat=(c,col)=>{c.lineWidth=.9;_R(c,-9.5,-3.2,4.4,6.4,col+'55',col);_R(c,-4.8,-4,14.5,8,DK,col);for(let i=0;i<4;i++) _R(c,-3.6,-3.5+i*1.8,12.6,1.5,col+'77',col);_wheels(c,[-7,-2,3,7],col,4);_C(c,-7.4,0,1.1,col)}; // Patriot M901
+SPR.ew=(c,col,t)=>{c.lineWidth=.9;_R(c,-7,-3.5,14,7,DK,col);_R(c,-6,-2.2,4,4.4,col+'44',col);_C(c,1,0,1.7,col,null);c.strokeStyle=col+'99';for(const r of [4,6.5,9]){c.beginPath();c.arc(1,0,r,-.9+Math.sin(t*3+r)*.1,.9);c.stroke()}}; // станція РЕБ
+SPR.idr=(c,col,t)=>{c.lineWidth=.8;for(const [x,y] of [[4,4],[-4,4],[4,-4],[-4,-4]]){_L(c,0,0,x,y,.9,col);_C(c,x,y,2.7,col+'33',col);const a=t*30+x;_L(c,x+Math.cos(a)*2.5,y+Math.sin(a)*2.5,x-Math.cos(a)*2.5,y-Math.sin(a)*2.5,.6,col)}_C(c,0,0,2.1,DK,col);_C(c,.8,0,.7,col)}; // дрон-перехоплювач (квадрокоптер)
+// наземні війська
+SPR.inf=(c,col)=>{c.lineWidth=.9;_R(c,-6.5,-3.3,13,6.6,DK,col);_tracks(c,-6.5,13,3.3,col);_C(c,1,0,2.3,col+'44',col);_L(c,1,0,7.5,0,1,col)}; // БМП
+SPR.tank=(c,col)=>{c.lineWidth=.9;_R(c,-7.5,-4,15,8,DK,col);_tracks(c,-7.5,15,4,col);_C(c,-.5,0,3.3,col+'55',col);_L(c,2,0,12.5,0,1.4,col);_C(c,-1,0,.9,col)}; // танк
+SPR.art=(c,col)=>{c.lineWidth=.9;_R(c,-7.5,-3.6,13,7.2,DK,col);_tracks(c,-7.5,13,3.6,col);_R(c,-3.2,-2.8,7,5.6,col+'44',col);_L(c,4,0,14,0,1.7,col);_R(c,13,-1.5,1.6,3,col)}; // САУ
+// пускова установка (ТЕЛ): опори висуваються, коли розгорнута
+SPR.lau=(c,col,t,state)=>{
+  c.lineWidth=.9;
+  if(state==='ready'||state==='deploy'){for(const [x,y,ex,ey] of [[-3,-3.6,-6,-7],[6,-3.6,9,-7],[-3,3.6,-6,7],[6,3.6,9,7]]){_L(c,x,y,ex,ey,.9,col);_R(c,ex-1,ey-1,2,2,col)}}
+  _R(c,-9.5,-3.2,4.4,6.4,col+'55',col);_R(c,-4.8,-3.6,14.5,7.2,DK,col);
+  _R(c,-3.6,-3.2,12.8,2.4,col+'88',col);_R(c,-3.6,.8,12.8,2.4,col+'88',col);_C(c,9.2,-2,.7,col);_C(c,9.2,2,.7,col);
+};
+SPR.dep=(c,col)=>{c.lineWidth=.9;_R(c,-7,-4.5,12,9,DK,col);_L(c,-7,0,5,0,.8,col+'aa');_R(c,-6,2.4,2,2,col+'88');_R(c,-3,2.4,2,2,col+'88');_C(c,8.8,-2,2.8,col+'33',col);_C(c,8.8,3,2.2,col+'33',col)}; // склад: будівля й паливні ємності
+// повітряні цілі й ракети
+SPR.drone=(c,col)=>{_T(c,[[7,0],[-4,-6.5],[-2.2,0],[-4,6.5]],col);_L(c,-5.2,-1.8,-5.2,1.8,.9,col+'cc');_L(c,6,0,-3,0,.7,DK)};  // «Шахед»: дельта-крило
+SPR.decoy=(c,col)=>{c.globalAlpha=.8;_T(c,[[6,0],[-3.5,-5.5],[-2,0],[-3.5,5.5]],col+'99',col);c.globalAlpha=1};
+SPR.cruise=(c,col,t)=>{c.fillStyle=col;c.beginPath();c.ellipse(0,0,7,1.5,0,0,6.283);c.fill();_R(c,-1.5,-5,3,10,col+'cc');_R(c,-6.8,-2.6,2,5.2,col);_T(c,[[-7,-1],[-11-Math.sin(t*40)*1.5,0],[-7,1]],'#ffb347aa')};
+SPR.ballistic=(c,col,t)=>{_R(c,-8,-1.5,13,3,col);_T(c,[[5,-1.5],[10,0],[5,1.5]],col);_T(c,[[-8,-1.5],[-11,-4],[-5,-1.5]],col+'cc');_T(c,[[-8,1.5],[-11,4],[-5,1.5]],col+'cc');_T(c,[[-8,-1.2],[-14-Math.sin(t*50)*2,0],[-8,1.2]],'#ffd27acc');_T(c,[[-8,-.6],[-11,0],[-8,.6]],'#ffffffdd')};
+SPR.shot=(c,col,t)=>{_R(c,-3.5,-.8,7,1.6,'#fff');_T(c,[[-3.5,-.7],[-6.5-Math.sin(t*60),0],[-3.5,.7]],'#ffd27acc')};
+function sprite(kind,x,y,col,ang,sc,state){ctx.save();ctx.translate(x,y);ctx.rotate(ang||0);ctx.scale(sc||1,sc||1);ctx.lineJoin='round';SPR[kind](ctx,col,clock,state);ctx.restore()}
+// мініатюри для кнопок
+const _icCache={};
+function ic(kind,col,state){
+  const key=kind+col+(state||'');
+  if(!_icCache[key]){const cvs=document.createElement('canvas');cvs.width=72;cvs.height=48;const c=cvs.getContext('2d');c.translate(36,24);c.scale(2.3,2.3);c.lineJoin='round';SPR[kind](c,col,0,state);_icCache[key]=cvs.toDataURL()}
+  return `<img class="ic" src="${_icCache[key]}" alt="">`;
+}
+// міста: забудова з вікнами; столиці мають відмітні силуети
+const _hash=str=>{let h=7;for(const ch of str)h=(h*31+ch.charCodeAt(0))>>>0;return h};
+function drawCity(c,enemy){
+  const dead=c.hp<=0,dark=!enemy&&c.power<=0&&!dead,sc=c.moscow?1.8:1.3,hs=_hash(c.name);
+  ctx.save();ctx.translate(c.x,c.y);ctx.scale(sc,sc);ctx.translate(-c.x,-c.y);
+  if(!dead&&!dark){const g=ctx.createRadialGradient(c.x,c.y,2,c.x,c.y,22);g.addColorStop(0,enemy?'rgba(255,110,100,.22)':'rgba(255,190,110,.24)');g.addColorStop(1,'rgba(255,190,110,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(c.x,c.y,22,0,6.283);ctx.fill()}
+  const base=dead?'#3a2c2c':dark?'#2a3045':enemy?'#8e4560':'#44588f',roof=dead?'#4a3a3a':dark?'#353c58':enemy?'#b4607a':'#5d74b4';
+  for(let i=0;i<6;i++){
+    const w=3+((hs>>(i*2))&3),h=dead?2+((hs>>i)&3):5+((hs>>(i+3))&7),bx=c.x-11+i*4;
+    ctx.fillStyle=base;ctx.fillRect(bx,c.y+4-h,w,h);ctx.fillStyle=roof;ctx.fillRect(bx,c.y+4-h,w,1);
+    if(!dead&&!dark){ctx.fillStyle='#ffd98a';for(let wy=c.y+6-h;wy<c.y+3;wy+=2.4) for(let wx=bx+.8;wx<bx+w-.5;wx+=1.6) if(((wx*7+wy*3+hs)|0)%3) ctx.fillRect(wx,wy,.7,.8)}
+  }
+  if(!dead){
+    if(c.name==='Київ'){ctx.fillStyle='#f0c24b';ctx.beginPath();ctx.arc(c.x+1,c.y-8,2.2,Math.PI,0);ctx.fill();_L(ctx,c.x+1,c.y-8,c.x+1,c.y-11,.7,'#f0c24b')}
+    if(c.moscow){for(const dx of [-6,0,6]){ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(c.x+dx-1.8,c.y-4);ctx.lineTo(c.x+dx,c.y-13-(dx===0?4:0));ctx.lineTo(c.x+dx+1.8,c.y-4);ctx.fill()}}
+  } else {
+    ctx.fillStyle='rgba(80,70,80,.4)';for(let i=0;i<3;i++){const t=(clock*.4+i/3)%1;ctx.beginPath();ctx.arc(c.x-4+i*4+Math.sin(clock+i)*1.5,c.y-4-t*12,2+t*2.5,0,6.283);ctx.globalAlpha=.5*(1-t);ctx.fill();ctx.globalAlpha=1}
+  }
+  const bw=24,bx=c.x-bw/2,by=c.y+7;
+  ctx.fillStyle='#000a';ctx.fillRect(bx,by,bw,enemy?3.2:6.8);
+  ctx.fillStyle=c.hp/c.max>.5?(enemy?'#e0566a':'#47c26b'):c.hp/c.max>.25?'#e6b43a':'#e5483f';ctx.fillRect(bx,by,bw*c.hp/c.max,2.2);
+  if(!enemy){
+    ctx.fillStyle=c.power>30?'#ffd23f':'#ff7a3a';ctx.fillRect(bx,by+2.3,bw*c.power/100,2.2);
+    ctx.fillStyle=c.life>30?'#5ab0ff':'#c04aff';ctx.fillRect(bx,by+4.6,bw*c.life/100,2.2);
+  }
+  ctx.fillStyle=dead?'#8a7070':dark?'#ffb36b':enemy?'#ffc9c9':'#c8d4f5';ctx.font='8px system-ui';ctx.textAlign='center';
+  ctx.fillText(c.name+(dead?' ✕':dark?' ⚡✕':(enemy&&ruLocked(c))?' 🔒':''),c.x,c.y+(enemy?17:20));
+  ctx.restore();
+}
+// рельєф: ліси Полісся, Карпати, Кримські гори, Дніпро (малюється один раз)
+let TERRAIN=null;
+function buildTerrain(){
+  const T=document.createElement('canvas');T.width=W*2;T.height=H*2;const c=T.getContext('2d');c.scale(2,2);
+  let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  c.save();c.beginPath();OUTLINE.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.clip();
+  // ліси
+  for(let i=0;i<110;i++){const q=P(23.5+rnd()*10,50.4+rnd()*1.8);c.fillStyle='rgba(60,120,80,'+(.035+rnd()*.035)+')';c.beginPath();c.arc(q[0],q[1],5+rnd()*9,0,6.283);c.fill()}
+  for(let i=0;i<40;i++){const q=P(30+rnd()*8,47.5+rnd()*2.5);c.fillStyle='rgba(60,120,80,.03)';c.beginPath();c.arc(q[0],q[1],5+rnd()*8,0,6.283);c.fill()}
+  // гори
+  const peak=(x,y,s,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(x-s,y+s*.7);c.lineTo(x,y-s);c.lineTo(x+s,y+s*.7);c.closePath();c.fill();c.fillStyle='rgba(255,255,255,.18)';c.beginPath();c.moveTo(x-s*.35,y-s*.25);c.lineTo(x,y-s);c.lineTo(x+s*.35,y-s*.25);c.closePath();c.fill()};
+  for(let i=0;i<46;i++){const q=P(22.8+rnd()*2.9,48.1+rnd()*1.1);peak(q[0],q[1],2+rnd()*2.5,'rgba(150,130,170,.38)')}
+  for(let i=0;i<12;i++){const q=P(33.5+rnd()*1.5,44.55+rnd()*.35);peak(q[0],q[1],2+rnd()*2,'rgba(150,130,170,.34)')}
+  c.restore();
+  // Дніпро
+  const river=[[30.1,51.4],[30.5,50.9],[30.52,50.45],[31.45,49.75],[32.05,49.44],[33.42,49.06],[34.2,48.6],[35.05,48.46],[35.15,47.85],[34.4,47.4],[33.4,46.75],[32.6,46.63],[32.3,46.5]].map(q=>P(q[0],q[1]));
+  c.lineCap='round';c.lineJoin='round';
+  for(const [w,col] of [[4.2,'rgba(70,120,190,.18)'],[2,'rgba(110,160,220,.75)']]){
+    c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(river[0][0],river[0][1]);
+    for(let i=1;i<river.length-1;i++){const mx=(river[i][0]+river[i+1][0])/2,my=(river[i][1]+river[i+1][1])/2;c.quadraticCurveTo(river[i][0],river[i][1],mx,my)}
+    c.lineTo(river[river.length-1][0],river[river.length-1][1]);c.stroke();
+  }
+  TERRAIN=T;
+}
 function draw(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050a18';ctx.fillRect(0,0,cv.width,cv.height);
   const s=viewScale();
@@ -1124,21 +1229,31 @@ function draw(){
   ctx.save();ctx.shadowColor='#ff9f5a';ctx.shadowBlur=18;
   path(OUTLINE);ctx.fillStyle='#2b2347';ctx.fill();ctx.restore();
   path(OUTLINE);ctx.strokeStyle='#e8b27a';ctx.lineWidth=1.5/Math.max(1,s/1.2);ctx.stroke();ctx.lineWidth=1;
+  if(!TERRAIN) buildTerrain();
+  ctx.drawImage(TERRAIN,0,0,W,H);
   ctx.fillStyle='#ffffff30';ctx.font='bold 12px system-ui';ctx.textAlign='center';
   for(const [t,lon,lat] of [['БІЛОРУСЬ',28.5,52.9],['РОСІЯ',41.2,51.4],['ПОЛЬЩА',20.4,50.5],['ЧОРНЕ МОРЕ',32,43.7],['РУМУНІЯ',24.2,45.6],['МОЛДОВА',28.6,47.2]]){const q=P(lon,lat);ctx.fillText(t,q[0],q[1])}
 
-  // територія: ворожі сектори червоніше, звільнені зеленіше
+  // територія: м'яке тонування секторів і світла лінія фронту
   if(st.own){
     for(let i=0;i<GX*GY;i++){
       const o=st.own[i]; if(!o) continue;
       const x=(i%GX)*CS,y=Math.floor(i/GX)*CS;
-      if(UKL[i]&&o==='r') ctx.fillStyle='rgba(215,70,95,.30)';
-      else if(RUL[i]&&o==='r') ctx.fillStyle='rgba(150,45,70,.26)';
-      else if(RUL[i]&&o==='u') ctx.fillStyle='rgba(90,210,150,.30)';
-      else if(UKL[i]&&st.own0[i]==='r'&&o==='u') ctx.fillStyle='rgba(90,210,150,.26)';
+      if(UKL[i]&&o==='r') ctx.fillStyle='rgba(215,70,95,.20)';
+      else if(RUL[i]&&o==='r') ctx.fillStyle='rgba(150,45,70,.17)';
+      else if(RUL[i]&&o==='u') ctx.fillStyle='rgba(90,210,150,.20)';
+      else if(UKL[i]&&st.own0[i]==='r'&&o==='u') ctx.fillStyle='rgba(90,210,150,.16)';
       else continue;
-      ctx.fillRect(x+.6,y+.6,CS-1.2,CS-1.2);
+      ctx.fillRect(x,y,CS,CS);
     }
+    ctx.save();ctx.strokeStyle='rgba(255,184,107,.9)';ctx.lineWidth=1.6;ctx.shadowColor='#ffb86b';ctx.shadowBlur=5;ctx.beginPath();
+    for(let i=0;i<GX*GY;i++){
+      const o=st.own[i]; if(!o||!PASS(i)) continue;
+      const gx=i%GX,gy=Math.floor(i/GX);
+      if(gx<GX-1){const j=i+1;if(PASS(j)&&st.own[j]&&st.own[j]!==o){ctx.moveTo((gx+1)*CS,gy*CS);ctx.lineTo((gx+1)*CS,(gy+1)*CS)}}
+      if(gy<GY-1){const j=i+GX;if(PASS(j)&&st.own[j]&&st.own[j]!==o){ctx.moveTo(gx*CS,(gy+1)*CS);ctx.lineTo((gx+1)*CS,(gy+1)*CS)}}
+    }
+    ctx.stroke();ctx.restore();
   }
   // світлячки
   for(const f of st.flies){
@@ -1158,22 +1273,7 @@ function draw(){
     }
   }
 
-  // міста з трьома смугами: ХП, ⚡ електрика, 💧 життєзабезпечення
-  for(const c of st.cities){
-    ctx.save();ctx.translate(c.x,c.y);ctx.scale(1.3,1.3);ctx.translate(-c.x,-c.y);
-    const dead=c.hp<=0,dark=c.power<=0&&!dead;
-    if(!dead&&!dark){ctx.fillStyle='rgba(255,190,110,.10)';ctx.beginPath();ctx.arc(c.x,c.y,20,0,6.283);ctx.fill()}
-    ctx.fillStyle=dead?'#3a2020':dark?'#252b40':'#3a508a';
-    for(let i=0;i<4;i++){const h=dead?3:6+((i*7+Math.floor(c.x))%3)*3;ctx.fillRect(c.x-8+i*4.5,c.y-h+3,3.5,h)}
-    if(!dead&&!dark){ctx.fillStyle='#ffd966';for(let i=0;i<4;i++)ctx.fillRect(c.x-7.5+i*4.5,c.y,1,1)}
-    const bw=22,bx=c.x-bw/2,by=c.y+6;
-    ctx.fillStyle='#000a';ctx.fillRect(bx,by,bw,6.5);
-    ctx.fillStyle=c.hp/c.max>.5?'#47c26b':c.hp/c.max>.25?'#e6b43a':'#e5483f';ctx.fillRect(bx,by,bw*c.hp/c.max,2);
-    ctx.fillStyle=c.power>30?'#ffd23f':'#ff7a3a';ctx.fillRect(bx,by+2.25,bw*c.power/100,2);
-    ctx.fillStyle=c.life>30?'#5ab0ff':'#c04aff';ctx.fillRect(bx,by+4.5,bw*c.life/100,2);
-    ctx.fillStyle=dark?'#ffb36b':'#c8d4f5';ctx.font='8px system-ui';ctx.textAlign='center';ctx.fillText(c.name+(dark?' ⚡✕':''),c.x,c.y+20);
-    ctx.restore();
-  }
+  for(const c of st.cities) drawCity(c,false);
 
   // перерізані зони (знищений вузол постачання блокує рух поруч)
   for(const sd of ['u','r']){
@@ -1181,43 +1281,31 @@ function draw(){
       ctx.fillStyle='rgba(20,10,30,.40)';ctx.fillRect(x,y,CS,CS);
       ctx.strokeStyle='rgba(255,200,120,.35)';ctx.beginPath();ctx.moveTo(x,y+CS);ctx.lineTo(x+CS,y);ctx.stroke()}
   }
-  // лінії постачання між найближчими вузлами; червоні, якщо вузол знищений
-  ctx.lineWidth=.8;
-  for(const d of st.dep){
-    const others=st.dep.filter(o=>o!==d&&o.side===d.side).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y)).slice(0,2);
-    for(const o of others){
-      const ok=d.hp>0&&o.hp>0&&depActive(d)&&depActive(o);
-      ctx.strokeStyle=ok?(d.side==='u'?'rgba(127,227,200,.30)':'rgba(255,138,160,.30)'):'rgba(255,90,90,.25)';
-      ctx.setLineDash(ok?[]:[2,3]);ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(o.x,o.y);ctx.stroke();
-    }
-  }
-  ctx.setLineDash([]);ctx.lineWidth=1;
-  // вузли постачання
+  // вузли постачання (склади)
   for(const d of st.dep){
     const col=d.side==='u'?'#7fe3c8':'#ff8aa0',dead=d.hp<=0,act=!dead&&depActive(d);
-    ctx.beginPath();ctx.moveTo(d.x,d.y-6);ctx.lineTo(d.x+6,d.y);ctx.lineTo(d.x,d.y+6);ctx.lineTo(d.x-6,d.y);ctx.closePath();
-    ctx.fillStyle=dead?'#2a2a2a':'#1a1424';ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle=dead?'#777':act?col:col+'66';ctx.stroke();ctx.lineWidth=1;
-    ctx.fillStyle=dead?'#999':col;ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.fillText(dead?'✕':act?'В':'⚡✕',d.x,d.y+2);
-    if(!dead&&d.hp<d.max){ctx.fillStyle='#000a';ctx.fillRect(d.x-6,d.y+8,12,2);ctx.fillStyle='#e0566a';ctx.fillRect(d.x-6,d.y+8,12*d.hp/d.max,2)}
-    if((selO===d||selRu===d)){ctx.beginPath();ctx.arc(d.x,d.y,DEP_R,0,6.283);ctx.strokeStyle=col+'55';ctx.setLineDash([3,4]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(d.x,d.y,10,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
+    sprite('dep',d.x,d.y,dead?'#777777':act?col:'#8a8a9a',0,.95);
+    if(dead){ctx.fillStyle='#ff6b6b';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText('✕',d.x,d.y+3)}
+    else if(!act){ctx.fillStyle='#ffd27a';ctx.font='bold 8px system-ui';ctx.textAlign='center';ctx.fillText('⚡✕',d.x,d.y-6)}
+    if(!dead&&d.hp<d.max){ctx.fillStyle='#000a';ctx.fillRect(d.x-7,d.y+7,14,2);ctx.fillStyle='#e0566a';ctx.fillRect(d.x-7,d.y+7,14*d.hp/d.max,2)}
+    if(selO===d||selRu===d){ctx.beginPath();ctx.arc(d.x,d.y,DEP_R,0,6.283);ctx.strokeStyle=col+'55';ctx.setLineDash([3,4]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(d.x,d.y,11,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
   }
   // пускові установки обох сторін
   for(const L of [...st.lau,...st.ruL]){
     if(L.hp<=0) continue;
     const mine=L.side==='u',col=mine?'#7fe3c8':'#ff8aa0';
-    if(L.exposed>0){ctx.beginPath();ctx.arc(L.x,L.y,12+Math.sin(clock*8)*1.5,0,6.283);ctx.strokeStyle='rgba(255,120,100,'+Math.min(.7,L.exposed/10)+')';ctx.stroke()}
+    if(L.exposed>0){ctx.beginPath();ctx.arc(L.x,L.y,13+Math.sin(clock*8)*1.5,0,6.283);ctx.strokeStyle='rgba(255,120,100,'+Math.min(.7,L.exposed/10)+')';ctx.stroke()}
     if(L.dest){ctx.setLineDash([3,3]);ctx.strokeStyle='#ffffff66';ctx.beginPath();ctx.moveTo(L.x,L.y);ctx.lineTo(L.dest.x,L.dest.y);ctx.stroke();ctx.setLineDash([])}
-    ctx.fillStyle='#1a1424';ctx.fillRect(L.x-7,L.y-4.5,14,9);
-    ctx.lineWidth=1.3;ctx.strokeStyle=L.state==='ready'?col:'#ffd27a';ctx.strokeRect(L.x-7,L.y-4.5,14,9);ctx.lineWidth=1;
-    ctx.fillStyle=col;ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.fillText('ПУ',L.x,L.y+2);
-    if(L.state==='deploy'){ctx.beginPath();ctx.arc(L.x,L.y,10,-1.57,-1.57+6.283*(1-L.t/LCH.deploy));ctx.strokeStyle='#ffd27a';ctx.stroke()}
-    if(L.hp<L.max){ctx.fillStyle='#000a';ctx.fillRect(L.x-7,L.y+6,14,2);ctx.fillStyle='#e0566a';ctx.fillRect(L.x-7,L.y+6,14*L.hp/L.max,2)}
+    const ang=L.dest?Math.atan2(L.dest.y-L.y,L.dest.x-L.x):(mine?-1.2:Math.PI-.3);
+    sprite('lau',L.x,L.y,L.state==='ready'||L.state==='deploy'?col:'#ffd27a',ang,1.05,L.state);
+    if(L.state==='deploy'){ctx.beginPath();ctx.arc(L.x,L.y,11,-1.57,-1.57+6.283*(1-L.t/LCH.deploy));ctx.strokeStyle='#ffd27a';ctx.stroke()}
+    if(L.hp<L.max){ctx.fillStyle='#000a';ctx.fillRect(L.x-8,L.y+9,16,2);ctx.fillStyle='#e0566a';ctx.fillRect(L.x-8,L.y+9,16*L.hp/L.max,2)}
     if(selO===L||selRu===L){
-      ctx.strokeStyle='#ffd700';ctx.strokeRect(L.x-9,L.y-7,18,14);
+      ctx.strokeStyle='#ffd700';ctx.beginPath();ctx.arc(L.x,L.y,11,0,6.283);ctx.stroke();
       if(mine){ctx.setLineDash([3,4]);for(const k of ['sd','sk','sb']){ctx.beginPath();ctx.arc(L.x,L.y,LCH.range[k],0,6.283);ctx.strokeStyle=STRIKE[k].col+'44';ctx.stroke()}ctx.setLineDash([])}
     }
   }
-  // наземні війська
+  // наземні війська: БМП, танки, САУ
   for(const u of (st.gu||[])){
     if(u.hp<=0) continue;
     const G=GT[u.type],mine=u.side==='u',col=mine?G.col:'#ff8a9a';
@@ -1225,54 +1313,40 @@ function draw(){
       if(u.path.length){ctx.setLineDash([3,3]);ctx.strokeStyle='#ffffff77';ctx.beginPath();ctx.moveTo(u.x,u.y);for(const j of u.path)ctx.lineTo(cellX(j),cellY(j));ctx.stroke();ctx.setLineDash([])}
       if(G.range>2){ctx.beginPath();ctx.arc(u.x,u.y,G.range*CS,0,6.283);ctx.strokeStyle=col+'66';ctx.stroke()}
     }
-    ctx.fillStyle=mine?'#16324a':'#3a1a22';ctx.fillRect(u.x-7,u.y-5,14,10);
-    ctx.lineWidth=1.3;ctx.strokeStyle=col;ctx.strokeRect(u.x-7,u.y-5,14,10);ctx.lineWidth=1;
-    ctx.fillStyle=col;ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.fillText(G.icon,u.x,u.y+2);
-    ctx.fillStyle='#000a';ctx.fillRect(u.x-7,u.y+6,14,2);ctx.fillStyle=u.hp/u.max>.4?'#6ad07a':'#e0566a';ctx.fillRect(u.x-7,u.y+6,14*u.hp/u.max,2);
-    if(!u.sup){ctx.fillStyle='#ffd27a';ctx.font='bold 7px system-ui';ctx.fillText('⚠',u.x+9,u.y-4)}
-    if(u.dig){ctx.fillStyle='#ffffffaa';ctx.font='7px system-ui';ctx.fillText('▣',u.x-9,u.y-4)}
-    if(selG===u){ctx.strokeStyle='#ffd700';ctx.strokeRect(u.x-9,u.y-7,18,14)}
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(u.x,u.y+1,9,6,0,0,6.283);ctx.fill();
+    if(u.ang===undefined) u.ang=mine?0:Math.PI;
+    sprite(u.type,u.x,u.y,col,u.ang,.95);
+    if(u.fight&&Math.sin(clock*18+u.id)>.6){ctx.fillStyle='rgba(255,230,160,.9)';ctx.beginPath();ctx.arc(u.x+Math.cos(u.ang)*11,u.y+Math.sin(u.ang)*11,1.8,0,6.283);ctx.fill()}
+    ctx.fillStyle='#000a';ctx.fillRect(u.x-7,u.y+7,14,2);ctx.fillStyle=u.hp/u.max>.4?'#6ad07a':'#e0566a';ctx.fillRect(u.x-7,u.y+7,14*u.hp/u.max,2);
+    if(!u.sup){ctx.fillStyle='#ffd27a';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.fillText('⚠',u.x+9,u.y-5)}
+    if(u.dig){ctx.fillStyle='#ffffffaa';ctx.font='7px system-ui';ctx.textAlign='center';ctx.fillText('▣',u.x-9,u.y-5)}
+    if(selG===u){ctx.beginPath();ctx.arc(u.x,u.y,11,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
     if(selRu===u){ctx.beginPath();ctx.arc(u.x,u.y,12,0,6.283);ctx.strokeStyle='#ffd700';ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}
   }
-  // ППО Росії (його розставляє бот): комплекси з радіусом дії та зарядом
+  // ППО Росії (його розставляє бот)
   const showAD=selRu||tab==='strike'&&open;
   for(const b of st.ruAD){
     if(showAD||selRu===b){ctx.beginPath();ctx.arc(b.x,b.y,b.range,0,6.283);ctx.fillStyle='rgba(255,100,120,.04)';ctx.fill();ctx.strokeStyle='rgba(255,120,140,'+(selRu===b?.55:.18)+')';ctx.stroke()}
-    ctx.fillStyle='#2a1a28';ctx.fillRect(b.x-4.5,b.y-4.5,9,9);
-    ctx.lineWidth=1.2;ctx.strokeStyle=b.type==='B'?'#ff5f7a':'#ff8aa0';ctx.strokeRect(b.x-4.5,b.y-4.5,9,9);ctx.lineWidth=1;
-    ctx.fillStyle='#ffb3c0';ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.fillText(b.type==='B'?'Д':'Б',b.x,b.y+2.2);
-    ctx.fillStyle='#000a';ctx.fillRect(b.x-5,b.y+6,10,2);ctx.fillStyle='#6ac7ff';ctx.fillRect(b.x-5,b.y+6,10*b.ammo/b.ammoMax,1);
-    ctx.fillStyle='#e0566a';ctx.fillRect(b.x-5,b.y+7,10*b.hp/b.max,1);
-    if(selRu===b){ctx.beginPath();ctx.arc(b.x,b.y,9,0,6.283);ctx.strokeStyle='#ffd700';ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}
+    sprite(b.type==='B'?'s300':'sam',b.x,b.y,b.type==='B'?'#ff5f7a':'#ff8aa0',Math.PI+.2,.9);
+    ctx.fillStyle='#000a';ctx.fillRect(b.x-6,b.y+7,12,2.4);ctx.fillStyle='#6ac7ff';ctx.fillRect(b.x-6,b.y+7,12*b.ammo/b.ammoMax,1.2);
+    ctx.fillStyle='#e0566a';ctx.fillRect(b.x-6,b.y+8.2,12*b.hp/b.max,1.2);
+    if(selRu===b){ctx.beginPath();ctx.arc(b.x,b.y,11,0,6.283);ctx.strokeStyle='#ffd700';ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}
   }
   // ворожі міста (Росія)
   for(const c of st.ru){
-    const dead=c.hp<=0,locked=ruLocked(c),sc=c.moscow?1.8:1.3;
-    ctx.save();ctx.translate(c.x,c.y);ctx.scale(sc,sc);ctx.translate(-c.x,-c.y);
-    if(!dead){ctx.fillStyle='rgba(255,110,100,.10)';ctx.beginPath();ctx.arc(c.x,c.y,20,0,6.283);ctx.fill()}
-    ctx.fillStyle=dead?'#3a2a2a':locked?'#6e5560':'#a8506a';
-    for(let i=0;i<4;i++){const h=dead?3:6+((i*5+Math.floor(c.x))%3)*3;ctx.fillRect(c.x-8+i*4.5,c.y-h+3,3.5,h)}
-    const bw=22,bx=c.x-bw/2,by=c.y+6;
-    ctx.fillStyle='#000a';ctx.fillRect(bx,by,bw,3);
-    ctx.fillStyle='#e0566a';ctx.fillRect(bx,by,bw*c.hp/c.max,2);
-    ctx.fillStyle=dead?'#8a7070':'#ffc9c9';ctx.font='8px system-ui';ctx.textAlign='center';ctx.fillText(c.name+(dead?' ✕':locked?' 🔒':''),c.x,c.y+17);
-    ctx.restore();
-    if(selRu===c){ctx.beginPath();ctx.arc(c.x,c.y,c.moscow?26:18,0,6.283);ctx.strokeStyle='#ffd700';ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}
+    drawCity(c,true);
+    if(selRu===c){ctx.beginPath();ctx.arc(c.x,c.y,c.moscow?28:19,0,6.283);ctx.strokeStyle='#ffd700';ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}
   }
 
-  // засоби: малі значки
+  // засоби ППО: силуети реальної техніки
   for(const u of st.units){
-    const T=TYPES[u.type],fixed=T.speed===0;
+    const T=TYPES[u.type],dry=T.res&&T.use&&st.stock[T.res]<T.use;
     if(u.moving){ctx.setLineDash([3,3]);ctx.strokeStyle='#ffffff66';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.mx,u.my);ctx.stroke();ctx.setLineDash([])}
-    ctx.fillStyle='#111a2e';ctx.beginPath();
-    if(fixed)ctx.rect(u.x-UR+1,u.y-UR+1,2*UR-2,2*UR-2);else ctx.arc(u.x,u.y,UR,0,6.283);
-    ctx.fill();
-    ctx.lineWidth=1.4;ctx.strokeStyle=(T.res&&T.use&&st.stock[T.res]<T.use)?'#ff6b6b':T.col;ctx.stroke();ctx.lineWidth=1;
-    ctx.fillStyle=T.col;ctx.font='bold '+(T.icon.length>2?5.5:7)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(T.icon,u.x,u.y+.5);ctx.textBaseline='alphabetic';
-    if(u.hp!==undefined&&u.hp<u.max){ctx.fillStyle='#000a';ctx.fillRect(u.x-8,u.y-UR-4,16,2);ctx.fillStyle='#e0566a';ctx.fillRect(u.x-8,u.y-UR-4,16*u.hp/u.max,2)}
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(u.x,u.y+1,9.5,6.5,0,0,6.283);ctx.fill();
+    sprite(u.type,u.x,u.y,dry?'#ff8f8f':T.col,u.ang===undefined?-1.57:u.ang,.95);
+    if(u.hp!==undefined&&u.hp<u.max){ctx.fillStyle='#000a';ctx.fillRect(u.x-8,u.y-UR-5,16,2);ctx.fillStyle='#e0566a';ctx.fillRect(u.x-8,u.y-UR-5,16*u.hp/u.max,2)}
     if(sel===u){ctx.beginPath();ctx.arc(u.x,u.y,UR+3,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
-    if(T.res&&T.use&&st.stock[T.res]<T.use){ctx.fillStyle='#ff6b6b';ctx.font='bold 7px system-ui';ctx.fillText('немає '+RES[T.res].icon,u.x,u.y+UR+8)}
+    if(dry){ctx.fillStyle='#ff6b6b';ctx.font='bold 7px system-ui';ctx.textAlign='center';ctx.fillText('немає '+RES[T.res].icon,u.x,u.y+UR+9)}
   }
 
   if((place||moveArm)&&hover){
@@ -1280,40 +1354,37 @@ function draw(){
     if(T){
       const ok=inUkraine(hover.x,hover.y)&&!st.units.some(u=>u!==sel&&dist(u,hover)<MIN_GAP);
       drawCover(hover.x,hover.y,T,true,ok?T.col:'#ff5555');
-      ctx.beginPath();ctx.arc(hover.x,hover.y,UR,0,6.283);ctx.strokeStyle=ok?T.col:'#ff5555';ctx.stroke();
+      ctx.globalAlpha=.75;sprite(place||sel.type,hover.x,hover.y,ok?T.col:'#ff5555',-1.57,.95);ctx.globalAlpha=1;
     }
   }
 
   for(const th of st.threats){
     const D=THREATS[th.type];
-    ctx.strokeStyle=D.col+'66';ctx.beginPath();
-    th.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-    ctx.save();ctx.translate(th.x,th.y);ctx.rotate(Math.atan2(th.ty-th.y,th.tx-th.x));ctx.scale(.8,.8);
-    ctx.fillStyle=D.col;ctx.beginPath();
-    if(th.type==='ballistic'){ctx.moveTo(8,0);ctx.lineTo(-6,-3);ctx.lineTo(-6,3)}
-    else if(th.type==='cruise'){ctx.moveTo(7,0);ctx.lineTo(-5,-3);ctx.lineTo(-2,0);ctx.lineTo(-5,3)}
-    else{ctx.moveTo(5,0);ctx.lineTo(-4,-5);ctx.lineTo(-4,5)}
-    ctx.closePath();ctx.fill();ctx.restore();
-    if(th.max>2){ctx.fillStyle='#000a';ctx.fillRect(th.x-7,th.y-9,14,1.6);ctx.fillStyle=D.col;ctx.fillRect(th.x-7,th.y-9,14*Math.max(0,th.hp)/th.max,1.6)}
-    if(st.mark===th){ctx.strokeStyle='#ffd700';ctx.lineWidth=1.2;ctx.strokeRect(th.x-9,th.y-9,18,18);ctx.lineWidth=1}
+    ctx.strokeStyle=D.col+'55';ctx.lineWidth=th.type==='ballistic'?1.6:1;ctx.beginPath();
+    th.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.lineWidth=1;
+    sprite(th.type,th.x,th.y,D.col,Math.atan2(th.ty-th.y,th.tx-th.x),.85);
+    if(th.max>2){ctx.fillStyle='#000a';ctx.fillRect(th.x-7,th.y-10,14,1.6);ctx.fillStyle=D.col;ctx.fillRect(th.x-7,th.y-10,14*Math.max(0,th.hp)/th.max,1.6)}
+    if(st.mark===th){ctx.strokeStyle='#ffd700';ctx.lineWidth=1.2;ctx.strokeRect(th.x-10,th.y-10,20,20);ctx.lineWidth=1}
   }
-
   for(const m of st.shots){
-    ctx.strokeStyle=m.col+'88';ctx.beginPath();
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();
     m.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.lineTo(m.x,m.y);ctx.stroke();
-    ctx.fillStyle='#fff';ctx.fillRect(m.x-1.2,m.y-1.2,2.4,2.4);
+    sprite('shot',m.x,m.y,m.col,m.ang,.8);
   }
-
   for(const m of st.strikes){
-    const S=STRIKE[m.k];
-    ctx.strokeStyle=S.col+'99';ctx.beginPath();
-    m.trail.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.lineTo(m.x,m.y);ctx.stroke();
-    ctx.fillStyle=S.col;ctx.beginPath();ctx.arc(m.x,m.y,m.k==='sd'?1.8:2.4,0,6.283);ctx.fill();
+    const S=STRIKE[m.k],spr={sd:'drone',sk:'cruise',sb:'ballistic'}[m.k];
+    ctx.strokeStyle=S.col+'88';ctx.lineWidth=m.k==='sb'?1.5:1;ctx.beginPath();
+    m.trail.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.lineTo(m.x,m.y);ctx.stroke();ctx.lineWidth=1;
+    sprite(spr,m.x,m.y,S.col,Math.atan2(m.c.y-m.y,m.c.x-m.x),.8);
   }
   let flash=0;
   for(const f of st.fx){
+    const k=f.max?f.life/f.max:1;
     if(f.k==='p'){ctx.globalAlpha=Math.max(0,f.life*1.6);ctx.fillStyle=f.col;ctx.fillRect(f.x-1.2,f.y-1.2,2.4,2.4);ctx.globalAlpha=1}
-    else if(f.k==='tr'){ctx.strokeStyle=f.col;ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
+    else if(f.k==='tr'){ctx.strokeStyle=f.col;ctx.globalAlpha=.55;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.strokeStyle='#fff6d0';ctx.globalAlpha=.9;ctx.lineWidth=.7;ctx.stroke();ctx.lineWidth=1;ctx.globalAlpha=1}
+    else if(f.k==='ring'){ctx.globalAlpha=k*.8;ctx.strokeStyle=f.col;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(f.x,f.y,2+f.r*(1-k),0,6.283);ctx.stroke();ctx.lineWidth=1;ctx.globalAlpha=1}
+    else if(f.k==='glow'){const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);g.addColorStop(0,'rgba(255,240,200,'+(k*.9)+')');g.addColorStop(.5,'rgba(255,170,80,'+(k*.45)+')');g.addColorStop(1,'rgba(255,120,60,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.283);ctx.fill()}
+    else if(f.k==='smoke'){ctx.globalAlpha=.28*k;ctx.fillStyle='#8a8090';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1+(1-k)*1.8),0,6.283);ctx.fill();ctx.globalAlpha=1}
     else if(f.k==='alert'){ctx.fillStyle=f.col;ctx.globalAlpha=Math.abs(Math.sin(f.life*8))*.9;ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('!',f.x,f.y+5);ctx.globalAlpha=1}
     else if(f.k==='flash') flash=Math.max(flash,f.life);
   }
@@ -1429,7 +1500,7 @@ function ui(force){
     if(tab==='build'){
       h+=`<div class="row"><button class="btn" style="flex-basis:100%" data-a="autodeploy"><b>🤖 Авторозстановка</b><small>сама розставить засоби й закупить ресурси під ваш бюджет (залишає 20% на запас)</small></button></div><div class="row" style="margin-top:6px">`;
       for(const k of TYPE_ORDER){const T=TYPES[k],fixed=T.speed===0;
-        h+=`<button class="btn ${place===k?'on':''}" data-a="build" data-k="${k}" ${money<T.cost?'disabled':''}><b>${T.name}</b> · ${T.cost}💰<br><span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span><span class="tag">${RES[T.res].icon}</span><small>${T.desc}</small></button>`}
+        h+=`<button class="btn ${place===k?'on':''}" data-a="build" data-k="${k}" ${money<T.cost?'disabled':''}>${ic(k,T.col)}<b>${T.name}</b> · ${T.cost}💰<br><span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span><span class="tag">${RES[T.res].icon}</span><small>${T.desc}</small></button>`}
       h+=`</div>`;
     } else if(tab==='supply'){
       h+=`<div class="row">`;
@@ -1441,9 +1512,9 @@ function ui(force){
     } else if(tab==='strike'){
       h+=`<div class="hint">Купуйте засоби ураження й атакуйте міста Росії та її ППО. Після знищення ${MOSCOW_UNLOCK} міст відкривається <b>Москва</b>: уразіть її, і ви виграєте. Росія слабшає, втрачаючи міста, але щохвилі ремонтує їх і розставляє нове ППО.</div><div class="row">`;
       for(const k in STRIKE){const S=STRIKE[k];
-        h+=`<button class="btn" data-a="sbuy" data-k="${k}" ${money<S.cost?'disabled':''}><b>${S.icon} +${S.pack} ${S.pack>1?'шт':S.one}</b> · ${S.cost}💰<small>${S.name} · є ${st.arsenal[k]} · шкода ${S.dmg}</small></button>`}
+        h+=`<button class="btn" data-a="sbuy" data-k="${k}" ${money<S.cost?'disabled':''}>${ic({sd:'drone',sk:'cruise',sb:'ballistic'}[k],S.col)}<b> +${S.pack} ${S.pack>1?'шт':S.one}</b> · ${S.cost}💰<small>${S.name} · є ${st.arsenal[k]} · шкода ${S.dmg}</small></button>`}
       {const ready=st.lau.filter(l=>l.state==='ready').length;
-      h+=`</div><div class="hint" style="margin:8px 0 4px"><b>Пускові установки</b>: стріляти можна лише з розгорнутих (${LCH.deploy} с на розгортання). Ворог може їх знищити, особливо після пуску. Готових: ${ready}/${st.lau.length}.</div><div class="row"><button class="btn ${placeL?'on':''}" data-a="lbuy" ${money<LCH.cost?'disabled':''}><b>+ Пускова установка</b> · ${LCH.cost}💰<small>мобільна, ❤ ${LCH.hp}</small></button>`;
+      h+=`</div><div class="hint" style="margin:8px 0 4px"><b>Пускові установки</b>: стріляти можна лише з розгорнутих (${LCH.deploy} с на розгортання). Ворог може їх знищити, особливо після пуску. Готових: ${ready}/${st.lau.length}.</div><div class="row"><button class="btn ${placeL?'on':''}" data-a="lbuy" ${money<LCH.cost?'disabled':''}>${ic('lau','#7fe3c8','ready')}<b>+ Пускова установка</b> · ${LCH.cost}💰<small>мобільна, ❤ ${LCH.hp}</small></button>`;
       st.lau.forEach((L,i)=>{h+=`<button class="btn" data-a="lsel" data-i="${i}"><b>ПУ ${i+1}</b><small>${lstate(L)} · ❤ ${Math.ceil(L.hp)}</small></button>`});}
       h+=`</div><div class="hint" style="margin:8px 0 4px"><b>Автоматичні удари</b>: на початку кожної хвилі сам купує зброю на вказану частку бюджету, спершу бʼє ППО біля цілі, потім місто (Москва в пріоритеті).</div>`;
       h+=`<div class="row" style="align-items:center"><button class="btn ${AUTOS.on?'on':''}" data-a="autos" style="flex:1 1 40%"><b>🤖 ${AUTOS.on?'Увімкнено':'Вимкнено'}</b></button><span style="font-size:12.5px">Бюджет, %:</span><input id="autoPct" class="in" type="number" min="1" max="100" value="${AUTOS.pct}"></div>`;
@@ -1456,12 +1527,12 @@ function ui(force){
       let m=0;for(let i=0;i<GX*GY;i++) if(UKL[i]&&st.own[i]==='u') m++;
       h+=`<div class="hint">Наземні операції: купіть бригаду, поставте її на свою територію й ведіть у наступ. Захоплені сектори дають дохід. <b>Ворог починає наземний наступ після вашої першої бригади.</b> Територія України: ${Math.round(m/UK_TOTAL*100)}% · ваших бригад ${mine}, ворожих ${foes}.</div><div class="row">`;
       for(const k of GT_ORDER){const G=GT[k];
-        h+=`<button class="btn ${placeG===k?'on':''}" data-a="gbuy" data-k="${k}" ${money<G.cost?'disabled':''}><b>${G.name}</b> · ${G.cost}💰<small>${G.desc} · ❤ ${G.hp} · ⚔ ${G.atk}</small></button>`}
+        h+=`<button class="btn ${placeG===k?'on':''}" data-a="gbuy" data-k="${k}" ${money<G.cost?'disabled':''}>${ic(k,G.col)}<b>${G.name}</b> · ${G.cost}💰<small>${G.desc} · ❤ ${G.hp} · ⚔ ${G.atk}</small></button>`}
       h+=`</div><div class="hint" style="margin:8px 0 4px"><b>Авто-наступ</b>: на початку хвилі сам купує бригади на вказану частку бюджету, розгортає їх біля лінії фронту й веде до найближчих ворожих секторів.</div>`;
       h+=`<div class="row" style="align-items:center"><button class="btn ${AUTOG.on?'on':''}" data-a="autog" style="flex:1 1 40%"><b>🪖 ${AUTOG.on?'Увімкнено':'Вимкнено'}</b></button><span style="font-size:12.5px">Бюджет, %:</span><input id="autoGPct" class="in" type="number" min="1" max="100" value="${AUTOG.pct}"></div>`;
       h+=`<div class="row" style="margin-top:6px">${[10,25,50,100].map(n=>`<button class="btn s ${AUTOG.pct===n?'on':''}" data-a="gpct" data-n="${n}">${n}%</button>`).join('')}<button class="btn s" data-a="gnow">Зараз</button></div>`;
       {const mine=st.dep.filter(d=>d.side==='u');
-      h+=`<div class="hint" style="margin:8px 0 4px"><b>Логістика й енергетика</b>: бригади воюють на повну силу лише поруч із працюючим вузлом постачання; вузол живиться від міста (місто без світла його вимикає). Знищений вузол перерізає зону для руху. Ворог теж бʼє по ваших вузлах.</div><div class="row"><button class="btn ${placeD?'on':''}" data-a="dbuy" ${(money<DEP_COST||mine.length>=10)?'disabled':''}><b>+ Вузол постачання</b> · ${DEP_COST}💰<small>${mine.length}/10 · на своїй території</small></button>`;
+      h+=`<div class="hint" style="margin:8px 0 4px"><b>Логістика й енергетика</b>: бригади воюють на повну силу лише поруч із працюючим вузлом постачання; вузол живиться від міста (місто без світла його вимикає). Знищений вузол перерізає зону для руху. Ворог теж бʼє по ваших вузлах.</div><div class="row"><button class="btn ${placeD?'on':''}" data-a="dbuy" ${(money<DEP_COST||mine.length>=10)?'disabled':''}>${ic('dep','#7fe3c8')}<b>+ Вузол постачання</b> · ${DEP_COST}💰<small>${mine.length}/10 · на своїй території</small></button>`;
       mine.forEach((d,i)=>{h+=`<button class="btn" data-a="dsel" data-i="${st.dep.indexOf(d)}"><b>Вузол ${i+1}${d.hp<=0?' ✕':depActive(d)?'':' ⚡✕'}</b><small>❤ ${Math.ceil(d.hp)}/${d.max}${d.hp<=0?' · відновити '+DEP_REPAIR+'💰':''}</small></button>`});
       h+=`</div>`;}
     } else if(tab==='stats'){
