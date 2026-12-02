@@ -327,7 +327,7 @@ function newGame(){
   const stock={}; for(const k in RES) stock[k]=RES[k].start;
   STATS.game=blankStats(); stat('games');
   st={
-    money:450, wave:1, phase:'buy', paused:false, speed:1, stock,
+    money:800, wave:1, phase:'buy', paused:false, speed:1, stock,
     cities:CITIES_DEF.map(c=>{const p=P(c[1],c[2]);return {x:p[0],y:p[1],name:c[0],hp:CITY_HP,max:CITY_HP,power:100,life:100,f1:false,f2:false}}),
     units:[], threats:[], shots:[], fx:[], queue:[], t:0, mark:null, killed:0, over:false, lastBonus:0,
     stars:Array.from({length:170},()=>[Math.random()*(W+400)-200,Math.random()*(H+400)-200,Math.random()*1.2+.3])
@@ -338,7 +338,7 @@ function newGame(){
 }
 
 // множники складності й економіки в одному місці
-const BAL={cnt:1.15, quad:.1, hp:.05, dur:.6, reward:.04, supply:.3};
+const BAL={cnt:1.55, quad:.145, hp:.055, dur:.6, reward:.04, supply:.3, cash:1.5, bonus:1.5};
 const hpMul=n=>1+BAL.hp*(n-1);
 function buildWave(n){
   const q=[],dur=16+n*BAL.dur;
@@ -386,7 +386,7 @@ function pickTarget(u,T){
 function damage(th,d){
   th.hp-=d;
   if(th.hp<=0&&!th.dead){
-    th.dead=true;earn(Math.round(THREATS[th.type].reward*(1+BAL.reward*(st.wave-1))));st.killed++;stat('kill_'+th.type);
+    th.dead=true;earn(Math.round(THREATS[th.type].reward*BAL.cash*(1+BAL.reward*(st.wave-1))));st.killed++;stat('kill_'+th.type);
     boom(th.x,th.y,THREATS[th.type].col,10);sfx('boom');
     if(st.mark===th) st.mark=null;
   }
@@ -493,7 +493,7 @@ function update(dt){
   if(st.phase==='run'&&!st.queue.length&&!st.threats.length&&!st.shots.length){
     const alive=st.cities.filter(c=>c.hp>0);
     const avgPower=alive.reduce((a,c)=>a+c.power,0)/(alive.length||1);
-    st.lastBonus=Math.round((80+st.wave*25+alive.length*12)*(.5+.5*avgPower/100));
+    st.lastBonus=Math.round((80+st.wave*25+alive.length*12)*BAL.bonus*(.5+.5*avgPower/100));
     earn(st.lastBonus);stat('waves');statMax('best',st.wave);saveStats();
     // безкоштовне постачання зростає з кожним рівнем
     const gm=1+BAL.supply*(st.wave-1); st.lastRes=[];
