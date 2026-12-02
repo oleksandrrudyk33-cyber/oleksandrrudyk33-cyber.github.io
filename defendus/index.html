@@ -83,7 +83,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
         <li><b>Збудувати:</b> оберіть засіб і торкайтесь карти (тільки територія України). Меню саме сховається, а поставити можна кілька підряд; «Готово» завершує розміщення.</li>
         <li><b>Мобільні</b> засоби можна перекидати: торкніться засобу → «Перемістити» → точка. Під час руху вони не стріляють. <b>Стаціонарні</b> (С-300, Patriot) стоять, де поставлені.</li>
         <li>Кожен засіб бʼє лише певні цілі й витрачає свій ресурс: 🔫 набої, 🚀 ракети ЗРК, 🛡 перехоплювачі Patriot, 📡 заряд РЕБ.</li>
-        <li><b>Цілі:</b> шахед (повільний), імітатор (блідий, не шкодить, але вбирає набої), крилата ракета, балістика (тільки Patriot і С-300). Торкніться загрози, щоб позначити її пріоритетною.</li>
+        <li><b>Цілі:</b> шахед (повільний), імітатор (блідий, не шкодить, але вбирає набої), крилата ракета, балістика. <b>Patriot бʼє лише балістику й крилаті ракети</b>, на дрони його перехоплювачі не витрачаються; С-300 теж. Торкніться загрози, щоб позначити її пріоритетною.</li>
         <li><b>Енергетика й життєзабезпечення.</b> Кожне влучання б’є не лише по ХП міста, а й по ⚡ електромережі (крилаті й балістика найсильніше). Без світла місто втрачає 💧 життєзабезпечення (тепло, вода, лікарні), а коли воно вичерпається, ХП міста починає спадати. Електрика ще й зменшує дохід за хвилю. Відновлюйте їх у вкладці «Міста».</li>
         <li><b>Економіка зростає з рівнем:</b> нагорода за збиті цілі, бонус за хвилю й безкоштовне постачання ресурсів збільшуються з кожною хвилею.</li>
         <li>Про нову атаку попереджає мигаюче «!» на краю карти.</li>
@@ -130,7 +130,7 @@ const TYPES = {
   zu:  {name:'Гепард',          icon:'ЗУ', cost:140, range:72,  dmg:2,  rate:.2,  res:'ammo', use:1, hit:.6,  kind:'gun',     air:['drone','decoy','cruise'],             speed:26, col:'#7ad7e3', desc:'Дрони й крилаті'},
   sam: {name:'ЗРК Оса',         icon:'ЗР', cost:220, range:112, dmg:6,  rate:1.3, res:'mis',  use:1, kind:'missile', air:['drone','decoy','cruise'],             speed:17, col:'#ffc857', desc:'Ракети, проти крилатих'},
   s300:{name:'С-300',           icon:'С3', cost:320, range:150, dmg:9,  rate:1.8, res:'mis',  use:2, kind:'missile', air:['cruise','ballistic'],                 speed:0,  col:'#ff9f43', desc:'Крилаті й балістика'},
-  pat: {name:'Patriot',         icon:'PT', cost:520, range:180, dmg:14, rate:1.6, res:'pac',  use:1, kind:'missile', air:['drone','decoy','cruise','ballistic'], speed:0,  col:'#ff7a7a', desc:'Бʼє все, дуже дорогий'},
+  pat: {name:'Patriot',         icon:'PT', cost:520, range:180, dmg:14, rate:1.6, res:'pac',  use:1, kind:'missile', air:['cruise','ballistic'],                 speed:0,  col:'#ff7a7a', desc:'Тільки балістика й крилаті, не витрачається на дрони'},
   ew:  {name:'Станція РЕБ',     icon:'РЕБ',cost:180, range:80,  dmg:0,  rate:0,   res:'ew',   use:0, kind:'ew',      air:['drone','decoy'],                      speed:18, col:'#7aa8ff', desc:'Сповільнює дрони в зоні', drain:2.5}
 };
 const TYPE_ORDER = ['mg','zu','sam','ew','s300','pat'];
@@ -152,6 +152,82 @@ function autoBuy(){
     let n=0;
     while(st.stock[k]<AUTO_MIN[k]&&st.money>=RES[k].cost&&n++<3){st.money-=RES[k].cost;st.stock[k]+=RES[k].pack;st.autoFlash=k}
   }
+}
+let AUTOREP = localStorage.getItem('defendus_autorep')==='1';
+function autoRepair(){
+  const jobs=[];
+  for(const c of st.cities){
+    if(c.hp<=0) continue;
+    if(c.power<100) jobs.push([c,'power',c.power<50?0:2]);
+    if(c.life<100) jobs.push([c,'life',c.life<50?1:3]);
+    if(c.hp<c.max) jobs.push([c,'hp',c.hp/c.max<.6?1.5:4]);
+  }
+  jobs.sort((a,b)=>a[2]-b[2]);
+  for(const [c,k] of jobs){
+    const cap=k==='hp'?c.max:100, miss=cap-c[k];
+    if(miss<1) continue;
+    let amt=miss;
+    if(st.money<Math.ceil(miss*FIX[k])) amt=Math.floor(st.money/FIX[k]);
+    if(amt<3) continue;
+    st.money-=Math.ceil(amt*FIX[k]); c[k]=Math.min(cap,c[k]+amt);
+  }
+}
+
+// ---- авторозстановка: розумне розміщення засобів і закупівля ресурсів під наявний бюджет ----
+function deployScore(T,pt){
+  let sc=0;
+  for(const c of st.cities){
+    if(c.hp<=0) continue;
+    const d=Math.hypot(c.x-pt.x,c.y-pt.y); if(d>=T.range*.95) continue;
+    let n=0;
+    for(const u of st.units){
+      const U=TYPES[u.type];
+      if(U.kind!==T.kind) continue;
+      if(Math.hypot(c.x-u.x,c.y-u.y)<U.range*.95) n++;
+    }
+    sc+=(.5+.5*c.hp/c.max)/(1+n)*(1-.4*d/T.range);
+  }
+  return sc;
+}
+function bestSpot(T){
+  let best=null,bs=0;
+  for(let x=10;x<W-5;x+=9) for(let y=130;y<400;y+=9){
+    if(!inUkraine(x,y)) continue;
+    const pt={x,y};
+    if(st.units.some(u=>dist(u,pt)<MIN_GAP)) continue;
+    const sc=deployScore(T,pt)*(1+Math.random()*.08);
+    if(sc>bs){bs=sc;best=pt}
+  }
+  return bs>.05?best:null;
+}
+function autoDeploy(){
+  const w=st.wave, start=st.money, reserve=Math.floor(start*.2);
+  const order=['zu','sam','mg','ew'].concat(w>=2?['s300']:[],w>=4?['pat']:[]);
+  const cap={mg:3+w,zu:3+w,sam:2+Math.floor(w/2),ew:1+Math.floor(w/3),s300:1+Math.floor(w/3),pat:1+Math.floor(w/5)};
+  const cnt=k=>st.units.filter(u=>u.type===k).length;
+  let placed=0,fails=0,i=0;
+  while(fails<order.length&&st.units.length<28){
+    const k=order[i++%order.length],T=TYPES[k];
+    if(cnt(k)>=cap[k]||st.money-reserve<T.cost){fails++;continue}
+    const pt=bestSpot(T);
+    if(!pt){fails++;continue}
+    st.money-=T.cost;st.units.push({type:k,x:pt.x,y:pt.y,cd:0,moving:false});placed++;fails=0;
+  }
+  // ресурси під те, що розставлено
+  const target={
+    ammo:40*(cnt('mg')+cnt('zu'))+100,
+    mis:5*cnt('sam')+6*cnt('s300'),
+    pac:3*cnt('pat'),
+    ew:30*cnt('ew')
+  };
+  let bought=0;
+  for(let guard=0;guard<60;guard++){
+    let wk=null,wr=0;
+    for(const k in RES){const r=(target[k]-st.stock[k])/Math.max(1,target[k]);if(r>wr&&st.money>=RES[k].cost){wr=r;wk=k}}
+    if(!wk) break;
+    st.money-=RES[wk].cost;st.stock[wk]+=RES[wk].pack;bought++;
+  }
+  toast(placed?`Авто: поставлено засобів ${placed}, закуплено пачок ${bought}`:'Авто: немає грошей або місця для нових засобів');
 }
 // вартість відновлення за одиницю (до повного)
 const FIX = {hp:.25, power:.8, life:.6};
@@ -563,7 +639,7 @@ function ui(force){
   } else {
     h+=`<div class="tabs">${[['build','Збудувати'],['supply','Склад'],['cities','Міста']].map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-a="tab" data-k="${t[0]}">${t[1]}</button>`).join('')}</div>`;
     if(tab==='build'){
-      h+=`<div class="row">`;
+      h+=`<div class="row"><button class="btn" style="flex-basis:100%" data-a="autodeploy"><b>🤖 Авторозстановка</b><small>сама розставить засоби й закупить ресурси під ваш бюджет (залишає 20% на запас)</small></button></div><div class="row" style="margin-top:6px">`;
       for(const k of TYPE_ORDER){const T=TYPES[k],fixed=T.speed===0;
         h+=`<button class="btn ${place===k?'on':''}" data-a="build" data-k="${k}" ${money<T.cost?'disabled':''}><b>${T.name}</b> · ${T.cost}💰<br><span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span><span class="tag">${RES[T.res].icon}</span><small>${T.desc}</small></button>`}
       h+=`</div>`;
@@ -575,6 +651,7 @@ function ui(force){
       for(const k in RES){h+=`<button class="btn s ${AUTO[k]?'on':''}" data-a="auto" data-k="${k}">${RES[k].icon} ${AUTO[k]?'Авто: так':'Авто: ні'}<small>при &lt; ${AUTO_MIN[k]}</small></button>`}
       h+=`</div>`;
     } else {
+      h+=`<div class="row" style="margin-bottom:6px"><button class="btn ${AUTOREP?'on':''}" style="flex-basis:100%" data-a="autorep"><b>🔧 Авторемонт: ${AUTOREP?'увімкнено':'вимкнено'}</b><small>сам відновлює мережу, життєзабезпечення й ХП за гроші (спершу найкритичніше)</small></button></div>`;
       h+=`<div class="hint">Влучання б’ють по ХП і по ⚡ електромережі. Без світла (⚡&lt;50) тане 💧 життєзабезпечення, а коли воно на нулі, ХП міста спадає.</div>`;
       st.cities.forEach((c,i)=>{
         const cost=(m,k)=>Math.ceil(m*FIX[k]);
@@ -596,6 +673,8 @@ $('sheet').addEventListener('click',e=>{
   else if(a==='build'){place=place===k?null:k;sel=null;moveArm=false;if(place)open=false}
   else if(a==='cancel'){place=null;moveArm=false}
   else if(a==='auto'){AUTO[k]=!AUTO[k];localStorage.setItem('defendus_auto',JSON.stringify(AUTO));if(AUTO[k]&&st.phase==='buy')autoBuy()}
+  else if(a==='autodeploy'){autoDeploy()}
+  else if(a==='autorep'){AUTOREP=!AUTOREP;localStorage.setItem('defendus_autorep',AUTOREP?'1':'0');if(AUTOREP)autoRepair()}
   else if(a==='buy'){const R=RES[k];if(st.money>=R.cost){st.money-=R.cost;st.stock[k]+=R.pack}}
   else if(a==='rhp'||a==='rpow'||a==='rlife'){
     const f=a==='rhp'?['hp',c.max-c.hp]:a==='rpow'?['power',100-c.power]:['life',100-c.life];
@@ -689,12 +768,12 @@ function loop(now){
   }
   draw();
   if(toastT>0){toastT-=dt;banner(toastMsg,70,'#ff9a9a')}
-  acc+=dt;if(acc>.25){acc=0;if(!$('help').classList.contains('show')) ui()}
+  acc+=dt;if(acc>.25){acc=0;if(AUTOREP&&!st.over&&!st.paused) autoRepair();if(!$('help').classList.contains('show')) ui()}
   requestAnimationFrame(loop);
 }
 
 newGame();resize();
-if(!localStorage.getItem('defendus_seen5')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
+if(!localStorage.getItem('defendus_seen6')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
 requestAnimationFrame(loop);
 </script>
 </body>
