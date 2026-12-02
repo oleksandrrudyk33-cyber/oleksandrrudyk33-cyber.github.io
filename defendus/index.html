@@ -85,6 +85,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
         <li>Кожен засіб бʼє лише певні цілі й витрачає свій ресурс: 🔫 набої, 🚀 ракети ЗРК, 🛡 перехоплювачі Patriot, 📡 заряд РЕБ.</li>
         <li><b>Цілі:</b> шахед (повільний), імітатор (блідий, не шкодить, але вбирає набої), крилата ракета, балістика (тільки Patriot і С-300). Торкніться загрози, щоб позначити її пріоритетною.</li>
         <li><b>Енергетика й життєзабезпечення.</b> Кожне влучання б’є не лише по ХП міста, а й по ⚡ електромережі (крилаті й балістика найсильніше). Без світла місто втрачає 💧 життєзабезпечення (тепло, вода, лікарні), а коли воно вичерпається, ХП міста починає спадати. Електрика ще й зменшує дохід за хвилю. Відновлюйте їх у вкладці «Міста».</li>
+        <li><b>Економіка зростає з рівнем:</b> нагорода за збиті цілі, бонус за хвилю й безкоштовне постачання ресурсів збільшуються з кожною хвилею.</li>
         <li>Про нову атаку попереджає мигаюче «!» на краю карти.</li>
       </ul>
       <button class="btn" id="hClose">Зрозуміло</button>
@@ -250,7 +251,7 @@ function pickTarget(u,T){
 function damage(th,d){
   th.hp-=d;
   if(th.hp<=0&&!th.dead){
-    th.dead=true;st.money+=THREATS[th.type].reward;st.killed++;
+    th.dead=true;st.money+=Math.round(THREATS[th.type].reward*(1+.08*(st.wave-1)));st.killed++;
     boom(th.x,th.y,THREATS[th.type].col,10);sfx('boom');
     if(st.mark===th) st.mark=null;
   }
@@ -356,9 +357,11 @@ function update(dt){
   if(st.phase==='run'&&!st.queue.length&&!st.threats.length&&!st.shots.length){
     const alive=st.cities.filter(c=>c.hp>0);
     const avgPower=alive.reduce((a,c)=>a+c.power,0)/(alive.length||1);
-    st.lastBonus=Math.round((60+st.wave*12+alive.length*15)*(.5+.5*avgPower/100));
+    st.lastBonus=Math.round((80+st.wave*25+alive.length*20)*(.5+.5*avgPower/100));
     st.money+=st.lastBonus;
-    for(const k in RES) st.stock[k]+=RES[k].refill;
+    // безкоштовне постачання зростає з кожним рівнем
+    const gm=1+.35*(st.wave-1); st.lastRes=[];
+    for(const k in RES){const add=Math.round(RES[k].refill*gm);st.stock[k]+=add;st.lastRes.push(RES[k].icon+'+'+add)}
     for(const c of alive){c.power=Math.min(100,c.power+10);c.life=Math.min(100,c.life+10)}  // аварійні бригади
     st.wave++;st.phase="buy";st.paused=false;ui(true);
   }
@@ -580,7 +583,7 @@ function ui(force){
         h+=`<div class="city"><div class="nm">${c.name}${dead?' ✕':''}<span>❤ ${Math.ceil(c.hp)}/${c.max} · <b class="${c.power<30?'low':''}">⚡ ${Math.round(c.power)}</b> · <b class="${c.life<30?'low':''}">💧 ${Math.round(c.life)}</b></span></div><div class="row">${btn('rhp','🔧 ХП',mh,'hp')}${btn('rpow','⚡ Мережа',mp,'power')}${btn('rlife','💧 Життєзабезп.',ml,'life')}</div></div>`;
       });
     }
-    if(st.phase==='buy'&&st.lastBonus) h=`<div class="hint">Хвилю відбито! Бонус +${st.lastBonus}💰 (залежить від електрики) і трохи ресурсів.</div>`+h;
+    if(st.phase==='buy'&&st.lastBonus) h=`<div class="hint">Хвилю відбито! Бонус +${st.lastBonus}💰 (залежить від електрики). Постачання: ${(st.lastRes||[]).join(' ')}</div>`+h;
   }
   const p=$('panel');if(force||p._h!==h){p._h=h;p.innerHTML=h}
 }
@@ -691,7 +694,7 @@ function loop(now){
 }
 
 newGame();resize();
-if(!localStorage.getItem('defendus_seen4')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
+if(!localStorage.getItem('defendus_seen5')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
 requestAnimationFrame(loop);
 </script>
 </body>
