@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a1224">
+<title>Щит неба — тактична ППО</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#0a1224;color:#e8eefc;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
+#hud{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(#0057b7 0 50%,#ffd700 50% 100%) top/100% 4px no-repeat,#0f1a33;padding-top:10px;font-weight:700}
+#hud span{white-space:nowrap}
+#hud .sp{flex:1}
+#hud button{background:#1d2c52;color:#e8eefc;border:1px solid #31457d;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+#field{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#panel{background:#0f1a33;border-top:1px solid #243662;padding:8px;min-height:128px}
+#panel .row{display:flex;gap:6px;flex-wrap:wrap}
+#panel .hint{color:#9fb2dd;font-size:12.5px;margin-bottom:6px}
+.btn{flex:1 1 calc(50% - 6px);background:#1d2c52;border:1px solid #31457d;color:#e8eefc;border-radius:10px;padding:8px;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.btn small{display:block;color:#9fb2dd;font-size:11.5px}
+.btn b{font-weight:700}
+.btn:disabled{opacity:.4}
+.btn.go{background:#1c6b3a;border-color:#2f9a58;text-align:center;font-weight:800;font-size:16px;flex-basis:100%}
+.btn.warn{background:#6b2a1c;border-color:#b0502f}
+.btn.on{outline:2px solid #ffd700}
+#over{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
+#over.show{display:flex}
+#over div{background:#0f1a33;border:1px solid #31457d;border-radius:16px;padding:22px;max-width:340px}
+#over h2{margin:0 0 8px;color:#ffd700}
+#help{position:absolute;inset:0;background:#000d;display:none;z-index:6;padding:16px;overflow:auto}
+#help.show{display:block}
+#help .box{background:#0f1a33;border:1px solid #31457d;border-radius:16px;padding:16px;max-width:460px;margin:0 auto}
+#help h2{margin:0 0 8px;color:#ffd700}
+#help li{margin:4px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <span id="hMoney">💰 0</span>
+    <span id="hWave">Хвиля 1</span>
+    <span class="sp"></span>
+    <button id="bSpeed">×1</button>
+    <button id="bPause">⏸</button>
+    <button id="bHelp">?</button>
+  </div>
+  <div id="field">
+    <canvas id="cv"></canvas>
+    <div id="over"><div><h2 id="oT"></h2><p id="oP"></p><button class="btn go" id="oB">Грати знову</button></div></div>
+    <div id="help"><div class="box">
+      <h2>Щит неба</h2>
+      <p>Оборона міст від дронів і ракет. Гра в реальному часі, але <b>думати можна на паузі</b>.</p>
+      <ul>
+        <li><b>Торкніться порожнього майданчика</b> — оберіть, що збудувати.</li>
+        <li><b>Торкніться загрози</b> — позначте пріоритетну ціль: усі установки в радіусі бʼють по ній першими.</li>
+        <li><b>Боєкомплект обмежений.</b> Не витрачайте ракети на дешеві дрони, а кулеметами не дістанете крилатих і балістичних.</li>
+        <li><b>Блідо-сірі дрони — імітатори</b>: вони не шкодять, але вбирають набої.</li>
+        <li><b>РЕБ</b> — кнопка, потім торкніться поля: дрони в зоні сповільнюються.</li>
+        <li>Між хвилями: докупіть набої, прокачайте установки, відремонтуйте міста.</li>
+      </ul>
+      <button class="btn go" id="hClose">Зрозуміло</button>
+    </div></div>
+  </div>
+  <div id="panel"></div>
+</div>
+<script>
+"use strict";
+// ---------- Налаштування ----------
+const W = 360, H = 560;
+const GROUND = 522;
+const TYPES = {
+  mg:  {name:'Мобільна група', icon:'MG', cost:60,  range:95,  dmg:1,  rate:.13, ammo:80, hit:.5,  kind:'gun',  air:['drone','decoy','cruise'], col:'#9be37a', desc:'Дешева, проти дронів'},
+  zu:  {name:'Гепард',         icon:'ЗУ', cost:130, range:125, dmg:2,  rate:.22, ammo:90, hit:.6,  kind:'gun',  air:['drone','decoy','cruise'], col:'#7ad7e3', desc:'Скорострільна, дрони й крилаті'},
+  sam: {name:'ЗРК',            icon:'ЗР', cost:210, range:200, dmg:6,  rate:1.3, ammo:8,  kind:'missile', air:['drone','decoy','cruise'], col:'#ffc857', desc:'Ракети, проти крилатих'},
+  pat: {name:'Patriot',        icon:'PT', cost:480, range:270, dmg:14, rate:1.6, ammo:6,  kind:'missile', air:['drone','decoy','cruise','ballistic'], col:'#ff7a7a', desc:'Єдиний бʼє балістику'}
+};
+const THREATS = {
+  drone:    {name:'Шахед',    hp:2,  speed:24,  dmg:14, reward:6,  col:'#ff9a5a', r:5},
+  decoy:    {name:'Імітатор', hp:1,  speed:26,  dmg:0,  reward:1,  col:'#b8b8c8', r:5},
+  cruise:   {name:'Крилата',  hp:5,  speed:62,  dmg:32, reward:18, col:'#ff5a5a', r:5},
+  ballistic:{name:'Балістика',hp:10, speed:135, dmg:55, reward:40, col:'#ff2f9a', r:6}
+};
+const SLOT_POS = [[55,495],[180,505],[305,495],[105,415],[255,415],[180,330]];
+const CITY_NAMES = ['Львів','Київ','Дніпро','Харків'];
+const CITY_X = [45,135,225,315];
+
+// ---------- Стан ----------
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let st, sel = null, ewArm = false, scale = 1, offX = 0, offY = 0, best = +(localStorage.getItem('defendus_best')||0);
+
+function newGame(){
+  st = {
+    money:220, wave:1, phase:'buy', paused:false, speed:1,
+    cities: CITY_X.map((x,i)=>({x, name:CITY_NAMES[i], hp:100})),
+    slots: SLOT_POS.map(p=>({x:p[0], y:p[1], t:null})),
+    threats:[], shots:[], fx:[], queue:[], t:0, mark:null,
+    ewCd:0, zones:[], stars: Array.from({length:50},()=>[Math.random()*W,Math.random()*GROUND,Math.random()*1.2+.3]),
+    killed:0, over:false
+  };
+  sel = null; ewArm = false;
+  document.getElementById('over').classList.remove('show');
+  ui();
+}
+
+function buildWave(n){
+  const q = [];
+  const drones = 4+n*2, cruise = n>=2? Math.floor(n*.8):0, bal = n>=4? Math.floor((n-2)/2):0, decoy = n>=3? n:0;
+  const dur = 14 + n*1.5;
+  const add = (type,c)=>{ for(let i=0;i<c;i++) q.push({t:Math.random()*dur, type}); };
+  add('drone',drones); add('cruise',cruise); add('ballistic',bal); add('decoy',decoy);
+  q.sort((a,b)=>a.t-b.t);
+  return q;
+}
+
+function startWave(){
+  if(st.phase!=='buy') return;
+  st.queue = buildWave(st.wave); st.t = 0; st.phase='run'; st.paused=false; sel=null; ewArm=false; ui();
+}
+
+function spawn(type){
+  const d = THREATS[type];
+  const alive = st.cities.filter(c=>c.hp>0);
+  const target = (alive.length?alive:st.cities)[Math.floor(Math.random()*(alive.length||4))];
+  const x = 20+Math.random()*(W-40);
+  const th = {type, x, y:-10, tx:target.x+(Math.random()*20-10), ty:GROUND, city:target, hp:d.hp, max:d.hp, inc:0, slow:1, trail:[]};
+  st.threats.push(th);
+  if(type==='ballistic') st.fx.push({k:'warn', x, y:12, life:1.2});
+}
+
+// ---------- Логіка ----------
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+
+function pickTarget(s, T){
+  let best=null, bs=-1e9;
+  for(const th of st.threats){
+    if(th.hp<=0) continue;
+    if(!T.air.includes(th.type)) continue;
+    if(dist(s,th)>T.range*(1+.25*(s.t.lv-1))) continue;
+    if(T.kind==='missile' && th.inc>=th.hp) continue;       // не перестрілювати
+    let sc = th.y;                                           // ближчі до землі — важливіші
+    if(th.type==='decoy') sc -= 1000;                        // імітатори останніми
+    if(th.type==='ballistic') sc += 300;
+    if(st.mark===th) sc += 2000;
+    if(sc>bs){bs=sc;best=th}
+  }
+  return best;
+}
+
+function damage(th, d){
+  th.hp -= d;
+  if(th.hp<=0 && !th.dead){
+    th.dead = true;
+    const T = THREATS[th.type];
+    st.money += T.reward; st.killed++;
+    boom(th.x, th.y, T.col, 10);
+    if(st.mark===th) st.mark=null;
+  }
+}
+
+function boom(x,y,col,n){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.28, v=20+Math.random()*60;
+    st.fx.push({k:'p', x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.5+Math.random()*.4, col});
+  }
+}
+
+function update(dt){
+  st.t += dt;
+  while(st.queue.length && st.queue[0].t<=st.t) spawn(st.queue.shift().type);
+  if(st.ewCd>0) st.ewCd-=dt;
+  st.zones.forEach(z=>z.life-=dt); st.zones = st.zones.filter(z=>z.life>0);
+
+  // загрози
+  for(const th of st.threats){
+    const T = THREATS[th.type];
+    th.slow = 1;
+    if(th.type!=='ballistic') for(const z of st.zones) if(Math.hypot(th.x-z.x,th.y-z.y)<z.r) th.slow=.35;
+    const dx=th.tx-th.x, dy=th.ty-th.y, d=Math.hypot(dx,dy), v=T.speed*th.slow*dt;
+    th.trail.push([th.x,th.y]); if(th.trail.length>10) th.trail.shift();
+    if(d<=v+3){
+      th.dead = true;
+      if(T.dmg>0 && th.city){
+        th.city.hp = Math.max(0, th.city.hp - T.dmg);
+        boom(th.x, GROUND, '#ffb347', 16);
+        st.fx.push({k:'flash', life:.25});
+        if(navigator.vibrate) navigator.vibrate(60);
+      }
+    } else { th.x+=dx/d*v; th.y+=dy/d*v; }
+  }
+
+  // установки
+  for(const s of st.slots){
+    if(!s.t) continue;
+    const T = TYPES[s.t.type];
+    s.t.cd -= dt;
+    if(s.t.cd>0 || s.t.ammo<=0) continue;
+    const tg = pickTarget(s,T);
+    if(!tg) continue;
+    const mult = 1+.4*(s.t.lv-1);
+    s.t.ammo--; s.t.cd = T.rate/(1+.15*(s.t.lv-1));
+    if(T.kind==='gun'){
+      st.fx.push({k:'tr', x1:s.x, y1:s.y-6, x2:tg.x, y2:tg.y, life:.07, col:T.col});
+      if(Math.random() < T.hit*(1-dist(s,tg)/(T.range*1.9))) damage(tg, T.dmg*mult);
+    } else {
+      tg.inc += T.dmg*mult;
+      st.shots.push({x:s.x, y:s.y-6, tg, dmg:T.dmg*mult, col:T.col, ang:-Math.PI/2, life:4, trail:[]});
+    }
+  }
+
+  // ракети
+  for(const m of st.shots){
+    m.life -= dt;
+    const alive = m.tg && !m.tg.dead;
+    const tx = alive? m.tg.x : m.lx, ty = alive? m.tg.y : m.ly;
+    if(alive){m.lx=tx;m.ly=ty}
+    if(tx===undefined){m.life=0;continue}
+    const want = Math.atan2(ty-m.y, tx-m.x);
+    let da = want-m.ang; while(da>Math.PI)da-=6.283; while(da<-Math.PI)da+=6.283;
+    m.ang += Math.max(-6*dt, Math.min(6*dt, da));
+    m.trail.push([m.x,m.y]); if(m.trail.length>8) m.trail.shift();
+    m.x += Math.cos(m.ang)*300*dt; m.y += Math.sin(m.ang)*300*dt;
+    if(Math.hypot(tx-m.x,ty-m.y)<9){
+      if(alive){ damage(m.tg, m.dmg); m.tg.inc=Math.max(0,m.tg.inc-m.dmg); }
+      boom(m.x,m.y,m.col,6); m.life=0;
+    }
+    if(m.life<=0 && alive) m.tg.inc=Math.max(0,m.tg.inc-m.dmg);
+  }
+  st.shots = st.shots.filter(m=>m.life>0);
+  st.threats = st.threats.filter(t=>!t.dead);
+
+  // ефекти
+  for(const f of st.fx){
+    f.life -= dt;
+    if(f.k==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt}
+  }
+  st.fx = st.fx.filter(f=>f.life>0);
+
+  // кінець хвилі / гри
+  if(st.cities.every(c=>c.hp<=0)) return gameOver();
+  if(st.phase==='run' && !st.queue.length && !st.threats.length && !st.shots.length){
+    const alive = st.cities.filter(c=>c.hp>0).length;
+    const bonus = 60 + st.wave*12 + alive*15;
+    st.money += bonus;
+    st.lastBonus = bonus;
+    st.wave++; st.phase='buy'; st.paused=false;
+    ui();
+  }
+}
+
+function gameOver(){
+  st.over=true; st.phase='over';
+  const reached = st.wave;
+  if(reached>best){best=reached; localStorage.setItem('defendus_best',best)}
+  document.getElementById('oT').textContent='Міста втрачено';
+  document.getElementById('oP').textContent='Ви дійшли до хвилі '+reached+'. Збито цілей: '+st.killed+'. Рекорд: хвиля '+best+'.';
+  document.getElementById('over').classList.add('show');
+}
+
+// ---------- Малювання ----------
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#050a18'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(scale,0,0,scale,offX,offY);
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#070d20'); g.addColorStop(1,'#16264d');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';
+  for(const s of st.stars){ctx.globalAlpha=.3+s[2]*.3; ctx.fillRect(s[0],s[1],s[2],s[2])}
+  ctx.globalAlpha=1;
+
+  // земля
+  ctx.fillStyle='#0b1a12'; ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle='#143324'; ctx.fillRect(0,GROUND,W,2);
+
+  // зони РЕБ
+  for(const z of st.zones){
+    ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,6.283);
+    ctx.fillStyle='rgba(80,160,255,.12)'; ctx.fill();
+    ctx.strokeStyle='rgba(120,190,255,.6)'; ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // міста
+  for(const c of st.cities){
+    const dead = c.hp<=0;
+    ctx.fillStyle = dead? '#2a1a1a':'#2d3d66';
+    for(let i=0;i<4;i++){
+      const h = dead? 6 : 14+((i*7+c.x)%3)*6;
+      ctx.fillRect(c.x-20+i*10, GROUND-h+8, 8, h);
+    }
+    if(!dead){
+      ctx.fillStyle='#ffd966';
+      for(let i=0;i<4;i++) ctx.fillRect(c.x-18+i*10, GROUND-6, 2,2);
+    }
+    ctx.fillStyle='#000a'; ctx.fillRect(c.x-22,GROUND+14,44,5);
+    ctx.fillStyle = c.hp>50?'#47c26b':c.hp>25?'#e6b43a':'#e5483f';
+    ctx.fillRect(c.x-22,GROUND+14,44*c.hp/100,5);
+    ctx.fillStyle='#b8c6ee'; ctx.font='10px system-ui'; ctx.textAlign='center';
+    ctx.fillText(c.name,c.x,GROUND+34);
+  }
+
+  // установки та майданчики
+  st.slots.forEach((s,i)=>{
+    const isSel = sel===i;
+    if(s.t){
+      const T=TYPES[s.t.type], R=T.range*(1+.25*(s.t.lv-1));
+      if(isSel||st.paused){
+        ctx.beginPath(); ctx.arc(s.x,s.y,R,0,6.283);
+        ctx.fillStyle = isSel? 'rgba(255,255,255,.07)':'rgba(255,255,255,.03)'; ctx.fill();
+        ctx.strokeStyle = isSel? T.col+'aa':'#ffffff22'; ctx.stroke();
+      }
+      ctx.fillStyle='#111a2e'; ctx.beginPath(); ctx.arc(s.x,s.y,12,0,6.283); ctx.fill();
+      ctx.lineWidth=2; ctx.strokeStyle=T.col; ctx.stroke(); ctx.lineWidth=1;
+      ctx.fillStyle=T.col; ctx.font='bold 10px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(T.icon,s.x,s.y+1); ctx.textBaseline='alphabetic';
+      if(s.t.lv>1){ctx.fillStyle='#ffd700';ctx.fillText('★',s.x+11,s.y-9)}
+      // боєкомплект
+      const mx = T.ammo*(s.t.lv>1?1.5:1);
+      ctx.fillStyle='#000a'; ctx.fillRect(s.x-12,s.y+15,24,3);
+      ctx.fillStyle = s.t.ammo/mx>.25?'#8fd3ff':'#ff6b6b';
+      ctx.fillRect(s.x-12,s.y+15,24*Math.min(1,s.t.ammo/mx),3);
+    } else {
+      ctx.beginPath(); ctx.arc(s.x,s.y,12,0,6.283);
+      ctx.strokeStyle = isSel? '#ffd700':'#5b78c0'; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#5b78c0'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('+',s.x,s.y+1); ctx.textBaseline='alphabetic';
+    }
+    if(isSel){ctx.beginPath();ctx.arc(s.x,s.y,16,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
+  });
+
+  // загрози
+  for(const th of st.threats){
+    const T=THREATS[th.type];
+    ctx.strokeStyle=T.col+'66'; ctx.beginPath();
+    th.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke();
+    const a = Math.atan2(th.ty-th.y, th.tx-th.x);
+    ctx.save(); ctx.translate(th.x,th.y); ctx.rotate(a);
+    ctx.fillStyle=T.col; ctx.beginPath();
+    if(th.type==='ballistic'){ctx.moveTo(9,0);ctx.lineTo(-7,-3.5);ctx.lineTo(-7,3.5)}
+    else if(th.type==='cruise'){ctx.moveTo(8,0);ctx.lineTo(-6,-3);ctx.lineTo(-3,0);ctx.lineTo(-6,3)}
+    else {ctx.moveTo(6,0);ctx.lineTo(-5,-6);ctx.lineTo(-5,6)}
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    if(th.max>2){
+      ctx.fillStyle='#000a'; ctx.fillRect(th.x-8,th.y-12,16,2);
+      ctx.fillStyle=T.col; ctx.fillRect(th.x-8,th.y-12,16*Math.max(0,th.hp)/th.max,2);
+    }
+    if(st.mark===th){
+      ctx.strokeStyle='#ffd700'; ctx.lineWidth=1.5;
+      ctx.strokeRect(th.x-11,th.y-11,22,22); ctx.lineWidth=1;
+    }
+  }
+
+  // ракети
+  for(const m of st.shots){
+    ctx.strokeStyle=m.col+'88'; ctx.beginPath();
+    m.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.lineTo(m.x,m.y); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.fillRect(m.x-1.5,m.y-1.5,3,3);
+  }
+
+  // ефекти
+  for(const f of st.fx){
+    if(f.k==='p'){ctx.globalAlpha=Math.max(0,f.life*1.6);ctx.fillStyle=f.col;ctx.fillRect(f.x-1.5,f.y-1.5,3,3);ctx.globalAlpha=1}
+    else if(f.k==='tr'){ctx.strokeStyle=f.col;ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
+    else if(f.k==='warn'){ctx.fillStyle='#ff2f9a';ctx.globalAlpha=Math.abs(Math.sin(f.life*14));ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('⚠ БАЛІСТИКА',f.x<80?80:f.x>W-80?W-80:f.x,f.y+8);ctx.globalAlpha=1}
+    else if(f.k==='flash'){ctx.fillStyle='rgba(255,80,60,'+(f.life*.6)+')';ctx.fillRect(0,0,W,H)}
+  }
+
+  if(ewArm){ctx.fillStyle='#8fd3ffcc';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('Торкніться поля — зона РЕБ',W/2,24)}
+  if(st.paused&&st.phase==='run'){ctx.fillStyle='#ffffffcc';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('ПАУЗА — плануйте',W/2,44)}
+}
+
+// ---------- Інтерфейс ----------
+const $ = id=>document.getElementById(id);
+function ui(){
+  $('hMoney').textContent = '💰 '+Math.floor(st.money);
+  $('hWave').textContent = 'Хвиля '+st.wave + (st.phase==='run'?' ⚔':'');
+  $('bPause').textContent = st.paused?'▶':'⏸';
+  $('bSpeed').textContent = '×'+st.speed;
+  const p = $('panel'); let h='';
+  const money = Math.floor(st.money);
+
+  if(sel!==null){
+    const s = st.slots[sel];
+    if(!s.t){
+      h += '<div class="hint">Оберіть, що збудувати на майданчику:</div><div class="row">';
+      for(const k in TYPES){const T=TYPES[k];
+        h += `<button class="btn" data-a="build" data-k="${k}" ${money<T.cost?'disabled':''}><b>${T.name}</b> · ${T.cost}💰<small>${T.desc}</small></button>`;}
+      h += '</div>';
+    } else {
+      const T = TYPES[s.t.type];
+      const mx = Math.round(T.ammo*(s.t.lv>1?1.5:1));
+      const refill = Math.ceil((mx-s.t.ammo)*T.cost*.5/T.ammo);
+      h += `<div class="hint"><b>${T.name}</b> ${s.t.lv>1?'★':''} · набоїв ${s.t.ammo}/${mx}</div><div class="row">`;
+      h += `<button class="btn" data-a="refill" ${(refill<=0||money<refill)?'disabled':''}><b>Поповити набої</b><small>${refill>0?refill+'💰':'повний'}</small></button>`;
+      h += `<button class="btn" data-a="up" ${(s.t.lv>1||money<Math.ceil(T.cost*.7))?'disabled':''}><b>Покращити ★</b><small>${s.t.lv>1?'максимум':Math.ceil(T.cost*.7)+'💰 · +40% шкода, +25% радіус'}</small></button>`;
+      h += `<button class="btn warn" data-a="sell"><b>Продати</b><small>+${Math.floor(T.cost*.5)}💰</small></button>`;
+      h += `<button class="btn" data-a="close"><b>Закрити</b></button></div>`;
+    }
+  } else if(st.phase==='buy'){
+    h += `<div class="hint">${st.lastBonus?'Хвиля відбита! Бонус +'+st.lastBonus+'💰. ':''}Підготовка до хвилі ${st.wave}. Торкніться майданчика, щоб будувати.</div><div class="row">`;
+    const dmg = st.cities.filter(c=>c.hp>0&&c.hp<100);
+    const rc = dmg.reduce((a,c)=>a+Math.ceil((100-c.hp)*.6),0);
+    h += `<button class="btn" data-a="repair" ${(!dmg.length||money<rc)?'disabled':''}><b>Ремонт міст</b><small>${dmg.length?rc+'💰':'все ціле'}</small></button>`;
+    h += `<button class="btn" data-a="refillall"><b>Поповити все</b><small>всі установки</small></button>`;
+    h += `<button class="btn go" data-a="start">▶ Почати хвилю ${st.wave}</button></div>`;
+  } else if(st.phase==='run'){
+    const cd = Math.ceil(Math.max(0,st.ewCd));
+    h += `<div class="hint">Торкніться загрози — позначити ціль. Майданчик — керування. Загроз: ${st.threats.length+st.queue.length}</div><div class="row">`;
+    h += `<button class="btn ${ewArm?'on':''}" data-a="ew" ${cd>0?'disabled':''}><b>📡 РЕБ</b><small>${cd>0?'перезарядка '+cd+' с':'сповільнює дрони в зоні'}</small></button>`;
+    h += `<button class="btn" data-a="pause"><b>${st.paused?'▶ Продовжити':'⏸ Пауза'}</b><small>думати можна на паузі</small></button></div>`;
+  }
+  if(p._h!==h){ p._h=h; p.innerHTML=h; }
+}
+
+function refillCost(s){
+  const T=TYPES[s.t.type], mx=Math.round(T.ammo*(s.t.lv>1?1.5:1));
+  return {mx, cost:Math.ceil((mx-s.t.ammo)*T.cost*.5/T.ammo)};
+}
+
+$('panel').addEventListener('click', e=>{
+  const b = e.target.closest('[data-a]'); if(!b||b.disabled) return;
+  const a = b.dataset.a, s = sel!==null? st.slots[sel]:null;
+  if(a==='build'){const T=TYPES[b.dataset.k]; if(st.money>=T.cost){st.money-=T.cost; s.t={type:b.dataset.k, ammo:T.ammo, cd:0, lv:1}; sel=null}}
+  else if(a==='refill'){const r=refillCost(s); if(st.money>=r.cost){st.money-=r.cost; s.t.ammo=r.mx}}
+  else if(a==='up'){const T=TYPES[s.t.type], c=Math.ceil(T.cost*.7); if(st.money>=c&&s.t.lv<2){st.money-=c; s.t.lv=2; s.t.ammo=Math.round(T.ammo*1.5)}}
+  else if(a==='sell'){st.money+=Math.floor(TYPES[s.t.type].cost*.5); s.t=null; sel=null}
+  else if(a==='close'){sel=null}
+  else if(a==='repair'){for(const c of st.cities) if(c.hp>0&&c.hp<100){const x=Math.ceil((100-c.hp)*.6); if(st.money>=x){st.money-=x;c.hp=100}}}
+  else if(a==='refillall'){for(const q of st.slots) if(q.t){const r=refillCost(q); if(r.cost>0&&st.money>=r.cost){st.money-=r.cost;q.t.ammo=r.mx}}}
+  else if(a==='start'){startWave(); return}
+  else if(a==='ew'){ewArm=!ewArm}
+  else if(a==='pause'){st.paused=!st.paused}
+  ui();
+});
+
+function toField(ev){
+  const r = cv.getBoundingClientRect(), d = cv.width/r.width;
+  return {x:((ev.clientX-r.left)*d-offX)/scale, y:((ev.clientY-r.top)*d-offY)/scale};
+}
+cv.addEventListener('pointerdown', ev=>{
+  if(st.over) return;
+  const p = toField(ev);
+  if(ewArm && st.ewCd<=0){
+    st.zones.push({x:p.x,y:p.y,r:75,life:7}); st.ewCd=22; ewArm=false; ui(); return;
+  }
+  // загроза?
+  let bt=null, bd=26;
+  for(const th of st.threats){const d=dist(p,th); if(d<bd){bd=d;bt=th}}
+  if(bt){ st.mark = st.mark===bt? null : bt; return; }
+  // майданчик?
+  let bi=null; bd=26;
+  st.slots.forEach((s,i)=>{const d=dist(p,s); if(d<bd){bd=d;bi=i}});
+  sel = bi===sel? null : bi;
+  ui();
+});
+
+function resize(){
+  const r = cv.parentElement.getBoundingClientRect(), d = window.devicePixelRatio||1;
+  cv.width = r.width*d; cv.height = r.height*d;
+  scale = Math.min(cv.width/W, cv.height/H);
+  offX = (cv.width-W*scale)/2; offY = (cv.height-H*scale)/2;
+}
+window.addEventListener('resize', resize);
+
+$('bPause').onclick = ()=>{ if(st.phase==='run'){st.paused=!st.paused; ui()} };
+$('bSpeed').onclick = ()=>{ st.speed = st.speed===1?2:1; ui() };
+$('bHelp').onclick = ()=>{ $('help').classList.add('show'); if(st.phase==='run'){st.paused=true; ui()} };
+$('hClose').onclick = ()=>{ $('help').classList.remove('show') };
+$('oB').onclick = newGame;
+
+// ---------- Цикл ----------
+let last = performance.now(), acc = 0;
+function loop(now){
+  const dt = Math.min(.05,(now-last)/1000); last = now;
+  if(st.phase==='run' && !st.paused && !st.over) update(dt*st.speed);
+  draw();
+  acc += dt; if(acc>.3){acc=0; if(!$('help').classList.contains('show')) ui()}
+  requestAnimationFrame(loop);
+}
+newGame(); resize();
+if(!localStorage.getItem('defendus_seen')){localStorage.setItem('defendus_seen','1'); $('help').classList.add('show')}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
