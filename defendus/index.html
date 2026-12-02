@@ -96,7 +96,7 @@ body.land #sheet.closed{top:auto;width:auto;max-width:75%;border-left:0;border-t
         <li><b>Карта на весь екран.</b> Нижнє меню ховається кнопкою ▾. Карту можна наближати (щипком або кнопками + −) і пересувати пальцем.</li>
         <li><b>Збудувати:</b> оберіть засіб і торкайтесь карти (тільки територія України). Меню саме сховається, а поставити можна кілька підряд; «Готово» завершує розміщення.</li>
         <li><b>Мобільні</b> засоби можна перекидати: торкніться засобу → «Перемістити» → точка. Під час руху вони не стріляють. <b>Стаціонарні</b> (С-300, Patriot) стоять, де поставлені.</li>
-        <li>Кожен засіб бʼє лише певні цілі й витрачає свій ресурс: 🔫 набої, 🚀 ракети ЗРК, 🛡 перехоплювачі Patriot, 📡 заряд РЕБ.</li>
+        <li>Кожен засіб бʼє лише певні цілі й витрачає свій ресурс: 🔫 набої, 🚀 ракети ЗРК «Оса», 🎯 ракети С-300, 🛡 перехоплювачі Patriot, 🛩 дрони-перехоплювачі, 📡 заряд РЕБ. У статистиці видно орієнтовну вартість у доларах: скільки витрачено на оборону й на яку суму збито ворожої зброї.</li>
         <li><b>Цілі:</b> шахед (повільний), імітатор (блідий, не шкодить, але вбирає набої), крилата ракета, балістика. <b>Patriot бʼє лише балістику й крилаті ракети</b>, на дрони його перехоплювачі не витрачаються; С-300 теж. Торкніться загрози, щоб позначити її пріоритетною.</li>
         <li><b>Енергетика й життєзабезпечення.</b> Кожне влучання б’є не лише по ХП міста, а й по ⚡ електромережі (крилаті й балістика найсильніше). Без світла місто втрачає 💧 життєзабезпечення (тепло, вода, лікарні), а коли воно вичерпається, ХП міста починає спадати. Електрика ще й зменшує дохід за хвилю. Відновлюйте їх у вкладці «Міста».</li>
         <li><b>Економіка зростає з рівнем:</b> нагорода за збиті цілі, бонус за хвилю й безкоштовне постачання ресурсів збільшуються з кожною хвилею.</li>
@@ -134,11 +134,12 @@ const CITY_HP = 300;
 
 // ---------- Ресурси ----------
 const RES = {
-  ammo:{icon:'🔫', name:'Набої',      start:400, pack:120, cost:25,  refill:80},
-  mis: {icon:'🚀', name:'Ракети ЗРК', start:14,  pack:6,   cost:60,  refill:4},
-  pac: {icon:'🛡', name:'Patriot',    start:4,   pack:2,   cost:150, refill:1},
-  ew:  {icon:'📡', name:'Заряд РЕБ',  start:100, pack:40,  cost:35,  refill:30},
-  drn: {icon:'🛩', name:'Дрони-перехоплювачі', start:10, pack:8, cost:55, refill:4}
+  ammo:{icon:'🔫', name:'Набої',      start:600, pack:180, cost:25,  refill:120},
+  mis: {icon:'🚀', name:'Ракети ЗРК', start:20,  pack:9,   cost:60,  refill:6},
+  pac: {icon:'🛡', name:'Patriot',    start:6,   pack:3,   cost:150, refill:2},
+  ew:  {icon:'📡', name:'Заряд РЕБ',  start:150, pack:60,  cost:35,  refill:45},
+  s3:  {icon:'🎯', name:'Ракети С-300', start:8, pack:4, cost:90, refill:3},
+  drn: {icon:'🛩', name:'Дрони-перехоплювачі', start:16, pack:12, cost:55, refill:6}
 };
 
 // ---------- Засоби (значки малі, радіуси покриття більші) ----------
@@ -146,22 +147,22 @@ const TYPES = {
   mg:  {name:'Кулеметна група', icon:'MG', cost:70,  range:52,  dmg:1,  rate:.13, res:'ammo', use:1, hit:.5,  kind:'gun',     air:['drone','decoy'],                      speed:34, col:'#9be37a', desc:'Дешева, проти дронів'},
   zu:  {name:'Гепард',          icon:'ЗУ', cost:140, range:72,  dmg:2,  rate:.2,  res:'ammo', use:1, hit:.6,  kind:'gun',     air:['drone','decoy','cruise'],             speed:26, col:'#7ad7e3', desc:'Дрони й крилаті'},
   sam: {name:'ЗРК Оса',         icon:'ЗР', cost:220, range:112, dmg:6,  rate:1.3, res:'mis',  use:1, kind:'missile', air:['drone','decoy','cruise'],             speed:17, col:'#ffc857', desc:'Ракети, проти крилатих'},
-  s300:{name:'С-300',           icon:'С3', cost:320, range:150, dmg:9,  rate:1.8, res:'mis',  use:2, kind:'missile', air:['cruise','ballistic'],                 speed:0,  col:'#ff9f43', desc:'Крилаті й балістика'},
-  pat: {name:'Patriot',         icon:'PT', cost:520, range:180, dmg:14, rate:1.6, res:'pac',  use:1, kind:'missile', air:['cruise','ballistic'],                 speed:0,  col:'#ff7a7a', desc:'Тільки балістика й крилаті, не витрачається на дрони'},
+  s300:{name:'С-300',           icon:'С3', cost:320, range:150, dmg:14,  rate:1.8, res:'s3',   use:1, kind:'missile', air:['cruise','ballistic'],                 speed:0,  col:'#ff9f43', desc:'Крилаті й балістика'},
+  pat: {name:'Patriot',         icon:'PT', cost:520, range:180, dmg:24, rate:1.6, res:'pac',  use:1, kind:'missile', air:['cruise','ballistic'],                 speed:0,  col:'#ff7a7a', desc:'Тільки балістика й крилаті, не витрачається на дрони'},
   idr: {name:'Дрони-перехоплювачі', icon:'ДП', cost:150, range:0, dmg:3, rate:1.1, res:'drn', use:1, hit:.8, kind:'gun', air:[], speed:40, col:'#c3ff7a', desc:'Економні, добре проти дронів'},
   ew:  {name:'Станція РЕБ',     icon:'РЕБ',cost:180, range:80,  dmg:0,  rate:0,   res:'ew',   use:0, kind:'ew',      air:['drone','decoy'],                      speed:18, col:'#7aa8ff', desc:'Сповільнює дрони в зоні', drain:2.5}
 };
 // Реалістичніше покриття: дальність залежить від типу цілі, ракетні комплекси мають мертву зону
 const COVER = {
-  mg:  {drone:50, decoy:50},
-  zu:  {drone:70, decoy:70, cruise:50},
-  sam: {drone:90, decoy:90, cruise:72},
-  s300:{cruise:120,ballistic:80},
-  pat: {cruise:135,ballistic:95},
-  ew:  {drone:62, decoy:62},
-  idr: {drone:85, decoy:85}
+  mg:  {drone:65, decoy:65},
+  zu:  {drone:92, decoy:92, cruise:65},
+  sam: {drone:118,decoy:118,cruise:95},
+  s300:{cruise:155,ballistic:105},
+  pat: {cruise:175,ballistic:125},
+  ew:  {drone:80, decoy:80},
+  idr: {drone:110,decoy:110}
 };
-const MINR = {sam:8, s300:20, pat:14};
+const MINR = {sam:10, s300:26, pat:18};
 const SPD = {mg:56, zu:43, sam:28, ew:30, idr:46};
 for(const k in TYPES){
   const T=TYPES[k]; T.rng=COVER[k]; T.air=Object.keys(T.rng);
@@ -176,10 +177,10 @@ const THREATS = {
   drone:    {name:'Шахед',     hp:2,  speed:40,  dmg:14, pw:7,  reward:6,  col:'#ff9a5a', from:['E','S','N']},
   decoy:    {name:'Імітатор',  hp:1,  speed:43,  dmg:0,  pw:0,  reward:1,  col:'#b8b8c8', from:['E','S','N']},
   cruise:   {name:'Крилата',   hp:5,  speed:100, dmg:32, pw:20, reward:18, col:'#ff5a5a', from:['N','S']},
-  ballistic:{name:'Балістика', hp:10, speed:150, dmg:55, pw:30, reward:40, col:'#ff2f9a', from:['E','S']}
+  ballistic:{name:'Балістика', hp:10, speed:130, dmg:55, pw:30, reward:40, col:'#ff2f9a', from:['E','S']}
 };
 // автопоповнення: докуповуємо пачку, коли запас нижче порогу
-const AUTO_MIN = {ammo:60, mis:4, pac:1, ew:20, drn:3};
+const AUTO_MIN = {ammo:60, mis:4, pac:1, ew:20, drn:3, s3:2};
 let AUTO = {}; try{AUTO=JSON.parse(localStorage.getItem('defendus_auto')||'{}')}catch(e){}
 function autoBuy(){
   for(const k in RES){
@@ -188,9 +189,13 @@ function autoBuy(){
     while(st.stock[k]<AUTO_MIN[k]&&st.money>=RES[k].cost&&n++<3){spend(RES[k].cost);st.stock[k]+=RES[k].pack;st.autoFlash=k}
   }
 }
+// Орієнтовна вартість в доларах (відкриті оцінки, округлено): постріл нашого засобу і ворожа зброя
+const SHOT_USD = {mg:60, idr:5000, zu:500, sam:100000, s300:1000000, pat:4000000, ew:0};
+const THREAT_USD = {drone:35000, decoy:10000, cruise:1200000, ballistic:3000000};
+const fmtUsd=n=>n>=1e9?(n/1e9).toFixed(2)+' млрд $':n>=1e6?(n/1e6).toFixed(1)+' млн $':n>=1e3?Math.round(n/1e3)+' тис. $':Math.round(n)+' $';
 // ---------- Статистика: партія / сесія / загалом ----------
 const blankStats=()=>({games:0,waves:0,best:0,time:0,earned:0,spent:0,built:0,cityHits:0,dmgTaken:0,
-  kill_drone:0,kill_decoy:0,kill_cruise:0,kill_ballistic:0,use_ammo:0,use_mis:0,use_pac:0,use_ew:0,use_drn:0});
+  kill_drone:0,kill_decoy:0,kill_cruise:0,kill_ballistic:0,use_ammo:0,use_mis:0,use_s3:0,usdSpent:0,usdKilled:0,usdLeaked:0,use_pac:0,use_ew:0,use_drn:0});
 let savedTotal={}; try{savedTotal=JSON.parse(localStorage.getItem('defendus_stats')||'{}')}catch(e){}
 const STATS={game:blankStats(),session:blankStats(),total:Object.assign(blankStats(),savedTotal)};
 const statSets=()=>[STATS.game,STATS.session,STATS.total];
@@ -203,7 +208,8 @@ window.addEventListener('pagehide',saveStats);
 const fmtT=t=>{t=Math.round(t);return Math.floor(t/60)+' хв '+(t%60)+' с'};
 const STAT_ROWS=[['Найкраща хвиля','best'],['Хвиль відбито','waves'],['Ігор зіграно','games'],['Час у бою','time',fmtT],
   ['Збито цілей','kills'],['  Шахедів','kill_drone'],['  Імітаторів','kill_decoy'],['  Крилатих','kill_cruise'],['  Балістики','kill_ballistic'],
-  ['Витрачено 🔫','use_ammo'],['Витрачено 🚀','use_mis'],['Витрачено 🛡','use_pac'],['Витрачено 📡','use_ew'],['Витрачено 🛩','use_drn'],
+  ['Витрачено 🔫','use_ammo'],['Витрачено 🚀','use_mis'],['Витрачено 🎯','use_s3'],['Витрачено 🛡','use_pac'],['Витрачено 📡','use_ew'],['Витрачено 🛩','use_drn'],
+  ['Витрачено на оборону','usdSpent',fmtUsd],['Вартість збитих цілей','usdKilled',fmtUsd],['Вартість ворожого, що влучило','usdLeaked',fmtUsd],['Обмін: збито ÷ витрачено','ratio',x=>x?('×'+x.toFixed(2)):'—'],
   ['Зароблено 💰','earned'],['Витрачено 💰','spent'],['Збудовано засобів','built'],['Влучань по містах','cityHits'],['Втрачено ХП міст','dmgTaken']];
 let AUTOREP = localStorage.getItem('defendus_autorep')==='1';
 function autoRepair(){
@@ -234,7 +240,7 @@ function deployScore(T,pt){
     let n=0;
     for(const u of st.units){
       const U=TYPES[u.type];
-      if(U.kind!==T.kind) continue;
+      if(T.rng.ballistic?!U.rng.ballistic:U.kind!==T.kind) continue;
       if(Math.hypot(c.x-u.x,c.y-u.y)<U.range*.95) n++;
     }
     sc+=(.5+.5*c.hp/c.max)/(1+n)*(1-.4*d/T.range);
@@ -254,8 +260,8 @@ function bestSpot(T){
 }
 function autoDeploy(){
   const w=st.wave, start=st.money, reserve=Math.floor(start*.2);
-  const order=['zu','idr','sam','mg','ew'].concat(w>=2?['s300']:[],w>=4?['pat']:[]);
-  const cap={mg:3+w,idr:2+Math.floor(w/3),zu:3+w,sam:2+Math.floor(w/2),ew:1+Math.floor(w/3),s300:1+Math.floor(w/3),pat:1+Math.floor(w/5)};
+  const order=(w>=6?['pat']:[]).concat(w>=3?['s300']:[],['zu','idr','sam','mg','ew'],w>=4&&w<6?['pat']:[]);
+  const cap={mg:3+w,idr:2+Math.floor(w/3),zu:3+w,sam:2+Math.floor(w/2),ew:1+Math.floor(w/3),s300:1+Math.floor(w/2),pat:Math.max(1,Math.floor(w/4))};
   const cnt=k=>st.units.filter(u=>u.type===k).length;
   let placed=0,fails=0,i=0;
   while(fails<order.length&&st.units.length<40){
@@ -268,7 +274,8 @@ function autoDeploy(){
   // ресурси під те, що розставлено
   const target={
     ammo:40*(cnt('mg')+cnt('zu'))+100,
-    mis:5*cnt('sam')+6*cnt('s300'),
+    mis:5*cnt('sam'),
+    s3:4*cnt('s300'),
     pac:3*cnt('pat'),
     ew:30*cnt('ew'),
     drn:6*cnt('idr')
@@ -338,7 +345,7 @@ function newGame(){
 }
 
 // множники складності й економіки в одному місці
-const BAL={cnt:1.55, quad:.145, hp:.055, dur:.6, reward:.04, supply:.3, cash:1.5, bonus:1.5};
+const BAL={cnt:1.5, quad:.14, hp:.06, dur:.6, reward:.04, supply:.3, cash:1.5, bonus:1.5};
 const hpMul=n=>1+BAL.hp*(n-1);
 function buildWave(n){
   const q=[],dur=16+n*BAL.dur;
@@ -349,6 +356,7 @@ function buildWave(n){
 }
 function startWave(){
   if(st.phase!=='buy') return;
+  st.snap={sp:STATS.game.usdSpent,kl:STATS.game.usdKilled};
   st.queue=buildWave(st.wave);st.t=0;st.phase='run';st.paused=false;place=null;moveArm=false;sfx('siren');ui(true);
 }
 function spawn(type){
@@ -386,7 +394,7 @@ function pickTarget(u,T){
 function damage(th,d){
   th.hp-=d;
   if(th.hp<=0&&!th.dead){
-    th.dead=true;earn(Math.round(THREATS[th.type].reward*BAL.cash*(1+BAL.reward*(st.wave-1))));st.killed++;stat('kill_'+th.type);
+    th.dead=true;stat('usdKilled',THREAT_USD[th.type]||0);earn(Math.round(THREATS[th.type].reward*BAL.cash*(1+BAL.reward*(st.wave-1))));st.killed++;stat('kill_'+th.type);
     boom(th.x,th.y,THREATS[th.type].col,10);sfx('boom');
     if(st.mark===th) st.mark=null;
   }
@@ -437,7 +445,7 @@ function update(dt){
     if(d<=v+3){
       th.dead=true;
       if(D.dmg>0){
-        hitCity(th.city,D);
+        hitCity(th.city,D);stat('usdLeaked',THREAT_USD[th.type]||0);
         boom(th.x,th.y,'#ffb347',16);st.fx.push({k:'flash',life:.25});sfx('hit');
         if(navigator.vibrate) navigator.vibrate(60);
       }
@@ -457,7 +465,7 @@ function update(dt){
     if(st.stock[T.res]<T.use){u.dry=true;continue}
     u.dry=false;
     const tg=pickTarget(u,T);if(!tg) continue;
-    st.stock[T.res]-=T.use;stat('use_'+T.res,T.use);u.cd=T.rate;
+    st.stock[T.res]-=T.use;stat('use_'+T.res,T.use);stat('usdSpent',SHOT_USD[u.type]||0);u.cd=T.rate;
     if(T.kind==='gun'){
       st.fx.push({k:'tr',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,life:.07,col:T.col});sfx('gun');
       if(Math.random()<T.hit*(1-dist(u,tg)/(T.rng[tg.type]*1.9))) damage(tg,T.dmg);
@@ -494,6 +502,7 @@ function update(dt){
     const alive=st.cities.filter(c=>c.hp>0);
     const avgPower=alive.reduce((a,c)=>a+c.power,0)/(alive.length||1);
     st.lastBonus=Math.round((80+st.wave*25+alive.length*12)*BAL.bonus*(.5+.5*avgPower/100));
+    st.waveSum=st.snap?{sp:STATS.game.usdSpent-st.snap.sp,kl:STATS.game.usdKilled-st.snap.kl}:null;
     earn(st.lastBonus);stat('waves');statMax('best',st.wave);saveStats();
     // безкоштовне постачання зростає з кожним рівнем
     const gm=1+BAL.supply*(st.wave-1); st.lastRes=[];
@@ -696,7 +705,7 @@ function ui(force){
   $('hWave').textContent='Хвиля '+st.wave+(st.phase==='run'?' ⚔':'');
   $('bPause').textContent=st.paused?'Далі':'Пауза';
   $('bSpeed').textContent='×'+st.speed;
-  $('res').innerHTML=Object.keys(RES).map(k=>`<span class="${stock[k]<(k==='pac'?1:(k==='mis'||k==='drn')?3:20)?'low':''}">${RES[k].icon} ${Math.floor(stock[k])}</span>`).join('');
+  $('res').innerHTML=Object.keys(RES).map(k=>`<span class="${stock[k]<(k==='pac'?1:(k==='mis'||k==='drn'||k==='s3')?3:20)?'low':''}">${RES[k].icon} ${Math.floor(stock[k])}</span>`).join('');
   $('sheet').classList.toggle('closed',!open);
   const lk=(innerWidth>innerHeight*1.15)+'|'+open;
   if(lk!==lastLayout){lastLayout=lk;layout()}
@@ -719,7 +728,7 @@ function ui(force){
   const money=Math.floor(st.money);let h='';
   if(sel){
     const T=TYPES[sel.type],fixed=T.speed===0;
-    h+=`<div class="hint"><b>${T.name}</b> <span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span> · ${T.desc}<br>Дальність: ${T.air.map(a=>THREATS[a].name+' '+T.rng[a]).join(', ')}${T.min?' · мертва зона до '+T.min:''} · ресурс: ${RES[T.res].icon} ${RES[T.res].name}${T.use>1?' ×'+T.use:''}</div><div class="row">`;
+    h+=`<div class="hint"><b>${T.name}</b> <span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span> · ${T.desc}<br>Дальність: ${T.air.map(a=>THREATS[a].name+' '+T.rng[a]).join(', ')}${T.min?' · мертва зона до '+T.min:''} · ≈ ${fmtUsd(SHOT_USD[sel.type]||0)} за постріл · ресурс: ${RES[T.res].icon} ${RES[T.res].name}${T.use>1?' ×'+T.use:''}</div><div class="row">`;
     if(!fixed) h+=`<button class="btn ${moveArm?'on':''}" data-a="move"><b>Перемістити</b><small>швидкість ${T.speed} · на ході не стріляє</small></button>`;
     h+=`<button class="btn warn" data-a="sell"><b>Продати</b><small>+${Math.floor(T.cost*.5)}💰</small></button>`;
     h+=`<button class="btn" data-a="close"><b>Закрити</b></button></div>`;
@@ -738,10 +747,10 @@ function ui(force){
       for(const k in RES){h+=`<button class="btn s ${AUTO[k]?'on':''}" data-a="auto" data-k="${k}">${RES[k].icon} ${AUTO[k]?'Авто: так':'Авто: ні'}<small>при &lt; ${AUTO_MIN[k]}</small></button>`}
       h+=`</div>`;
     } else if(tab==='stats'){
-      const row=(lab,key,f)=>{const v=o=>{let x=key==='kills'?o.kill_drone+o.kill_decoy+o.kill_cruise+o.kill_ballistic:(o[key]||0);return f?f(x):Math.round(x).toLocaleString('uk')};
+      const row=(lab,key,f)=>{const v=o=>{let x=key==='kills'?o.kill_drone+o.kill_decoy+o.kill_cruise+o.kill_ballistic:key==='ratio'?(o.usdSpent>0?o.usdKilled/o.usdSpent:0):(o[key]||0);return f?f(x):Math.round(x).toLocaleString('uk')};
         return `<tr><td>${lab.replace(/^ +/,'&nbsp;&nbsp;↳ ')}</td><td>${v(STATS.game)}</td><td>${v(STATS.session)}</td><td>${v(STATS.total)}</td></tr>`};
       h+=`<table class="st"><tr><th></th><th>Партія</th><th>Сесія</th><th>Загалом</th></tr>${STAT_ROWS.map(r=>row(r[0],r[1],r[2])).join('')}</table>`;
-      h+=`<div class="hint" style="margin-top:6px">Партія — поточна гра, сесія — відколи відкрито сторінку, загалом — за весь час у цьому браузері.</div><div class="row"><button class="btn warn" data-a="resetstats"><b>Скинути «Загалом»</b></button></div>`;
+      h+=`<div class="hint" style="margin-top:6px">Партія — поточна гра, сесія — відколи відкрито сторінку, загалом — за весь час у цьому браузері.<br><b>Ціни орієнтовні (оцінки):</b> шахед ≈ 35 тис. $, імітатор ≈ 10 тис. $, крилата ≈ 1,2 млн $, балістика ≈ 3 млн $. Наш постріл: кулемети ≈ 60 $, «Гепард» ≈ 500 $, дрон-перехоплювач ≈ 5 тис. $, ЗРК ≈ 100 тис. $, С-300 ≈ 1 млн $, Patriot ≈ 4 млн $. «Обмін» більше ×1 означає, що ми збили ворожої зброї на більшу суму, ніж витратили.</div><div class="row"><button class="btn warn" data-a="resetstats"><b>Скинути «Загалом»</b></button></div>`;
     } else {
       h+=`<div class="row" style="margin-bottom:6px"><button class="btn ${AUTOREP?'on':''}" style="flex-basis:100%" data-a="autorep"><b>🔧 Авторемонт: ${AUTOREP?'увімкнено':'вимкнено'}</b><small>сам відновлює мережу, життєзабезпечення й ХП за гроші (спершу найкритичніше)</small></button></div>`;
       h+=`<div class="hint">Влучання б’ють по ХП і по ⚡ електромережі. Без світла (⚡&lt;50) тане 💧 життєзабезпечення, а коли воно на нулі, ХП міста спадає.</div>`;
@@ -752,7 +761,7 @@ function ui(force){
         h+=`<div class="city"><div class="nm">${c.name}${dead?' ✕':''}<span>❤ ${Math.ceil(c.hp)}/${c.max} · <b class="${c.power<30?'low':''}">⚡ ${Math.round(c.power)}</b> · <b class="${c.life<30?'low':''}">💧 ${Math.round(c.life)}</b></span></div><div class="row">${btn('rhp','🔧 ХП',mh,'hp')}${btn('rpow','⚡ Мережа',mp,'power')}${btn('rlife','💧 Життєзабезп.',ml,'life')}</div></div>`;
       });
     }
-    if(st.phase==='buy'&&st.lastBonus) h=`<div class="hint">Хвилю відбито! Бонус +${st.lastBonus}💰 (залежить від електрики). Постачання: ${(st.lastRes||[]).join(' ')}</div>`+h;
+    if(st.phase==='buy'&&st.lastBonus) h=`<div class="hint">Хвилю відбито! Бонус +${st.lastBonus}💰 (залежить від електрики). Постачання: ${(st.lastRes||[]).join(' ')}${st.waveSum?'<br>Хвиля: витрачено '+fmtUsd(st.waveSum.sp)+', збито на '+fmtUsd(st.waveSum.kl)+(st.waveSum.sp>0?' (×'+(st.waveSum.kl/st.waveSum.sp).toFixed(1)+')':''):''}</div>`+h;
   }
   const p=$('panel');if(force||p._h!==h){p._h=h;p.innerHTML=h}
 }
@@ -867,7 +876,7 @@ function loop(now){
 }
 
 newGame();layout();
-if(!localStorage.getItem('defendus_seen8')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
+if(!localStorage.getItem('defendus_seen9')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
 requestAnimationFrame(loop);
 </script>
 </body>
