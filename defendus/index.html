@@ -109,6 +109,7 @@ body.land #sheet.closed{top:auto;width:auto;max-width:75%;border-left:0;border-t
         <li><b>Покриття реалістичне:</b> у кожного засобу своя дальність по кожному типу цілі (суцільне коло найдальше, пунктирні менші). Ракетні комплекси мають <b>мертву зону</b> біля себе (червоний пунктир): ціль, що підлетіла впритул, їм недоступна. Тому поєднуйте далекобійні засоби з короткими.</li>
         <li><b>Горизонтальний режим:</b> поверніть телефон, і меню зʼявиться збоку, а карта стане більшою.</li>
         <li><b>Наземні операції:</b> у вкладці «Війська» купуйте бригади (піхота, танки, артилерія) й ставте їх на свою територію. Торкніться бригади, потім сектора на карті — вона піде туди. Бригада, що стоїть на ворожій території, захоплює сектори 3×3; без постачання (далеко від своєї території) вона слабшає. Окуповані на старті сектори червоні, звільнені стають зеленими й дають дохід. Росія почне наземний наступ, щойно ви купите першу бригаду; їхні війська можна уражати ударною зброєю. Захоплення ворожого міста зараховується як його знищення (Москву лише вразити). Є авто-наступ із бюджетом у відсотках.</li>
+        <li><b>Пускові установки, логістика, енергетика:</b> стріляти ударною зброєю можна лише з розгорнутих пускових установок (розгортання ~8 с; їх можна згортати й перекидати). Росія теж атакує з пускових установок, і їх можна знищити: тоді її атаки слабшають, а бот відбудовує й перекидає їх. Після пуску установка «виявлена» і стає пріоритетною ціллю ворога. Ворог бʼє не лише по містах, а й по ваших засобах ППО, установках і вузлах постачання. Вузли постачання живляться від міст; без вузла чи світла бригади слабшають, а знищений вузол перерізає зону для руху. На старті уздовж лінії зіткнення стоять бригади обох сторін.</li>
         <li><b>Контрудар:</b> ППО Росії розставляє бот: уражайте комплекси (кожен має радіус і заряд) або насичуйте їх дронами. Після знищення 3 міст відкривається Москва, її ураження дає перемогу. Вкладка «Удар» має автоматичні удари з бюджетом у відсотках. Решта: у вкладці «Удар» купуйте дрони, крилаті й балістичні ракети та атакуйте міста Росії на північному сході карти. Їхнє ППО має обмежений заряд: насичуйте його дешевими дронами й добивайте ракетами. Знищіть усі 5 цілей — перемога. Чим менше міст у Росії, тим слабші її атаки, але вона ремонтує міста й підсилює ППО кожну хвилю.</li>
         <li>Про нову атаку попереджає мигаюче «!» на краю карти.</li>
       </ul>
@@ -177,6 +178,8 @@ for(const k in TYPES){
   T.range=Math.max(...Object.values(T.rng)); T.min=MINR[k]||0;
   if(T.speed>0) T.speed=SPD[k];
 }
+const HPU={mg:45,idr:40,zu:70,sam:80,s300:120,pat:170,ew:60};
+for(const k in TYPES) TYPES[k].hp=HPU[k];
 const TYPE_ORDER = ['mg','idr','zu','sam','ew','s300','pat'];
 const UR = 9;            // радіус значка засобу у світових одиницях
 const MIN_GAP = 14;      // мінімальна відстань між засобами
@@ -203,7 +206,7 @@ const THREAT_USD = {drone:35000, decoy:10000, cruise:1200000, ballistic:3000000}
 const fmtUsd=n=>n>=1e9?(n/1e9).toFixed(2)+' млрд $':n>=1e6?(n/1e6).toFixed(1)+' млн $':n>=1e3?Math.round(n/1e3)+' тис. $':Math.round(n)+' $';
 // ---------- Статистика: партія / сесія / загалом ----------
 const blankStats=()=>({games:0,waves:0,best:0,time:0,earned:0,spent:0,built:0,cityHits:0,dmgTaken:0,
-  kill_drone:0,kill_decoy:0,kill_cruise:0,kill_ballistic:0,use_ammo:0,use_mis:0,use_s3:0,strikeLaunched:0,strikeHit:0,strikeIntercepted:0,dmgDealt:0,ruCities:0,gBought:0,gLost:0,gKills:0,cellsCap:0,citiesCap:0,ruAD:0,autoStrikes:0,wins:0,usdStrike:0,usdSpent:0,usdKilled:0,usdLeaked:0,use_pac:0,use_ew:0,use_drn:0});
+  kill_drone:0,kill_decoy:0,kill_cruise:0,kill_ballistic:0,use_ammo:0,use_mis:0,use_s3:0,strikeLaunched:0,strikeHit:0,strikeIntercepted:0,dmgDealt:0,ruCities:0,lauLost:0,adLost:0,depLost:0,ruLau:0,ruDep:0,lauBuilt:0,gBought:0,gLost:0,gKills:0,cellsCap:0,citiesCap:0,ruAD:0,autoStrikes:0,wins:0,usdStrike:0,usdSpent:0,usdKilled:0,usdLeaked:0,use_pac:0,use_ew:0,use_drn:0});
 let savedTotal={}; try{savedTotal=JSON.parse(localStorage.getItem('defendus_stats')||'{}')}catch(e){}
 const STATS={game:blankStats(),session:blankStats(),total:Object.assign(blankStats(),savedTotal)};
 const statSets=()=>[STATS.game,STATS.session,STATS.total];
@@ -218,7 +221,7 @@ const STAT_ROWS=[['Найкраща хвиля','best'],['Хвиль відби�
   ['Збито цілей','kills'],['  Шахедів','kill_drone'],['  Імітаторів','kill_decoy'],['  Крилатих','kill_cruise'],['  Балістики','kill_ballistic'],
   ['Витрачено 🔫','use_ammo'],['Витрачено 🚀','use_mis'],['Витрачено 🎯','use_s3'],['Витрачено 🛡','use_pac'],['Витрачено 📡','use_ew'],['Витрачено 🛩','use_drn'],
   ['Витрачено на оборону','usdSpent',fmtUsd],['Вартість збитих цілей','usdKilled',fmtUsd],['Вартість ворожого, що влучило','usdLeaked',fmtUsd],['Обмін: збито ÷ витрачено','ratio',x=>x?('×'+x.toFixed(2)):'—'],
-  ['Ударів запущено','strikeLaunched'],['  влучило','strikeHit'],['  перехоплено ППО','strikeIntercepted'],['Шкода ворожим містам','dmgDealt'],['Знищено ворожих міст','ruCities'],['Знищено ППО ворога','ruAD'],['Бригад придбано','gBought'],['Бригад втрачено','gLost'],['Знищено ворожих бригад','gKills'],['Захоплено секторів','cellsCap'],['Захоплено міст','citiesCap'],['Авто-ударів','autoStrikes'],['Витрачено на удари','usdStrike',fmtUsd],['Перемог','wins'],
+  ['Ударів запущено','strikeLaunched'],['  влучило','strikeHit'],['  перехоплено ППО','strikeIntercepted'],['Шкода ворожим містам','dmgDealt'],['Знищено ворожих міст','ruCities'],['Знищено ППО ворога','ruAD'],['Знищено ворожих пускових','ruLau'],['Знищено ворожих вузлів','ruDep'],['Втрачено засобів ППО','adLost'],['Втрачено пускових','lauLost'],['Втрачено вузлів','depLost'],['Бригад придбано','gBought'],['Бригад втрачено','gLost'],['Знищено ворожих бригад','gKills'],['Захоплено секторів','cellsCap'],['Захоплено міст','citiesCap'],['Авто-ударів','autoStrikes'],['Витрачено на удари','usdStrike',fmtUsd],['Перемог','wins'],
   ['Зароблено 💰','earned'],['Витрачено 💰','spent'],['Збудовано засобів','built'],['Влучань по містах','cityHits'],['Втрачено ХП міст','dmgTaken']];
 let AUTOREP = localStorage.getItem('defendus_autorep')==='1';
 function autoRepair(){
@@ -278,7 +281,7 @@ function autoDeploy(){
     if(cnt(k)>=cap[k]||st.money-reserve<T.cost){fails++;continue}
     const pt=bestSpot(T);
     if(!pt){fails++;continue}
-    spend(T.cost);stat('built');st.units.push({type:k,x:pt.x,y:pt.y,cd:0,moving:false});placed++;fails=0;
+    spend(T.cost);stat('built');st.units.push({type:k,x:pt.x,y:pt.y,cd:0,moving:false,hp:T.hp,max:T.hp});placed++;fails=0;
   }
   // ресурси під те, що розставлено
   const target={
@@ -352,7 +355,7 @@ setInterval(()=>{
 // ---------- Стан ----------
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let selRu=null,selG=null,placeG=null;
+let selRu=null,selG=null,placeG=null,selO=null,placeL=false,placeD=false,moveL=false;
 let st, sel=null, place=null, moveArm=false, tab='build', open=true, hover=null;
 let base=1, cam={x:W/2,y:H/2,z:1}, dpr=1, best=+(localStorage.getItem('defendus_best')||0);
 
@@ -361,26 +364,27 @@ function newGame(){
   STATS.game=blankStats(); stat('games');
   st={
     money:1000, wave:1, phase:'buy', paused:false, speed:1, stock,
-    ru:RU_DEF.map(c=>{const q=P(c[1],c[2]),h=c[3]?MOSCOW_HP:RU_HP;return {x:q[0],y:q[1],name:c[0],hp:h,max:h,moscow:!!c[3]}}),
+    ru:RU_DEF.map(c=>{const q=P(c[1],c[2]),h=c[3]?MOSCOW_HP:RU_HP;return {x:q[0],y:q[1],name:c[0],hp:h,max:h,moscow:!!c[3],power:100}}),
     arsenal:{sd:0,sk:0,sb:0}, strikes:[], salvoQ:[],
     cities:CITIES_DEF.map(c=>{const p=P(c[1],c[2]);return {x:p[0],y:p[1],name:c[0],hp:CITY_HP,max:CITY_HP,power:100,life:100,f1:false,f2:false}}),
     units:[], threats:[], shots:[], fx:[], queue:[], t:0, mark:null, killed:0, over:false, lastBonus:0,
     flies:Array.from({length:26},()=>{const q=P(23+Math.random()*16,45+Math.random()*7);return {x:q[0],y:q[1],ph:Math.random()*6.28,sp:.3+Math.random()*.5}}),
     stars:Array.from({length:170},()=>[Math.random()*(W+400)-200,Math.random()*(H+400)-200,Math.random()*1.2+.3])
   };
-  ruInit();groundInit();
-  sel=null;selRu=null;selG=null;placeG=null;place=null;moveArm=false;tab='build';open=true;
+  ruInit();groundInit();warInit();
+  sel=null;selRu=null;selG=null;selO=null;placeG=null;placeL=false;placeD=false;moveL=false;place=null;moveArm=false;tab='build';open=true;
   cam={x:W/2,y:H/2,z:1}; clampCam();
   $('over').classList.remove('show'); ui(true);
 }
 
 // множники складності й економіки в одному місці
 const PRESETS={
-  calm:  {cnt:.85, quad:.05, hp:.025, dur:1.1, reward:.05, supply:.4, cash:1.8, bonus:1.8, pace:.55, balStart:6},
-  normal:{cnt:1.5,  quad:.14, hp:.06,  dur:.6,  reward:.04, supply:.3, cash:1.5, bonus:1.5, pace:1,   balStart:4}
+  calm:  {tgt:{ad:.08,lau:.05,dep:.05}, cnt:.85, quad:.05, hp:.025, dur:1.1, reward:.05, supply:.4, cash:1.8, bonus:1.8, pace:.55, balStart:6},
+  normal:{tgt:{ad:.18,lau:.12,dep:.10}, cnt:1.5,  quad:.14, hp:.06,  dur:.6,  reward:.04, supply:.3, cash:1.5, bonus:1.5, pace:1,   balStart:4}
 };
 let MODE=localStorage.getItem('defendus_mode')||'calm';
 const BAL=Object.assign({},PRESETS[MODE]||PRESETS.calm);
+const OBJ_DMG={drone:12,cruise:50,ballistic:100,decoy:0};
 function setMode(m){MODE=m;Object.assign(BAL,PRESETS[m]);localStorage.setItem('defendus_mode',m)}
 const hpMul=n=>1+BAL.hp*(n-1);
 function buildWave(n){
@@ -398,18 +402,41 @@ function startWave(){
   if(AUTOG.on) autoGround();
   ui(true);
 }
+const isCity=t=>!!t&&t.life!==undefined;
+function pickEnemyTarget(){
+  const w=BAL.tgt,r=Math.random();
+  const cities=st.cities.filter(c=>c.hp>0);
+  if(r<w.ad&&st.units.length) return st.units[Math.floor(Math.random()*st.units.length)];
+  if(r<w.ad+w.lau){const l=st.lau.filter(x=>x.hp>0);if(l.length){const ex=l.filter(x=>x.exposed>0);const pool=ex.length&&Math.random()<.7?ex:l;return pool[Math.floor(Math.random()*pool.length)]}}
+  if(r<w.ad+w.lau+w.dep){const d=st.dep.filter(x=>x.side==='u'&&x.hp>0);if(d.length) return d[Math.floor(Math.random()*d.length)]}
+  const pool=cities.length?cities:st.cities;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
 function spawn(type){
   const D=THREATS[type];
-  const alive=st.cities.filter(c=>c.hp>0),pool=alive.length?alive:st.cities;
-  const city=pool[Math.floor(Math.random()*pool.length)];
-  const side=D.from[Math.floor(Math.random()*D.from.length)];
-  let x,y;
-  if(side==='E'){x=W+30;y=60+Math.random()*300}
-  else if(side==='S'){x=200+Math.random()*400;y=H-14}
-  else{x=120+Math.random()*480;y=12}
-  st.threats.push({type,x,y,tx:city.x+(Math.random()*16-8),ty:city.y,city,hp:Math.ceil(D.hp*hpMul(st.wave)),max:Math.ceil(D.hp*hpMul(st.wave)),inc:0,trail:[]});
-  st.fx.push({k:'alert',x:Math.max(10,Math.min(W-10,x)),y:Math.max(16,Math.min(H-8,y)),life:2.2,col:D.col});
+  const L=st.ruL.filter(l=>l.hp>0&&l.state==='ready');
+  if(!L.length) return;                       // немає готових пускових: атака не відбулась
+  const src=L[Math.floor(Math.random()*L.length)];
+  src.exposed=15;
+  const target=pickEnemyTarget();
+  let city=target;
+  if(!isCity(target)){let bd=1e9;for(const c of st.cities){const d=Math.hypot(c.x-target.x,c.y-target.y);if(c.hp>0&&d<bd){bd=d;city=c}}}
+  const hp=Math.ceil(D.hp*hpMul(st.wave));
+  st.threats.push({type,x:src.x,y:src.y,tx:target.x+(Math.random()*12-6),ty:target.y+(Math.random()*12-6),city,tgt:target,hp,max:hp,inc:0,trail:[]});
+  st.fx.push({k:'alert',x:Math.max(10,Math.min(W-10,src.x)),y:Math.max(16,Math.min(H-8,src.y)),life:2.2,col:D.col});
   if(type==='ballistic'){st.fx.push({k:'warn',life:1.4});sfx('siren')}
+}
+function hitObj(t,type){
+  if(!t||t.hp===0||t.dead) return;
+  if(t.hp===undefined){t.hp=t.max=TYPES[t.type]?TYPES[t.type].hp:60}
+  t.hp-=OBJ_DMG[type]||0;
+  if(t.hp<=0) destroyObj(t);
+}
+function destroyObj(t){
+  t.hp=0;boom(t.x,t.y,'#ffd27a',18);
+  if(t.lau){stat('lauLost');toast('Пускову установку знищено')}
+  else if(t.dep){depDestroyed(t);stat('depLost');toast('Вузол постачання знищено: зону перерізано')}
+  else {st.units=st.units.filter(u=>u!==t);if(sel===t)sel=null;stat('adLost');toast('Засіб ППО знищено')}
 }
 
 // ---------- Логіка ----------
@@ -485,7 +512,7 @@ function update(dt){
     if(d<=v+3){
       th.dead=true;
       if(D.dmg>0){
-        hitCity(th.city,D);stat('usdLeaked',THREAT_USD[th.type]||0);
+        if(isCity(th.tgt||th.city)){hitCity(th.tgt||th.city,D);stat('usdLeaked',THREAT_USD[th.type]||0)}else hitObj(th.tgt,th.type);
         boom(th.x,th.y,'#ffb347',16);st.fx.push({k:'flash',life:.25});sfx('hit');
         if(navigator.vibrate) navigator.vibrate(30);
       }
@@ -590,16 +617,133 @@ function placeBat(city,type){
   }
   return false;
 }
+// ---- пускові установки (обидві сторони): розгортання, згортання, рух, знищення ----
+const LCH={cost:150,hp:70,deploy:8,pack:4,speed:18,range:{sd:330,sk:500,sb:440}};
+function newLauncher(side,x,y,ready){
+  const o={side,x,y,hp:LCH.hp,max:LCH.hp,state:ready?'ready':'deploy',t:ready?0:LCH.deploy,exposed:0,lau:true,dest:null,
+    name:side==='u'?'Наша пускова установка':'Ворожа пускова установка'};
+  (side==='u'?st.lau:st.ruL).push(o);return o;
+}
+function packAndMove(L,x,y){L.state='pack';L.t=LCH.pack;L.dest={x,y}}
+function tickBlocks(dt){
+  for(const sd of ['u','r']){const o=st.blk[sd];for(const k in o){o[k]-=dt;if(o[k]<=0)delete o[k]}}
+}
+function updateLaunchers(dt){
+  tickBlocks(dt);
+  for(const L of [...st.lau,...st.ruL]){
+    if(L.hp<=0) continue;
+    L.exposed=Math.max(0,L.exposed-dt);
+    if(L.state==='deploy'){L.t-=dt;if(L.t<=0){L.state='ready';L.t=0}}
+    else if(L.state==='pack'){L.t-=dt;if(L.t<=0)L.state='move'}
+    else if(L.state==='move'&&L.dest){
+      const dx=L.dest.x-L.x,dy=L.dest.y-L.y,d=Math.hypot(dx,dy),v=LCH.speed*dt;
+      if(d<=v){L.x=L.dest.x;L.y=L.dest.y;L.dest=null;L.state='deploy';L.t=LCH.deploy}else{L.x+=dx/d*v;L.y+=dy/d*v}
+    }
+  }
+  st.lau=st.lau.filter(l=>l.hp>0);st.ruL=st.ruL.filter(l=>l.hp>0);
+}
+// найближча готова наша установка, що дістає до цілі цією зброєю
+function findLauncher(c,k){
+  let b=null,bd=1e9;
+  for(const L of st.lau){
+    if(L.hp<=0||L.state!=='ready') continue;
+    const d=Math.hypot(L.x-c.x,L.y-c.y); if(d>LCH.range[k]) continue;
+    if(d<bd){bd=d;b=L}
+  }
+  return b;
+}
+// ---- вузли постачання: живляться від міст, їх можна знищити; знищення перерізає зону для руху ----
+const DEP_R=132, DEP_HP=80, DEP_COST=90, DEP_REPAIR=60;
+function nearestAliveCity(side,x,y){
+  let b=null,bd=1e9;
+  for(const c of (side==='u'?st.cities:st.ru)){ if(c.hp<=0) continue; const d=Math.hypot(c.x-x,c.y-y); if(d<bd){bd=d;b=c} }
+  return b;
+}
+function depActive(d){
+  if(d.hp<=0) return false;
+  const c=nearestAliveCity(d.side,d.x,d.y);
+  return !!c&&(c.power===undefined||c.power>0);
+}
+function newDepot(side,x,y){
+  const d={side,x,y,hp:DEP_HP,max:DEP_HP,dep:true,name:side==='u'?'Наш вузол постачання':'Ворожий вузол постачання'};
+  st.dep.push(d);return d;
+}
+function depDestroyed(d){
+  d.hp=0;
+  const ci=cellAt(d.x,d.y),cx=ci%GX,cy=Math.floor(ci/GX);
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<GX&&y<GY) st.blk[d.side][y*GX+x]=30}
+}
+function depRepair(d){
+  d.hp=d.max;
+  const ci=cellAt(d.x,d.y),cx=ci%GX,cy=Math.floor(ci/GX);
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<GX&&y<GY) delete st.blk[d.side][y*GX+x]}
+}
+function supplyAt(x,y,side){
+  for(const d of st.dep){ if(d.side===side&&d.hp>0&&Math.hypot(d.x-x,d.y-y)<DEP_R&&depActive(d)) return true }
+  return false;
+}
 function ruInit(){
   st.ruAD=[];st.botMoney=0;
   for(const c of st.ru){ if(c.moscow){for(let i=0;i<3;i++)placeBat(c,'B')} else placeBat(c,'A') }
 }
-// Росія тримається ботом: втрачаючи міста, слабшає (менше атак), але щохвилі ремонтує й розставляє нове ППО
+// ---- початкове розташування: пускові, вузли, бригади вздовж лінії зіткнення ----
+function randCell(pred){
+  const c=[];for(let i=0;i<GX*GY;i++) if(pred(i)) c.push(i);
+  return c.length?c[Math.floor(Math.random()*c.length)]:-1;
+}
+function warInit(){
+  st.lau=[];st.ruL=[];st.dep=[];st.blk={u:{},r:{}};
+  // наші пускові (вже розгорнуті) біля Києва й Харкова
+  for(const nm of ['Київ','Харків']){
+    const c=st.cities.find(x=>x.name===nm);
+    let x=c.x+12,y=c.y+18; if(st.own[cellAt(x,y)]!=='u'||!PASS(cellAt(x,y))){x=c.x;y=c.y}
+    newLauncher('u',x,y,true);
+  }
+  // ворожі пускові: 3 вглибині Росії, 2 на окупованій території
+  for(let n=0;n<3;n++){const i=randCell(j=>RUL[j]&&cellX(j)>=600&&cellY(j)>=50&&cellY(j)<=340&&!st.ruL.some(l=>Math.hypot(l.x-cellX(j),l.y-cellY(j))<60));const a=i>=0?i:cellAt(640,150+n*60);newLauncher('r',cellX(a),cellY(a),true)}
+  for(let n=0;n<2;n++){const i=randCell(j=>UKL[j]&&st.own[j]==='r'&&cellX(j)>=380&&!st.ruL.some(l=>Math.hypot(l.x-cellX(j),l.y-cellY(j))<60));if(i>=0)newLauncher('r',cellX(i),cellY(i),true)}
+  // вузли постачання
+  for(const nm of ['Київ','Харків','Дніпро','Миколаїв','Полтава']){const c=st.cities.find(x=>x.name===nm);newDepot('u',c.x+10,c.y-14)}
+  for(const nm of ['Брянськ','Курськ','Бєлгород','Воронеж','Ростов-на-Дону']){const c=st.ru.find(x=>x.name===nm);newDepot('r',c.x+10,c.y-14)}
+  {const i=randCell(j=>UKL[j]&&st.own[j]==='r'&&cellY(j)>350);if(i>=0)newDepot('r',cellX(i),cellY(i))}
+  // бригади вздовж фронту з обох боків
+  const front=side=>{
+    const other=side==='u'?'r':'u',c=[];
+    for(let i=0;i<GX*GY;i++){
+      if(st.own[i]!==side||!PASS(i)) continue;
+      if(nb(i).some(j=>st.own[j]===other&&PASS(j))) c.push(i);
+    }
+    const picked=[];
+    for(let g=0;g<400&&picked.length<7&&c.length;g++){
+      const i=c[Math.floor(Math.random()*c.length)];
+      if(picked.every(j=>Math.hypot(cellX(j)-cellX(i),cellY(j)-cellY(i))>CS*2.4)) picked.push(i);
+    }
+    picked.forEach((i,n)=>{const u=newUnit(side,['inf','inf','tank','art'][n%4],cellX(i),cellY(i));u.dig=side==='r';u.hold=side==='r'});
+  };
+  front('u');front('r');
+}
+// Росія тримається ботом: втрачаючи міста, слабшає (менше атак), але щохвилі ремонтує й відбудовує
 function ruFactor(){return .45+.55*ruAlive().length/st.ru.length}
 function ruTurn(){
   ruGroundTurn();
-  for(const c of st.ru){ if(c.hp>0) c.hp=Math.min(c.max,c.hp+c.max*.05) }
+  for(const c of st.ru){ if(c.hp>0){c.hp=Math.min(c.max,c.hp+c.max*.05);c.power=Math.min(100,(c.power||0)+8)} }
   st.botMoney+=60+20*st.wave;
+  // 1) відбудова пускових установок (щоб не лишитися без атак)
+  while(st.ruL.filter(l=>l.hp>0).length<5&&st.botMoney>=110){
+    const i=randCell(j=>RUL[j]&&cellX(j)>=520&&cellY(j)>=40&&cellY(j)<=360&&!st.ruL.some(l=>Math.hypot(l.x-cellX(j),l.y-cellY(j))<50));
+    if(i<0) break;
+    newLauncher('r',cellX(i),cellY(i),false);st.botMoney-=110;
+  }
+  // 2) ремонт вузлів постачання
+  for(const d of st.dep) if(d.side==='r'&&d.hp<=0&&st.botMoney>=DEP_REPAIR){depRepair(d);st.botMoney-=DEP_REPAIR}
+  // 3) перебазування: частина пускових згортається й змінює позицію (щоб уникнути ударів)
+  for(const l of st.ruL){
+    if(l.state==='ready'&&Math.random()<.3){
+      const i=randCell(j=>st.own[j]==='r'&&PASS(j)&&Math.hypot(cellX(j)-l.x,cellY(j)-l.y)<CS*5&&Math.hypot(cellX(j)-l.x,cellY(j)-l.y)>CS*2);
+      if(i>=0) packAndMove(l,cellX(i),cellY(i));
+    }
+  }
+  // 4) ППО й нові вузли
   let guard=0;
   while(guard++<12&&st.ruAD.filter(b=>b.hp>0).length<26){
     const alive=ruAlive(); if(!alive.length) break;
@@ -608,56 +752,71 @@ function ruTurn(){
     const moscow=st.ru.find(c=>c.moscow),city=(moscow.hp>0&&Math.random()<.35)?moscow:alive[Math.floor(Math.random()*alive.length)];
     if(placeBat(city,type)) st.botMoney-=B.cost;
   }
-}
-function launchOrigin(c){
-  let best=null,bd=1e9;
-  for(const u of st.cities){ if(u.hp<=0) continue; const d=Math.hypot(u.x-c.x,u.y-c.y); if(d<bd){bd=d;best=u} }
-  return best||st.cities[0];
+  if(st.wave%3===0&&st.dep.filter(d=>d.side==='r').length<9&&st.botMoney>=DEP_COST){
+    const i=randCell(j=>st.own[j]==='r'&&PASS(j)&&!st.dep.some(d=>Math.hypot(d.x-cellX(j),d.y-cellY(j))<80));
+    if(i>=0){newDepot('r',cellX(i),cellY(i));st.botMoney-=DEP_COST}
+  }
 }
 function fireWeapon(k,n,c,sync,maxEta){
-  const S=STRIKE[k],o=launchOrigin(c); n=Math.min(n,st.arsenal[k]); if(n<=0) return 0;
-  st.arsenal[k]-=n;
-  const eta=Math.hypot(c.x-o.x,c.y-o.y)/S.speed;
+  const S=STRIKE[k],L=findLauncher(c,k); n=Math.min(n,st.arsenal[k]);
+  if(!L){toast('Немає готової пускової установки в радіусі цієї зброї');return 0}
+  if(n<=0) return 0;
+  st.arsenal[k]-=n;L.exposed=20;
+  const eta=Math.hypot(c.x-L.x,c.y-L.y)/S.speed;
   for(let i=0;i<n;i++){
     const delay=(sync?Math.max(0,maxEta-eta):0)+i*(k==='sd'?.12:.35)+Math.random()*.1;
-    st.salvoQ.push({d:delay,k,c,x:o.x,y:o.y});
+    st.salvoQ.push({d:delay,k,c,x:L.x,y:L.y});
   }
   stat('strikeLaunched',n);stat('usdStrike',n*S.usd);
   return n;
 }
 function fireGroup(c,counts){
-  const o=launchOrigin(c),ks=['sd','sk','sb'].filter(k=>counts[k]>0);
-  if(!ks.length) return;
-  const maxEta=Math.max(...ks.map(k=>Math.hypot(c.x-o.x,c.y-o.y)/STRIKE[k].speed));
+  const ks=['sd','sk','sb'].filter(k=>counts[k]>0&&findLauncher(c,k));
+  if(!ks.length){toast('Немає готової пускової установки в радіусі');return}
+  const maxEta=Math.max(...ks.map(k=>{const L=findLauncher(c,k);return Math.hypot(c.x-L.x,c.y-L.y)/STRIKE[k].speed}));
   for(const k of ks) fireWeapon(k,counts[k],c,true,maxEta);
 }
 function fireSalvo(c){ fireGroup(c,{sd:st.arsenal.sd,sk:st.arsenal.sk,sb:st.arsenal.sb}) }
+const PWR={sd:3,sk:10,sb:16}, INTERCEPT=.45;
 function updateStrikes(dt){
   for(const q of st.salvoQ){ q.d-=dt; if(q.d<=0){q.go=true;st.strikes.push({k:q.k,c:q.c,x:q.x,y:q.y,trail:[]});sfx('mis')} }
   st.salvoQ=st.salvoQ.filter(q=>!q.go);
-  for(const b of st.ruAD) if(b.hp>0&&b.ammo<b.ammoMax) b.ammo=Math.min(b.ammoMax,b.ammo+BAT_REGEN*dt);
+  for(const b of st.ruAD){
+    if(b.hp<=0) continue;
+    b.cd=Math.max(0,(b.cd||0)-dt);
+    const pc=nearestAliveCity('r',b.x,b.y),pf=.4+.6*((pc&&pc.power!==undefined?pc.power:100)/100);
+    if(b.ammo<b.ammoMax) b.ammo=Math.min(b.ammoMax,b.ammo+BAT_REGEN*pf*dt);
+  }
   for(const m of st.strikes){
     const S=STRIKE[m.k],t=m.c,dx=t.x-m.x,dy=t.y-m.y,d=Math.hypot(dx,dy),v=S.speed*dt;
     m.trail.push([m.x,m.y]);if(m.trail.length>9) m.trail.shift();
+    // ППО Росії діє активно: кожен комплекс у радіусі бʼє по ракеті в польоті
+    if(!t.g){
+      for(const b of st.ruAD){
+        if(b.hp<=0||b.ammo<1||(b.cd||0)>0||Math.hypot(b.x-m.x,b.y-m.y)>=b.range) continue;
+        b.cd=1.3;b.ammo-=1;
+        if(Math.random()<BAT[b.type].p[m.k]*INTERCEPT){m.done=true;boom(m.x,m.y,'#9ad7ff',8);stat('strikeIntercepted');break}
+      }
+      if(m.done) continue;
+    }
     if(d>v+2){m.x+=dx/d*v;m.y+=dy/d*v;continue}
     m.done=true;
     if(t.hp<=0){boom(t.x,t.y,'#999',4);continue}
-    // перехоплення: до двох комплексів ППО в радіусі, кожен витрачає заряд
-    const def=t.g?[]:st.ruAD.filter(b=>b.hp>0&&b.ammo>=1&&Math.hypot(b.x-t.x,b.y-t.y)<b.range).sort(()=>Math.random()-.5).slice(0,2);
-    let hit=true;
-    for(const b of def){ b.ammo-=1; if(Math.random()<BAT[b.type].p[m.k]){hit=false;break} }
-    if(!hit){boom(m.x,m.y,'#9ad7ff',8);stat('strikeIntercepted');continue}
     stat('strikeHit');stat('dmgDealt',S.dmg);
     t.hp=Math.max(0,t.hp-S.dmg);
+    if(t.power!==undefined&&!t.life) t.power=Math.max(0,t.power-PWR[m.k]);
     boom(t.x,t.y,S.col,t.bat?8:14);sfx('boom');
     if(t.hp<=0){
       if(t.g){boom(t.x,t.y,'#ffd27a',12)}
       else if(t.bat){stat('ruAD');boom(t.x,t.y,'#ffd27a',18)}
+      else if(t.lau){stat('ruLau');boom(t.x,t.y,'#ffd27a',18);toast('Ворожу пускову установку знищено')}
+      else if(t.dep){stat('ruDep');depDestroyed(t);boom(t.x,t.y,'#ffd27a',18);toast('Ворожий вузол постачання знищено: зону перерізано')}
       else{stat('ruCities');toast(t.name+(t.moscow?' уражено!':' знищено!'));checkWin()}
     }
   }
   st.strikes=st.strikes.filter(m=>!m.done);
   st.ruAD=st.ruAD.filter(b=>b.hp>0);
+  st.ruL=st.ruL.filter(l=>l.hp>0);
 }
 function checkWin(){
   const m=st.ru.find(c=>c.moscow);
@@ -672,9 +831,26 @@ function checkWin(){
 let AUTOS={on:false,pct:25,adFirst:true};
 try{Object.assign(AUTOS,JSON.parse(localStorage.getItem('defendus_autos')||'{}'))}catch(e){}
 const saveAutos=()=>localStorage.setItem('defendus_autos',JSON.stringify(AUTOS));
+// безпечний сектор у тилу: свій, без ворожих секторів у радіусі 5
+function rearCell(){
+  for(let t=0;t<60;t++){
+    const i=randCell(j=>st.own[j]==='u'&&PASS(j)&&!st.lau.some(l=>Math.hypot(l.x-cellX(j),l.y-cellY(j))<30));
+    if(i<0) return -1;
+    const cx=i%GX,cy=Math.floor(i/GX);let ok=true;
+    for(let dy=-5;dy<=5&&ok;dy++)for(let dx=-5;dx<=5;dx++){const nx=cx+dx,ny=cy+dy;if(nx>=0&&ny>=0&&nx<GX&&ny<GY&&st.own[ny*GX+nx]==='r'){ok=false;break}}
+    if(ok) return i;
+  }
+  return -1;
+}
 function autoStrike(){
   const cand=st.ru.filter(c=>c.hp>0&&!ruLocked(c));
   if(!cand.length) return;
+  // авто-керування підтримує щонайменше 2 пускові установки в тилу
+  for(let g=0;g<2&&st.lau.filter(l=>l.hp>0).length<2&&st.money>=LCH.cost;g++){
+    const i=rearCell(); if(i<0) break;
+    spend(LCH.cost);stat('lauBuilt');newLauncher('u',cellX(i),cellY(i),false);
+  }
+  if(!st.lau.some(l=>l.hp>0&&l.state==='ready')){toast('Авто-удар: чекаємо на розгортання пускових установок');return}
   // ціль: Москва, коли відкрита, інакше найбільш побите місто
   const city=cand.sort((a,b)=>(b.moscow?1:0)-(a.moscow?1:0)||a.hp-b.hp)[0];
   let budget=Math.floor(st.money*Math.max(1,Math.min(100,AUTOS.pct))/100),spent=0;
@@ -736,21 +912,17 @@ const GT={
 };
 const GT_ORDER=['inf','tank','art'];
 function nb(i){const x=i%GX,y=Math.floor(i/GX),r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<GX&&ny<GY)r.push(ny*GX+nx)}return r}
-function bfs(s,goal){
+function bfs(s,goal,side){
   const prev=new Int16Array(GX*GY).fill(-2);prev[s]=-1;const q=[s];
   for(let h=0;h<q.length;h++){
     const i=q[h];
     if(i!==s&&goal(i)){const path=[];for(let j=i;j!==s;j=prev[j])path.push(j);return path.reverse()}
-    for(const j of nb(i)) if(prev[j]===-2&&PASS(j)){prev[j]=i;q.push(j)}
+    for(const j of nb(i)) if(prev[j]===-2&&PASS(j)&&!(side&&st.blk[side][j]>0)){prev[j]=i;q.push(j)}
   }
   return null;
 }
 const gSide=u=>u.side;
-function supplied(u){
-  const ci=cellAt(u.x,u.y),cx=ci%GX,cy=Math.floor(ci/GX);
-  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<GX&&y<GY&&st.own[y*GX+x]===u.side) return true}
-  return false;
-}
+function supplied(u){return supplyAt(u.x,u.y,u.side)}
 function nearestFoe(u,rng){
   let b=null,bd=rng;
   for(const f of st.gu){if(f.side===u.side||f.hp<=0)continue;const d=Math.hypot(f.x-u.x,f.y-u.y);if(d<bd){bd=d;b=f}}
@@ -774,19 +946,19 @@ function captureBlock(u){
 }
 const libCells=()=>{let n=0;for(let i=0;i<GX*GY;i++) if(st.own[i]==='u'&&st.own0[i]==='r') n++;return n};
 function aiOrders(u,tick){
-  if(u.path.length||u.fight||!tick) return;
+  if(u.path.length||u.fight||!tick||u.hold) return;
   const ci=cellAt(u.x,u.y);
   // доки навколо є не наші сектори, стоїмо й захоплюємо (не довше 8 с, якщо щось заважає)
   if([ci,...nb(ci)].some(j=>PASS(j)&&st.own[j]!==u.side)&&(u.wait||0)<8){u.wait=(u.wait||0)+.5;return}
   u.wait=0;
   if(u.side==='r'){
     const foe=nearestFoe(u,CS*9);
-    if(foe){u.path=bfs(ci,j=>j===cellAt(foe.x,foe.y))||[]}
-    else u.path=bfs(ci,j=>st.own[j]==='u')||[];
+    if(foe){u.path=bfs(ci,j=>j===cellAt(foe.x,foe.y),u.side)||[]}
+    else u.path=bfs(ci,j=>st.own[j]==='u','r')||[];
   } else if(AUTOG.on&&!u.dig){
     const foe=nearestFoe(u,CS*8);
-    if(foe) u.path=bfs(ci,j=>j===cellAt(foe.x,foe.y))||[];
-    else u.path=bfs(ci,j=>st.own[j]==='r')||[];
+    if(foe) u.path=bfs(ci,j=>j===cellAt(foe.x,foe.y),u.side)||[];
+    else u.path=bfs(ci,j=>st.own[j]==='r','u')||[];
   }
 }
 function updateGround(dt){
@@ -1003,6 +1175,48 @@ function draw(){
     ctx.restore();
   }
 
+  // перерізані зони (знищений вузол постачання блокує рух поруч)
+  for(const sd of ['u','r']){
+    for(const k in st.blk[sd]){const i=+k,x=(i%GX)*CS,y=Math.floor(i/GX)*CS;
+      ctx.fillStyle='rgba(20,10,30,.40)';ctx.fillRect(x,y,CS,CS);
+      ctx.strokeStyle='rgba(255,200,120,.35)';ctx.beginPath();ctx.moveTo(x,y+CS);ctx.lineTo(x+CS,y);ctx.stroke()}
+  }
+  // лінії постачання між найближчими вузлами; червоні, якщо вузол знищений
+  ctx.lineWidth=.8;
+  for(const d of st.dep){
+    const others=st.dep.filter(o=>o!==d&&o.side===d.side).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y)).slice(0,2);
+    for(const o of others){
+      const ok=d.hp>0&&o.hp>0&&depActive(d)&&depActive(o);
+      ctx.strokeStyle=ok?(d.side==='u'?'rgba(127,227,200,.30)':'rgba(255,138,160,.30)'):'rgba(255,90,90,.25)';
+      ctx.setLineDash(ok?[]:[2,3]);ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(o.x,o.y);ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);ctx.lineWidth=1;
+  // вузли постачання
+  for(const d of st.dep){
+    const col=d.side==='u'?'#7fe3c8':'#ff8aa0',dead=d.hp<=0,act=!dead&&depActive(d);
+    ctx.beginPath();ctx.moveTo(d.x,d.y-6);ctx.lineTo(d.x+6,d.y);ctx.lineTo(d.x,d.y+6);ctx.lineTo(d.x-6,d.y);ctx.closePath();
+    ctx.fillStyle=dead?'#2a2a2a':'#1a1424';ctx.fill();ctx.lineWidth=1.3;ctx.strokeStyle=dead?'#777':act?col:col+'66';ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle=dead?'#999':col;ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.fillText(dead?'✕':act?'В':'⚡✕',d.x,d.y+2);
+    if(!dead&&d.hp<d.max){ctx.fillStyle='#000a';ctx.fillRect(d.x-6,d.y+8,12,2);ctx.fillStyle='#e0566a';ctx.fillRect(d.x-6,d.y+8,12*d.hp/d.max,2)}
+    if((selO===d||selRu===d)){ctx.beginPath();ctx.arc(d.x,d.y,DEP_R,0,6.283);ctx.strokeStyle=col+'55';ctx.setLineDash([3,4]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(d.x,d.y,10,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
+  }
+  // пускові установки обох сторін
+  for(const L of [...st.lau,...st.ruL]){
+    if(L.hp<=0) continue;
+    const mine=L.side==='u',col=mine?'#7fe3c8':'#ff8aa0';
+    if(L.exposed>0){ctx.beginPath();ctx.arc(L.x,L.y,12+Math.sin(clock*8)*1.5,0,6.283);ctx.strokeStyle='rgba(255,120,100,'+Math.min(.7,L.exposed/10)+')';ctx.stroke()}
+    if(L.dest){ctx.setLineDash([3,3]);ctx.strokeStyle='#ffffff66';ctx.beginPath();ctx.moveTo(L.x,L.y);ctx.lineTo(L.dest.x,L.dest.y);ctx.stroke();ctx.setLineDash([])}
+    ctx.fillStyle='#1a1424';ctx.fillRect(L.x-7,L.y-4.5,14,9);
+    ctx.lineWidth=1.3;ctx.strokeStyle=L.state==='ready'?col:'#ffd27a';ctx.strokeRect(L.x-7,L.y-4.5,14,9);ctx.lineWidth=1;
+    ctx.fillStyle=col;ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.fillText('ПУ',L.x,L.y+2);
+    if(L.state==='deploy'){ctx.beginPath();ctx.arc(L.x,L.y,10,-1.57,-1.57+6.283*(1-L.t/LCH.deploy));ctx.strokeStyle='#ffd27a';ctx.stroke()}
+    if(L.hp<L.max){ctx.fillStyle='#000a';ctx.fillRect(L.x-7,L.y+6,14,2);ctx.fillStyle='#e0566a';ctx.fillRect(L.x-7,L.y+6,14*L.hp/L.max,2)}
+    if(selO===L||selRu===L){
+      ctx.strokeStyle='#ffd700';ctx.strokeRect(L.x-9,L.y-7,18,14);
+      if(mine){ctx.setLineDash([3,4]);for(const k of ['sd','sk','sb']){ctx.beginPath();ctx.arc(L.x,L.y,LCH.range[k],0,6.283);ctx.strokeStyle=STRIKE[k].col+'44';ctx.stroke()}ctx.setLineDash([])}
+    }
+  }
   // наземні війська
   for(const u of (st.gu||[])){
     if(u.hp<=0) continue;
@@ -1056,6 +1270,7 @@ function draw(){
     ctx.lineWidth=1.4;ctx.strokeStyle=(T.res&&T.use&&st.stock[T.res]<T.use)?'#ff6b6b':T.col;ctx.stroke();ctx.lineWidth=1;
     ctx.fillStyle=T.col;ctx.font='bold '+(T.icon.length>2?5.5:7)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(T.icon,u.x,u.y+.5);ctx.textBaseline='alphabetic';
+    if(u.hp!==undefined&&u.hp<u.max){ctx.fillStyle='#000a';ctx.fillRect(u.x-8,u.y-UR-4,16,2);ctx.fillStyle='#e0566a';ctx.fillRect(u.x-8,u.y-UR-4,16*u.hp/u.max,2)}
     if(sel===u){ctx.beginPath();ctx.arc(u.x,u.y,UR+3,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
     if(T.res&&T.use&&st.stock[T.res]<T.use){ctx.fillStyle='#ff6b6b';ctx.font='bold 7px system-ui';ctx.fillText('немає '+RES[T.res].icon,u.x,u.y+UR+8)}
   }
@@ -1107,7 +1322,10 @@ function draw(){
   if(flash>0){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(255,150,90,'+(flash*.22)+')';ctx.fillRect(0,0,cv.width,cv.height)}
   const warn=st.fx.find(f=>f.k==='warn');
   if(warn&&Math.abs(Math.sin(warn.life*14))>.3) banner('⚠ БАЛІСТИКА',26,'#ff2f9a');
-  if(placeG) banner('Торкайтесь свого сектора: '+GT[placeG].name,46,'#ffd700');
+  if(placeL) banner('Торкніться свого сектора: пускова установка',46,'#ffd700');
+  else if(placeD) banner('Торкніться свого сектора: вузол постачання',46,'#ffd700');
+  else if(moveL) banner('Торкніться сектора, куди перемістити установку',46,'#ffd700');
+  else if(placeG) banner('Торкайтесь свого сектора: '+GT[placeG].name,46,'#ffd700');
   else if(place) banner('Торкайтесь карти: '+TYPES[place].name,46,'#ffd700');
   else if(moveArm) banner('Торкніться точки призначення',46,'#ffd700');
   else if(st.paused&&st.phase==='run') banner('ПАУЗА — плануйте',46,'#ffffffcc');
@@ -1125,6 +1343,7 @@ function cityLow(){
   }
   return null;
 }
+const lstate=L=>L.state==='ready'?'готова':L.state==='deploy'?'розгортається':L.state==='pack'?'згортається':'рухається';
 function ui(force){
   const stock=st.stock;
   $('hMoney').textContent='💰 '+Math.floor(st.money);
@@ -1141,21 +1360,36 @@ function ui(force){
   // ручка меню
   const low=cityLow();
   let info,infoCls='';
-  if(placeG) info='Ставлю: '+GT[placeG].name;
+  if(placeL) info='Ставлю: пускову установку';
+  else if(placeD) info='Ставлю: вузол постачання';
+  else if(moveL) info='Оберіть місце для переміщення';
+  else if(placeG) info='Ставлю: '+GT[placeG].name;
   else if(place) info='Ставлю: '+TYPES[place].name;
   else if(moveArm) info='Оберіть точку призначення';
   else if(sel) info=TYPES[sel.type].name;
   else if(low){info='⚠ '+low;infoCls='warn'}
   else info=st.phase==='run'?'Загроз: '+(st.threats.length+st.queue.length):'Підготовка до хвилі '+st.wave;
   let right='';
-  if(place||placeG||moveArm) right='<button class="hb" data-a="cancel">Готово</button>';
+  if(place||placeG||placeL||placeD||moveL||moveArm) right='<button class="hb" data-a="cancel">Готово</button>';
   else if(st.phase==='buy') right=`<button class="hb go" data-a="start">▶ Хвиля ${st.wave}</button>`;
   const hh=`<button class="hb" data-a="toggle">${open?'▾':'▴'}</button><span class="hi ${infoCls}">${info}</span>${right}`;
   const hd=$('handle'); if(force||hd._h!==hh){hd._h=hh;hd.innerHTML=hh}
 
   if(!open){return}
   const money=Math.floor(st.money);let h='';
-  if(selG&&!sel){
+  if(selO&&!sel&&!selG){
+    const o=selO;
+    if(o.lau){
+      h+=`<div class="hint"><b>Наша пускова установка</b> · ❤ ${Math.ceil(o.hp)}/${o.max} · ${lstate(o)}${o.state==='deploy'?' ('+Math.ceil(o.t)+' с)':''}${o.exposed>0?' · <b>виявлена, ризик удару!</b>':''}<br>Перед пуском установку треба розгорнути (${LCH.deploy} с). Після пуску ворог її бачить: пересувайте її, поки не вдарили. Дальність: дрони ${LCH.range.sd}, крилаті ${LCH.range.sk}, балістика ${LCH.range.sb}.</div><div class="row">`;
+      h+=`<button class="btn ${moveL?'on':''}" data-a="lmove" ${o.state==='pack'||o.state==='move'?'disabled':''}><b>Згорнути й перемістити</b><small>згортання ${LCH.pack} с, потім рух і розгортання</small></button>`;
+    } else {
+      const act=depActive(o);
+      h+=`<div class="hint"><b>Наш вузол постачання</b> · ❤ ${Math.ceil(o.hp)}/${o.max} · ${o.hp<=0?'знищений':act?'працює':'⚡ без живлення (місто без світла)'}<br>Дає постачання бригадам у радіусі ${DEP_R} px. Знищений вузол перерізає зону для руху.</div><div class="row">`;
+      h+=`<button class="btn" data-a="drepair" ${(o.hp>0||st.money<DEP_REPAIR)?'disabled':''}><b>Відновити</b><small>${o.hp>0?'цілий':DEP_REPAIR+'💰'}</small></button>`;
+    }
+    h+=`<button class="btn warn" data-a="osell"><b>Продати</b><small>+${Math.floor((o.lau?LCH.cost:DEP_COST)*.5)}💰</small></button>`;
+    h+=`<button class="btn" data-a="oclose"><b>Закрити</b></button></div>`;
+  } else if(selG&&!sel){
     const u=selG,G=GT[u.type];
     h+=`<div class="hint"><b>${G.name}</b> · ❤ ${Math.ceil(u.hp)}/${u.max} · ${u.sup?'на постачанні':'⚠ без постачання (слабшає)'}${u.dig?' · окопана':''}<br>Торкніться сектора на карті, щоб віддати наказ рухатись. Бригада, що стоїть на ворожій території, захоплює сектори 3×3. Артилерія бʼє на ${G.range>2?Math.round(G.range*CS)+' px':'близьку відстань'}.</div><div class="row">`;
     h+=`<button class="btn ${u.dig?'on':''}" data-a="gdig"><b>▣ Окопатись</b><small>захист +30%, швидше захоплює</small></button>`;
@@ -1164,7 +1398,11 @@ function ui(force){
     h+=`<button class="btn" data-a="gclose"><b>Закрити</b></button></div>`;
   } else if(selRu&&!sel){
     const c=selRu,a=st.arsenal,locked=!c.bat&&ruLocked(c);
-    if(c.g){
+    if(c.lau){
+      h+=`<div class="hint"><b>Ворожа пускова установка</b> · ❤ ${Math.ceil(c.hp)}/${c.max} · ${lstate(c)}${c.exposed>0?' · щойно стріляла':''}<br>Знищення пускових зменшує ворожі атаки на ваші міста. Нерозгорнута чи згорнута установка вразливіша тим, що не може стріляти.</div>`;
+    } else if(c.dep){
+      h+=`<div class="hint"><b>Ворожий вузол постачання</b> · ❤ ${Math.ceil(c.hp)}/${c.max}<br>Його знищення послабить ворожі війська поруч і на ${30} с перетне їм рух у цій зоні.</div>`;
+    } else if(c.g){
       const G=GT[c.type];
       h+=`<div class="hint"><b>Ворожа ${G.name.toLowerCase()}</b> · ❤ ${Math.ceil(c.hp)}/${c.max}<br>Уразіть її ударною зброєю або ведіть проти неї власні бригади.</div>`;
     } else if(c.bat){
@@ -1204,6 +1442,9 @@ function ui(force){
       h+=`<div class="hint">Купуйте засоби ураження й атакуйте міста Росії та її ППО. Після знищення ${MOSCOW_UNLOCK} міст відкривається <b>Москва</b>: уразіть її, і ви виграєте. Росія слабшає, втрачаючи міста, але щохвилі ремонтує їх і розставляє нове ППО.</div><div class="row">`;
       for(const k in STRIKE){const S=STRIKE[k];
         h+=`<button class="btn" data-a="sbuy" data-k="${k}" ${money<S.cost?'disabled':''}><b>${S.icon} +${S.pack} ${S.pack>1?'шт':S.one}</b> · ${S.cost}💰<small>${S.name} · є ${st.arsenal[k]} · шкода ${S.dmg}</small></button>`}
+      {const ready=st.lau.filter(l=>l.state==='ready').length;
+      h+=`</div><div class="hint" style="margin:8px 0 4px"><b>Пускові установки</b>: стріляти можна лише з розгорнутих (${LCH.deploy} с на розгортання). Ворог може їх знищити, особливо після пуску. Готових: ${ready}/${st.lau.length}.</div><div class="row"><button class="btn ${placeL?'on':''}" data-a="lbuy" ${money<LCH.cost?'disabled':''}><b>+ Пускова установка</b> · ${LCH.cost}💰<small>мобільна, ❤ ${LCH.hp}</small></button>`;
+      st.lau.forEach((L,i)=>{h+=`<button class="btn" data-a="lsel" data-i="${i}"><b>ПУ ${i+1}</b><small>${lstate(L)} · ❤ ${Math.ceil(L.hp)}</small></button>`});}
       h+=`</div><div class="hint" style="margin:8px 0 4px"><b>Автоматичні удари</b>: на початку кожної хвилі сам купує зброю на вказану частку бюджету, спершу бʼє ППО біля цілі, потім місто (Москва в пріоритеті).</div>`;
       h+=`<div class="row" style="align-items:center"><button class="btn ${AUTOS.on?'on':''}" data-a="autos" style="flex:1 1 40%"><b>🤖 ${AUTOS.on?'Увімкнено':'Вимкнено'}</b></button><span style="font-size:12.5px">Бюджет, %:</span><input id="autoPct" class="in" type="number" min="1" max="100" value="${AUTOS.pct}"></div>`;
       h+=`<div class="row" style="margin-top:6px">${[10,25,50,100].map(n=>`<button class="btn s ${AUTOS.pct===n?'on':''}" data-a="pct" data-n="${n}">${n}%</button>`).join('')}<button class="btn s ${AUTOS.adFirst?'on':''}" data-a="adfirst">ППО спершу</button><button class="btn s" data-a="autonow">Зараз</button></div>`;
@@ -1219,6 +1460,10 @@ function ui(force){
       h+=`</div><div class="hint" style="margin:8px 0 4px"><b>Авто-наступ</b>: на початку хвилі сам купує бригади на вказану частку бюджету, розгортає їх біля лінії фронту й веде до найближчих ворожих секторів.</div>`;
       h+=`<div class="row" style="align-items:center"><button class="btn ${AUTOG.on?'on':''}" data-a="autog" style="flex:1 1 40%"><b>🪖 ${AUTOG.on?'Увімкнено':'Вимкнено'}</b></button><span style="font-size:12.5px">Бюджет, %:</span><input id="autoGPct" class="in" type="number" min="1" max="100" value="${AUTOG.pct}"></div>`;
       h+=`<div class="row" style="margin-top:6px">${[10,25,50,100].map(n=>`<button class="btn s ${AUTOG.pct===n?'on':''}" data-a="gpct" data-n="${n}">${n}%</button>`).join('')}<button class="btn s" data-a="gnow">Зараз</button></div>`;
+      {const mine=st.dep.filter(d=>d.side==='u');
+      h+=`<div class="hint" style="margin:8px 0 4px"><b>Логістика й енергетика</b>: бригади воюють на повну силу лише поруч із працюючим вузлом постачання; вузол живиться від міста (місто без світла його вимикає). Знищений вузол перерізає зону для руху. Ворог теж бʼє по ваших вузлах.</div><div class="row"><button class="btn ${placeD?'on':''}" data-a="dbuy" ${(money<DEP_COST||mine.length>=10)?'disabled':''}><b>+ Вузол постачання</b> · ${DEP_COST}💰<small>${mine.length}/10 · на своїй території</small></button>`;
+      mine.forEach((d,i)=>{h+=`<button class="btn" data-a="dsel" data-i="${st.dep.indexOf(d)}"><b>Вузол ${i+1}${d.hp<=0?' ✕':depActive(d)?'':' ⚡✕'}</b><small>❤ ${Math.ceil(d.hp)}/${d.max}${d.hp<=0?' · відновити '+DEP_REPAIR+'💰':''}</small></button>`});
+      h+=`</div>`;}
     } else if(tab==='stats'){
       const row=(lab,key,f)=>{const v=o=>{let x=key==='kills'?o.kill_drone+o.kill_decoy+o.kill_cruise+o.kill_ballistic:key==='ratio'?(o.usdSpent>0?o.usdKilled/o.usdSpent:0):(o[key]||0);return f?f(x):Math.round(x).toLocaleString('uk')};
         return `<tr><td>${lab.replace(/^ +/,'&nbsp;&nbsp;↳ ')}</td><td>${v(STATS.game)}</td><td>${v(STATS.session)}</td><td>${v(STATS.total)}</td></tr>`};
@@ -1249,7 +1494,7 @@ $('sheet').addEventListener('click',e=>{
   if(a==='toggle'){open=!open}
   else if(a==='tab'){tab=k;place=null}
   else if(a==='build'){place=place===k?null:k;sel=null;moveArm=false}
-  else if(a==='cancel'){place=null;moveArm=false;placeG=null}
+  else if(a==='cancel'){place=null;moveArm=false;placeG=null;placeL=false;placeD=false;moveL=false}
   else if(a==='auto'){AUTO[k]=!AUTO[k];localStorage.setItem('defendus_auto',JSON.stringify(AUTO));if(AUTO[k]&&st.phase==='buy')autoBuy()}
   else if(a==='autodeploy'){autoDeploy()}
   else if(a==='autorep'){AUTOREP=!AUTOREP;localStorage.setItem('defendus_autorep',AUTOREP?'1':'0');if(AUTOREP)autoRepair()}
@@ -1257,12 +1502,20 @@ $('sheet').addEventListener('click',e=>{
   else if(a==='sbuy'){const S=STRIKE[k];if(st.money>=S.cost){spend(S.cost);st.arsenal[k]+=S.pack}}
   else if(a==='ruSel'){selRu=st.ru[+b.dataset.i];sel=null}
   else if(a==='ruback'){selRu=null}
+  else if(a==='lbuy'){placeL=!placeL;placeD=false;placeG=null;place=null;sel=null;selRu=null;selG=null;selO=null}
+  else if(a==='dbuy'){placeD=!placeD;placeL=false;placeG=null;place=null;sel=null;selRu=null;selG=null;selO=null}
+  else if(a==='lsel'){selO=st.lau[+b.dataset.i]||null;sel=null;selG=null;selRu=null}
+  else if(a==='dsel'){selO=st.dep[+b.dataset.i]||null;sel=null;selG=null;selRu=null}
+  else if(a==='lmove'){moveL=!moveL}
+  else if(a==='oclose'){selO=null;moveL=false}
+  else if(a==='osell'){earn(Math.floor((selO.lau?LCH.cost:DEP_COST)*.5));if(selO.lau)st.lau=st.lau.filter(x=>x!==selO);else st.dep=st.dep.filter(x=>x!==selO);selO=null;moveL=false}
+  else if(a==='drepair'){if(st.money>=DEP_REPAIR&&selO.hp<=0){spend(DEP_REPAIR);depRepair(selO)}}
   else if(a==='gbuy'){placeG=placeG===k?null:k;sel=null;selRu=null;selG=null;place=null}
   else if(a==='gdig'){selG.dig=!selG.dig}
   else if(a==='gstop'){selG.path=[]}
   else if(a==='gsell'){earn(Math.floor(GT[selG.type].cost*.5));st.gu=st.gu.filter(u=>u!==selG);selG=null}
   else if(a==='gclose'){selG=null}
-  else if(a==='autog'){AUTOG.on=!AUTOG.on;saveAutoG()}
+  else if(a==='autog'){AUTOG.on=!AUTOG.on;if(AUTOG.on)st.groundActive=true;saveAutoG()}
   else if(a==='gpct'){AUTOG.pct=+b.dataset.n;saveAutoG()}
   else if(a==='gnow'){autoGround()}
   else if(a==='autos'){AUTOS.on=!AUTOS.on;saveAutos()}
@@ -1325,7 +1578,7 @@ function tap(ev){
     else if(st.units.some(u=>dist(u,p)<MIN_GAP)){toast('Надто близько до іншого засобу')}
     else if(st.money<T.cost){toast('Не вистачає грошей');place=null}
     else{
-      spend(T.cost);stat('built');st.units.push({type:place,x:p.x,y:p.y,cd:0,moving:false});
+      spend(T.cost);stat('built');st.units.push({type:place,x:p.x,y:p.y,cd:0,moving:false,hp:T.hp,max:T.hp});
       if(st.money<T.cost) place=null;
     }
     ui(true);return;
@@ -1333,6 +1586,26 @@ function tap(ev){
   if(moveArm&&sel){
     if(inUkraine(p.x,p.y)&&!st.units.some(u=>u!==sel&&dist(u,p)<MIN_GAP)){sel.mx=p.x;sel.my=p.y;sel.moving=true;moveArm=false}
     else toast('Сюди переміститись не можна');
+    ui(true);return;
+  }
+  // пускові та вузли: розміщення й переміщення
+  if(placeL||placeD){
+    const ci=cellAt(p.x,p.y),cost=placeL?LCH.cost:DEP_COST;
+    if(!PASS(ci)||st.own[ci]!=='u') toast('Розміщувати можна лише на своїй території');
+    else if(placeL&&st.lau.some(l=>Math.hypot(l.x-p.x,l.y-p.y)<14)) toast('Надто близько до іншої установки');
+    else if(placeD&&st.dep.some(d=>d.hp>0&&Math.hypot(d.x-p.x,d.y-p.y)<30)) toast('Надто близько до іншого вузла');
+    else if(st.money<cost){toast('Не вистачає грошей');placeL=false;placeD=false}
+    else{
+      spend(cost);
+      if(placeL){newLauncher('u',p.x,p.y,false);stat('lauBuilt')}else newDepot('u',p.x,p.y);
+      if(st.money<cost){placeL=false;placeD=false}
+    }
+    ui(true);return;
+  }
+  if(moveL&&selO&&selO.lau){
+    const ci=cellAt(p.x,p.y);
+    if(!PASS(ci)||st.own[ci]!=='u') toast('Переміщувати можна лише на свою територію');
+    else{packAndMove(selO,p.x,p.y);moveL=false}
     ui(true);return;
   }
   // наземні: розміщення, вибір, накази
@@ -1346,25 +1619,30 @@ function tap(ev){
   }
   { let gu=null,gd=tolU;
     for(const u of st.gu) if(u.side==='u'&&u.hp>0){const d=dist(p,u);if(d<gd){gd=d;gu=u}}
-    if(gu){selG=gu===selG?null:gu;sel=null;selRu=null;open=true;tab='army';ui(true);return}
+    if(gu){selG=gu===selG?null:gu;sel=null;selRu=null;selO=null;open=true;tab='army';ui(true);return}
+    if(!selG){
+      let oo=null,od=tolU;
+      for(const o of [...st.lau,...st.dep.filter(d=>d.side==='u')]){const d=dist(p,o);if(d<od){od=d;oo=o}}
+      if(oo){selO=oo===selO?null:oo;sel=null;selRu=null;open=true;tab=oo.lau?'strike':'army';ui(true);return}
+    }
     if(selG){
       const ci=cellAt(p.x,p.y);
       if(!PASS(ci)) toast('Туди не пройти');
-      else{const path=bfs(cellAt(selG.x,selG.y),j=>j===ci);if(path){selG.path=path;selG.cap=0}else toast('Туди не пройти')}
+      else{const path=bfs(cellAt(selG.x,selG.y),j=>j===ci,'u');if(path){selG.path=path;selG.cap=0}else toast('Туди не пройти')}
       ui(true);return;
     }
   }
   { let rc=null,rd=tolU;
-    for(const b of st.ruAD){const d=dist(p,b);if(d<rd){rd=d;rc=b}}
+    for(const b of [...st.ruAD,...st.ruL,...st.dep.filter(d=>d.side==='r'&&d.hp>0)]){const d=dist(p,b);if(d<rd){rd=d;rc=b}}
     if(!rc){rd=tolU;for(const u of st.gu) if(u.side==='r'&&u.hp>0){const d=dist(p,u);if(d<rd){rd=d;rc=u}}}
     if(!rc){rd=tolU*1.6;for(const c of st.ru){const d=dist(p,c);if(d<rd){rd=d;rc=c}}}
-    if(rc){selRu=rc;sel=null;open=true;tab='strike';ui(true);return} }
+    if(rc){selRu=rc;sel=null;selO=null;open=true;tab='strike';ui(true);return} }
   let bt=null,bd=tolT;
   for(const th of st.threats){const d=dist(p,th);if(d<bd){bd=d;bt=th}}
   if(bt){st.mark=st.mark===bt?null:bt;return}
   let bu=null;bd=tolU;
   for(const u of st.units){const d=dist(p,u);if(d<bd){bd=d;bu=u}}
-  sel=bu===sel?null:bu;selRu=null;selG=null;moveArm=false;if(sel)open=true;ui(true);
+  sel=bu===sel?null:bu;selRu=null;selG=null;selO=null;moveArm=false;if(sel)open=true;ui(true);
 }
 
 let toastT=0,toastMsg='';
@@ -1389,7 +1667,7 @@ function loop(now){
     for(const u of st.units) if(u.moving){const T=TYPES[u.type],dx=u.mx-u.x,dy=u.my-u.y,d=Math.hypot(dx,dy),v=T.speed*dt*st.speed;
       if(d<=v){u.x=u.mx;u.y=u.my;u.moving=false}else{u.x+=dx/d*v;u.y+=dy/d*v}}
   }
-  if(!st.over&&!st.paused) updateStrikes(dt*st.speed);
+  if(!st.over&&!st.paused){updateStrikes(dt*st.speed);updateLaunchers(dt*st.speed)}
   draw();
   if(toastT>0){toastT-=dt;banner(toastMsg,70,'#ff9a9a')}
   saveT+=dt;if(saveT>10){saveT=0;saveStats()}
@@ -1398,7 +1676,7 @@ function loop(now){
 }
 
 newGame();layout();
-if(!localStorage.getItem('defendus_seen13')){localStorage.setItem('defendus_seen10','1');$('help').classList.add('show')}
+if(!localStorage.getItem('defendus_seen14')){localStorage.setItem('defendus_seen10','1');$('help').classList.add('show')}
 requestAnimationFrame(loop);
 </script>
 </body>
