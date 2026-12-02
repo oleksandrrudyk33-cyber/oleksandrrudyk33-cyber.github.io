@@ -10,10 +10,13 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:#0a1224;color:#e8eefc;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
 #app{display:flex;flex-direction:column;height:100%}
-#hud{display:flex;align-items:center;gap:8px;padding:10px 10px 4px;background:linear-gradient(#0057b7 0 50%,#ffd700 50% 100%) top/100% 4px no-repeat,#0f1a33;font-weight:700}
+#hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 10px 4px;background:linear-gradient(#0057b7 0 50%,#ffd700 50% 100%) top/100% 4px no-repeat,#0f1a33;font-weight:700}
 #hud .sp{flex:1}
 #hud button{background:#1d2c52;color:#e8eefc;border:1px solid #31457d;border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
-#res{display:flex;gap:6px;padding:0 10px 6px;background:#0f1a33;font-size:12.5px;font-weight:700}
+#res{order:9;flex:1 0 100%;display:flex;gap:6px;padding:2px 0 2px;font-size:12.5px;font-weight:700}
+body.land #res{order:0;flex:0 0 auto}
+body.land #hud{padding:6px 10px}
+body.land #res span{flex:0 0 auto;padding:2px 9px}
 #res span{flex:1;background:#16264a;border-radius:8px;padding:3px 6px;text-align:center;white-space:nowrap}
 #res span.low{background:#5a2323;color:#ffb3b3}
 #field{flex:1;min-height:0;position:relative;overflow:hidden}
@@ -22,6 +25,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #zoom button{width:34px;height:34px;border-radius:10px;background:#0f1a33cc;color:#e8eefc;border:1px solid #31457d;font:700 18px system-ui;cursor:pointer}
 #sheet{position:absolute;left:0;right:0;bottom:0;background:rgba(15,26,51,.95);border-top:1px solid #243662;z-index:3}
 #sheet.closed #panel{display:none}
+body.land #sheet{top:0;left:auto;width:min(42%,330px);border-top:0;border-left:1px solid #243662;display:flex;flex-direction:column}
+body.land #panel{max-height:none;flex:1;overflow:auto}
+body.land #sheet.closed{top:auto;width:auto;max-width:75%;border-left:0;border-top:1px solid #243662;border-radius:10px 0 0 0}
+#rot{position:absolute;left:8px;right:56px;top:8px;z-index:2;background:#0f1a33ee;border:1px solid #4a69b8;border-radius:10px;padding:8px 10px;font-size:12.5px;display:none;align-items:center;gap:8px}
+#rot.show{display:flex}
+#rot button{background:none;border:0;color:#9fb2dd;font-size:16px;cursor:pointer}
 #handle{display:flex;align-items:center;gap:8px;padding:6px 8px}
 #handle .hi{flex:1;font-size:12.5px;color:#9fb2dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #handle .hi.warn{color:#ffb3b3}
@@ -63,16 +72,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div id="hud">
     <span id="hMoney">💰 0</span>
     <span id="hWave">Хвиля 1</span>
+    <div id="res"></div>
     <span class="sp"></span>
     <button id="bSnd">🔊</button>
     <button id="bSpeed">×1</button>
     <button id="bPause">Пауза</button>
     <button id="bHelp">?</button>
   </div>
-  <div id="res"></div>
   <div id="field">
     <canvas id="cv"></canvas>
-    <div id="zoom"><button id="zIn">+</button><button id="zOut">−</button></div>
+    <div id="zoom"><button id="zIn">+</button><button id="zOut">−</button><button id="zFull" title="На весь екран">⛶</button></div>
+    <div id="rot"><span>↻ Для кращого огляду поверніть телефон горизонтально</span><button id="rotX">✕</button></div>
     <div id="sheet"><div id="handle"></div><div id="panel"></div></div>
     <div id="over"><div><h2 id="oT"></h2><p id="oP"></p><button class="btn" id="oB">Грати знову</button></div></div>
     <div id="help"><div class="box">
@@ -86,6 +96,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
         <li><b>Цілі:</b> шахед (повільний), імітатор (блідий, не шкодить, але вбирає набої), крилата ракета, балістика. <b>Patriot бʼє лише балістику й крилаті ракети</b>, на дрони його перехоплювачі не витрачаються; С-300 теж. Торкніться загрози, щоб позначити її пріоритетною.</li>
         <li><b>Енергетика й життєзабезпечення.</b> Кожне влучання б’є не лише по ХП міста, а й по ⚡ електромережі (крилаті й балістика найсильніше). Без світла місто втрачає 💧 життєзабезпечення (тепло, вода, лікарні), а коли воно вичерпається, ХП міста починає спадати. Електрика ще й зменшує дохід за хвилю. Відновлюйте їх у вкладці «Міста».</li>
         <li><b>Економіка зростає з рівнем:</b> нагорода за збиті цілі, бонус за хвилю й безкоштовне постачання ресурсів збільшуються з кожною хвилею.</li>
+        <li><b>Покриття реалістичне:</b> у кожного засобу своя дальність по кожному типу цілі (суцільне коло найдальше, пунктирні менші). Ракетні комплекси мають <b>мертву зону</b> біля себе (червоний пунктир): ціль, що підлетіла впритул, їм недоступна. Тому поєднуйте далекобійні засоби з короткими.</li>
+        <li><b>Горизонтальний режим:</b> поверніть телефон, і меню зʼявиться збоку, а карта стане більшою.</li>
         <li>Про нову атаку попереджає мигаюче «!» на краю карти.</li>
       </ul>
       <button class="btn" id="hClose">Зрозуміло</button>
@@ -95,8 +107,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 <script>
 "use strict";
 // ---------- Карта ----------
-const W = 360, H = 480;
-const P = (lon,lat)=>[10+(lon-22)*18.68, 380-(lat-44.4)*28];
+const W = 720, H = 440;
+const P = (lon,lat)=>[80+(lon-22)*31, 400-(lat-44.4)*46.5];
 const OUTLINE = [
  [23.6,51.55],[24.1,51.6],[25.8,51.9],[27.0,51.7],[28.0,51.55],[29.2,51.4],[30.5,51.35],[31.8,52.1],[33.0,52.3],[34.2,51.8],
  [35.3,51.05],[35.9,50.4],[36.9,50.3],[38.0,49.9],[39.5,49.6],[40.1,49.5],[39.7,48.8],[39.8,47.9],[38.4,47.2],[37.5,47.1],
@@ -133,15 +145,31 @@ const TYPES = {
   pat: {name:'Patriot',         icon:'PT', cost:520, range:180, dmg:14, rate:1.6, res:'pac',  use:1, kind:'missile', air:['cruise','ballistic'],                 speed:0,  col:'#ff7a7a', desc:'Тільки балістика й крилаті, не витрачається на дрони'},
   ew:  {name:'Станція РЕБ',     icon:'РЕБ',cost:180, range:80,  dmg:0,  rate:0,   res:'ew',   use:0, kind:'ew',      air:['drone','decoy'],                      speed:18, col:'#7aa8ff', desc:'Сповільнює дрони в зоні', drain:2.5}
 };
+// Реалістичніше покриття: дальність залежить від типу цілі, ракетні комплекси мають мертву зону
+const COVER = {
+  mg:  {drone:50, decoy:50},
+  zu:  {drone:70, decoy:70, cruise:50},
+  sam: {drone:90, decoy:90, cruise:72},
+  s300:{cruise:120,ballistic:80},
+  pat: {cruise:135,ballistic:95},
+  ew:  {drone:62, decoy:62}
+};
+const MINR = {sam:8, s300:20, pat:14};
+const SPD = {mg:56, zu:43, sam:28, ew:30};
+for(const k in TYPES){
+  const T=TYPES[k]; T.rng=COVER[k]; T.air=Object.keys(T.rng);
+  T.range=Math.max(...Object.values(T.rng)); T.min=MINR[k]||0;
+  if(T.speed>0) T.speed=SPD[k];
+}
 const TYPE_ORDER = ['mg','zu','sam','ew','s300','pat'];
-const UR = 8;            // радіус значка засобу у світових одиницях
-const MIN_GAP = 11;      // мінімальна відстань між засобами
+const UR = 9;            // радіус значка засобу у світових одиницях
+const MIN_GAP = 14;      // мінімальна відстань між засобами
 
 const THREATS = {
-  drone:    {name:'Шахед',     hp:2,  speed:24,  dmg:14, pw:7,  reward:6,  col:'#ff9a5a', from:['E','S','N']},
-  decoy:    {name:'Імітатор',  hp:1,  speed:26,  dmg:0,  pw:0,  reward:1,  col:'#b8b8c8', from:['E','S','N']},
-  cruise:   {name:'Крилата',   hp:5,  speed:62,  dmg:32, pw:20, reward:18, col:'#ff5a5a', from:['N','S']},
-  ballistic:{name:'Балістика', hp:10, speed:115, dmg:55, pw:30, reward:40, col:'#ff2f9a', from:['E','S']}
+  drone:    {name:'Шахед',     hp:2,  speed:40,  dmg:14, pw:7,  reward:6,  col:'#ff9a5a', from:['E','S','N']},
+  decoy:    {name:'Імітатор',  hp:1,  speed:43,  dmg:0,  pw:0,  reward:1,  col:'#b8b8c8', from:['E','S','N']},
+  cruise:   {name:'Крилата',   hp:5,  speed:100, dmg:32, pw:20, reward:18, col:'#ff5a5a', from:['N','S']},
+  ballistic:{name:'Балістика', hp:10, speed:150, dmg:55, pw:30, reward:40, col:'#ff2f9a', from:['E','S']}
 };
 // автопоповнення: докуповуємо пачку, коли запас нижче порогу
 const AUTO_MIN = {ammo:60, mis:4, pac:1, ew:20};
@@ -191,7 +219,7 @@ function deployScore(T,pt){
 }
 function bestSpot(T){
   let best=null,bs=0;
-  for(let x=10;x<W-5;x+=9) for(let y=130;y<400;y+=9){
+  for(let x=40;x<W-40;x+=14) for(let y=20;y<H-20;y+=14){
     if(!inUkraine(x,y)) continue;
     const pt={x,y};
     if(st.units.some(u=>dist(u,pt)<MIN_GAP)) continue;
@@ -276,17 +304,21 @@ function newGame(){
     money:450, wave:1, phase:'buy', paused:false, speed:1, stock,
     cities:CITIES_DEF.map(c=>{const p=P(c[1],c[2]);return {x:p[0],y:p[1],name:c[0],hp:CITY_HP,max:CITY_HP,power:100,life:100,f1:false,f2:false}}),
     units:[], threats:[], shots:[], fx:[], queue:[], t:0, mark:null, killed:0, over:false, lastBonus:0,
-    stars:Array.from({length:110},()=>[Math.random()*(W+400)-200,Math.random()*(H+400)-200,Math.random()*1.2+.3])
+    stars:Array.from({length:170},()=>[Math.random()*(W+400)-200,Math.random()*(H+400)-200,Math.random()*1.2+.3])
   };
   sel=null;place=null;moveArm=false;tab='build';open=true;
   cam={x:W/2,y:H/2,z:1}; clampCam();
   $('over').classList.remove('show'); ui(true);
 }
 
+// множники складності й економіки в одному місці
+const BAL={cnt:1, quad:.1, hp:.05, dur:.6, reward:.04, supply:.3};
+const hpMul=n=>1+BAL.hp*(n-1);
 function buildWave(n){
-  const q=[],dur=16+n*1.5;
+  const q=[],dur=16+n*BAL.dur;
   const add=(type,c)=>{for(let i=0;i<c;i++) q.push({t:Math.random()*dur,type})};
-  add('drone',4+n*2); add('cruise',n>=2?Math.floor(n*.8):0); add('ballistic',n>=4?Math.floor((n-2)/2):0); add('decoy',n>=3?n:0);
+  const c=BAL.cnt,qd=BAL.quad;
+  add('drone',Math.round((4+n*2.4+qd*n*n)*c)); add('cruise',n>=2?Math.round((n*.9+qd*.75*n*n)*c):0); add('ballistic',n>=4?Math.round(((n-2)/1.8+qd*.5*n*n)*c):0); add('decoy',n>=3?Math.round(n*c):0);
   q.sort((a,b)=>a.t-b.t); return q;
 }
 function startWave(){
@@ -299,11 +331,11 @@ function spawn(type){
   const city=pool[Math.floor(Math.random()*pool.length)];
   const side=D.from[Math.floor(Math.random()*D.from.length)];
   let x,y;
-  if(side==='E'){x=W+30;y=90+Math.random()*250}
-  else if(side==='S'){x=120+Math.random()*230;y=H-40}
-  else{x=30+Math.random()*290;y=30}
-  st.threats.push({type,x,y,tx:city.x+(Math.random()*16-8),ty:city.y,city,hp:D.hp,max:D.hp,inc:0,trail:[]});
-  st.fx.push({k:'alert',x:Math.max(10,Math.min(W-10,x)),y:Math.max(18,Math.min(H-14,y)),life:2.2,col:D.col});
+  if(side==='E'){x=W+30;y=60+Math.random()*300}
+  else if(side==='S'){x=200+Math.random()*400;y=H-14}
+  else{x=120+Math.random()*480;y=12}
+  st.threats.push({type,x,y,tx:city.x+(Math.random()*16-8),ty:city.y,city,hp:Math.ceil(D.hp*hpMul(st.wave)),max:Math.ceil(D.hp*hpMul(st.wave)),inc:0,trail:[]});
+  st.fx.push({k:'alert',x:Math.max(10,Math.min(W-10,x)),y:Math.max(16,Math.min(H-8,y)),life:2.2,col:D.col});
   if(type==='ballistic'){st.fx.push({k:'warn',life:1.4});sfx('siren')}
 }
 
@@ -313,8 +345,9 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function pickTarget(u,T){
   let bt=null,bs=-1e9;
   for(const th of st.threats){
-    if(th.dead||!T.air.includes(th.type)) continue;
-    if(dist(u,th)>T.range) continue;
+    if(th.dead) continue;
+    const r=T.rng[th.type]; if(!r) continue;
+    const dd=dist(u,th); if(dd>r||dd<T.min) continue;
     if(T.kind==='missile'&&th.inc>=th.hp) continue;
     let sc=-dist(th,th.city);
     if(th.type==='decoy') sc-=1000;
@@ -327,7 +360,7 @@ function pickTarget(u,T){
 function damage(th,d){
   th.hp-=d;
   if(th.hp<=0&&!th.dead){
-    th.dead=true;st.money+=Math.round(THREATS[th.type].reward*(1+.08*(st.wave-1)));st.killed++;
+    th.dead=true;st.money+=Math.round(THREATS[th.type].reward*(1+BAL.reward*(st.wave-1)));st.killed++;
     boom(th.x,th.y,THREATS[th.type].col,10);sfx('boom');
     if(st.mark===th) st.mark=null;
   }
@@ -365,7 +398,7 @@ function update(dt){
     const T=TYPES[u.type];u.active=false;
     if(T.kind!=='ew'||u.moving||st.stock.ew<=0) continue;
     let any=false;
-    for(const th of st.threats) if(!th.dead&&T.air.includes(th.type)&&dist(u,th)<T.range){slowed.add(th);any=true}
+    for(const th of st.threats) if(!th.dead&&T.rng[th.type]&&dist(u,th)<T.rng[th.type]){slowed.add(th);any=true}
     if(any){st.stock.ew=Math.max(0,st.stock.ew-T.drain*dt);u.active=true}
   }
 
@@ -400,10 +433,10 @@ function update(dt){
     st.stock[T.res]-=T.use;u.cd=T.rate;
     if(T.kind==='gun'){
       st.fx.push({k:'tr',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,life:.07,col:T.col});sfx('gun');
-      if(Math.random()<T.hit*(1-dist(u,tg)/(T.range*1.9))) damage(tg,T.dmg);
+      if(Math.random()<T.hit*(1-dist(u,tg)/(T.rng[tg.type]*1.9))) damage(tg,T.dmg);
     } else {
       tg.inc+=T.dmg;sfx('mis');
-      st.shots.push({x:u.x,y:u.y,tg,dmg:T.dmg,col:T.col,ang:-Math.PI/2,life:5,trail:[]});
+      st.shots.push({x:u.x,y:u.y,tg,dmg:T.dmg,col:T.col,ang:-Math.PI/2,life:7,trail:[]});
     }
   }
 
@@ -415,10 +448,10 @@ function update(dt){
     if(m.lx===undefined){m.life=0;continue}
     const want=Math.atan2(m.ly-m.y,m.lx-m.x);
     let da=want-m.ang;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;
-    m.ang+=Math.max(-6*dt,Math.min(6*dt,da));
+    m.ang+=Math.max(-5*dt,Math.min(5*dt,da));
     m.trail.push([m.x,m.y]);if(m.trail.length>8) m.trail.shift();
-    m.x+=Math.cos(m.ang)*300*dt;m.y+=Math.sin(m.ang)*300*dt;
-    if(Math.hypot(m.lx-m.x,m.ly-m.y)<9){
+    m.x+=Math.cos(m.ang)*500*dt;m.y+=Math.sin(m.ang)*500*dt;
+    if(Math.hypot(m.lx-m.x,m.ly-m.y)<13){
       if(alive){damage(m.tg,m.dmg);m.tg.inc=Math.max(0,m.tg.inc-m.dmg)}
       boom(m.x,m.y,m.col,6);m.life=0;m.done=true;
     }
@@ -436,7 +469,7 @@ function update(dt){
     st.lastBonus=Math.round((80+st.wave*25+alive.length*20)*(.5+.5*avgPower/100));
     st.money+=st.lastBonus;
     // безкоштовне постачання зростає з кожним рівнем
-    const gm=1+.35*(st.wave-1); st.lastRes=[];
+    const gm=1+BAL.supply*(st.wave-1); st.lastRes=[];
     for(const k in RES){const add=Math.round(RES[k].refill*gm);st.stock[k]+=add;st.lastRes.push(RES[k].icon+'+'+add)}
     for(const c of alive){c.power=Math.min(100,c.power+10);c.life=Math.min(100,c.life+10)}  // аварійні бригади
     st.wave++;st.phase="buy";st.paused=false;ui(true);
@@ -471,11 +504,26 @@ function zoomAt(cx,cy,f){
   clampCam();
 }
 function resize(){
-  const r=cv.parentElement.getBoundingClientRect();dpr=window.devicePixelRatio||1;
+  const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
   base=Math.min(cv.width/W,cv.height/H);clampCam();
 }
-window.addEventListener('resize',resize);
+let rotHidden=false,lastLayout='';
+function layout(){
+  const land=innerWidth>innerHeight*1.15;
+  document.body.classList.toggle('land',land);
+  cv.style.width=(land&&open)?`calc(100% - ${$('sheet').offsetWidth}px)`:'100%';
+  $('rot').classList.toggle('show',!land&&!rotHidden);
+  resize();
+}
+window.addEventListener('resize',()=>{lastLayout='';layout()});
+$('rotX').onclick=()=>{rotHidden=true;layout()};
+$('zFull').onclick=()=>{
+  const el=document.documentElement;
+  Promise.resolve(el.requestFullscreen?el.requestFullscreen():null)
+    .then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape'))
+    .catch(()=>{});
+};
 
 // ---------- Малювання ----------
 function path(poly){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath()}
@@ -483,6 +531,18 @@ function banner(text,y,col){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=col;ctx.font='bold '+(13*dpr)+'px system-ui';ctx.textAlign='center';ctx.fillText(text,cv.width/2,y*dpr);
 }
 
+function drawCover(x,y,T,strong,col){
+  col=col||T.col;
+  ctx.beginPath();ctx.arc(x,y,T.range,0,6.283);
+  ctx.fillStyle=strong?'rgba(255,255,255,.06)':'rgba(255,255,255,.02)';ctx.fill();
+  ctx.strokeStyle=strong?col+'bb':'#ffffff20';ctx.stroke();
+  if(strong){
+    ctx.setLineDash([3,4]);
+    for(const r of new Set(Object.values(T.rng))) if(r<T.range){ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.strokeStyle=col+'77';ctx.stroke()}
+    if(T.min){ctx.beginPath();ctx.arc(x,y,T.min,0,6.283);ctx.strokeStyle='#ff6b6b99';ctx.stroke()}
+    ctx.setLineDash([]);
+  }
+}
 function draw(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050a18';ctx.fillRect(0,0,cv.width,cv.height);
   const s=viewScale();
@@ -494,23 +554,20 @@ function draw(){
   ctx.globalAlpha=1;
 
   ctx.strokeStyle='#ffffff0d';ctx.lineWidth=1/s;
-  for(let lon=20;lon<=42;lon+=2){const a=P(lon,43),b=P(lon,54);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
-  for(let lat=43;lat<=54;lat++){const a=P(19,lat),b=P(43,lat);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  for(let lon=18;lon<=44;lon+=2){const a=P(lon,42),b=P(lon,55);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  for(let lat=42;lat<=55;lat++){const a=P(17,lat),b=P(45,lat);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
 
   ctx.save();ctx.shadowColor='#2a7bff';ctx.shadowBlur=16;
   path(OUTLINE);ctx.fillStyle='#10223f';ctx.fill();ctx.restore();
   path(OUTLINE);ctx.strokeStyle='#5a8fe0';ctx.lineWidth=1.5/Math.max(1,s/1.2);ctx.stroke();ctx.lineWidth=1;
-  ctx.fillStyle='#ffffff30';ctx.font='bold 10px system-ui';ctx.textAlign='center';
-  ctx.fillText('БІЛОРУСЬ',150,75);ctx.fillText('РОСІЯ',335,110);ctx.fillText('ПОЛЬЩА',22,140);
-  ctx.fillText('ЧОРНЕ МОРЕ',200,415);ctx.fillText('РУМУНІЯ',60,350);
+  ctx.fillStyle='#ffffff30';ctx.font='bold 12px system-ui';ctx.textAlign='center';
+  for(const [t,lon,lat] of [['БІЛОРУСЬ',28.5,52.9],['РОСІЯ',41.2,51.4],['ПОЛЬЩА',20.4,50.5],['ЧОРНЕ МОРЕ',32,43.7],['РУМУНІЯ',24.2,45.6],['МОЛДОВА',28.6,47.2]]){const q=P(lon,lat);ctx.fillText(t,q[0],q[1])}
 
   const showR=st.paused||place||moveArm;
   for(const u of st.units){
     const T=TYPES[u.type],isSel=sel===u;
     if(isSel||showR){
-      ctx.beginPath();ctx.arc(u.x,u.y,T.range,0,6.283);
-      ctx.fillStyle=isSel?'rgba(255,255,255,.07)':'rgba(255,255,255,.025)';ctx.fill();
-      ctx.strokeStyle=isSel?T.col+'bb':'#ffffff20';ctx.stroke();
+      drawCover(u.x,u.y,T,isSel);
     }
     if(T.kind==='ew'&&u.active){
       ctx.beginPath();ctx.arc(u.x,u.y,T.range*(.6+.4*((st.t*1.5)%1)),0,6.283);
@@ -520,6 +577,7 @@ function draw(){
 
   // міста з трьома смугами: ХП, ⚡ електрика, 💧 життєзабезпечення
   for(const c of st.cities){
+    ctx.save();ctx.translate(c.x,c.y);ctx.scale(1.3,1.3);ctx.translate(-c.x,-c.y);
     const dead=c.hp<=0,dark=c.power<=0&&!dead;
     ctx.fillStyle=dead?'#3a2020':dark?'#252b40':'#3a508a';
     for(let i=0;i<4;i++){const h=dead?3:6+((i*7+Math.floor(c.x))%3)*3;ctx.fillRect(c.x-8+i*4.5,c.y-h+3,3.5,h)}
@@ -530,6 +588,7 @@ function draw(){
     ctx.fillStyle=c.power>30?'#ffd23f':'#ff7a3a';ctx.fillRect(bx,by+2.25,bw*c.power/100,2);
     ctx.fillStyle=c.life>30?'#5ab0ff':'#c04aff';ctx.fillRect(bx,by+4.5,bw*c.life/100,2);
     ctx.fillStyle=dark?'#ffb36b':'#c8d4f5';ctx.font='8px system-ui';ctx.textAlign='center';ctx.fillText(c.name+(dark?' ⚡✕':''),c.x,c.y+20);
+    ctx.restore();
   }
 
   // засоби: малі значки
@@ -550,9 +609,8 @@ function draw(){
     const T=TYPES[place||(sel&&sel.type)];
     if(T){
       const ok=inUkraine(hover.x,hover.y)&&!st.units.some(u=>u!==sel&&dist(u,hover)<MIN_GAP);
-      ctx.beginPath();ctx.arc(hover.x,hover.y,T.range,0,6.283);
-      ctx.strokeStyle=ok?T.col:'#ff5555';ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
-      ctx.beginPath();ctx.arc(hover.x,hover.y,UR,0,6.283);ctx.stroke();
+      drawCover(hover.x,hover.y,T,true,ok?T.col:'#ff5555');
+      ctx.beginPath();ctx.arc(hover.x,hover.y,UR,0,6.283);ctx.strokeStyle=ok?T.col:'#ff5555';ctx.stroke();
     }
   }
 
@@ -613,6 +671,8 @@ function ui(force){
   $('bSpeed').textContent='×'+st.speed;
   $('res').innerHTML=Object.keys(RES).map(k=>`<span class="${stock[k]<(k==='pac'?1:k==='mis'?3:20)?'low':''}">${RES[k].icon} ${Math.floor(stock[k])}</span>`).join('');
   $('sheet').classList.toggle('closed',!open);
+  const lk=(innerWidth>innerHeight*1.15)+'|'+open;
+  if(lk!==lastLayout){lastLayout=lk;layout()}
 
   // ручка меню
   const low=cityLow();
@@ -632,7 +692,7 @@ function ui(force){
   const money=Math.floor(st.money);let h='';
   if(sel){
     const T=TYPES[sel.type],fixed=T.speed===0;
-    h+=`<div class="hint"><b>${T.name}</b> <span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span> · ${T.desc}<br>Бʼє: ${T.air.map(a=>THREATS[a].name).join(', ')} · ресурс: ${RES[T.res].icon} ${RES[T.res].name}${T.use>1?' ×'+T.use:''}</div><div class="row">`;
+    h+=`<div class="hint"><b>${T.name}</b> <span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span> · ${T.desc}<br>Дальність: ${T.air.map(a=>THREATS[a].name+' '+T.rng[a]).join(', ')}${T.min?' · мертва зона до '+T.min:''} · ресурс: ${RES[T.res].icon} ${RES[T.res].name}${T.use>1?' ×'+T.use:''}</div><div class="row">`;
     if(!fixed) h+=`<button class="btn ${moveArm?'on':''}" data-a="move"><b>Перемістити</b><small>швидкість ${T.speed} · на ході не стріляє</small></button>`;
     h+=`<button class="btn warn" data-a="sell"><b>Продати</b><small>+${Math.floor(T.cost*.5)}💰</small></button>`;
     h+=`<button class="btn" data-a="close"><b>Закрити</b></button></div>`;
@@ -772,8 +832,8 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 
-newGame();resize();
-if(!localStorage.getItem('defendus_seen6')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
+newGame();layout();
+if(!localStorage.getItem('defendus_seen7')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
 requestAnimationFrame(loop);
 </script>
 </body>
