@@ -49,6 +49,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <span id="hMoney">💰 0</span>
     <span id="hWave">Хвиля 1</span>
     <span class="sp"></span>
+    <button id="bSnd">🔊</button>
     <button id="bSpeed">×1</button>
     <button id="bPause">Пауза</button>
     <button id="bHelp">?</button>
@@ -66,6 +67,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <li><b>Кожен засіб бʼє лише певні цілі</b> і витрачає свій ресурс: 🔫 набої, 🚀 ракети ЗРК, 🛡 перехоплювачі Patriot, ⚡ заряд РЕБ.</li>
         <li><b>Цілі:</b> шахед (повільний), імітатор (блідий, не шкодить, але вбирає набої), крилата ракета (швидка), балістика (дуже швидка, тільки Patriot і С-300).</li>
         <li>Торкніться загрози — позначите її пріоритетною: засоби в радіусі бʼють по ній першими.</li>
+        <li>Про нову атаку попереджає мигаюче «!» на краю карти: воно показує, з якого боку летить загроза.</li>
         <li>РЕБ сповільнює дрони в радіусі й споживає заряд, поки дрони в зоні.</li>
         <li>Поповнюйте запаси у вкладці «Склад». Між хвилями ви отримуєте трохи ресурсів безкоштовно.</li>
       </ul>
@@ -127,6 +129,37 @@ const THREATS = {
   ballistic:{name:'Балістика', hp:10, speed:115, dmg:55, reward:40, col:'#ff2f9a', from:['E','S']}
 };
 
+// ---------- Звук ----------
+let AC=null, muted=localStorage.getItem('defendus_mute')==='1', noiseBuf=null; const lastSfx={};
+function audio(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
+    noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume();
+}
+function tone(f1,f2,dur,type,vol){
+  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.linearRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur);
+}
+function noise(dur,ftype,freq,vol){
+  const t=AC.currentTime,src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+  src.buffer=noiseBuf;f.type=ftype;f.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(f).connect(g).connect(AC.destination);src.start(t);src.stop(t+dur);
+}
+const GAP={gun:80,mis:150,boom:90,hit:200,siren:800};
+function sfx(k){
+  if(muted||!AC) return;
+  const n=performance.now(); if(n-(lastSfx[k]||0)<GAP[k]) return; lastSfx[k]=n;
+  if(k==='gun') noise(.05,'highpass',2500,.05);
+  else if(k==='mis'){tone(250,900,.3,'sawtooth',.03);noise(.25,'bandpass',1200,.04)}
+  else if(k==='boom') noise(.3,'lowpass',500,.12);
+  else if(k==='hit'){noise(.6,'lowpass',250,.3);tone(90,40,.5,'sine',.2)}
+  else if(k==='siren'){tone(500,800,.5,'triangle',.05);setTimeout(()=>{if(!muted&&AC)tone(800,500,.5,'triangle',.05)},500)}
+}
+document.addEventListener('pointerdown',audio);
+
 // ---------- Стан ----------
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const $ = id=>document.getElementById(id);
@@ -159,7 +192,7 @@ function buildWave(n){
 }
 function startWave(){
   if(st.phase!=='buy') return;
-  st.queue=buildWave(st.wave); st.t=0; st.phase='run'; st.paused=false; ui(true);
+  st.queue=buildWave(st.wave); st.t=0; st.phase='run'; st.paused=false; sfx('siren'); ui(true);
 }
 
 function spawn(type){
@@ -172,7 +205,8 @@ function spawn(type){
   else if(side==='S'){x=120+Math.random()*230;y=H-120}
   else {x=30+Math.random()*290;y=40}
   st.threats.push({type,x,y,tx:city.x+(Math.random()*16-8),ty:city.y,city,hp:D.hp,max:D.hp,inc:0,trail:[]});
-  if(type==='ballistic') st.fx.push({k:'warn',life:1.4});
+  st.fx.push({k:'alert',x:Math.max(10,Math.min(W-10,x)),y:Math.max(18,Math.min(H-110,y)),life:2.2,col:D.col});
+  if(type==='ballistic'){st.fx.push({k:'warn',life:1.4});sfx('siren')}
 }
 
 // ---------- Логіка ----------
@@ -197,7 +231,7 @@ function damage(th,d){
   th.hp-=d;
   if(th.hp<=0&&!th.dead){
     th.dead=true; st.money+=THREATS[th.type].reward; st.killed++;
-    boom(th.x,th.y,THREATS[th.type].col,10);
+    boom(th.x,th.y,THREATS[th.type].col,10); sfx('boom');
     if(st.mark===th) st.mark=null;
   }
 }
@@ -229,7 +263,7 @@ function update(dt){
       th.dead=true;
       if(D.dmg>0){
         th.city.hp=Math.max(0,th.city.hp-D.dmg);
-        boom(th.x,th.y,'#ffb347',16); st.fx.push({k:'flash',life:.25});
+        boom(th.x,th.y,'#ffb347',16); st.fx.push({k:'flash',life:.25}); sfx('hit');
         if(navigator.vibrate) navigator.vibrate(60);
       }
     } else {th.x+=dx/d*v;th.y+=dy/d*v}
@@ -250,10 +284,10 @@ function update(dt){
     const tg=pickTarget(u,T); if(!tg) continue;
     st.stock[T.res]-=T.use; u.cd=T.rate;
     if(T.kind==='gun'){
-      st.fx.push({k:'tr',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,life:.07,col:T.col});
+      st.fx.push({k:'tr',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,life:.07,col:T.col}); sfx('gun');
       if(Math.random()<T.hit*(1-dist(u,tg)/(T.range*1.9))) damage(tg,T.dmg);
     } else {
-      tg.inc+=T.dmg;
+      tg.inc+=T.dmg; sfx('mis');
       st.shots.push({x:u.x,y:u.y,tg,dmg:T.dmg,col:T.col,ang:-Math.PI/2,life:5,trail:[]});
     }
   }
@@ -403,6 +437,7 @@ function draw(){
     if(f.k==='p'){ctx.globalAlpha=Math.max(0,f.life*1.6);ctx.fillStyle=f.col;ctx.fillRect(f.x-1.5,f.y-1.5,3,3);ctx.globalAlpha=1}
     else if(f.k==='tr'){ctx.strokeStyle=f.col;ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
     else if(f.k==='warn'){ctx.fillStyle='#ff2f9a';ctx.globalAlpha=Math.abs(Math.sin(f.life*14));ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('⚠ БАЛІСТИКА',W/2,24);ctx.globalAlpha=1}
+    else if(f.k==='alert'){ctx.fillStyle=f.col;ctx.globalAlpha=Math.abs(Math.sin(f.life*8))*.9;ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('!',f.x,f.y+5);ctx.globalAlpha=1}
     else if(f.k==='flash'){ctx.fillStyle='rgba(255,80,60,'+(f.life*.6)+')';ctx.fillRect(0,0,W,H)}
   }
 
@@ -506,6 +541,8 @@ function resize(){
 window.addEventListener('resize',resize);
 
 $('bPause').onclick=()=>{if(st.phase==='run'){st.paused=!st.paused;ui(true)}};
+$('bSnd').textContent=muted?'🔇':'🔊';
+$('bSnd').onclick=()=>{muted=!muted;localStorage.setItem('defendus_mute',muted?'1':'0');$('bSnd').textContent=muted?'🔇':'🔊'};
 $('bSpeed').onclick=()=>{st.speed=st.speed===1?2:1;ui(true)};
 $('bHelp').onclick=()=>{$('help').classList.add('show');if(st.phase==='run'){st.paused=true;ui(true)}};
 $('hClose').onclick=()=>$('help').classList.remove('show');
@@ -527,7 +564,7 @@ function loop(now){
 }
 
 newGame();resize();
-if(!localStorage.getItem('defendus_seen2')){localStorage.setItem('defendus_seen2','1');$('help').classList.add('show')}
+if(!localStorage.getItem('defendus_seen3')){localStorage.setItem('defendus_seen2','1');$('help').classList.add('show')}
 requestAnimationFrame(loop);
 </script>
 </body>
