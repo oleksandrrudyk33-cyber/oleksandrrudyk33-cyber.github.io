@@ -4,71 +4,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0a1224">
+<meta name="theme-color" content="#150f22">
 <title>Щит неба — тактична ППО</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;background:#0a1224;color:#e8eefc;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#150f22;color:#fff3e6;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
 #app{display:flex;flex-direction:column;height:100%}
-#hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 10px 4px;background:linear-gradient(#0057b7 0 50%,#ffd700 50% 100%) top/100% 4px no-repeat,#0f1a33;font-weight:700}
+#hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 10px 4px;background:linear-gradient(#0057b7 0 50%,#ffd700 50% 100%) top/100% 4px no-repeat,#241c33;font-weight:700}
 #hud .sp{flex:1}
-#hud button{background:#1d2c52;color:#e8eefc;border:1px solid #31457d;border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
+#hud button{background:#392c4f;color:#fff3e6;border:1px solid #5b4a7a;border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
 #res{order:9;flex:1 0 100%;display:flex;gap:6px;padding:2px 0 2px;font-size:12.5px;font-weight:700}
 body.land #res{order:0;flex:0 0 auto}
 body.land #hud{padding:6px 10px}
 body.land #res span{flex:0 0 auto;padding:2px 9px}
-#res span{flex:1;background:#16264a;border-radius:8px;padding:3px 6px;text-align:center;white-space:nowrap}
+#res span{flex:1;background:#2f2442;border-radius:8px;padding:3px 6px;text-align:center;white-space:nowrap}
 #res span.low{background:#5a2323;color:#ffb3b3}
 #field{flex:1;min-height:0;position:relative;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
-#zoom button{width:34px;height:34px;border-radius:10px;background:#0f1a33cc;color:#e8eefc;border:1px solid #31457d;font:700 18px system-ui;cursor:pointer}
-#sheet{position:absolute;left:0;right:0;bottom:0;background:rgba(15,26,51,.95);border-top:1px solid #243662;z-index:3}
+#zoom button{width:34px;height:34px;border-radius:10px;background:#241c33cc;color:#fff3e6;border:1px solid #5b4a7a;font:700 18px system-ui;cursor:pointer}
+#sheet{position:absolute;left:0;right:0;bottom:0;background:rgba(15,26,51,.95);border-top:1px solid #443358;z-index:3}
 #sheet.closed #panel{display:none}
-body.land #sheet{top:0;left:auto;width:min(42%,330px);border-top:0;border-left:1px solid #243662;display:flex;flex-direction:column}
+body.land #sheet{top:0;left:auto;width:min(42%,330px);border-top:0;border-left:1px solid #443358;display:flex;flex-direction:column}
 body.land #panel{max-height:none;flex:1;overflow:auto}
-body.land #sheet.closed{top:auto;width:auto;max-width:75%;border-left:0;border-top:1px solid #243662;border-radius:10px 0 0 0}
-#rot{position:absolute;left:8px;right:56px;top:8px;z-index:2;background:#0f1a33ee;border:1px solid #4a69b8;border-radius:10px;padding:8px 10px;font-size:12.5px;display:none;align-items:center;gap:8px}
+body.land #sheet.closed{top:auto;width:auto;max-width:75%;border-left:0;border-top:1px solid #443358;border-radius:10px 0 0 0}
+#rot{position:absolute;left:8px;right:56px;top:8px;z-index:2;background:#241c33ee;border:1px solid #9a78b8;border-radius:10px;padding:8px 10px;font-size:12.5px;display:none;align-items:center;gap:8px}
 #rot.show{display:flex}
-#rot button{background:none;border:0;color:#9fb2dd;font-size:16px;cursor:pointer}
+#rot button{background:none;border:0;color:#c9b8e0;font-size:16px;cursor:pointer}
 #handle{display:flex;align-items:center;gap:8px;padding:6px 8px}
-#handle .hi{flex:1;font-size:12.5px;color:#9fb2dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#handle .hi{flex:1;font-size:12.5px;color:#c9b8e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #handle .hi.warn{color:#ffb3b3}
-.hb{background:#243a73;color:#fff;border:1px solid #4a69b8;border-radius:8px;padding:6px 12px;font:700 13px system-ui;cursor:pointer;white-space:nowrap}
-.hb.go{background:#1c6b3a;border-color:#2f9a58}
+.hb{background:#5a4380;color:#fff;border:1px solid #9a78b8;border-radius:8px;padding:6px 12px;font:700 13px system-ui;cursor:pointer;white-space:nowrap}
+.hb.go{background:#3d7a4a;border-color:#6ab07a}
 #panel{max-height:46vh;overflow:auto;padding:0 8px 8px}
-.hint{color:#9fb2dd;font-size:12.5px;margin-bottom:6px}
+.hint{color:#c9b8e0;font-size:12.5px;margin-bottom:6px}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .tabs{display:flex;gap:6px;margin-bottom:6px}
-.tab{flex:1;background:#16264a;border:1px solid #243662;color:#9fb2dd;border-radius:8px;padding:6px;font:inherit;font-weight:700;cursor:pointer}
-.tab.on{background:#243a73;color:#fff;border-color:#4a69b8}
-.btn{flex:1 1 calc(50% - 6px);background:#1d2c52;border:1px solid #31457d;color:#e8eefc;border-radius:10px;padding:7px 8px;text-align:left;font:inherit;cursor:pointer;min-width:0}
-.btn small{display:block;color:#9fb2dd;font-size:11.5px}
+.tab{flex:1;background:#2f2442;border:1px solid #443358;color:#c9b8e0;border-radius:8px;padding:6px;font:inherit;font-weight:700;cursor:pointer}
+.tab.on{background:#5a4380;color:#fff;border-color:#9a78b8}
+.btn{flex:1 1 calc(50% - 6px);background:#392c4f;border:1px solid #5b4a7a;color:#fff3e6;border-radius:10px;padding:7px 8px;text-align:left;font:inherit;cursor:pointer;min-width:0}
+.btn small{display:block;color:#c9b8e0;font-size:11.5px}
 .btn:disabled{opacity:.4}
-.btn.warn{background:#6b2a1c;border-color:#b0502f}
+.btn.warn{background:#6e3a2a;border-color:#c97a55}
 .btn.on{outline:2px solid #ffd700}
 .btn.s{flex:1 1 0;text-align:center;padding:6px 4px;font-size:12.5px}
-.tag{display:inline-block;font-size:10.5px;border-radius:5px;padding:0 5px;margin-left:4px;background:#2a3d73;color:#cfe0ff}
+.tag{display:inline-block;font-size:10.5px;border-radius:5px;padding:0 5px;margin-left:4px;background:#4b3a6e;color:#f0e2ff}
 .tag.fix{background:#5a3a2a;color:#ffd9b8}
 .st{width:100%;border-collapse:collapse;font-size:12.5px}
-.st th{color:#9fb2dd;font-weight:600;text-align:right;padding:2px 4px}
-.st td{padding:3px 4px;text-align:right;border-top:1px solid #1d2c52}
+.st th{color:#c9b8e0;font-weight:600;text-align:right;padding:2px 4px}
+.st td{padding:3px 4px;text-align:right;border-top:1px solid #392c4f}
 .st td:first-child,.st th:first-child{text-align:left}
-.city{background:#16264a;border-radius:10px;padding:7px 8px;margin-bottom:6px}
+.city{background:#2f2442;border-radius:10px;padding:7px 8px;margin-bottom:6px}
 .city .nm{display:flex;justify-content:space-between;margin-bottom:5px;font-weight:700}
 .city .nm span{font-weight:400;font-size:12.5px}
 .city .low{color:#ff8f8f}
 #over{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
 #over.show{display:flex}
-#over div{background:#0f1a33;border:1px solid #31457d;border-radius:16px;padding:22px;max-width:340px}
+#over div{background:#241c33;border:1px solid #5b4a7a;border-radius:16px;padding:22px;max-width:340px}
 #over h2{margin:0 0 8px;color:#ffd700}
-#over .btn{text-align:center;font-weight:800;background:#1c6b3a;border-color:#2f9a58}
+#over .btn{text-align:center;font-weight:800;background:#3d7a4a;border-color:#6ab07a}
 #help{position:absolute;inset:0;background:#000d;display:none;z-index:6;padding:12px;overflow:auto}
 #help.show{display:block}
-#help .box{background:#0f1a33;border:1px solid #31457d;border-radius:16px;padding:16px;max-width:480px;margin:0 auto}
+#help .box{background:#241c33;border:1px solid #5b4a7a;border-radius:16px;padding:16px;max-width:480px;margin:0 auto}
 #help h2{margin:0 0 8px;color:#ffd700}
 #help li{margin:5px 0}
-#help .btn{text-align:center;font-weight:800;background:#1c6b3a;border-color:#2f9a58;width:100%}
+#help .btn{text-align:center;font-weight:800;background:#3d7a4a;border-color:#6ab07a;width:100%}
 </style>
 </head>
 <body>
@@ -78,6 +78,7 @@ body.land #sheet.closed{top:auto;width:auto;max-width:75%;border-left:0;border-t
     <span id="hWave">Хвиля 1</span>
     <div id="res"></div>
     <span class="sp"></span>
+    <button id="bMus" title="Музика">🎵</button>
     <button id="bSnd">🔊</button>
     <button id="bSpeed">×1</button>
     <button id="bPause">Пауза</button>
@@ -88,10 +89,10 @@ body.land #sheet.closed{top:auto;width:auto;max-width:75%;border-left:0;border-t
     <div id="zoom"><button id="zIn">+</button><button id="zOut">−</button><button id="zFull" title="На весь екран">⛶</button></div>
     <div id="rot"><span>↻ Для кращого огляду поверніть телефон горизонтально</span><button id="rotX">✕</button></div>
     <div id="sheet"><div id="handle"></div><div id="panel"></div></div>
-    <div id="over"><div><h2 id="oT"></h2><p id="oP"></p><button class="btn" id="oB">Грати знову</button></div></div>
+    <div id="over"><div><h2 id="oT"></h2><p id="oP"></p><button class="btn" id="oB">Спробувати ще ☕</button></div></div>
     <div id="help"><div class="box">
       <h2>Щит неба</h2>
-      <p>Нічне небо над Україною. Розмістіть засоби ППО так, щоб міста пережили хвилі дронів і ракет. Гра йде в реальному часі, але <b>на паузі можна планувати й віддавати команди</b>.</p>
+      <p>☕ Затишна гра: повільний темп, тиха музика, без поспіху. За замовчуванням увімкнено спокійний режим (у «Складі» його можна змінити на звичайний, жорсткіший). Нічне небо над Україною. Розмістіть засоби ППО так, щоб міста пережили хвилі дронів і ракет. Гра йде в реальному часі, але <b>на паузі можна планувати й віддавати команди</b>.</p>
       <ul>
         <li><b>Карта на весь екран.</b> Нижнє меню ховається кнопкою ▾. Карту можна наближати (щипком або кнопками + −) і пересувати пальцем.</li>
         <li><b>Збудувати:</b> оберіть засіб і торкайтесь карти (тільки територія України). Меню саме сховається, а поставити можна кілька підряд; «Готово» завершує розміщення.</li>
@@ -315,14 +316,30 @@ const GAP={gun:80,mis:150,boom:90,hit:200,siren:800,off:600};
 function sfx(k){
   if(muted||!AC) return;
   const n=performance.now(); if(n-(lastSfx[k]||0)<GAP[k]) return; lastSfx[k]=n;
-  if(k==='gun') noise(.05,'highpass',2500,.05);
-  else if(k==='mis'){tone(250,900,.3,'sawtooth',.03);noise(.25,'bandpass',1200,.04)}
-  else if(k==='boom') noise(.3,'lowpass',500,.12);
-  else if(k==='hit'){noise(.6,'lowpass',250,.3);tone(90,40,.5,'sine',.2)}
-  else if(k==='off'){tone(220,60,.9,'sine',.12)}
-  else if(k==='siren'){tone(500,800,.5,'triangle',.05);setTimeout(()=>{if(!muted&&AC)tone(800,500,.5,'triangle',.05)},500)}
+  if(k==='gun') noise(.05,'highpass',2500,.02);
+  else if(k==='mis'){tone(250,700,.3,'sine',.02);noise(.25,'bandpass',1200,.015)}
+  else if(k==='boom') noise(.3,'lowpass',500,.05);
+  else if(k==='hit'){noise(.6,'lowpass',250,.1);tone(90,45,.5,'sine',.1)}
+  else if(k==='off'){tone(220,90,.9,'sine',.06)}
+  else if(k==='siren'){tone(660,660,1.4,'sine',.045);setTimeout(()=>{if(!muted&&AC)tone(880,880,1.6,'sine',.035)},350)}
 }
 document.addEventListener('pointerdown',audio);
+// фонова музика: тиха генеративна мелодія в мінорній пентатоніці, повільна й затишна
+let musicOn=localStorage.getItem('defendus_music')!=='0',musicTick=0;
+const SCALE=[220,261.6,293.7,329.6,392,440,523.3];
+const CHORDS=[[110,164.8,220],[87.3,130.8,174.6],[130.8,196,261.6],[98,146.8,196]];
+function pad(f){
+  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();
+  o.type='sine';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=700;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.014,t+2);g.gain.linearRampToValueAtTime(.0001,t+8);
+  o.connect(lp).connect(g).connect(AC.destination);o.start(t);o.stop(t+8.2);
+}
+setInterval(()=>{
+  if(!AC||muted||!musicOn||document.hidden) return;
+  if(musicTick%8===0) for(const f of CHORDS[(musicTick/8)%CHORDS.length]) pad(f);
+  if(Math.random()<.65) {const f=SCALE[Math.floor(Math.random()*SCALE.length)];tone(f,f,2.6,'sine',.016)}
+  musicTick++;
+},1500);
 
 // ---------- Стан ----------
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -334,9 +351,10 @@ function newGame(){
   const stock={}; for(const k in RES) stock[k]=RES[k].start;
   STATS.game=blankStats(); stat('games');
   st={
-    money:800, wave:1, phase:'buy', paused:false, speed:1, stock,
+    money:1000, wave:1, phase:'buy', paused:false, speed:1, stock,
     cities:CITIES_DEF.map(c=>{const p=P(c[1],c[2]);return {x:p[0],y:p[1],name:c[0],hp:CITY_HP,max:CITY_HP,power:100,life:100,f1:false,f2:false}}),
     units:[], threats:[], shots:[], fx:[], queue:[], t:0, mark:null, killed:0, over:false, lastBonus:0,
+    flies:Array.from({length:26},()=>{const q=P(23+Math.random()*16,45+Math.random()*7);return {x:q[0],y:q[1],ph:Math.random()*6.28,sp:.3+Math.random()*.5}}),
     stars:Array.from({length:170},()=>[Math.random()*(W+400)-200,Math.random()*(H+400)-200,Math.random()*1.2+.3])
   };
   sel=null;place=null;moveArm=false;tab='build';open=true;
@@ -345,13 +363,19 @@ function newGame(){
 }
 
 // множники складності й економіки в одному місці
-const BAL={cnt:1.5, quad:.14, hp:.06, dur:.6, reward:.04, supply:.3, cash:1.5, bonus:1.5};
+const PRESETS={
+  calm:  {cnt:.85, quad:.05, hp:.025, dur:1.1, reward:.05, supply:.4, cash:1.8, bonus:1.8, pace:.55, balStart:6},
+  normal:{cnt:1.5,  quad:.14, hp:.06,  dur:.6,  reward:.04, supply:.3, cash:1.5, bonus:1.5, pace:1,   balStart:4}
+};
+let MODE=localStorage.getItem('defendus_mode')||'calm';
+const BAL=Object.assign({},PRESETS[MODE]||PRESETS.calm);
+function setMode(m){MODE=m;Object.assign(BAL,PRESETS[m]);localStorage.setItem('defendus_mode',m)}
 const hpMul=n=>1+BAL.hp*(n-1);
 function buildWave(n){
   const q=[],dur=16+n*BAL.dur;
   const add=(type,c)=>{for(let i=0;i<c;i++) q.push({t:Math.random()*dur,type})};
   const c=BAL.cnt,qd=BAL.quad;
-  add('drone',Math.round((4+n*2.4+qd*n*n)*c)); add('cruise',n>=2?Math.round((n*.9+qd*.75*n*n)*c):0); add('ballistic',n>=4?Math.round(((n-2)/1.8+qd*.5*n*n)*c):0); add('decoy',n>=3?Math.round(n*c):0);
+  add('drone',Math.round((4+n*2.4+qd*n*n)*c)); add('cruise',n>=2?Math.round((n*.9+qd*.75*n*n)*c):0); add('ballistic',n>=BAL.balStart?Math.round(((n-2)/1.8+qd*.5*n*n)*c):0); add('decoy',n>=3?Math.round(n*c):0);
   q.sort((a,b)=>a.t-b.t); return q;
 }
 function startWave(){
@@ -440,14 +464,14 @@ function update(dt){
   // загрози
   for(const th of st.threats){
     const D=THREATS[th.type],k=slowed.has(th)?.3:1;
-    const dx=th.tx-th.x,dy=th.ty-th.y,d=Math.hypot(dx,dy),v=D.speed*k*dt;
+    const dx=th.tx-th.x,dy=th.ty-th.y,d=Math.hypot(dx,dy),v=D.speed*k*BAL.pace*dt;
     th.trail.push([th.x,th.y]);if(th.trail.length>10) th.trail.shift();
     if(d<=v+3){
       th.dead=true;
       if(D.dmg>0){
         hitCity(th.city,D);stat('usdLeaked',THREAT_USD[th.type]||0);
         boom(th.x,th.y,'#ffb347',16);st.fx.push({k:'flash',life:.25});sfx('hit');
-        if(navigator.vibrate) navigator.vibrate(60);
+        if(navigator.vibrate) navigator.vibrate(30);
       }
     } else {th.x+=dx/d*v;th.y+=dy/d*v}
   }
@@ -515,7 +539,7 @@ function update(dt){
 function gameOver(){
   st.over=true;st.phase='over';statMax('best',st.wave);saveStats();
   if(st.wave>best){best=st.wave;localStorage.setItem('defendus_best',best)}
-  $('oT').textContent='Міста втрачено';
+  $('oT').textContent='Цього разу не вдалося';
   $('oP').textContent='Ви дійшли до хвилі '+st.wave+'. Збито цілей: '+st.killed+'. Рекорд: хвиля '+best+'.';
   $('over').classList.add('show');
 }
@@ -583,22 +607,28 @@ function draw(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050a18';ctx.fillRect(0,0,cv.width,cv.height);
   const s=viewScale();
   ctx.setTransform(s,0,0,s,cv.width/2-cam.x*s,cv.height/2-cam.y*s);
-  const g=ctx.createLinearGradient(0,-200,0,H+200);g.addColorStop(0,'#060b1d');g.addColorStop(.5,'#0c1a3a');g.addColorStop(1,'#0a2342');
+  const g=ctx.createLinearGradient(0,-200,0,H+200);g.addColorStop(0,'#120d22');g.addColorStop(.5,'#241a3a');g.addColorStop(1,'#3b2742');
   ctx.fillStyle=g;ctx.fillRect(-400,-400,W+800,H+800);
   ctx.fillStyle='#fff';
-  for(const t of st.stars){ctx.globalAlpha=.25+t[2]*.3;ctx.fillRect(t[0],t[1],t[2],t[2])}
+  ctx.fillStyle='#fff1d6';for(const t of st.stars){ctx.globalAlpha=.2+.35*Math.abs(Math.sin(clock*.6+t[0]*.37));ctx.fillRect(t[0],t[1],t[2],t[2])}
   ctx.globalAlpha=1;
 
   ctx.strokeStyle='#ffffff0d';ctx.lineWidth=1/s;
   for(let lon=18;lon<=44;lon+=2){const a=P(lon,42),b=P(lon,55);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
   for(let lat=42;lat<=55;lat++){const a=P(17,lat),b=P(45,lat);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
 
-  ctx.save();ctx.shadowColor='#2a7bff';ctx.shadowBlur=16;
-  path(OUTLINE);ctx.fillStyle='#10223f';ctx.fill();ctx.restore();
-  path(OUTLINE);ctx.strokeStyle='#5a8fe0';ctx.lineWidth=1.5/Math.max(1,s/1.2);ctx.stroke();ctx.lineWidth=1;
+  ctx.save();ctx.shadowColor='#ff9f5a';ctx.shadowBlur=18;
+  path(OUTLINE);ctx.fillStyle='#2b2347';ctx.fill();ctx.restore();
+  path(OUTLINE);ctx.strokeStyle='#e8b27a';ctx.lineWidth=1.5/Math.max(1,s/1.2);ctx.stroke();ctx.lineWidth=1;
   ctx.fillStyle='#ffffff30';ctx.font='bold 12px system-ui';ctx.textAlign='center';
   for(const [t,lon,lat] of [['БІЛОРУСЬ',28.5,52.9],['РОСІЯ',41.2,51.4],['ПОЛЬЩА',20.4,50.5],['ЧОРНЕ МОРЕ',32,43.7],['РУМУНІЯ',24.2,45.6],['МОЛДОВА',28.6,47.2]]){const q=P(lon,lat);ctx.fillText(t,q[0],q[1])}
 
+  // світлячки
+  for(const f of st.flies){
+    const fx=f.x+Math.sin(clock*f.sp+f.ph)*16,fy=f.y+Math.cos(clock*f.sp*.8+f.ph)*11,a=.25+.5*Math.abs(Math.sin(clock*f.sp*1.3+f.ph));
+    ctx.fillStyle='rgba(255,224,138,'+(a*.18)+')';ctx.beginPath();ctx.arc(fx,fy,4,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(255,236,170,'+a+')';ctx.fillRect(fx-.8,fy-.8,1.6,1.6);
+  }
   const showR=st.paused||place||moveArm;
   for(const u of st.units){
     const T=TYPES[u.type],isSel=sel===u;
@@ -615,6 +645,7 @@ function draw(){
   for(const c of st.cities){
     ctx.save();ctx.translate(c.x,c.y);ctx.scale(1.3,1.3);ctx.translate(-c.x,-c.y);
     const dead=c.hp<=0,dark=c.power<=0&&!dead;
+    if(!dead&&!dark){ctx.fillStyle='rgba(255,190,110,.10)';ctx.beginPath();ctx.arc(c.x,c.y,20,0,6.283);ctx.fill()}
     ctx.fillStyle=dead?'#3a2020':dark?'#252b40':'#3a508a';
     for(let i=0;i<4;i++){const h=dead?3:6+((i*7+Math.floor(c.x))%3)*3;ctx.fillRect(c.x-8+i*4.5,c.y-h+3,3.5,h)}
     if(!dead&&!dark){ctx.fillStyle='#ffd966';for(let i=0;i<4;i++)ctx.fillRect(c.x-7.5+i*4.5,c.y,1,1)}
@@ -679,7 +710,7 @@ function draw(){
   }
 
   // елементи інтерфейсу поверх карти (в екранних координатах)
-  if(flash>0){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(255,80,60,'+(flash*.5)+')';ctx.fillRect(0,0,cv.width,cv.height)}
+  if(flash>0){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(255,150,90,'+(flash*.22)+')';ctx.fillRect(0,0,cv.width,cv.height)}
   const warn=st.fx.find(f=>f.k==='warn');
   if(warn&&Math.abs(Math.sin(warn.life*14))>.3) banner('⚠ БАЛІСТИКА',26,'#ff2f9a');
   if(place) banner('Торкайтесь карти: '+TYPES[place].name,46,'#ffd700');
@@ -743,7 +774,7 @@ function ui(force){
       h+=`<div class="row">`;
       for(const k in RES){const R=RES[k];
         h+=`<button class="btn" data-a="buy" data-k="${k}" ${money<R.cost?'disabled':''}><b>${R.icon} +${R.pack}</b> · ${R.cost}💰<small>${R.name}</small></button>`}
-      h+=`</div><div class="hint" style="margin:8px 0 4px">Автопоповнення: коли запас малий і вистачає грошей, пачка докуповується сама.</div><div class="row">`;
+      h+=`</div><div class="row" style="margin-top:6px"><button class="btn" data-a="mode" style="flex-basis:100%"><b>${MODE==='calm'?'☕ Режим: спокійний':'⚔ Режим: звичайний'}</b><small>повільніші цілі та менше ворогів; натисніть, щоб перемкнути (діє з наступної хвилі)</small></button></div><div class="hint" style="margin:8px 0 4px">Автопоповнення: коли запас малий і вистачає грошей, пачка докуповується сама.</div><div class="row">`;
       for(const k in RES){h+=`<button class="btn s ${AUTO[k]?'on':''}" data-a="auto" data-k="${k}">${RES[k].icon} ${AUTO[k]?'Авто: так':'Авто: ні'}<small>при &lt; ${AUTO_MIN[k]}</small></button>`}
       h+=`</div>`;
     } else if(tab==='stats'){
@@ -777,6 +808,7 @@ $('sheet').addEventListener('click',e=>{
   else if(a==='autodeploy'){autoDeploy()}
   else if(a==='autorep'){AUTOREP=!AUTOREP;localStorage.setItem('defendus_autorep',AUTOREP?'1':'0');if(AUTOREP)autoRepair()}
   else if(a==='resetstats'){if(confirm('Скинути загальну статистику?')){STATS.total=blankStats();saveStats()}}
+  else if(a==='mode'){setMode(MODE==='calm'?'normal':'calm')}
   else if(a==='buy'){const R=RES[k];if(st.money>=R.cost){spend(R.cost);st.stock[k]+=R.pack}}
   else if(a==='rhp'||a==='rpow'||a==='rlife'){
     const f=a==='rhp'?['hp',c.max-c.hp]:a==='rpow'?['power',100-c.power]:['life',100-c.life];
@@ -856,13 +888,15 @@ $('bSpeed').onclick=()=>{st.speed=st.speed===1?2:1;ui(true)};
 $('bHelp').onclick=()=>{$('help').classList.add('show');if(st.phase==='run'){st.paused=true;ui(true)}};
 $('hClose').onclick=()=>$('help').classList.remove('show');
 $('bSnd').textContent=muted?'🔇':'🔊';
+$('bMus').style.opacity=musicOn?1:.45;
+$('bMus').onclick=()=>{musicOn=!musicOn;localStorage.setItem('defendus_music',musicOn?'1':'0');$('bMus').style.opacity=musicOn?1:.45};
 $('bSnd').onclick=()=>{muted=!muted;localStorage.setItem('defendus_mute',muted?'1':'0');$('bSnd').textContent=muted?'🔇':'🔊'};
 $('oB').onclick=newGame;
 
 // ---------- Цикл ----------
-let last=performance.now(),acc=0,saveT=0;
+let last=performance.now(),acc=0,saveT=0,clock=0;
 function loop(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
   if(st.phase==='run'&&!st.paused&&!st.over){update(dt*st.speed);stat('time',dt)}
   else if(!st.over&&!st.paused&&st.units.some(u=>u.moving)){
     for(const u of st.units) if(u.moving){const T=TYPES[u.type],dx=u.mx-u.x,dy=u.my-u.y,d=Math.hypot(dx,dy),v=T.speed*dt*st.speed;
@@ -876,7 +910,7 @@ function loop(now){
 }
 
 newGame();layout();
-if(!localStorage.getItem('defendus_seen9')){localStorage.setItem('defendus_seen4','1');$('help').classList.add('show')}
+if(!localStorage.getItem('defendus_seen10')){localStorage.setItem('defendus_seen10','1');$('help').classList.add('show')}
 requestAnimationFrame(loop);
 </script>
 </body>
