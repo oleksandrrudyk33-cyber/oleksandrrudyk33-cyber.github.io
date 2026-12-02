@@ -134,11 +134,11 @@ const CITY_HP = 300;
 
 // ---------- Ресурси ----------
 const RES = {
-  ammo:{icon:'🔫', name:'Набої',      start:400, pack:120, cost:25,  refill:80},
-  mis: {icon:'🚀', name:'Ракети ЗРК', start:14,  pack:6,   cost:60,  refill:4},
-  pac: {icon:'🛡', name:'Patriot',    start:4,   pack:2,   cost:150, refill:1},
-  ew:  {icon:'📡', name:'Заряд РЕБ',  start:100, pack:40,  cost:35,  refill:30},
-  drn: {icon:'🛩', name:'Дрони-перехоплювачі', start:10, pack:8, cost:55, refill:4}
+  ammo:{icon:'🔫', name:'Набої',      start:600, pack:180, cost:25,  refill:120},
+  mis: {icon:'🚀', name:'Ракети ЗРК', start:20,  pack:9,   cost:60,  refill:6},
+  pac: {icon:'🛡', name:'Patriot',    start:6,   pack:3,   cost:150, refill:2},
+  ew:  {icon:'📡', name:'Заряд РЕБ',  start:150, pack:60,  cost:35,  refill:45},
+  drn: {icon:'🛩', name:'Дрони-перехоплювачі', start:16, pack:12, cost:55, refill:6}
 };
 
 // ---------- Засоби (значки малі, радіуси покриття більші) ----------
@@ -153,15 +153,15 @@ const TYPES = {
 };
 // Реалістичніше покриття: дальність залежить від типу цілі, ракетні комплекси мають мертву зону
 const COVER = {
-  mg:  {drone:50, decoy:50},
-  zu:  {drone:70, decoy:70, cruise:50},
-  sam: {drone:90, decoy:90, cruise:72},
-  s300:{cruise:120,ballistic:80},
-  pat: {cruise:135,ballistic:95},
-  ew:  {drone:62, decoy:62},
-  idr: {drone:85, decoy:85}
+  mg:  {drone:65, decoy:65},
+  zu:  {drone:92, decoy:92, cruise:65},
+  sam: {drone:118,decoy:118,cruise:95},
+  s300:{cruise:155,ballistic:105},
+  pat: {cruise:175,ballistic:125},
+  ew:  {drone:80, decoy:80},
+  idr: {drone:110,decoy:110}
 };
-const MINR = {sam:8, s300:20, pat:14};
+const MINR = {sam:10, s300:26, pat:18};
 const SPD = {mg:56, zu:43, sam:28, ew:30, idr:46};
 for(const k in TYPES){
   const T=TYPES[k]; T.rng=COVER[k]; T.air=Object.keys(T.rng);
@@ -338,7 +338,7 @@ function newGame(){
 }
 
 // множники складності й економіки в одному місці
-const BAL={cnt:1.55, quad:.145, hp:.055, dur:.6, reward:.04, supply:.3, cash:1.5, bonus:1.5};
+const BAL={cnt:1.5, quad:.14, hp:.06, dur:.6, reward:.04, supply:.3, cash:1.5, bonus:1.5};
 const hpMul=n=>1+BAL.hp*(n-1);
 function buildWave(n){
   const q=[],dur=16+n*BAL.dur;
