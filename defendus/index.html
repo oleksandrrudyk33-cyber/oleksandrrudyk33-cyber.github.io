@@ -67,7 +67,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <li><b>Кожен засіб бʼє лише певні цілі</b> і витрачає свій ресурс: 🔫 набої, 🚀 ракети ЗРК, 🛡 перехоплювачі Patriot, ⚡ заряд РЕБ.</li>
         <li><b>Цілі:</b> шахед (повільний), імітатор (блідий, не шкодить, але вбирає набої), крилата ракета (швидка), балістика (дуже швидка, тільки Patriot і С-300).</li>
         <li>Торкніться загрози — позначите її пріоритетною: засоби в радіусі бʼють по ній першими.</li>
-        <li><b>Туман війни:</b> загрози видно лише біля міст і в зоні огляду ваших засобів. <b>Радар</b> (стаціонарний) бачить значно далі, тож розміщуйте його так, щоб засоби встигали побачити ціль. Нову атаку попереджає мигаюче «!» на краю карти.</li>
+        <li>Про нову атаку попереджає мигаюче «!» на краю карти: воно показує, з якого боку летить загроза.</li>
         <li>РЕБ сповільнює дрони в радіусі й споживає заряд, поки дрони в зоні.</li>
         <li>Поповнюйте запаси у вкладці «Склад». Між хвилями ви отримуєте трохи ресурсів безкоштовно.</li>
       </ul>
@@ -120,8 +120,7 @@ const TYPES = {
   pat: {name:'Patriot',         icon:'PT', cost:520, range:145, dmg:14, rate:1.6, res:'pac',  use:1, kind:'missile', air:['drone','decoy','cruise','ballistic'],  speed:0,  col:'#ff7a7a', desc:'Бʼє все, дуже дорогий'},
   ew:  {name:'Станція РЕБ',     icon:'РЕБ',cost:180, range:65,  dmg:0,  rate:0,   res:'ew',   use:0, kind:'ew',      air:['drone','decoy'],                       speed:18, col:'#7aa8ff', desc:'Сповільнює дрони в зоні', drain:2.5}
 };
-TYPES.radar = {name:'Радар', icon:'РЛС', cost:150, range:120, dmg:0, rate:0, res:null, use:0, kind:'radar', air:[], speed:0, col:'#c39bff', desc:'Бачить далеко, без нього ціль видно пізно'};
-const TYPE_ORDER = ['mg','zu','sam','ew','radar','s300','pat'];
+const TYPE_ORDER = ['mg','zu','sam','ew','s300','pat'];
 
 const THREATS = {
   drone:    {name:'Шахед',     hp:2,  speed:24,  dmg:14, reward:6,  col:'#ff9a5a', from:['E','S','N']},
@@ -216,7 +215,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function pickTarget(u,T){
   let bt=null,bs=-1e9;
   for(const th of st.threats){
-    if(th.dead||!th.vis||!T.air.includes(th.type)) continue;
+    if(th.dead||!T.air.includes(th.type)) continue;
     if(dist(u,th)>T.range) continue;
     if(T.kind==='missile'&&th.inc>=th.hp) continue;
     let sc=-dist(th,th.city);                  // ближчі до міста — небезпечніші
@@ -244,12 +243,6 @@ function boom(x,y,col,n){
 function update(dt){
   st.t+=dt;
   while(st.queue.length&&st.queue[0].t<=st.t) spawn(st.queue.shift().type);
-
-  // туман війни: що бачимо
-  for(const th of st.threats){
-    th.vis = st.cities.some(c=>dist(c,th)<30) || st.units.some(u=>{const T=TYPES[u.type];return dist(u,th)<(T.kind==='radar'?T.range:T.range*1.1+8)});
-    if(th.vis&&!th.seen){th.seen=true}
-  }
 
   // РЕБ: сповільнення та витрата заряду
   const slowed=new Set();
@@ -285,7 +278,7 @@ function update(dt){
       continue;
     }
     u.cd-=dt;
-    if(T.kind==='ew'||T.kind==='radar'||u.cd>0) continue;
+    if(T.kind==='ew'||u.cd>0) continue;
     if(st.stock[T.res]<T.use) {u.dry=true; continue}
     u.dry=false;
     const tg=pickTarget(u,T); if(!tg) continue;
@@ -373,12 +366,6 @@ function draw(){
       ctx.fillStyle=isSel?'rgba(255,255,255,.07)':'rgba(255,255,255,.025)';ctx.fill();
       ctx.strokeStyle=isSel?T.col+'bb':'#ffffff20';ctx.stroke();
     }
-    if(T.kind==='radar'){
-      const a=st.t*2+u.x, g=ctx.createRadialGradient(u.x,u.y,0,u.x,u.y,T.range);
-      g.addColorStop(0,'rgba(195,155,255,.0)');g.addColorStop(1,'rgba(195,155,255,.28)');
-      ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.arc(u.x,u.y,T.range,a,a+.6);ctx.closePath();ctx.fillStyle=g;ctx.fill();
-      ctx.beginPath();ctx.arc(u.x,u.y,T.range,0,6.283);ctx.strokeStyle='rgba(195,155,255,.25)';ctx.stroke();
-    }
     if(T.kind==='ew'&&u.active){
       ctx.beginPath();ctx.arc(u.x,u.y,T.range*(.6+.4*((st.t*1.5)%1)),0,6.283);
       ctx.strokeStyle='rgba(120,170,255,.55)';ctx.stroke();
@@ -425,7 +412,6 @@ function draw(){
 
   // загрози
   for(const th of st.threats){
-    if(!th.vis) continue;
     const D=THREATS[th.type];
     ctx.strokeStyle=D.col+'66';ctx.beginPath();
     th.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
@@ -474,7 +460,7 @@ function ui(force){
   const money=Math.floor(st.money); let h='';
   if(sel){
     const T=TYPES[sel.type], fixed=T.speed===0;
-    h+=`<div class="hint"><b>${T.name}</b> <span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span> · ${T.desc}<br>${T.kind==='radar'?'Дальній огляд: бачить загрози, щоб інші засоби могли по них бити':'Бʼє: '+T.air.map(a=>THREATS[a].name).join(', ')+' · ресурс: '+RES[T.res].icon+' '+RES[T.res].name+(T.use>1?' ×'+T.use:'')}</div><div class="row">`;
+    h+=`<div class="hint"><b>${T.name}</b> <span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span> · ${T.desc}<br>Бʼє: ${T.air.map(a=>THREATS[a].name).join(', ')} · ресурс: ${RES[T.res].icon} ${RES[T.res].name}${T.use>1?' ×'+T.use:''}</div><div class="row">`;
     if(!fixed) h+=`<button class="btn ${moveArm?'on':''}" data-a="move"><b>Перемістити</b><small>швидкість ${T.speed} · на ході не стріляє</small></button>`;
     h+=`<button class="btn warn" data-a="sell"><b>Продати</b><small>+${Math.floor(T.cost*.5)}💰</small></button>`;
     h+=`<button class="btn" data-a="close"><b>Закрити</b></button></div>`;
@@ -483,7 +469,7 @@ function ui(force){
     if(tab==='build'){
       h+=`<div class="row">`;
       for(const k of TYPE_ORDER){const T=TYPES[k],fixed=T.speed===0;
-        h+=`<button class="btn ${place===k?'on':''}" data-a="build" data-k="${k}" ${money<T.cost?'disabled':''}><b>${T.name}</b> · ${T.cost}💰<br><span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span>${T.res?`<span class="tag">${RES[T.res].icon}</span>`:'<span class="tag">без ресурсу</span>'}<small>${T.desc}</small></button>`}
+        h+=`<button class="btn ${place===k?'on':''}" data-a="build" data-k="${k}" ${money<T.cost?'disabled':''}><b>${T.name}</b> · ${T.cost}💰<br><span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span><span class="tag">${RES[T.res].icon}</span><small>${T.desc}</small></button>`}
       h+=`</div>`;
     } else {
       h+=`<div class="row">`;
