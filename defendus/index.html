@@ -9,32 +9,38 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:#0a1224;color:#e8eefc;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
-#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
-#hud{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(#0057b7 0 50%,#ffd700 50% 100%) top/100% 4px no-repeat,#0f1a33;padding-top:10px;font-weight:700}
-#hud span{white-space:nowrap}
+#app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto}
+#hud{display:flex;align-items:center;gap:8px;padding:10px 10px 4px;background:linear-gradient(#0057b7 0 50%,#ffd700 50% 100%) top/100% 4px no-repeat,#0f1a33;font-weight:700}
 #hud .sp{flex:1}
-#hud button{background:#1d2c52;color:#e8eefc;border:1px solid #31457d;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+#hud button{background:#1d2c52;color:#e8eefc;border:1px solid #31457d;border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
+#res{display:flex;gap:6px;padding:0 10px 6px;background:#0f1a33;font-size:12.5px;font-weight:700}
+#res span{flex:1;background:#16264a;border-radius:8px;padding:3px 6px;text-align:center;white-space:nowrap}
+#res span.low{background:#5a2323;color:#ffb3b3}
 #field{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#panel{background:#0f1a33;border-top:1px solid #243662;padding:8px;min-height:128px}
-#panel .row{display:flex;gap:6px;flex-wrap:wrap}
-#panel .hint{color:#9fb2dd;font-size:12.5px;margin-bottom:6px}
-.btn{flex:1 1 calc(50% - 6px);background:#1d2c52;border:1px solid #31457d;color:#e8eefc;border-radius:10px;padding:8px;text-align:left;font:inherit;cursor:pointer;min-width:0}
+#panel{background:#0f1a33;border-top:1px solid #243662;padding:8px;max-height:44%;overflow:auto}
+.hint{color:#9fb2dd;font-size:12.5px;margin-bottom:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;margin-bottom:6px}
+.tab{flex:1;background:#16264a;border:1px solid #243662;color:#9fb2dd;border-radius:8px;padding:6px;font:inherit;font-weight:700;cursor:pointer}
+.tab.on{background:#243a73;color:#fff;border-color:#4a69b8}
+.btn{flex:1 1 calc(50% - 6px);background:#1d2c52;border:1px solid #31457d;color:#e8eefc;border-radius:10px;padding:7px 8px;text-align:left;font:inherit;cursor:pointer;min-width:0}
 .btn small{display:block;color:#9fb2dd;font-size:11.5px}
-.btn b{font-weight:700}
 .btn:disabled{opacity:.4}
 .btn.go{background:#1c6b3a;border-color:#2f9a58;text-align:center;font-weight:800;font-size:16px;flex-basis:100%}
 .btn.warn{background:#6b2a1c;border-color:#b0502f}
 .btn.on{outline:2px solid #ffd700}
+.tag{display:inline-block;font-size:10.5px;border-radius:5px;padding:0 5px;margin-left:4px;background:#2a3d73;color:#cfe0ff}
+.tag.fix{background:#5a3a2a;color:#ffd9b8}
 #over{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
 #over.show{display:flex}
 #over div{background:#0f1a33;border:1px solid #31457d;border-radius:16px;padding:22px;max-width:340px}
 #over h2{margin:0 0 8px;color:#ffd700}
-#help{position:absolute;inset:0;background:#000d;display:none;z-index:6;padding:16px;overflow:auto}
+#help{position:absolute;inset:0;background:#000d;display:none;z-index:6;padding:12px;overflow:auto}
 #help.show{display:block}
-#help .box{background:#0f1a33;border:1px solid #31457d;border-radius:16px;padding:16px;max-width:460px;margin:0 auto}
+#help .box{background:#0f1a33;border:1px solid #31457d;border-radius:16px;padding:16px;max-width:480px;margin:0 auto}
 #help h2{margin:0 0 8px;color:#ffd700}
-#help li{margin:4px 0}
+#help li{margin:5px 0}
 </style>
 </head>
 <body>
@@ -44,22 +50,24 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <span id="hWave">Хвиля 1</span>
     <span class="sp"></span>
     <button id="bSpeed">×1</button>
-    <button id="bPause">⏸</button>
+    <button id="bPause">Пауза</button>
     <button id="bHelp">?</button>
   </div>
+  <div id="res"></div>
   <div id="field">
     <canvas id="cv"></canvas>
     <div id="over"><div><h2 id="oT"></h2><p id="oP"></p><button class="btn go" id="oB">Грати знову</button></div></div>
     <div id="help"><div class="box">
       <h2>Щит неба</h2>
-      <p>Оборона міст від дронів і ракет. Гра в реальному часі, але <b>думати можна на паузі</b>.</p>
+      <p>Нічне небо над Україною. Ваше завдання: розмістити засоби ППО так, щоб міста пережили хвилі дронів і ракет. Гра йде в реальному часі, але <b>на паузі можна планувати й віддавати команди</b>.</p>
       <ul>
-        <li><b>Торкніться порожнього майданчика</b> — оберіть, що збудувати.</li>
-        <li><b>Торкніться загрози</b> — позначте пріоритетну ціль: усі установки в радіусі бʼють по ній першими.</li>
-        <li><b>Боєкомплект обмежений.</b> Не витрачайте ракети на дешеві дрони, а кулеметами не дістанете крилатих і балістичних.</li>
-        <li><b>Блідо-сірі дрони — імітатори</b>: вони не шкодять, але вбирають набої.</li>
-        <li><b>РЕБ</b> — кнопка, потім торкніться поля: дрони в зоні сповільнюються.</li>
-        <li>Між хвилями: докупіть набої, прокачайте установки, відремонтуйте міста.</li>
+        <li><b>Збудувати:</b> оберіть засіб у вкладці «Збудувати» й торкніться карти (тільки на території України).</li>
+        <li><b>Мобільні</b> засоби (кулеметна група, «Гепард», ЗРК, РЕБ) можна перекидати: торкніться засобу → «Перемістити» → торкніться точки. Під час руху вони не стріляють. <b>Стаціонарні</b> (С-300, Patriot) стоять там, де їх поставили.</li>
+        <li><b>Кожен засіб бʼє лише певні цілі</b> і витрачає свій ресурс: 🔫 набої, 🚀 ракети ЗРК, 🛡 перехоплювачі Patriot, ⚡ заряд РЕБ.</li>
+        <li><b>Цілі:</b> шахед (повільний), імітатор (блідий, не шкодить, але вбирає набої), крилата ракета (швидка), балістика (дуже швидка, тільки Patriot і С-300).</li>
+        <li>Торкніться загрози — позначите її пріоритетною: засоби в радіусі бʼють по ній першими.</li>
+        <li>РЕБ сповільнює дрони в радіусі й споживає заряд, поки дрони в зоні.</li>
+        <li>Поповнюйте запаси у вкладці «Склад». Між хвилями ви отримуєте трохи ресурсів безкоштовно.</li>
       </ul>
       <button class="btn go" id="hClose">Зрозуміло</button>
     </div></div>
@@ -68,419 +76,458 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 </div>
 <script>
 "use strict";
-// ---------- Налаштування ----------
+// ---------- Карта ----------
 const W = 360, H = 560;
-const GROUND = 522;
+const P = (lon,lat)=>[10+(lon-22)*18.68, 380-(lat-44.4)*28];
+// Спрощений контур України (довгота, широта), за годинниковою стрілкою від північного заходу
+const OUTLINE = [
+ [23.6,51.55],[24.1,51.6],[25.8,51.9],[27.0,51.7],[28.0,51.55],[29.2,51.4],[30.5,51.35],[31.8,52.1],[33.0,52.3],[34.2,51.8],
+ [35.3,51.05],[35.9,50.4],[36.9,50.3],[38.0,49.9],[39.5,49.6],[40.1,49.5],[39.7,48.8],[39.8,47.9],[38.4,47.2],[37.5,47.1],
+ [36.0,46.6],[35.2,46.4],[35.0,45.95],[36.0,45.7],[36.6,45.3],[35.4,45.0],[34.2,44.5],[33.5,44.55],[32.5,45.4],[33.4,45.95],
+ [32.4,46.2],[31.5,46.6],[30.8,46.5],[30.2,45.6],[29.6,45.2],[28.2,45.5],[28.5,46.5],[29.2,47.3],[29.1,47.9],[28.3,48.1],
+ [27.5,48.5],[26.6,48.25],[26.0,48.25],[25.2,47.9],[24.4,47.95],[23.0,48.0],[22.15,48.4],[22.55,49.05],[22.9,49.8],[23.6,50.4]
+].map(p=>P(p[0],p[1]));
+
+function inUkraine(x,y){
+  let c=false;
+  for(let i=0,j=OUTLINE.length-1;i<OUTLINE.length;j=i++){
+    const [xi,yi]=OUTLINE[i],[xj,yj]=OUTLINE[j];
+    if(((yi>y)!==(yj>y)) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) c=!c;
+  }
+  return c;
+}
+
+const CITIES_DEF = [
+  ['Львів',24.03,49.84],['Київ',30.52,50.45],['Харків',36.23,49.99],['Дніпро',35.05,48.46],['Одеса',30.72,46.48]
+];
+
+// ---------- Ресурси ----------
+const RES = {
+  ammo:{icon:'🔫', name:'Набої',        start:300, pack:100, cost:25,  refill:60},
+  mis: {icon:'🚀', name:'Ракети ЗРК',   start:10,  pack:6,   cost:60,  refill:3},
+  pac: {icon:'🛡', name:'Patriot',      start:3,   pack:2,   cost:150, refill:1},
+  ew:  {icon:'⚡', name:'Заряд РЕБ',    start:80,  pack:40,  cost:35,  refill:25}
+};
+
+// ---------- Засоби ----------
 const TYPES = {
-  mg:  {name:'Мобільна група', icon:'MG', cost:60,  range:95,  dmg:1,  rate:.13, ammo:80, hit:.5,  kind:'gun',  air:['drone','decoy','cruise'], col:'#9be37a', desc:'Дешева, проти дронів'},
-  zu:  {name:'Гепард',         icon:'ЗУ', cost:130, range:125, dmg:2,  rate:.22, ammo:90, hit:.6,  kind:'gun',  air:['drone','decoy','cruise'], col:'#7ad7e3', desc:'Скорострільна, дрони й крилаті'},
-  sam: {name:'ЗРК',            icon:'ЗР', cost:210, range:200, dmg:6,  rate:1.3, ammo:8,  kind:'missile', air:['drone','decoy','cruise'], col:'#ffc857', desc:'Ракети, проти крилатих'},
-  pat: {name:'Patriot',        icon:'PT', cost:480, range:270, dmg:14, rate:1.6, ammo:6,  kind:'missile', air:['drone','decoy','cruise','ballistic'], col:'#ff7a7a', desc:'Єдиний бʼє балістику'}
+  mg:  {name:'Кулеметна група', icon:'MG', cost:70,  range:42,  dmg:1,  rate:.13, res:'ammo', use:1, hit:.5,  kind:'gun',     air:['drone','decoy'],                       speed:34, col:'#9be37a', desc:'Дешева, проти дронів'},
+  zu:  {name:'Гепард',          icon:'ЗУ', cost:140, range:58,  dmg:2,  rate:.2,  res:'ammo', use:1, hit:.6,  kind:'gun',     air:['drone','decoy','cruise'],              speed:26, col:'#7ad7e3', desc:'Дрони й крилаті'},
+  sam: {name:'ЗРК Оса',         icon:'ЗР', cost:220, range:90,  dmg:6,  rate:1.3, res:'mis',  use:1, kind:'missile', air:['drone','decoy','cruise'],              speed:17, col:'#ffc857', desc:'Ракети, проти крилатих'},
+  s300:{name:'С-300',           icon:'С3', cost:320, range:120, dmg:9,  rate:1.8, res:'mis',  use:2, kind:'missile', air:['cruise','ballistic'],                  speed:0,  col:'#ff9f43', desc:'Крилаті й балістика'},
+  pat: {name:'Patriot',         icon:'PT', cost:520, range:145, dmg:14, rate:1.6, res:'pac',  use:1, kind:'missile', air:['drone','decoy','cruise','ballistic'],  speed:0,  col:'#ff7a7a', desc:'Бʼє все, дуже дорогий'},
+  ew:  {name:'Станція РЕБ',     icon:'РЕБ',cost:180, range:65,  dmg:0,  rate:0,   res:'ew',   use:0, kind:'ew',      air:['drone','decoy'],                       speed:18, col:'#7aa8ff', desc:'Сповільнює дрони в зоні', drain:2.5}
 };
+const TYPE_ORDER = ['mg','zu','sam','ew','s300','pat'];
+
 const THREATS = {
-  drone:    {name:'Шахед',    hp:2,  speed:24,  dmg:14, reward:6,  col:'#ff9a5a', r:5},
-  decoy:    {name:'Імітатор', hp:1,  speed:26,  dmg:0,  reward:1,  col:'#b8b8c8', r:5},
-  cruise:   {name:'Крилата',  hp:5,  speed:62,  dmg:32, reward:18, col:'#ff5a5a', r:5},
-  ballistic:{name:'Балістика',hp:10, speed:135, dmg:55, reward:40, col:'#ff2f9a', r:6}
+  drone:    {name:'Шахед',     hp:2,  speed:24,  dmg:14, reward:6,  col:'#ff9a5a', from:['E','S','N']},
+  decoy:    {name:'Імітатор',  hp:1,  speed:26,  dmg:0,  reward:1,  col:'#b8b8c8', from:['E','S','N']},
+  cruise:   {name:'Крилата',   hp:5,  speed:62,  dmg:32, reward:18, col:'#ff5a5a', from:['N','S']},
+  ballistic:{name:'Балістика', hp:10, speed:115, dmg:55, reward:40, col:'#ff2f9a', from:['E','S']}
 };
-const SLOT_POS = [[55,495],[180,505],[305,495],[105,415],[255,415],[180,330]];
-const CITY_NAMES = ['Львів','Київ','Дніпро','Харків'];
-const CITY_X = [45,135,225,315];
 
 // ---------- Стан ----------
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let st, sel = null, ewArm = false, scale = 1, offX = 0, offY = 0, best = +(localStorage.getItem('defendus_best')||0);
+const $ = id=>document.getElementById(id);
+let st, sel = null, place = null, moveArm = false, tab = 'build', hover = null;
+let scale = 1, offX = 0, offY = 0, best = +(localStorage.getItem('defendus_best')||0);
 
 function newGame(){
+  const stock = {}; for(const k in RES) stock[k]=RES[k].start;
   st = {
-    money:220, wave:1, phase:'buy', paused:false, speed:1,
-    cities: CITY_X.map((x,i)=>({x, name:CITY_NAMES[i], hp:100})),
-    slots: SLOT_POS.map(p=>({x:p[0], y:p[1], t:null})),
-    threats:[], shots:[], fx:[], queue:[], t:0, mark:null,
-    ewCd:0, zones:[], stars: Array.from({length:50},()=>[Math.random()*W,Math.random()*GROUND,Math.random()*1.2+.3]),
-    killed:0, over:false
+    money:450, wave:1, phase:'buy', paused:false, speed:1, stock,
+    cities: CITIES_DEF.map(c=>{const p=P(c[1],c[2]); return {x:p[0],y:p[1],name:c[0],hp:100}}),
+    units:[], threats:[], shots:[], fx:[], queue:[], t:0, mark:null, killed:0, over:false, lastBonus:0,
+    stars: Array.from({length:70},()=>[Math.random()*W,Math.random()*H,Math.random()*1.2+.3])
   };
-  sel = null; ewArm = false;
-  document.getElementById('over').classList.remove('show');
-  ui();
+  sel=null; place=null; moveArm=false; tab='build';
+  $('over').classList.remove('show');
+  ui(true);
 }
 
 function buildWave(n){
-  const q = [];
-  const drones = 4+n*2, cruise = n>=2? Math.floor(n*.8):0, bal = n>=4? Math.floor((n-2)/2):0, decoy = n>=3? n:0;
-  const dur = 14 + n*1.5;
-  const add = (type,c)=>{ for(let i=0;i<c;i++) q.push({t:Math.random()*dur, type}); };
-  add('drone',drones); add('cruise',cruise); add('ballistic',bal); add('decoy',decoy);
+  const q=[];
+  const dur = 16+n*1.5;
+  const add=(type,c)=>{for(let i=0;i<c;i++) q.push({t:Math.random()*dur,type})};
+  add('drone',4+n*2);
+  add('cruise',n>=2?Math.floor(n*.8):0);
+  add('ballistic',n>=4?Math.floor((n-2)/2):0);
+  add('decoy',n>=3?n:0);
   q.sort((a,b)=>a.t-b.t);
   return q;
 }
-
 function startWave(){
   if(st.phase!=='buy') return;
-  st.queue = buildWave(st.wave); st.t = 0; st.phase='run'; st.paused=false; sel=null; ewArm=false; ui();
+  st.queue=buildWave(st.wave); st.t=0; st.phase='run'; st.paused=false; ui(true);
 }
 
 function spawn(type){
-  const d = THREATS[type];
-  const alive = st.cities.filter(c=>c.hp>0);
-  const target = (alive.length?alive:st.cities)[Math.floor(Math.random()*(alive.length||4))];
-  const x = 20+Math.random()*(W-40);
-  const th = {type, x, y:-10, tx:target.x+(Math.random()*20-10), ty:GROUND, city:target, hp:d.hp, max:d.hp, inc:0, slow:1, trail:[]};
-  st.threats.push(th);
-  if(type==='ballistic') st.fx.push({k:'warn', x, y:12, life:1.2});
+  const D=THREATS[type];
+  const alive=st.cities.filter(c=>c.hp>0), pool=alive.length?alive:st.cities;
+  const city=pool[Math.floor(Math.random()*pool.length)];
+  const side=D.from[Math.floor(Math.random()*D.from.length)];
+  let x,y;
+  if(side==='E'){x=W+12;y=90+Math.random()*250}
+  else if(side==='S'){x=120+Math.random()*230;y=H-120}
+  else {x=30+Math.random()*290;y=40}
+  st.threats.push({type,x,y,tx:city.x+(Math.random()*16-8),ty:city.y,city,hp:D.hp,max:D.hp,inc:0,trail:[]});
+  if(type==='ballistic') st.fx.push({k:'warn',life:1.4});
 }
 
 // ---------- Логіка ----------
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
-function pickTarget(s, T){
-  let best=null, bs=-1e9;
+function pickTarget(u,T){
+  let bt=null,bs=-1e9;
   for(const th of st.threats){
-    if(th.hp<=0) continue;
-    if(!T.air.includes(th.type)) continue;
-    if(dist(s,th)>T.range*(1+.25*(s.t.lv-1))) continue;
-    if(T.kind==='missile' && th.inc>=th.hp) continue;       // не перестрілювати
-    let sc = th.y;                                           // ближчі до землі — важливіші
-    if(th.type==='decoy') sc -= 1000;                        // імітатори останніми
-    if(th.type==='ballistic') sc += 300;
-    if(st.mark===th) sc += 2000;
-    if(sc>bs){bs=sc;best=th}
+    if(th.dead||!T.air.includes(th.type)) continue;
+    if(dist(u,th)>T.range) continue;
+    if(T.kind==='missile'&&th.inc>=th.hp) continue;
+    let sc=-dist(th,th.city);                  // ближчі до міста — небезпечніші
+    if(th.type==='decoy') sc-=1000;
+    if(th.type==='ballistic') sc+=300;
+    if(st.mark===th) sc+=2000;
+    if(sc>bs){bs=sc;bt=th}
   }
-  return best;
+  return bt;
 }
 
-function damage(th, d){
-  th.hp -= d;
-  if(th.hp<=0 && !th.dead){
-    th.dead = true;
-    const T = THREATS[th.type];
-    st.money += T.reward; st.killed++;
-    boom(th.x, th.y, T.col, 10);
+function damage(th,d){
+  th.hp-=d;
+  if(th.hp<=0&&!th.dead){
+    th.dead=true; st.money+=THREATS[th.type].reward; st.killed++;
+    boom(th.x,th.y,THREATS[th.type].col,10);
     if(st.mark===th) st.mark=null;
   }
 }
-
 function boom(x,y,col,n){
-  for(let i=0;i<n;i++){
-    const a=Math.random()*6.28, v=20+Math.random()*60;
-    st.fx.push({k:'p', x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.5+Math.random()*.4, col});
-  }
+  for(let i=0;i<n;i++){const a=Math.random()*6.28,v=15+Math.random()*50;
+    st.fx.push({k:'p',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.4,col})}
 }
 
 function update(dt){
-  st.t += dt;
-  while(st.queue.length && st.queue[0].t<=st.t) spawn(st.queue.shift().type);
-  if(st.ewCd>0) st.ewCd-=dt;
-  st.zones.forEach(z=>z.life-=dt); st.zones = st.zones.filter(z=>z.life>0);
+  st.t+=dt;
+  while(st.queue.length&&st.queue[0].t<=st.t) spawn(st.queue.shift().type);
+
+  // РЕБ: сповільнення та витрата заряду
+  const slowed=new Set();
+  for(const u of st.units){
+    const T=TYPES[u.type]; u.active=false;
+    if(T.kind!=='ew'||u.moving||st.stock.ew<=0) continue;
+    let any=false;
+    for(const th of st.threats) if(!th.dead&&T.air.includes(th.type)&&dist(u,th)<T.range){slowed.add(th);any=true}
+    if(any){st.stock.ew=Math.max(0,st.stock.ew-T.drain*dt); u.active=true}
+  }
 
   // загрози
   for(const th of st.threats){
-    const T = THREATS[th.type];
-    th.slow = 1;
-    if(th.type!=='ballistic') for(const z of st.zones) if(Math.hypot(th.x-z.x,th.y-z.y)<z.r) th.slow=.35;
-    const dx=th.tx-th.x, dy=th.ty-th.y, d=Math.hypot(dx,dy), v=T.speed*th.slow*dt;
+    const D=THREATS[th.type], k=slowed.has(th)?.3:1;
+    const dx=th.tx-th.x,dy=th.ty-th.y,d=Math.hypot(dx,dy),v=D.speed*k*dt;
     th.trail.push([th.x,th.y]); if(th.trail.length>10) th.trail.shift();
     if(d<=v+3){
-      th.dead = true;
-      if(T.dmg>0 && th.city){
-        th.city.hp = Math.max(0, th.city.hp - T.dmg);
-        boom(th.x, GROUND, '#ffb347', 16);
-        st.fx.push({k:'flash', life:.25});
+      th.dead=true;
+      if(D.dmg>0){
+        th.city.hp=Math.max(0,th.city.hp-D.dmg);
+        boom(th.x,th.y,'#ffb347',16); st.fx.push({k:'flash',life:.25});
         if(navigator.vibrate) navigator.vibrate(60);
       }
-    } else { th.x+=dx/d*v; th.y+=dy/d*v; }
+    } else {th.x+=dx/d*v;th.y+=dy/d*v}
   }
 
-  // установки
-  for(const s of st.slots){
-    if(!s.t) continue;
-    const T = TYPES[s.t.type];
-    s.t.cd -= dt;
-    if(s.t.cd>0 || s.t.ammo<=0) continue;
-    const tg = pickTarget(s,T);
-    if(!tg) continue;
-    const mult = 1+.4*(s.t.lv-1);
-    s.t.ammo--; s.t.cd = T.rate/(1+.15*(s.t.lv-1));
+  // засоби
+  for(const u of st.units){
+    const T=TYPES[u.type];
+    if(u.moving){
+      const dx=u.mx-u.x,dy=u.my-u.y,d=Math.hypot(dx,dy),v=T.speed*dt;
+      if(d<=v){u.x=u.mx;u.y=u.my;u.moving=false} else {u.x+=dx/d*v;u.y+=dy/d*v}
+      continue;
+    }
+    u.cd-=dt;
+    if(T.kind==='ew'||u.cd>0) continue;
+    if(st.stock[T.res]<T.use) {u.dry=true; continue}
+    u.dry=false;
+    const tg=pickTarget(u,T); if(!tg) continue;
+    st.stock[T.res]-=T.use; u.cd=T.rate;
     if(T.kind==='gun'){
-      st.fx.push({k:'tr', x1:s.x, y1:s.y-6, x2:tg.x, y2:tg.y, life:.07, col:T.col});
-      if(Math.random() < T.hit*(1-dist(s,tg)/(T.range*1.9))) damage(tg, T.dmg*mult);
+      st.fx.push({k:'tr',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,life:.07,col:T.col});
+      if(Math.random()<T.hit*(1-dist(u,tg)/(T.range*1.9))) damage(tg,T.dmg);
     } else {
-      tg.inc += T.dmg*mult;
-      st.shots.push({x:s.x, y:s.y-6, tg, dmg:T.dmg*mult, col:T.col, ang:-Math.PI/2, life:4, trail:[]});
+      tg.inc+=T.dmg;
+      st.shots.push({x:u.x,y:u.y,tg,dmg:T.dmg,col:T.col,ang:-Math.PI/2,life:5,trail:[]});
     }
   }
 
   // ракети
   for(const m of st.shots){
-    m.life -= dt;
-    const alive = m.tg && !m.tg.dead;
-    const tx = alive? m.tg.x : m.lx, ty = alive? m.tg.y : m.ly;
-    if(alive){m.lx=tx;m.ly=ty}
-    if(tx===undefined){m.life=0;continue}
-    const want = Math.atan2(ty-m.y, tx-m.x);
-    let da = want-m.ang; while(da>Math.PI)da-=6.283; while(da<-Math.PI)da+=6.283;
-    m.ang += Math.max(-6*dt, Math.min(6*dt, da));
+    m.life-=dt;
+    const alive=m.tg&&!m.tg.dead;
+    if(alive){m.lx=m.tg.x;m.ly=m.tg.y}
+    if(m.lx===undefined){m.life=0;continue}
+    const want=Math.atan2(m.ly-m.y,m.lx-m.x);
+    let da=want-m.ang; while(da>Math.PI)da-=6.283; while(da<-Math.PI)da+=6.283;
+    m.ang+=Math.max(-6*dt,Math.min(6*dt,da));
     m.trail.push([m.x,m.y]); if(m.trail.length>8) m.trail.shift();
-    m.x += Math.cos(m.ang)*300*dt; m.y += Math.sin(m.ang)*300*dt;
-    if(Math.hypot(tx-m.x,ty-m.y)<9){
-      if(alive){ damage(m.tg, m.dmg); m.tg.inc=Math.max(0,m.tg.inc-m.dmg); }
-      boom(m.x,m.y,m.col,6); m.life=0;
+    m.x+=Math.cos(m.ang)*300*dt; m.y+=Math.sin(m.ang)*300*dt;
+    if(Math.hypot(m.lx-m.x,m.ly-m.y)<9){
+      if(alive){damage(m.tg,m.dmg);m.tg.inc=Math.max(0,m.tg.inc-m.dmg)}
+      boom(m.x,m.y,m.col,6); m.life=0; m.done=true;
     }
-    if(m.life<=0 && alive) m.tg.inc=Math.max(0,m.tg.inc-m.dmg);
+    if(m.life<=0&&!m.done&&alive) m.tg.inc=Math.max(0,m.tg.inc-m.dmg);
   }
-  st.shots = st.shots.filter(m=>m.life>0);
-  st.threats = st.threats.filter(t=>!t.dead);
+  st.shots=st.shots.filter(m=>m.life>0);
+  st.threats=st.threats.filter(t=>!t.dead);
 
-  // ефекти
-  for(const f of st.fx){
-    f.life -= dt;
-    if(f.k==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt}
-  }
-  st.fx = st.fx.filter(f=>f.life>0);
+  for(const f of st.fx){f.life-=dt; if(f.k==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt}}
+  st.fx=st.fx.filter(f=>f.life>0);
 
-  // кінець хвилі / гри
   if(st.cities.every(c=>c.hp<=0)) return gameOver();
-  if(st.phase==='run' && !st.queue.length && !st.threats.length && !st.shots.length){
-    const alive = st.cities.filter(c=>c.hp>0).length;
-    const bonus = 60 + st.wave*12 + alive*15;
-    st.money += bonus;
-    st.lastBonus = bonus;
-    st.wave++; st.phase='buy'; st.paused=false;
-    ui();
+  if(st.phase==='run'&&!st.queue.length&&!st.threats.length&&!st.shots.length){
+    const alive=st.cities.filter(c=>c.hp>0).length;
+    st.lastBonus=60+st.wave*12+alive*15; st.money+=st.lastBonus;
+    for(const k in RES) st.stock[k]+=RES[k].refill;
+    st.wave++; st.phase='buy'; st.paused=false; ui(true);
   }
 }
 
 function gameOver(){
   st.over=true; st.phase='over';
-  const reached = st.wave;
-  if(reached>best){best=reached; localStorage.setItem('defendus_best',best)}
-  document.getElementById('oT').textContent='Міста втрачено';
-  document.getElementById('oP').textContent='Ви дійшли до хвилі '+reached+'. Збито цілей: '+st.killed+'. Рекорд: хвиля '+best+'.';
-  document.getElementById('over').classList.add('show');
+  if(st.wave>best){best=st.wave;localStorage.setItem('defendus_best',best)}
+  $('oT').textContent='Міста втрачено';
+  $('oP').textContent='Ви дійшли до хвилі '+st.wave+'. Збито цілей: '+st.killed+'. Рекорд: хвиля '+best+'.';
+  $('over').classList.add('show');
 }
 
 // ---------- Малювання ----------
+function path(poly){ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath()}
+
 function draw(){
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.fillStyle='#050a18'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#050a18'; ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(scale,0,0,scale,offX,offY);
-  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#070d20'); g.addColorStop(1,'#16264d');
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#060b1d'); g.addColorStop(.5,'#0c1a3a'); g.addColorStop(1,'#0a2342');
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#fff';
-  for(const s of st.stars){ctx.globalAlpha=.3+s[2]*.3; ctx.fillRect(s[0],s[1],s[2],s[2])}
+  for(const s of st.stars){ctx.globalAlpha=.25+s[2]*.3;ctx.fillRect(s[0],s[1],s[2],s[2])}
   ctx.globalAlpha=1;
 
-  // земля
-  ctx.fillStyle='#0b1a12'; ctx.fillRect(0,GROUND,W,H-GROUND);
-  ctx.fillStyle='#143324'; ctx.fillRect(0,GROUND,W,2);
+  // сітка координат
+  ctx.strokeStyle='#ffffff0d'; ctx.lineWidth=1;
+  for(let lon=22;lon<=40;lon+=2){const a=P(lon,44).map(Math.round),b=P(lon,53);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  for(let lat=44;lat<=53;lat++){const a=P(21,lat),b=P(41,lat);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
 
-  // зони РЕБ
-  for(const z of st.zones){
-    ctx.beginPath(); ctx.arc(z.x,z.y,z.r,0,6.283);
-    ctx.fillStyle='rgba(80,160,255,.12)'; ctx.fill();
-    ctx.strokeStyle='rgba(120,190,255,.6)'; ctx.setLineDash([4,4]); ctx.stroke(); ctx.setLineDash([]);
+  // територія України
+  ctx.save(); ctx.shadowColor='#2a7bff'; ctx.shadowBlur=16;
+  path(OUTLINE); ctx.fillStyle='#10223f'; ctx.fill(); ctx.restore();
+  path(OUTLINE); ctx.strokeStyle='#5a8fe0'; ctx.lineWidth=1.5; ctx.stroke(); ctx.lineWidth=1;
+  ctx.fillStyle='#ffffff30'; ctx.font='bold 10px system-ui'; ctx.textAlign='center';
+  ctx.fillText('БІЛОРУСЬ',150,75); ctx.fillText('РОСІЯ',335,110); ctx.fillText('ПОЛЬЩА',22,140);
+  ctx.fillText('ЧОРНЕ МОРЕ',200,430); ctx.fillText('РУМУНІЯ',60,350);
+
+  // зони дії (при паузі, виборі чи розміщенні)
+  const showR = st.paused||place||moveArm;
+  for(const u of st.units){
+    const T=TYPES[u.type], isSel=sel===u;
+    if(isSel||showR){
+      ctx.beginPath();ctx.arc(u.x,u.y,T.range,0,6.283);
+      ctx.fillStyle=isSel?'rgba(255,255,255,.07)':'rgba(255,255,255,.025)';ctx.fill();
+      ctx.strokeStyle=isSel?T.col+'bb':'#ffffff20';ctx.stroke();
+    }
+    if(T.kind==='ew'&&u.active){
+      ctx.beginPath();ctx.arc(u.x,u.y,T.range*(.6+.4*((st.t*1.5)%1)),0,6.283);
+      ctx.strokeStyle='rgba(120,170,255,.55)';ctx.stroke();
+    }
   }
 
   // міста
   for(const c of st.cities){
-    const dead = c.hp<=0;
-    ctx.fillStyle = dead? '#2a1a1a':'#2d3d66';
-    for(let i=0;i<4;i++){
-      const h = dead? 6 : 14+((i*7+c.x)%3)*6;
-      ctx.fillRect(c.x-20+i*10, GROUND-h+8, 8, h);
-    }
-    if(!dead){
-      ctx.fillStyle='#ffd966';
-      for(let i=0;i<4;i++) ctx.fillRect(c.x-18+i*10, GROUND-6, 2,2);
-    }
-    ctx.fillStyle='#000a'; ctx.fillRect(c.x-22,GROUND+14,44,5);
-    ctx.fillStyle = c.hp>50?'#47c26b':c.hp>25?'#e6b43a':'#e5483f';
-    ctx.fillRect(c.x-22,GROUND+14,44*c.hp/100,5);
-    ctx.fillStyle='#b8c6ee'; ctx.font='10px system-ui'; ctx.textAlign='center';
-    ctx.fillText(c.name,c.x,GROUND+34);
+    const dead=c.hp<=0;
+    ctx.fillStyle=dead?'#3a2020':'#3a508a';
+    for(let i=0;i<4;i++){const h=dead?4:8+((i*7+Math.floor(c.x))%3)*4;ctx.fillRect(c.x-11+i*6,c.y-h+4,5,h)}
+    if(!dead){ctx.fillStyle='#ffd966';for(let i=0;i<4;i++)ctx.fillRect(c.x-10+i*6,c.y,1.5,1.5)}
+    ctx.fillStyle='#000a';ctx.fillRect(c.x-14,c.y+8,28,4);
+    ctx.fillStyle=c.hp>50?'#47c26b':c.hp>25?'#e6b43a':'#e5483f';
+    ctx.fillRect(c.x-14,c.y+8,28*c.hp/100,4);
+    ctx.fillStyle='#c8d4f5';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(c.name,c.x,c.y+22);
   }
 
-  // установки та майданчики
-  st.slots.forEach((s,i)=>{
-    const isSel = sel===i;
-    if(s.t){
-      const T=TYPES[s.t.type], R=T.range*(1+.25*(s.t.lv-1));
-      if(isSel||st.paused){
-        ctx.beginPath(); ctx.arc(s.x,s.y,R,0,6.283);
-        ctx.fillStyle = isSel? 'rgba(255,255,255,.07)':'rgba(255,255,255,.03)'; ctx.fill();
-        ctx.strokeStyle = isSel? T.col+'aa':'#ffffff22'; ctx.stroke();
-      }
-      ctx.fillStyle='#111a2e'; ctx.beginPath(); ctx.arc(s.x,s.y,12,0,6.283); ctx.fill();
-      ctx.lineWidth=2; ctx.strokeStyle=T.col; ctx.stroke(); ctx.lineWidth=1;
-      ctx.fillStyle=T.col; ctx.font='bold 10px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText(T.icon,s.x,s.y+1); ctx.textBaseline='alphabetic';
-      if(s.t.lv>1){ctx.fillStyle='#ffd700';ctx.fillText('★',s.x+11,s.y-9)}
-      // боєкомплект
-      const mx = T.ammo*(s.t.lv>1?1.5:1);
-      ctx.fillStyle='#000a'; ctx.fillRect(s.x-12,s.y+15,24,3);
-      ctx.fillStyle = s.t.ammo/mx>.25?'#8fd3ff':'#ff6b6b';
-      ctx.fillRect(s.x-12,s.y+15,24*Math.min(1,s.t.ammo/mx),3);
-    } else {
-      ctx.beginPath(); ctx.arc(s.x,s.y,12,0,6.283);
-      ctx.strokeStyle = isSel? '#ffd700':'#5b78c0'; ctx.setLineDash([3,3]); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle='#5b78c0'; ctx.font='bold 14px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText('+',s.x,s.y+1); ctx.textBaseline='alphabetic';
+  // засоби
+  for(const u of st.units){
+    const T=TYPES[u.type];
+    if(u.moving){ctx.setLineDash([3,3]);ctx.strokeStyle='#ffffff66';ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.mx,u.my);ctx.stroke();ctx.setLineDash([])}
+    const fixed=T.speed===0;
+    ctx.fillStyle='#111a2e';ctx.beginPath();
+    if(fixed) ctx.rect(u.x-12,u.y-12,24,24); else ctx.arc(u.x,u.y,12,0,6.283);
+    ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle=u.dry?'#ff6b6b':T.col;ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle=T.col;ctx.font='bold '+(T.icon.length>2?8:10)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(T.icon,u.x,u.y+1);ctx.textBaseline='alphabetic';
+    if(sel===u){ctx.beginPath();ctx.arc(u.x,u.y,17,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
+    if(u.dry){ctx.fillStyle='#ff6b6b';ctx.font='bold 9px system-ui';ctx.fillText('немає '+RES[T.res].icon,u.x,u.y+23)}
+  }
+
+  // привид розміщення / переміщення
+  if((place||moveArm)&&hover){
+    const T=TYPES[place||(sel&&sel.type)];
+    if(T){
+      const ok=inUkraine(hover.x,hover.y)&&!st.units.some(u=>u!==sel&&dist(u,hover)<18);
+      ctx.beginPath();ctx.arc(hover.x,hover.y,T.range,0,6.283);
+      ctx.strokeStyle=ok?T.col:'#ff5555';ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(hover.x,hover.y,12,0,6.283);ctx.stroke();
     }
-    if(isSel){ctx.beginPath();ctx.arc(s.x,s.y,16,0,6.283);ctx.strokeStyle='#ffd700';ctx.stroke()}
-  });
+  }
 
   // загрози
   for(const th of st.threats){
-    const T=THREATS[th.type];
-    ctx.strokeStyle=T.col+'66'; ctx.beginPath();
-    th.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.stroke();
-    const a = Math.atan2(th.ty-th.y, th.tx-th.x);
-    ctx.save(); ctx.translate(th.x,th.y); ctx.rotate(a);
-    ctx.fillStyle=T.col; ctx.beginPath();
-    if(th.type==='ballistic'){ctx.moveTo(9,0);ctx.lineTo(-7,-3.5);ctx.lineTo(-7,3.5)}
-    else if(th.type==='cruise'){ctx.moveTo(8,0);ctx.lineTo(-6,-3);ctx.lineTo(-3,0);ctx.lineTo(-6,3)}
-    else {ctx.moveTo(6,0);ctx.lineTo(-5,-6);ctx.lineTo(-5,6)}
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-    if(th.max>2){
-      ctx.fillStyle='#000a'; ctx.fillRect(th.x-8,th.y-12,16,2);
-      ctx.fillStyle=T.col; ctx.fillRect(th.x-8,th.y-12,16*Math.max(0,th.hp)/th.max,2);
-    }
-    if(st.mark===th){
-      ctx.strokeStyle='#ffd700'; ctx.lineWidth=1.5;
-      ctx.strokeRect(th.x-11,th.y-11,22,22); ctx.lineWidth=1;
-    }
+    const D=THREATS[th.type];
+    ctx.strokeStyle=D.col+'66';ctx.beginPath();
+    th.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+    ctx.save();ctx.translate(th.x,th.y);ctx.rotate(Math.atan2(th.ty-th.y,th.tx-th.x));
+    ctx.fillStyle=D.col;ctx.beginPath();
+    if(th.type==='ballistic'){ctx.moveTo(8,0);ctx.lineTo(-6,-3);ctx.lineTo(-6,3)}
+    else if(th.type==='cruise'){ctx.moveTo(7,0);ctx.lineTo(-5,-3);ctx.lineTo(-2,0);ctx.lineTo(-5,3)}
+    else{ctx.moveTo(5,0);ctx.lineTo(-4,-5);ctx.lineTo(-4,5)}
+    ctx.closePath();ctx.fill();ctx.restore();
+    if(th.max>2){ctx.fillStyle='#000a';ctx.fillRect(th.x-8,th.y-11,16,2);ctx.fillStyle=D.col;ctx.fillRect(th.x-8,th.y-11,16*Math.max(0,th.hp)/th.max,2)}
+    if(st.mark===th){ctx.strokeStyle='#ffd700';ctx.lineWidth=1.5;ctx.strokeRect(th.x-10,th.y-10,20,20);ctx.lineWidth=1}
   }
 
   // ракети
   for(const m of st.shots){
-    ctx.strokeStyle=m.col+'88'; ctx.beginPath();
-    m.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.lineTo(m.x,m.y); ctx.stroke();
-    ctx.fillStyle='#fff'; ctx.fillRect(m.x-1.5,m.y-1.5,3,3);
+    ctx.strokeStyle=m.col+'88';ctx.beginPath();
+    m.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.lineTo(m.x,m.y);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.fillRect(m.x-1.5,m.y-1.5,3,3);
   }
 
   // ефекти
   for(const f of st.fx){
     if(f.k==='p'){ctx.globalAlpha=Math.max(0,f.life*1.6);ctx.fillStyle=f.col;ctx.fillRect(f.x-1.5,f.y-1.5,3,3);ctx.globalAlpha=1}
     else if(f.k==='tr'){ctx.strokeStyle=f.col;ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
-    else if(f.k==='warn'){ctx.fillStyle='#ff2f9a';ctx.globalAlpha=Math.abs(Math.sin(f.life*14));ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('⚠ БАЛІСТИКА',f.x<80?80:f.x>W-80?W-80:f.x,f.y+8);ctx.globalAlpha=1}
+    else if(f.k==='warn'){ctx.fillStyle='#ff2f9a';ctx.globalAlpha=Math.abs(Math.sin(f.life*14));ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('⚠ БАЛІСТИКА',W/2,24);ctx.globalAlpha=1}
     else if(f.k==='flash'){ctx.fillStyle='rgba(255,80,60,'+(f.life*.6)+')';ctx.fillRect(0,0,W,H)}
   }
 
-  if(ewArm){ctx.fillStyle='#8fd3ffcc';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('Торкніться поля — зона РЕБ',W/2,24)}
-  if(st.paused&&st.phase==='run'){ctx.fillStyle='#ffffffcc';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('ПАУЗА — плануйте',W/2,44)}
+  ctx.textAlign='center';ctx.font='bold 13px system-ui';
+  if(place){ctx.fillStyle='#ffd700';ctx.fillText('Торкніться карти, щоб поставити: '+TYPES[place].name,W/2,H-12)}
+  else if(moveArm){ctx.fillStyle='#ffd700';ctx.fillText('Торкніться точки призначення',W/2,H-12)}
+  else if(st.paused&&st.phase==='run'){ctx.fillStyle='#ffffffcc';ctx.fillText('ПАУЗА — плануйте',W/2,H-12)}
+  else if(st.phase==='buy'&&!st.units.length){ctx.fillStyle='#ffffffcc';ctx.fillText('Оберіть засіб унизу й поставте його на карту',W/2,H-12)}
 }
 
 // ---------- Інтерфейс ----------
-const $ = id=>document.getElementById(id);
-function ui(){
-  $('hMoney').textContent = '💰 '+Math.floor(st.money);
-  $('hWave').textContent = 'Хвиля '+st.wave + (st.phase==='run'?' ⚔':'');
-  $('bPause').textContent = st.paused?'▶':'⏸';
-  $('bSpeed').textContent = '×'+st.speed;
-  const p = $('panel'); let h='';
-  const money = Math.floor(st.money);
+function ui(force){
+  const stock=st.stock;
+  $('hMoney').textContent='💰 '+Math.floor(st.money);
+  $('hWave').textContent='Хвиля '+st.wave+(st.phase==='run'?' ⚔':'');
+  $('bPause').textContent=st.paused?'Далі':'Пауза';
+  $('bSpeed').textContent='×'+st.speed;
+  $('res').innerHTML=Object.keys(RES).map(k=>`<span class="${stock[k]<(k==='pac'?1:k==='mis'?3:20)?'low':''}">${RES[k].icon} ${Math.floor(stock[k])}</span>`).join('');
 
-  if(sel!==null){
-    const s = st.slots[sel];
-    if(!s.t){
-      h += '<div class="hint">Оберіть, що збудувати на майданчику:</div><div class="row">';
-      for(const k in TYPES){const T=TYPES[k];
-        h += `<button class="btn" data-a="build" data-k="${k}" ${money<T.cost?'disabled':''}><b>${T.name}</b> · ${T.cost}💰<small>${T.desc}</small></button>`;}
-      h += '</div>';
+  const money=Math.floor(st.money); let h='';
+  if(sel){
+    const T=TYPES[sel.type], fixed=T.speed===0;
+    h+=`<div class="hint"><b>${T.name}</b> <span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span> · ${T.desc}<br>Бʼє: ${T.air.map(a=>THREATS[a].name).join(', ')} · ресурс: ${RES[T.res].icon} ${RES[T.res].name}${T.use>1?' ×'+T.use:''}</div><div class="row">`;
+    if(!fixed) h+=`<button class="btn ${moveArm?'on':''}" data-a="move"><b>Перемістити</b><small>швидкість ${T.speed} · на ході не стріляє</small></button>`;
+    h+=`<button class="btn warn" data-a="sell"><b>Продати</b><small>+${Math.floor(T.cost*.5)}💰</small></button>`;
+    h+=`<button class="btn" data-a="close"><b>Закрити</b></button></div>`;
+  } else {
+    h+=`<div class="tabs"><button class="tab ${tab==='build'?'on':''}" data-a="tab" data-k="build">Збудувати</button><button class="tab ${tab==='supply'?'on':''}" data-a="tab" data-k="supply">Склад і ремонт</button></div>`;
+    if(tab==='build'){
+      h+=`<div class="row">`;
+      for(const k of TYPE_ORDER){const T=TYPES[k],fixed=T.speed===0;
+        h+=`<button class="btn ${place===k?'on':''}" data-a="build" data-k="${k}" ${money<T.cost?'disabled':''}><b>${T.name}</b> · ${T.cost}💰<br><span class="tag ${fixed?'fix':''}">${fixed?'стаціонарний':'мобільний'}</span><span class="tag">${RES[T.res].icon}</span><small>${T.desc}</small></button>`}
+      h+=`</div>`;
     } else {
-      const T = TYPES[s.t.type];
-      const mx = Math.round(T.ammo*(s.t.lv>1?1.5:1));
-      const refill = Math.ceil((mx-s.t.ammo)*T.cost*.5/T.ammo);
-      h += `<div class="hint"><b>${T.name}</b> ${s.t.lv>1?'★':''} · набоїв ${s.t.ammo}/${mx}</div><div class="row">`;
-      h += `<button class="btn" data-a="refill" ${(refill<=0||money<refill)?'disabled':''}><b>Поповити набої</b><small>${refill>0?refill+'💰':'повний'}</small></button>`;
-      h += `<button class="btn" data-a="up" ${(s.t.lv>1||money<Math.ceil(T.cost*.7))?'disabled':''}><b>Покращити ★</b><small>${s.t.lv>1?'максимум':Math.ceil(T.cost*.7)+'💰 · +40% шкода, +25% радіус'}</small></button>`;
-      h += `<button class="btn warn" data-a="sell"><b>Продати</b><small>+${Math.floor(T.cost*.5)}💰</small></button>`;
-      h += `<button class="btn" data-a="close"><b>Закрити</b></button></div>`;
+      h+=`<div class="row">`;
+      for(const k in RES){const R=RES[k];
+        h+=`<button class="btn" data-a="buy" data-k="${k}" ${money<R.cost?'disabled':''}><b>${R.icon} +${R.pack}</b> · ${R.cost}💰<small>${R.name}</small></button>`}
+      const dmg=st.cities.filter(c=>c.hp>0&&c.hp<100), rc=dmg.reduce((a,c)=>a+Math.ceil((100-c.hp)*.6),0);
+      h+=`<button class="btn" data-a="repair" ${(!dmg.length||money<rc)?'disabled':''}><b>Ремонт міст</b><small>${dmg.length?rc+'💰':'все ціле'}</small></button></div>`;
     }
-  } else if(st.phase==='buy'){
-    h += `<div class="hint">${st.lastBonus?'Хвиля відбита! Бонус +'+st.lastBonus+'💰. ':''}Підготовка до хвилі ${st.wave}. Торкніться майданчика, щоб будувати.</div><div class="row">`;
-    const dmg = st.cities.filter(c=>c.hp>0&&c.hp<100);
-    const rc = dmg.reduce((a,c)=>a+Math.ceil((100-c.hp)*.6),0);
-    h += `<button class="btn" data-a="repair" ${(!dmg.length||money<rc)?'disabled':''}><b>Ремонт міст</b><small>${dmg.length?rc+'💰':'все ціле'}</small></button>`;
-    h += `<button class="btn" data-a="refillall"><b>Поповити все</b><small>всі установки</small></button>`;
-    h += `<button class="btn go" data-a="start">▶ Почати хвилю ${st.wave}</button></div>`;
-  } else if(st.phase==='run'){
-    const cd = Math.ceil(Math.max(0,st.ewCd));
-    h += `<div class="hint">Торкніться загрози — позначити ціль. Майданчик — керування. Загроз: ${st.threats.length+st.queue.length}</div><div class="row">`;
-    h += `<button class="btn ${ewArm?'on':''}" data-a="ew" ${cd>0?'disabled':''}><b>📡 РЕБ</b><small>${cd>0?'перезарядка '+cd+' с':'сповільнює дрони в зоні'}</small></button>`;
-    h += `<button class="btn" data-a="pause"><b>${st.paused?'▶ Продовжити':'⏸ Пауза'}</b><small>думати можна на паузі</small></button></div>`;
+    if(st.phase==='buy') h+=`<div class="row" style="margin-top:6px"><button class="btn go" data-a="start">▶ Почати хвилю ${st.wave}</button></div>`;
+    else if(st.phase==='run') h+=`<div class="hint" style="margin-top:6px">Торкніться загрози — позначити ціль. Загроз: ${st.threats.length+st.queue.length}</div>`;
+    if(st.phase==='buy'&&st.lastBonus) h=`<div class="hint">Хвилю відбито! Бонус +${st.lastBonus}💰 і трохи ресурсів.</div>`+h;
   }
-  if(p._h!==h){ p._h=h; p.innerHTML=h; }
+  const p=$('panel'); if(force||p._h!==h){p._h=h;p.innerHTML=h}
 }
 
-function refillCost(s){
-  const T=TYPES[s.t.type], mx=Math.round(T.ammo*(s.t.lv>1?1.5:1));
-  return {mx, cost:Math.ceil((mx-s.t.ammo)*T.cost*.5/T.ammo)};
-}
-
-$('panel').addEventListener('click', e=>{
-  const b = e.target.closest('[data-a]'); if(!b||b.disabled) return;
-  const a = b.dataset.a, s = sel!==null? st.slots[sel]:null;
-  if(a==='build'){const T=TYPES[b.dataset.k]; if(st.money>=T.cost){st.money-=T.cost; s.t={type:b.dataset.k, ammo:T.ammo, cd:0, lv:1}; sel=null}}
-  else if(a==='refill'){const r=refillCost(s); if(st.money>=r.cost){st.money-=r.cost; s.t.ammo=r.mx}}
-  else if(a==='up'){const T=TYPES[s.t.type], c=Math.ceil(T.cost*.7); if(st.money>=c&&s.t.lv<2){st.money-=c; s.t.lv=2; s.t.ammo=Math.round(T.ammo*1.5)}}
-  else if(a==='sell'){st.money+=Math.floor(TYPES[s.t.type].cost*.5); s.t=null; sel=null}
-  else if(a==='close'){sel=null}
-  else if(a==='repair'){for(const c of st.cities) if(c.hp>0&&c.hp<100){const x=Math.ceil((100-c.hp)*.6); if(st.money>=x){st.money-=x;c.hp=100}}}
-  else if(a==='refillall'){for(const q of st.slots) if(q.t){const r=refillCost(q); if(r.cost>0&&st.money>=r.cost){st.money-=r.cost;q.t.ammo=r.mx}}}
-  else if(a==='start'){startWave(); return}
-  else if(a==='ew'){ewArm=!ewArm}
-  else if(a==='pause'){st.paused=!st.paused}
-  ui();
+$('panel').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b||b.disabled) return;
+  const a=b.dataset.a,k=b.dataset.k;
+  if(a==='tab'){tab=k;place=null}
+  else if(a==='build'){place=place===k?null:k;sel=null;moveArm=false}
+  else if(a==='buy'){const R=RES[k];if(st.money>=R.cost){st.money-=R.cost;st.stock[k]+=R.pack}}
+  else if(a==='repair'){for(const c of st.cities)if(c.hp>0&&c.hp<100){const x=Math.ceil((100-c.hp)*.6);if(st.money>=x){st.money-=x;c.hp=100}}}
+  else if(a==='start'){startWave();return}
+  else if(a==='move'){moveArm=!moveArm;place=null}
+  else if(a==='sell'){st.money+=Math.floor(TYPES[sel.type].cost*.5);st.units=st.units.filter(u=>u!==sel);sel=null;moveArm=false}
+  else if(a==='close'){sel=null;moveArm=false}
+  ui(true);
 });
 
 function toField(ev){
-  const r = cv.getBoundingClientRect(), d = cv.width/r.width;
-  return {x:((ev.clientX-r.left)*d-offX)/scale, y:((ev.clientY-r.top)*d-offY)/scale};
+  const r=cv.getBoundingClientRect(),d=cv.width/r.width;
+  return {x:((ev.clientX-r.left)*d-offX)/scale,y:((ev.clientY-r.top)*d-offY)/scale};
 }
-cv.addEventListener('pointerdown', ev=>{
+cv.addEventListener('pointermove',ev=>{hover=toField(ev)});
+cv.addEventListener('pointerdown',ev=>{
   if(st.over) return;
-  const p = toField(ev);
-  if(ewArm && st.ewCd<=0){
-    st.zones.push({x:p.x,y:p.y,r:75,life:7}); st.ewCd=22; ewArm=false; ui(); return;
+  const p=toField(ev); hover=p;
+  if(place){
+    const T=TYPES[place];
+    if(inUkraine(p.x,p.y)&&!st.units.some(u=>dist(u,p)<18)&&st.money>=T.cost){
+      st.money-=T.cost;
+      const u={type:place,x:p.x,y:p.y,cd:0,moving:false};
+      st.units.push(u); place=null; sel=u;
+    } else if(!inUkraine(p.x,p.y)) { toast('Ставити можна лише на території України') }
+    ui(true); return;
   }
-  // загроза?
-  let bt=null, bd=26;
-  for(const th of st.threats){const d=dist(p,th); if(d<bd){bd=d;bt=th}}
-  if(bt){ st.mark = st.mark===bt? null : bt; return; }
-  // майданчик?
-  let bi=null; bd=26;
-  st.slots.forEach((s,i)=>{const d=dist(p,s); if(d<bd){bd=d;bi=i}});
-  sel = bi===sel? null : bi;
-  ui();
+  if(moveArm&&sel){
+    if(inUkraine(p.x,p.y)&&!st.units.some(u=>u!==sel&&dist(u,p)<18)){sel.mx=p.x;sel.my=p.y;sel.moving=true;moveArm=false}
+    else toast('Сюди переміститись не можна');
+    ui(true); return;
+  }
+  let bt=null,bd=24;
+  for(const th of st.threats){const d=dist(p,th);if(d<bd){bd=d;bt=th}}
+  if(bt){st.mark=st.mark===bt?null:bt;return}
+  let bu=null;bd=20;
+  for(const u of st.units){const d=dist(p,u);if(d<bd){bd=d;bu=u}}
+  sel=bu===sel?null:bu; moveArm=false; ui(true);
 });
 
-function resize(){
-  const r = cv.parentElement.getBoundingClientRect(), d = window.devicePixelRatio||1;
-  cv.width = r.width*d; cv.height = r.height*d;
-  scale = Math.min(cv.width/W, cv.height/H);
-  offX = (cv.width-W*scale)/2; offY = (cv.height-H*scale)/2;
-}
-window.addEventListener('resize', resize);
+let toastT=0,toastMsg='';
+function toast(m){toastMsg=m;toastT=1.6}
 
-$('bPause').onclick = ()=>{ if(st.phase==='run'){st.paused=!st.paused; ui()} };
-$('bSpeed').onclick = ()=>{ st.speed = st.speed===1?2:1; ui() };
-$('bHelp').onclick = ()=>{ $('help').classList.add('show'); if(st.phase==='run'){st.paused=true; ui()} };
-$('hClose').onclick = ()=>{ $('help').classList.remove('show') };
-$('oB').onclick = newGame;
+function resize(){
+  const r=cv.parentElement.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  cv.width=r.width*d;cv.height=r.height*d;
+  scale=Math.min(cv.width/W,cv.height/H);
+  offX=(cv.width-W*scale)/2;offY=(cv.height-H*scale)/2;
+}
+window.addEventListener('resize',resize);
+
+$('bPause').onclick=()=>{if(st.phase==='run'){st.paused=!st.paused;ui(true)}};
+$('bSpeed').onclick=()=>{st.speed=st.speed===1?2:1;ui(true)};
+$('bHelp').onclick=()=>{$('help').classList.add('show');if(st.phase==='run'){st.paused=true;ui(true)}};
+$('hClose').onclick=()=>$('help').classList.remove('show');
+$('oB').onclick=newGame;
 
 // ---------- Цикл ----------
-let last = performance.now(), acc = 0;
+let last=performance.now(),acc=0;
 function loop(now){
-  const dt = Math.min(.05,(now-last)/1000); last = now;
-  if(st.phase==='run' && !st.paused && !st.over) update(dt*st.speed);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(st.phase==='run'&&!st.paused&&!st.over) update(dt*st.speed);
+  else if(st.units.some(u=>u.moving)&&!st.over&&!st.paused) { // на підготовці засоби теж можуть їхати
+    for(const u of st.units) if(u.moving){const T=TYPES[u.type],dx=u.mx-u.x,dy=u.my-u.y,d=Math.hypot(dx,dy),v=T.speed*dt*st.speed;
+      if(d<=v){u.x=u.mx;u.y=u.my;u.moving=false}else{u.x+=dx/d*v;u.y+=dy/d*v}}
+  }
   draw();
-  acc += dt; if(acc>.3){acc=0; if(!$('help').classList.contains('show')) ui()}
+  if(toastT>0){toastT-=dt;ctx.setTransform(scale,0,0,scale,offX,offY);ctx.fillStyle='#ff9a9a';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText(toastMsg,W/2,H-32)}
+  acc+=dt;if(acc>.25){acc=0;if(!$('help').classList.contains('show')) ui()}
   requestAnimationFrame(loop);
 }
-newGame(); resize();
-if(!localStorage.getItem('defendus_seen')){localStorage.setItem('defendus_seen','1'); $('help').classList.add('show')}
+
+newGame();resize();
+if(!localStorage.getItem('defendus_seen2')){localStorage.setItem('defendus_seen2','1');$('help').classList.add('show')}
 requestAnimationFrame(loop);
 </script>
 </body>
