@@ -142,6 +142,16 @@ const THREATS = {
   cruise:   {name:'Крилата',   hp:5,  speed:62,  dmg:32, pw:20, reward:18, col:'#ff5a5a', from:['N','S']},
   ballistic:{name:'Балістика', hp:10, speed:115, dmg:55, pw:30, reward:40, col:'#ff2f9a', from:['E','S']}
 };
+// автопоповнення: докуповуємо пачку, коли запас нижче порогу
+const AUTO_MIN = {ammo:60, mis:4, pac:1, ew:20};
+let AUTO = {}; try{AUTO=JSON.parse(localStorage.getItem('defendus_auto')||'{}')}catch(e){}
+function autoBuy(){
+  for(const k in RES){
+    if(!AUTO[k]) continue;
+    let n=0;
+    while(st.stock[k]<AUTO_MIN[k]&&st.money>=RES[k].cost&&n++<3){st.money-=RES[k].cost;st.stock[k]+=RES[k].pack;st.autoFlash=k}
+  }
+}
 // вартість відновлення за одиницю (до повного)
 const FIX = {hp:.25, power:.8, life:.6};
 
@@ -258,6 +268,7 @@ function hitCity(c,D){
 function update(dt){
   st.t+=dt;
   while(st.queue.length&&st.queue[0].t<=st.t) spawn(st.queue.shift().type);
+  autoBuy();
 
   // енергетика та життєзабезпечення міст
   for(const c of st.cities){
@@ -557,6 +568,8 @@ function ui(force){
       h+=`<div class="row">`;
       for(const k in RES){const R=RES[k];
         h+=`<button class="btn" data-a="buy" data-k="${k}" ${money<R.cost?'disabled':''}><b>${R.icon} +${R.pack}</b> · ${R.cost}💰<small>${R.name}</small></button>`}
+      h+=`</div><div class="hint" style="margin:8px 0 4px">Автопоповнення: коли запас малий і вистачає грошей, пачка докуповується сама.</div><div class="row">`;
+      for(const k in RES){h+=`<button class="btn s ${AUTO[k]?'on':''}" data-a="auto" data-k="${k}">${RES[k].icon} ${AUTO[k]?'Авто: так':'Авто: ні'}<small>при &lt; ${AUTO_MIN[k]}</small></button>`}
       h+=`</div>`;
     } else {
       h+=`<div class="hint">Влучання б’ють по ХП і по ⚡ електромережі. Без світла (⚡&lt;50) тане 💧 життєзабезпечення, а коли воно на нулі, ХП міста спадає.</div>`;
@@ -579,6 +592,7 @@ $('sheet').addEventListener('click',e=>{
   else if(a==='tab'){tab=k;place=null}
   else if(a==='build'){place=place===k?null:k;sel=null;moveArm=false;if(place)open=false}
   else if(a==='cancel'){place=null;moveArm=false}
+  else if(a==='auto'){AUTO[k]=!AUTO[k];localStorage.setItem('defendus_auto',JSON.stringify(AUTO));if(AUTO[k]&&st.phase==='buy')autoBuy()}
   else if(a==='buy'){const R=RES[k];if(st.money>=R.cost){st.money-=R.cost;st.stock[k]+=R.pack}}
   else if(a==='rhp'||a==='rpow'||a==='rlife'){
     const f=a==='rhp'?['hp',c.max-c.hp]:a==='rpow'?['power',100-c.power]:['life',100-c.life];
