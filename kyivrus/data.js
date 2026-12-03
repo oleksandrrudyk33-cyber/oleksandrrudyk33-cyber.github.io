@@ -202,3 +202,33 @@ const BIOMES = {
   mountain: { sky: ['#6b88b0', '#d2deee'], far: '#8da2bf', mid: '#5a7a60', ground: '#4e6b4a', ground2: '#3d5a3c', path: '#7a6a55', obj: 'pine', tree: 'pine', peaks: 1 },
   city: { sky: ['#f2a65a', '#ffe3ae'], far: '#c79868', mid: '#a67c52', ground: '#8a7a62', ground2: '#75664f', path: '#9b8a70', obj: 'wall', tree: 'wall' }
 };
+
+/* ===== Дерево навичок: 1 очко за кожен рівень героя ===== */
+const SKILL_TREE = [
+  { id: 'war', n: 'Воїн', d: 'Атака, швидкість і крит', color: '#e0504a', skills: [
+    { id: 'str', n: 'Міцна рука', ic: 'sword', max: 5, tier: 0, m: { atkPct: .03 }, d: '+3% до атаки' },
+    { id: 'aim', n: 'Влучний удар', ic: 'star', max: 5, tier: 0, m: { crit: .015 }, d: '+1,5% до шансу крит. удару' },
+    { id: 'fury', n: 'Лють', ic: 'sword', max: 5, tier: 1, m: { critDmg: .06 }, d: '+6% до крит. шкоди' },
+    { id: 'haste', n: 'Швидкі руки', ic: 'bolt', max: 5, tier: 1, m: { spd: .025 }, d: '+2,5% до швидкості атаки' },
+    { id: 'blood', n: 'Кров ворога', ic: 'heart', max: 5, tier: 2, m: { lifesteal: .008 }, d: '+0,8% життєкрадіжки' },
+    { id: 'wrath', n: 'Перунів гнів', ic: 'bolt', max: 3, tier: 3, m: { atkPct: .08, critDmg: .08 }, d: '+8% до атаки та крит. шкоди' }
+  ] },
+  { id: 'def', n: 'Захисник', d: 'Живучість і захист', color: '#4aa3ff', skills: [
+    { id: 'skin', n: 'Товста шкіра', ic: 'shield', max: 5, tier: 0, m: { defPct: .03 }, d: '+3% до захисту' },
+    { id: 'vital', n: 'Міцне здоров\'я', ic: 'heart', max: 5, tier: 0, m: { hpPct: .03 }, d: '+3% до здоров\'я' },
+    { id: 'recover', n: 'Відновлення', ic: 'drop', max: 5, tier: 1, m: { regenPct: .003 }, d: '+0,3% здоров\'я щосекунди' },
+    { id: 'thorns', n: 'Колючий щит', ic: 'shield', max: 5, tier: 1, m: { thorns: .04 }, d: 'Повертає +4% шкоди нападнику' },
+    { id: 'iron', n: 'Незламність', ic: 'shield', max: 5, tier: 2, m: { dmgRed: .02 }, d: '−2% отриманої шкоди' },
+    { id: 'phoenix', n: 'Друге життя', ic: 'cup', max: 1, tier: 3, flag: 'revive', d: 'Раз за рівень: смертельний удар лишає живим і лікує 40%' }
+  ] },
+  { id: 'loot', n: 'Здобич', d: 'Золото, досвід і лут', color: '#e0b93b', skills: [
+    { id: 'gold', n: 'Золота жилка', ic: 'coin', max: 5, tier: 0, m: { goldPct: .04 }, d: '+4% золота' },
+    { id: 'learn', n: 'Допитливість', ic: 'star', max: 5, tier: 0, m: { xp: .04 }, d: '+4% досвіду' },
+    { id: 'lucky', n: 'Щасливчик', ic: 'clover', max: 5, tier: 1, m: { luck: .03 }, d: '+3% удачі (рідкісніший лут)' },
+    { id: 'walk', n: 'Швидка хода', ic: 'boot', max: 5, tier: 1, m: { move: .03 }, d: '+3% до швидкості ходьби' },
+    { id: 'trade', n: 'Торговець', ic: 'coin', max: 5, tier: 2, m: { sell: .04, forge: .03 }, d: '+4% ціни продажу, −3% вартості кування' },
+    { id: 'hoard', n: 'Скарбничий', ic: 'clover', max: 3, tier: 3, m: { drop: .15 }, d: '+15% шансу, що ворог залишить предмет' }
+  ] }
+];
+const SKILL = {}; SKILL_TREE.forEach(b => b.skills.forEach(s => { s.branch = b.id; SKILL[s.id] = s; }));
+const TIER_PTS = 5; // очок у гілці на кожен рівень глибини
