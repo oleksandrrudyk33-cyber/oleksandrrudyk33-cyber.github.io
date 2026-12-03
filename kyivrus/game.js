@@ -902,7 +902,7 @@ function renderInv() {
       (isEq ? '' : '<button class="btn" data-a="sell" data-u="' + sel.uid + '">Продати · ' + fmt(sellPrice(sel)) + ' з.</button>') + '</div>';
   } else ui.sel = null;
   const html = '<div class="invhead"><h2>Спорядження</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
-    '<div class="inv"><div class="inv-l"><canvas id="prev" width="112" height="112"></canvas><div class="slots">' + slots + '</div>' +
+    '<div class="inv"><div class="inv-l"><div class="eq"><canvas id="prev" width="112" height="112"></canvas><div class="slots">' + slots + '</div></div>' +
     '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div>' + setPanel() + '</div>' +
     '<div class="inv-r"><div class="tools"><button class="btn" data-a="best">Одягнути найкраще</button><button class="btn" data-a="junk">Продати непотріб</button><span class="dim">' + P.bag.length + ' / ' + MAXBAG + '</span></div>' +
     '<div class="bag">' + (bag || '<p class="hint">Сумка порожня. Бий ворогів і відкривай скрині.</p>') + '</div><div class="detail">' + detail + '</div></div></div>';
