@@ -454,5 +454,141 @@ const SPR = (() => {
     if (B.dark) { g.fillStyle = 'rgba(8,14,20,' + B.dark + ')'; g.fillRect(0, 0, 320, 180); }
   }
 
-  return { mk, ctxOf, shade, outline, flashOf, humanoid, beast, chestSprite, propSprite, iconCanvas, itemIcon, dropIcon, drawBg, disc, RAR_COL, PAL };
+  /* ---------- табір: поселення, що росте ---------- */
+  function drawTown(g, L, t, T) {
+    const W = 320, H = 112, GY = 88;
+    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    const night = 0;
+    // небо
+    const sky = ['#2f2a55', '#3d3562', '#52406c', '#6d4a70', '#8f5a72', '#b86c6a', '#d98a62', '#eaa66a'];
+    for (let i = 0; i < 8; i++) R(0, i * 11, W, 12, sky[i]);
+    R(250, 22, 12, 12, '#ffe9a8'); R(252, 20, 8, 16, '#ffe9a8'); R(248, 24, 16, 8, '#ffe9a8'); R(252, 24, 8, 8, '#fff6d0');
+    for (let i = 0; i < 26; i++) { const sx = (i * 67) % W, sy = (i * 29) % 40; if (((i * 7 + Math.floor(t * 2)) % 5) !== 0) R(sx, sy, 1, 1, '#f0e8ff'); }
+    // далекі пагорби та ліс
+    for (let x = 0; x < W; x += 2) { const hh = 14 + Math.sin(x * .035) * 6 + Math.sin(x * .09) * 3; R(x, GY - 18 - hh + 14, 2, hh + 6, '#4a3a5e'); }
+    for (let x = 0; x < W; x += 5) { const th = 8 + ((x * 13) % 7); R(x + 1, GY - 12 - th, 1, th, '#2d2a42'); R(x, GY - 12 - th + 3, 3, th - 3, '#2d2a42'); R(x - 1, GY - 12 - th + 6, 5, 4, '#2d2a42'); }
+    // земля
+    R(0, GY, W, H - GY, '#4d6a3a'); R(0, GY, W, 2, '#6a8a48'); R(0, GY + 8, W, 3, '#3e5830');
+    R(0, GY + 12, W, 8, '#7a5e3c'); R(0, GY + 12, W, 1, '#8c6e48'); for (let x = 0; x < W; x += 9) R(x + (x % 3), GY + 15, 3, 1, '#5e4630');
+    for (let x = 3; x < W; x += 11) R(x, GY + 3 + (x % 4), 1, 2, '#7ea455');
+    // частокіл і мури залежно від розвитку
+    const wallC = T >= 20 ? '#8d8a96' : '#6b4a2c';
+    if (T >= 8) {
+      const wh = T >= 32 ? 17 : T >= 20 ? 14 : 10;
+      for (let x = 0; x < W; x += 4) { const top = GY - wh - ((x * 7) % 3 === 0 && T < 20 ? 2 : 0); R(x, top, 3, GY - top, wallC); R(x, top, 3, 1, T >= 20 ? '#b0adb8' : '#8a6238'); R(x + 3, top + 2, 1, GY - top - 2, '#2a1c10'); }
+      if (T >= 20) for (let x = 0; x < W; x += 8) R(x, GY - wh - 2, 4, 2, '#a5a2ae');
+    }
+    const logs = (x, y, w, h, c) => { R(x, y, w, h, c); for (let yy = y + 3; yy < y + h; yy += 3) R(x, yy, w, 1, '#00000030'); R(x, y, 1, h, '#ffffff14'); };
+    const stone = (x, y, w, h, c) => { R(x, y, w, h, c); for (let yy = y + 3, k = 0; yy < y + h; yy += 3, k++) { R(x, yy, w, 1, '#00000033'); for (let xx = x + (k % 2) * 3; xx < x + w; xx += 6) R(xx, yy - 3, 1, 3, '#00000026'); } };
+    const roof = (cx, y, w, h, c, hi) => { for (let i = 0; i < h; i++) { const ww = Math.round(w * (i + 1) / h); R(cx - ww / 2, y + i, ww, 1, i % 3 === 2 ? (hi || c) : c); } R(cx - w / 2 - 1, y + h - 1, w + 2, 1, '#00000040'); };
+    const win = (x, y, on) => { R(x, y, 3, 3, '#2a1c10'); R(x + 1, y + 1, 1, 1, on ? '#ffd070' : '#5a4a60'); if (on) R(x, y + 3, 3, 1, '#ffd07050'); };
+    const door = (x, y, h) => { R(x, y, 4, h, '#2a1c10'); R(x + 3, y + h / 2, 1, 1, '#c9a043'); };
+    const dome = (cx, y, r, c, hi, gold) => { for (let dy = 0; dy < r * 2; dy++) { const f = dy < r ? dy / r : 1 - (dy - r) / (r * 1.2); const hw = Math.max(0, Math.round(r * Math.sin(Math.min(1, f) * Math.PI / 2 + .02) * (dy < r ? 1 : 1))); const w = dy < r ? Math.round(r * Math.sqrt(1 - Math.pow(1 - dy / r, 2))) : Math.round(r * (1 - (dy - r) / (r * 1.0)) * .95 + .5); if (w > 0) R(cx - w, y + dy, w * 2, 1, dy % 4 === 1 ? hi : c); }
+      R(cx - 1, y - 5, 1, 6, gold || '#f0d060'); R(cx - 3, y - 3, 5, 1, gold || '#f0d060'); };
+    const flag = (x, y, c, ph) => { R(x, y, 1, 10, '#3a2a1a'); const w = Math.round(Math.sin(t * 5 + ph) * 1); R(x + 1, y, 6, 4, c); R(x + 6 + w, y + 1, 1, 2, c); };
+    const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * .7 + i / n) % 1; R(x + Math.sin(k * 6 + i) * 2, y - k * 18, 3 - Math.floor(k * 2), 3 - Math.floor(k * 2), 'rgba(220,215,225,' + (.55 - k * .5).toFixed(2) + ')'); } };
+    const plot = (cx, name) => { R(cx - 12, GY + 3, 24, 3, '#5a4630'); for (const dx of [-12, 11]) R(cx + dx, GY - 4, 1, 7, '#8a6238'); R(cx - 12, GY - 3, 24, 1, '#b99a68'); };
+
+    // --- мисливський двір (x=24)
+    { const l = L.hunt | 0, cx = 24;
+      if (!l) plot(cx, 'hunt'); else {
+        const w = 14 + l * 1.5, h = 9 + Math.min(l, 6);
+        logs(cx - w / 2, GY - h, w, h, '#6a4a2c'); roof(cx, GY - h - 7 - Math.floor(l / 3), w + 6, 7 + Math.floor(l / 3), l >= 5 ? '#4a6a3a' : '#8a6a3a', '#a58850'); door(cx - 2, GY - 7, 7); if (l >= 2) win(cx + w / 2 - 5, GY - h + 3, true);
+        if (l >= 4) { R(cx - 6, GY - h - 9 - Math.floor(l / 3), 1, 3, '#e8dcc0'); R(cx - 8, GY - h - 10 - Math.floor(l / 3), 2, 1, '#e8dcc0'); R(cx + 5, GY - h - 9 - Math.floor(l / 3), 1, 3, '#e8dcc0'); R(cx + 6, GY - h - 10 - Math.floor(l / 3), 2, 1, '#e8dcc0'); }
+        const rx = cx + w / 2 + 2; R(rx, GY - 11, 1, 11, '#5a3a1a'); R(rx + 12, GY - 11, 1, 11, '#5a3a1a'); R(rx, GY - 11, 13, 1, '#5a3a1a');
+        for (let i = 0; i < Math.min(5, l); i++) R(rx + 1 + i * 2.4, GY - 10, 2, 5 + (i % 2) * 2, ['#9a6a3a', '#7a7a80', '#b08a5a', '#6a4a2a', '#c0b090'][i]);
+        if (l >= 3) for (let i = -1; i < 2; i += 2) R(cx - w / 2 - 5, GY - 3, 4, 1, '#c8a850'), R(cx - w / 2 - 6, GY - 5, 1, 3, '#8a6238'), R(cx - w / 2 - 2, GY - 5, 1, 3, '#8a6238');
+        if (l >= 6) { const hx = cx + w / 2 + 6 + Math.round(Math.sin(t * 2) * 1.5); R(hx, GY - 5, 6, 3, '#8a6a4a'); R(hx + 5, GY - 7, 3, 3, '#8a6a4a'); R(hx, GY - 2, 1, 2, '#6a4a2a'); R(hx + 4, GY - 2, 1, 2, '#6a4a2a'); R(hx + 6, GY - 6, 1, 1, '#000'); R(hx - 1, GY - 6 + (Math.floor(t * 6) % 2), 1, 2, '#8a6a4a'); }
+        if (l >= 7) { smoke(cx - w / 2 + 3, GY - h - 8, 3); }
+        if (l >= 8) { R(cx - 5, GY - h - 14, 10, 1, '#c9a043'); R(cx - 6, GY - h - 16, 1, 3, '#c9a043'); R(cx + 5, GY - h - 16, 1, 3, '#c9a043'); }
+      } }
+    // --- кузня (x=62)
+    { const l = L.forge | 0, cx = 64;
+      if (!l) plot(cx, 'forge'); else {
+        const w = 16 + l * 2, h = 10 + Math.min(l * 1.2, 9);
+        if (l >= 3) { stone(cx - w / 2, GY - h, w, h, '#77737f'); logs(cx - w / 2, GY - h, w, Math.floor(h / 2), '#6a4a2c'); } else logs(cx - w / 2, GY - h, w, h, '#6a4a2c');
+        roof(cx, GY - h - 6, w + 4, 6, l >= 5 ? '#4c4a58' : '#5a3a22', '#6e6a7a');
+        const chx = cx + w / 2 - 6, chh = 8 + Math.min(l, 6); stone(chx, GY - h - chh + 2, 5, chh, '#5a5662');
+        smoke(chx + 2, GY - h - chh, 4);
+        R(cx - w / 2 + 3, GY - 8, 6, 8, '#1a1018'); R(cx - w / 2 + 4, GY - 7, 4, 7, (Math.floor(t * 5) % 3 === 0) ? '#ff7a2a' : '#e0561e'); R(cx - w / 2 + 5, GY - 5, 2, 4, '#ffd060');
+        const ax = cx + 2; R(ax, GY - 6, 5, 2, '#3a3a44'); R(ax + 1, GY - 4, 3, 4, '#2a2a34'); R(ax - 1, GY - 7, 2, 1, '#3a3a44');
+        if (l >= 2 && Math.floor(t * 4) % 2 === 0) { R(ax + 1, GY - 9, 1, 1, '#ffe08a'); R(ax + 4, GY - 10, 1, 1, '#ffb040'); }
+        if (l >= 4) { R(cx + w / 2 + 2, GY - 8, 1, 8, '#5a3a1a'); R(cx + w / 2 + 2, GY - 8, 6, 1, '#5a3a1a'); for (let i = 0; i < 3; i++) R(cx + w / 2 + 3 + i * 2, GY - 7, 1, 5, '#c8ccd8'); }
+        if (l >= 6) { R(cx - w / 2 - 6, GY - 5, 5, 5, '#6a4a2c'); R(cx - w / 2 - 6, GY - 5, 5, 1, '#8a6a3c'); R(cx - w / 2 - 5, GY - 8, 3, 3, '#c8ccd8'); }
+        if (l >= 8) { flag(cx - w / 2 + 1, GY - h - 14, '#c0392b', 0); }
+      } }
+    // --- торжище (x=106)
+    { const l = L.market | 0, cx = 106;
+      if (!l) plot(cx, 'market'); else {
+        const n = Math.max(1, Math.min(4, Math.ceil(l / 2))), cols = [['#c0392b', '#f0e8d8'], ['#2f6bb0', '#f0e8d8'], ['#2f8a4a', '#f0e8d8'], ['#c9a043', '#f0e8d8']];
+        for (let i = 0; i < n; i++) {
+          const sx = cx - (n * 15) / 2 + i * 15, c = cols[i % 4];
+          R(sx, GY - 12, 1, 12, '#5a3a1a'); R(sx + 12, GY - 12, 1, 12, '#5a3a1a'); R(sx, GY - 6, 13, 3, '#8a6238'); R(sx, GY - 6, 13, 1, '#a58850');
+          for (let k = 0; k < 13; k += 2) R(sx + k, GY - 15, 2, 4, (k / 2) % 2 ? c[1] : c[0]); R(sx - 1, GY - 16, 15, 1, '#00000040');
+          for (let k = 0; k < 3; k++) R(sx + 2 + k * 3.5, GY - 8, 2, 2, ['#e0a030', '#c05030', '#a0c040'][(i + k) % 3]);
+        }
+        if (l >= 3) { R(cx - 27, GY - 7, 5, 7, '#6a4a2c'); R(cx - 27, GY - 7, 5, 1, '#8a6a3c'); R(cx - 27, GY - 4, 5, 1, '#3a2a1a'); }
+        if (l >= 4) { R(cx + 26, GY - 5, 5, 5, '#8a6238'); R(cx + 27, GY - 8, 3, 3, '#a58850'); }
+        if (l >= 5) { R(cx - 1, GY - 28, 1, 14, '#3a2a1a'); flag(cx, GY - 28, '#e0b93b', 1); }
+        if (l >= 7) { for (let i = 0; i < 4; i++) R(cx - 24 + i * 15, GY - 2, 4, 2, '#e0c040'); }
+        if (l >= 8) { R(cx - 30, GY - 2, 60, 2, '#a5894a'); }
+      } }
+    // --- казарма (x=156)
+    { const l = L.barracks | 0, cx = 156;
+      if (!l) plot(cx, 'barracks'); else if (l < 2) {
+        R(cx - 9, GY - 10, 1, 10, '#5a3a1a'); for (let i = 0; i < 10; i++) { const ww = 2 + i; R(cx - ww, GY - 10 + i, ww * 2, 1, '#b8ad92'); } R(cx - 2, GY - 5, 4, 5, '#3a2e22'); R(cx + 11, GY - 2, 6, 2, '#4a3a2a'); R(cx + 13, GY - 5 - (Math.floor(t * 8) % 2), 2, 3, '#ff9a3a');
+      } else {
+        const w = 18 + l * 2, h = 11 + Math.min(l * 1.5, 11), stoneB = l >= 5;
+        (stoneB ? stone : logs)(cx - w / 2, GY - h, w, h, stoneB ? '#8a8794' : '#6e4e2e'); door(cx - 2, GY - 8, 8); win(cx - w / 2 + 3, GY - h + 3, true); win(cx + w / 2 - 6, GY - h + 3, true);
+        roof(cx, GY - h - 6, w + 4, 6, stoneB ? '#5a4a68' : '#5a3a22', stoneB ? '#6e6080' : '#7a5a34');
+        if (l >= 4) { const tx = cx - w / 2 - 7, th = 18 + l; (stoneB ? stone : logs)(tx, GY - th, 8, th, stoneB ? '#7e7b88' : '#6e4e2e'); roof(tx + 4, GY - th - 6, 12, 6, '#5a3a22', '#7a5a34'); R(tx + 3, GY - th + 4, 2, 3, '#1a1018'); }
+        if (l >= 6) { const tx = cx + w / 2 - 1, th = 20 + l; (stoneB ? stone : logs)(tx, GY - th, 8, th, '#7e7b88'); roof(tx + 4, GY - th - 6, 12, 6, '#5a4a68', '#6e6080'); R(tx + 3, GY - th + 4, 2, 3, '#1a1018'); flag(tx + 4, GY - th - 16, '#c0392b', 2); }
+        if (l >= 3) flag(cx - 1, GY - h - 16, '#c0392b', 0.5);
+        if (l >= 7) { R(cx + w / 2 + 10, GY - 9, 2, 9, '#5a3a1a'); R(cx + w / 2 + 8, GY - 8, 6, 2, '#8a6238'); R(cx + w / 2 + 9, GY - 12, 4, 3, '#c9a043'); }
+        if (l >= 8) { R(cx - w / 2, GY - h - 8, w, 1, '#c9a043'); }
+      } }
+    // --- княжий терем (x=214)
+    { const l = L.terem | 0, cx = 214;
+      if (!l) plot(cx, 'terem'); else {
+        const w = 20 + l * 3, h = 12 + Math.min(l, 6) * 2;
+        logs(cx - w / 2, GY - h, w, h, '#7a5632'); R(cx - w / 2 - 2, GY - 3, w + 4, 3, '#5a4a40');
+        for (let x = cx - w / 2 + 3; x < cx + w / 2 - 4; x += 7) { win(x, GY - h + 4, true); if (h > 20) win(x, GY - h + 12, true); }
+        door(cx - 2, GY - 9, 9); R(cx - 5, GY - 2, 10, 2, '#8a8070');
+        roof(cx, GY - h - 8, w + 6, 8, l >= 5 ? '#b0392b' : '#8a4a2a', l >= 5 ? '#d05040' : '#a86038');
+        if (l >= 2) { for (let x = cx - w / 2 - 2; x < cx + w / 2 + 3; x += 3) R(x, GY - h - 1, 2, 1, '#c9a043'); }
+        if (l >= 3) { const tw = 12, tx = cx - tw / 2, th = 10 + l; logs(tx, GY - h - th, tw, th, '#82603a'); win(cx - 2, GY - h - th + 4, true); roof(cx, GY - h - th - 8, tw + 4, 8, l >= 5 ? '#b0392b' : '#8a4a2a', l >= 5 ? '#d05040' : '#a86038'); R(cx - 1, GY - h - th - 14, 1, 7, '#f0d060'); R(cx - 3, GY - h - th - 12, 5, 1, '#f0d060'); }
+        if (l >= 5) { const tx = cx - w / 2 - 9; logs(tx, GY - h + 2, 9, h - 2, '#82603a'); roof(tx + 4.5, GY - h - 6, 13, 7, '#b0392b', '#d05040'); win(tx + 3, GY - h + 8, true); const tx2 = cx + w / 2; logs(tx2, GY - h + 2, 9, h - 2, '#82603a'); roof(tx2 + 4.5, GY - h - 6, 13, 7, '#b0392b', '#d05040'); win(tx2 + 3, GY - h + 8, true); }
+        if (l >= 7) { flag(cx - w / 2 - 6, GY - h - 18, '#e0b93b', 0); flag(cx + w / 2 + 6, GY - h - 18, '#e0b93b', 1.5); }
+        if (l >= 8) { R(cx - w / 2 - 3, GY - 1, w + 6, 1, '#e0b93b'); for (let i = 0; i < 4; i++) R(cx - 12 + i * 8, GY - 3, 2, 3, '#e0b93b'); }
+      } }
+    // --- церква (x=282)
+    { const l = L.church | 0, cx = 282;
+      if (!l) plot(cx, 'church'); else {
+        const w = 14 + Math.min(l, 6) * 2, h = 12 + Math.min(l, 6) * 2, st = l >= 5;
+        (st ? stone : logs)(cx - w / 2, GY - h, w, h, st ? '#e8e2d2' : '#7a5632'); if (st) { R(cx - w / 2, GY - 2, w, 2, '#b8b2a2'); }
+        door(cx - 2, GY - 9, 9); if (st) R(cx - 3, GY - 11, 6, 2, '#b8b2a2'); win(cx - w / 2 + 2, GY - h + 5, true); win(cx + w / 2 - 5, GY - h + 5, true);
+        const gold = l >= 7, dc = gold ? '#e8c040' : l >= 5 ? '#2f6ab0' : '#6a4a2a', dh = gold ? '#fff0a0' : l >= 5 ? '#5a90d0' : '#8a6a3a';
+        if (l < 3) { roof(cx, GY - h - 7, w + 4, 7, '#5a3a22', '#7a5a34'); R(cx, GY - h - 12, 1, 6, '#f0d060'); R(cx - 2, GY - h - 10, 5, 1, '#f0d060'); }
+        else {
+          roof(cx, GY - h - 3, w + 2, 3, st ? '#d0c8b8' : '#5a3a22');
+          const r1 = l >= 6 ? 7 : 6; dome(cx, GY - h - r1 * 2 - 3, r1, dc, dh, '#f0d060');
+          if (l >= 6) for (const d of [-1, 1]) dome(cx + d * (w / 2 + 1), GY - h - 9, 3, dc, dh, '#f0d060');
+          if (l >= 8) for (const d of [-1, 1]) dome(cx + d * (w / 2 + 1 - 6), GY - h - 16 + 3, 3, dc, dh, '#f0d060');
+        }
+        if (l >= 4) { const bx = cx + w / 2 + 4; R(bx, GY - h - 2, 5, h + 2, st ? '#d8d2c2' : '#6a4a2c'); R(bx + 1, GY - h + 1, 3, 4, '#1a1018'); if (Math.floor(t * 1.4) % 3 === 0) R(bx + 2, GY - h + 4, 1, 2, '#e0c040'); roof(bx + 2.5, GY - h - 7, 8, 5, '#5a3a22'); }
+      } }
+    if (T === 0) { const cx = 160; for (let i = 0; i < 12; i++) { const ww = 2 + i; R(cx - ww, GY - 12 + i, ww * 2, 1, i % 4 === 3 ? '#9a8a6a' : '#b8ad92'); } R(cx - 2, GY - 6, 4, 6, '#3a2e22'); R(cx + 18, GY - 2, 8, 2, '#4a3a2a'); R(cx + 20, GY - 6 - (Math.floor(t * 8) % 2), 4, 4, '#ff9a3a'); R(cx + 21, GY - 5, 2, 3, '#ffe08a'); R(cx - 22, GY - 3, 6, 3, '#6a4a2c'); }
+    // перші кроки містян
+    const folk = Math.min(9, Math.floor(T / 3));
+    for (let i = 0; i < folk; i++) {
+      const sp = 3 + (i % 3), x = ((i * 53 + t * sp * (i % 2 ? 1 : -1)) % 340 + 340) % 340 - 10, c = ['#c0392b', '#2f6bb0', '#6a8a3a', '#a07040', '#8a5a9a'][i % 5];
+      const bob = Math.floor(t * 6 + i) % 2;
+      R(x, GY + 13 - bob, 3, 3, c); R(x, GY + 11 - bob, 3, 2, '#e3b48e'); R(x, GY + 16 - bob, 1, 1, '#2a1c10'); R(x + 2, GY + 16 - bob, 1, 1, '#2a1c10');
+    }
+    // вежі на краях великого граду
+    if (T >= 32) for (const tx of [4, 308]) { stone(tx, GY - 30, 10, 30, '#8d8a96'); R(tx - 1, GY - 32, 12, 3, '#a5a2ae'); for (let k = 0; k < 12; k += 4) R(tx - 1 + k, GY - 35, 3, 3, '#a5a2ae'); R(tx + 4, GY - 22, 2, 4, '#1a1018'); flag(tx + 4, GY - 46, T >= 48 ? '#e0b93b' : '#c0392b', tx); }
+    return g;
+  }
+
+  return { drawTown, mk, ctxOf, shade, outline, flashOf, humanoid, beast, chestSprite, propSprite, iconCanvas, itemIcon, dropIcon, drawBg, disc, RAR_COL, PAL };
 })();

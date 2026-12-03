@@ -202,3 +202,69 @@ const BIOMES = {
   mountain: { sky: ['#6b88b0', '#d2deee'], far: '#8da2bf', mid: '#5a7a60', ground: '#4e6b4a', ground2: '#3d5a3c', path: '#7a6a55', obj: 'pine', tree: 'pine', peaks: 1 },
   city: { sky: ['#f2a65a', '#ffe3ae'], far: '#c79868', mid: '#a67c52', ground: '#8a7a62', ground2: '#75664f', path: '#9b8a70', obj: 'wall', tree: 'wall' }
 };
+
+/* ===== Дерево навичок: 1 очко за кожен рівень героя ===== */
+const SKILL_TREE = [
+  { id: 'war', n: 'Воїн', d: 'Атака, швидкість і крит', color: '#e0504a', skills: [
+    { id: 'str', n: 'Міцна рука', ic: 'sword', max: 5, tier: 0, m: { atkPct: .03 }, d: '+3% до атаки' },
+    { id: 'aim', n: 'Влучний удар', ic: 'star', max: 5, tier: 0, m: { crit: .015 }, d: '+1,5% до шансу крит. удару' },
+    { id: 'fury', n: 'Лють', ic: 'sword', max: 5, tier: 1, m: { critDmg: .06 }, d: '+6% до крит. шкоди' },
+    { id: 'haste', n: 'Швидкі руки', ic: 'bolt', max: 5, tier: 1, m: { spd: .025 }, d: '+2,5% до швидкості атаки' },
+    { id: 'blood', n: 'Кров ворога', ic: 'heart', max: 5, tier: 2, m: { lifesteal: .008 }, d: '+0,8% життєкрадіжки' },
+    { id: 'wrath', n: 'Перунів гнів', ic: 'bolt', max: 3, tier: 3, m: { atkPct: .08, critDmg: .08 }, d: '+8% до атаки та крит. шкоди' }
+  ] },
+  { id: 'def', n: 'Захисник', d: 'Живучість і захист', color: '#4aa3ff', skills: [
+    { id: 'skin', n: 'Товста шкіра', ic: 'shield', max: 5, tier: 0, m: { defPct: .03 }, d: '+3% до захисту' },
+    { id: 'vital', n: 'Міцне здоров\'я', ic: 'heart', max: 5, tier: 0, m: { hpPct: .03 }, d: '+3% до здоров\'я' },
+    { id: 'recover', n: 'Відновлення', ic: 'drop', max: 5, tier: 1, m: { regenPct: .003 }, d: '+0,3% здоров\'я щосекунди' },
+    { id: 'thorns', n: 'Колючий щит', ic: 'shield', max: 5, tier: 1, m: { thorns: .04 }, d: 'Повертає +4% шкоди нападнику' },
+    { id: 'iron', n: 'Незламність', ic: 'shield', max: 5, tier: 2, m: { dmgRed: .02 }, d: '−2% отриманої шкоди' },
+    { id: 'phoenix', n: 'Друге життя', ic: 'cup', max: 1, tier: 3, flag: 'revive', d: 'Раз за рівень: смертельний удар лишає живим і лікує 40%' }
+  ] },
+  { id: 'loot', n: 'Здобич', d: 'Золото, досвід і лут', color: '#e0b93b', skills: [
+    { id: 'gold', n: 'Золота жилка', ic: 'coin', max: 5, tier: 0, m: { goldPct: .04 }, d: '+4% золота' },
+    { id: 'learn', n: 'Допитливість', ic: 'star', max: 5, tier: 0, m: { xp: .04 }, d: '+4% досвіду' },
+    { id: 'lucky', n: 'Щасливчик', ic: 'clover', max: 5, tier: 1, m: { luck: .03 }, d: '+3% удачі (рідкісніший лут)' },
+    { id: 'walk', n: 'Швидка хода', ic: 'boot', max: 5, tier: 1, m: { move: .03 }, d: '+3% до швидкості ходьби' },
+    { id: 'trade', n: 'Торговець', ic: 'coin', max: 5, tier: 2, m: { sell: .04, forge: .03 }, d: '+4% ціни продажу, −3% вартості кування' },
+    { id: 'hoard', n: 'Скарбничий', ic: 'clover', max: 3, tier: 3, m: { drop: .15 }, d: '+15% шансу, що ворог залишить предмет' }
+  ] }
+];
+const SKILL = {}; SKILL_TREE.forEach(b => b.skills.forEach(s => { s.branch = b.id; SKILL[s.id] = s; }));
+const TIER_PTS = 5; // очок у гілці на кожен рівень глибини
+
+/* ---------- комплекти предметів ---------- */
+const SETS = [
+  { id: 'druzh', n: 'Дружина Святослава', color: '#e0602e', act: 0,
+    pieces: { weapon: 'Спис дружинника', shield: 'Щит дружинника', helm: 'Шолом дружинника', body: 'Броня дружинника', boots: 'Чоботи дружинника', amulet: 'Гривна дружинника' },
+    bonus: { 2: { m: { atkPct: .08 }, d: '+8% атаки' }, 4: { m: { crit: .08, spd: .05 }, d: '+8% крит. шансу, +5% швидкості' }, 6: { m: { atkPct: .15, critDmg: .35 }, d: '+15% атаки, +35% крит. шкоди' } } },
+  { id: 'bereg', n: 'Захист Берегині', color: '#5aa0e0', act: 0,
+    pieces: { weapon: 'Посох Берегині', shield: 'Щит Берегині', helm: 'Вінок Берегині', body: 'Сорочка Берегині', boots: 'Постоли Берегині', amulet: 'Оберіг Берегині' },
+    bonus: { 2: { m: { defPct: .10 }, d: '+10% захисту' }, 4: { m: { hpPct: .12, regenPct: .004 }, d: '+12% здоров\'я, відновлення' }, 6: { m: { dmgRed: .10, hpPct: .12 }, d: '−10% отриманої шкоди, +12% здоров\'я' } } },
+  { id: 'kupets', n: 'Скарби купця', color: '#e0c040', act: 1,
+    pieces: { weapon: 'Ціпок купця', shield: 'Щит караванника', helm: 'Шапка купця', body: 'Каптан купця', boots: 'Чоботи мандрівника', amulet: 'Печатка купця' },
+    bonus: { 2: { m: { goldPct: .15 }, d: '+15% золота' }, 4: { m: { drop: .15, sell: .25 }, d: '+15% здобичі, +25% ціна продажу' }, 6: { m: { luck: .2, goldPct: .25 }, d: '+20% удачі, +25% золота' } } },
+  { id: 'myslyv', n: 'Мисливець нетрів', color: '#5ab85a', act: 1,
+    pieces: { weapon: 'Ратище мисливця', shield: 'Щит із барсучої шкіри', helm: 'Шолом із рогами', body: 'Ведмежа шкура', boots: 'Мисливські постоли', amulet: 'Ікло вовка' },
+    bonus: { 2: { m: { spd: .08 }, d: '+8% швидкості атаки' }, 4: { m: { crit: .08, move: .10 }, d: '+8% крит. шансу, +10% швидкості ходи' }, 6: { m: { lifesteal: .05, critDmg: .3 }, d: '+5% життєкрадіжки, +30% крит. шкоди' } } },
+  { id: 'volkhv', n: 'Спадок волхвів', color: '#b070e0', act: 2,
+    pieces: { weapon: 'Жезл волхва', shield: 'Щит Перуна', helm: 'Вінець волхва', body: 'Риза волхва', boots: 'Постоли віщуна', amulet: 'Громовий оберіг' },
+    bonus: { 2: { m: { xp: .15 }, d: '+15% досвіду' }, 4: { m: { hpPct: .10, luck: .08 }, d: '+10% здоров\'я, +8% удачі' }, 6: { m: { xp: .2, atkPct: .12, regenPct: .006 }, d: '+20% досвіду, +12% атаки, відновлення' } } },
+  { id: 'knyaz', n: 'Регалії князя', color: '#e04848', act: 3,
+    pieces: { weapon: 'Меч князя', shield: 'Княжий щит', helm: 'Княжа шапка', body: 'Княжа броня', boots: 'Княжі чоботи', amulet: 'Княжа гривна' },
+    bonus: { 2: { m: { atkPct: .06, defPct: .06 }, d: '+6% атаки й захисту' }, 4: { m: { hpPct: .12, goldPct: .12 }, d: '+12% здоров\'я, +12% золота' }, 6: { m: { atkPct: .12, dmgRed: .08, goldPct: .2, xp: .15 }, d: '+12% атаки, −8% шкоди, +20% золота, +15% досвіду' } } }
+];
+const SETBY = {}; SETS.forEach(s => SETBY[s.id] = s);
+
+/* ---------- табір ---------- */
+const CAMP_MAX = 8;
+const BUILDINGS = [
+  { id: 'forge', n: 'Кузня', base: 100, d: 'Дешевше кування, трохи більше атаки', m: { forge: .05, atkPct: .01 }, say: ['дешевше кування', '+атаки'] },
+  { id: 'market', n: 'Торжище', base: 80, d: 'Більше золота, вигідніший продаж', m: { goldPct: .04, sell: .05 } },
+  { id: 'barracks', n: 'Дружинна казарма', base: 140, d: 'Атака й шанс крит. удару', m: { atkPct: .03, crit: .005 } },
+  { id: 'church', n: 'Церква', base: 120, d: 'Здоров\'я та відновлення', m: { hpPct: .03, regenPct: .0015 } },
+  { id: 'hunt', n: 'Мисливський двір', base: 110, d: 'Більше здобичі та удачі', m: { drop: .04, luck: .02 } },
+  { id: 'terem', n: 'Княжий терем', base: 200, d: 'Досвід, захист і менше шкоди. Потребує розвитку інших споруд', m: { xp: .04, defPct: .02, dmgRed: .01 } }
+];
+const BLD = {}; BUILDINGS.forEach(b => BLD[b.id] = b);
+const MOD_LABEL = { forge: 'знижка на кування', atkPct: 'атаки', sell: 'ціна продажу', goldPct: 'золота', crit: 'крит. шансу', hpPct: 'здоров\'я', regenPct: 'відновлення', drop: 'здобичі', luck: 'удачі', xp: 'досвіду', defPct: 'захисту', dmgRed: 'менше шкоди', spd: 'швидкості атаки', critDmg: 'крит. шкоди', lifesteal: 'життєкрадіжки', move: 'швидкості ходи' };
