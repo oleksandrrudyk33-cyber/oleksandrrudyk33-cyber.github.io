@@ -2,12 +2,13 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Танковий марш</title>
 <meta name="theme-color" content="#141810">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#0f120c;color:#dfe5cf;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{height:100%;background:#0f120c;color:#dfe5cf;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #app{display:grid;height:100%;grid-template-columns:1fr 380px}
 #mapWrap{position:relative;min-width:0;min-height:0;overflow:hidden}
 #map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
@@ -31,8 +32,8 @@ html,body{height:100%;background:#0f120c;color:#dfe5cf;font-family:system-ui,-ap
 #res span b{color:#e8f0cf}
 #log{flex:1;min-height:0;overflow:hidden;padding:6px 12px;font-size:12px;line-height:1.35;border-top:1px solid #2b3322;color:#9aa683}
 #log div{margin-bottom:2px}#log .w{color:#f08a6a}#log .g{color:#9ad06a}#log .y{color:#e8c860}
-#ov{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(8,10,6,.82);padding:14px;overflow:auto;touch-action:pan-y}
-#ov .p{max-width:760px;width:100%;background:#1b2215;border:2px solid #4b5c36;border-radius:14px;padding:22px 24px;box-shadow:0 10px 40px #000a}
+#ov{position:absolute;inset:0;z-index:10;display:none;align-items:flex-start;justify-content:center;background:rgba(8,10,6,.82);padding:14px;overflow:auto;touch-action:pan-y}
+#ov .p{margin:auto;max-width:760px;width:100%;background:#1b2215;border:2px solid #4b5c36;border-radius:14px;padding:22px 24px;box-shadow:0 10px 40px #000a}
 #ov h1{font-size:26px;color:#f0f6d8;margin-bottom:4px}#ov h2{font-size:20px;color:#f0f6d8;margin-bottom:6px}
 #ov p{color:#b5c19b;font-size:14px;line-height:1.5;margin:6px 0}
 #ov .ctl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin:10px 0;color:#c9d4b0}
@@ -53,13 +54,42 @@ html,body{height:100%;background:#0f120c;color:#dfe5cf;font-family:system-ui,-ap
  .cr .xp{display:none}
  #btns{bottom:8px}
 }
+
+#btns #bFull,.rotnote{display:none}
+.rotnote{color:#e8c860!important}
+@media (pointer:coarse){
+ #btns{flex-direction:column;top:52px;bottom:auto;right:8px}
+ #btns button{min-width:70px;padding:11px 10px;font-size:13px;background:rgba(39,49,29,.82)}
+ #btns small{display:none}
+ #btns #bFull{display:block}
+}
+@media (pointer:coarse) and (orientation:portrait){.rotnote{display:block!important}}
+@media (max-height:540px) and (orientation:landscape){
+ #app{grid-template-columns:minmax(0,1fr) 232px;grid-template-rows:minmax(0,1fr)}
+ #side{flex-direction:column;flex-wrap:nowrap;border-left:2px solid #2b3322;border-top:0;overflow:hidden}
+ #cutWrap{width:100%;height:auto;aspect-ratio:400/240;border-bottom:2px solid #2b3322;border-right:0}
+ #tinfo{display:none}
+ #crew{width:100%;padding:3px 8px;gap:2px}
+ .cr{font-size:10.5px;gap:1px 6px}
+ .cr .xp{display:none}
+ .bar{height:4px}
+ #res{width:100%;order:0;padding:2px 8px;font-size:10.5px;gap:6px}
+ #log{display:none}
+ #btns button{padding:7px 8px;font-size:12px;min-width:62px}
+ #btns{top:48px;gap:5px}
+ #ov{padding:8px}
+ #ov .p{padding:12px 16px}#ov h1{font-size:20px}#ov h2{font-size:16px}#ov p{font-size:12px;margin:3px 0}
+ #ov .ctl{font-size:11.5px;margin:6px 0}
+ .cards{grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 2px}.card{padding:8px}.card b{font-size:13px}.card span{font-size:11px}
+ .btn{padding:8px 14px}
+}
 </style>
 </head>
 <body>
 <div id="app">
  <div id="mapWrap">
   <canvas id="map"></canvas>
-  <div id="btns"><button id="bSmoke">Дим<small>Q</small></button><button id="bShell">БПС<small>E</small></button><button id="bPause">II</button></div>
+  <div id="btns"><button id="bSmoke">Дим<small>Q</small></button><button id="bShell">БПС<small>E</small></button><button id="bAuto">Авто<small>T</small></button><button id="bPause">II</button><button id="bFull">⛶</button></div>
  </div>
  <div id="side">
   <div id="cutWrap"><canvas id="cut"></canvas></div>
@@ -147,7 +177,7 @@ const SFX={shot(){noise(.35,.22,900);tone(95,.25,'sawtooth',.07,-50)},boom(){noi
 /* ================= стан ================= */
 let G=null,uid=0;
 const input={up:0,down:0,left:0,right:0,fire:false,joy:null,mx:0,my:0,hasAim:false};
-let paused=false;
+let paused=false,autoGun=true,touchMode=(window.matchMedia&&matchMedia("(pointer:coarse)").matches)||("ontouchstart" in window);
 const cam={x:0,y:0,z:1};
 const map=$('map'),mx=map.getContext('2d'),cut=$('cut'),cu=cut.getContext('2d');
 let MW=1,MH=1,CWd=1,CHt=1,DPR=1;
@@ -157,7 +187,7 @@ addEventListener('resize',fit);
 function newCrew(role,lvl){const used=G&&G.T?G.T.crew.map(c=>c.cs):[];const free=NAMES.filter(x=>!used.includes(x[1]));const [n,cs]=pick(free.length?free:NAMES);return{role,name:n,cs,lvl:lvl||1,xp:0,hp:100,alive:true,fl:0};}
 function newGame(state){
  G={state:state||'play',t:0,loc:0,up:{},enemies:[],proj:[],fx:[],crates:[],mines:[],smokes:[],arty:[],decals:[],msgs:[],kills:0,shots:0,shake:0,banner:null,
-  spawnT:3,artyT:15,bossSpawned:false,bossDead:false,endT:0,warnT:0,minesSeen:false,aim:{x:0,y:-300},locKills:0,locStart:0,lastCall:{},S:null,dist:0};
+  spawnT:3,artyT:15,bossSpawned:false,bossDead:false,endT:0,warnT:0,minesSeen:false,aim:{x:0,y:-300},locKills:0,locStart:0,lastCall:{},S:null,dist:0,at:null,atT:0};
  for(const k in UPG)G.up[k]=0;
  const T=G.T={x:0,y:0,v:0,hull:-Math.PI/2,tur:-Math.PI/2,kind:'t64',crew:[],mod:{},ammo:[0,0],shell:0,reload:0,fuel:100,fire:0,era:{f:0,s:0},wear:{f:1,s:1,r:1,t:1},smoke:0,smokeCd:0,kazCd:0,rwsCd:0,fl:[],recoil:0,stopT:0,cap:null};
  T.crew=[newCrew('commander'),newCrew('gunner'),newCrew('driver')];
@@ -333,6 +363,23 @@ function smoke(){
  for(let i=0;i<10;i++)fxPuff(T.x,T.y,rnd(-90,90),rnd(-90,90),rnd(14,26),1.2,'#ddd');
  SFX.kaz();say(cmdr(),'Димова завіса!','g');
 }
+function leadPoint(e,sp){const T=G.T,t=dist(T.x,T.y,e.x,e.y)/sp;return{x:e.x+(e.vx||0)*t,y:e.y+(e.vy||0)*t};}
+function pickTarget(){
+ const T=G.T;let best=null,bs=-1e9;
+ for(const e of G.enemies){
+  if(e.dead)continue;const d=dist(T.x,T.y,e.x,e.y);if(d>860||d<45)continue;
+  let sc=0,shell=0;
+  if(e.type==='boss'||e.type==='tank'){if(T.ammo[0]<=0)continue;sc=100;shell=0;}
+  else if(e.type==='atgm'){sc=80+(e.state===1?40:0);shell=T.ammo[1]>3?1:0;}
+  else if(e.type==='inf'){if(T.ammo[1]<=3)continue;sc=40;shell=1;for(const o of G.enemies)if(o!==e&&!o.dead&&o.type==='inf'&&dist(o.x,o.y,e.x,e.y)<90)sc+=10;}
+  else if(e.type==='hog'){if(!(e.y<T.y&&Math.abs(e.x-T.x)<130&&d<430&&T.ammo[1]>3))continue;sc=25;shell=1;}
+  else continue;
+  if(T.ammo[shell]<=0)shell=1-shell;if(T.ammo[shell]<=0)continue;
+  sc-=d*.05;
+  if(sc>bs){bs=sc;best={e,shell,tol:clamp(Math.atan2(e.r*.8,d),.025,.12)};}
+ }
+ return best;
+}
 function updatePlayer(dt,S){
  const T=G.T,K=TANKS[T.kind];let thr=0,str=0;
  if(input.up)thr=1;else if(input.down)thr=-.5;if(input.left)str-=1;if(input.right)str+=1;
@@ -350,8 +397,15 @@ function updatePlayer(dt,S){
   else if(e.type==='inf'&&Math.abs(T.v)>25&&dist(T.x,T.y,e.x,e.y)<e.r+20){killEnemy(e,'driver');addXP('driver',3);}}
  if(T.reload>0)T.reload-=dt;if(T.smokeCd>0)T.smokeCd-=dt;if(T.kazCd>0)T.kazCd-=dt;T.recoil=Math.max(0,T.recoil-dt*4);
  G.aim.x=(input.mx-MW/2)/cam.z+cam.x;G.aim.y=(input.my-MH/2)/cam.z+cam.y;
- const want=Math.atan2(G.aim.y-T.y,G.aim.x-T.x);T.tur+=clamp(angDiff(want,T.tur),-S.tspd*dt,S.tspd*dt);
- if(input.fire)shoot(S);
+ const manual=input.fire;let auto=null;
+ if(autoGun&&!manual){
+  G.atT-=dt;if(!G.at||G.at.e.dead||G.atT<=0){G.at=pickTarget();G.atT=.2;}
+  if(G.at){auto=G.at;const p=leadPoint(auto.e,auto.shell===0?950:700);G.aim.x=p.x;G.aim.y=p.y;}
+  else if(touchMode){G.aim.x=T.x+Math.cos(T.hull)*400;G.aim.y=T.y+Math.sin(T.hull)*400;}
+ }else G.at=null;
+ const want=Math.atan2(G.aim.y-T.y,G.aim.x-T.x),aerr=Math.abs(angDiff(want,T.tur));T.tur+=clamp(angDiff(want,T.tur),-S.tspd*dt,S.tspd*dt);
+ if(manual)shoot(S);
+ else if(auto&&aerr<auto.tol&&T.ammo[auto.shell]>0){T.shell=auto.shell;shoot(S);}
  // ремонт
  if(Math.abs(T.v)<8){T.stopT+=dt;if(G.up.repair&&T.stopT>1){let lo=null;for(const k in T.mod)if(T.mod[k].hp<100&&(!lo||T.mod[k].hp<T.mod[lo].hp))lo=k;if(lo)T.mod[lo].hp=Math.min(100,T.mod[lo].hp+2.2*G.up.repair*dt);}}else T.stopT=0;
  // РКС
@@ -379,7 +433,7 @@ function updateFire(dt){
 function updateEnemies(dt,S){
  const T=G.T,smoked=inSmoke(T.x,T.y);
  for(const e of G.enemies){
-  if(e.dead)continue;e.t+=dt;if(e.fl>0)e.fl-=dt;
+  if(e.dead)continue;e.t+=dt;if(e.fl>0)e.fl-=dt;const ox0=e.x,oy0=e.y;
   const dx=T.x-e.x,dy=T.y-e.y,d=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
   switch(e.type){
    case'inf':{
@@ -420,6 +474,7 @@ function updateEnemies(dt,S){
     }
     break;}
   }
+  e.vx=(e.x-ox0)/Math.max(dt,.001);e.vy=(e.y-oy0)/Math.max(dt,.001);
  }
  // видалення
  G.enemies=G.enemies.filter(e=>!e.dead&&!(e.y>T.y+1200)&&!(e.type!=='boss'&&e.y<T.y-1700));
@@ -579,10 +634,10 @@ function showOv(h){const o=$('ov');o.innerHTML=`<div class="p">${h}</div>`;o.sty
 function hideOv(){$('ov').style.display='none';}
 function showTitle(){
  showOv(`<h1>Танковий марш</h1><p>Виживалка-похід. Веди танк через сім локацій: Вовчанськ → Шебекіно → Курськ → Орел → Тула → Серпухів → Москва (МКАД). Зверху — бій, збоку — розріз твого танка: екіпаж, БК, двигун, паливо й броня в реальному часі.</p>
- <div class="ctl"><b>W / S</b><span>вперед / назад (корпус)</span><b>A / D</b><span>поворот корпусу</span><b>Миша</b><span>наведення башти; <b>ЛКМ / Пробіл</b> — постріл</span><b>1 / 2 або E</b><span>БПС (бронебійний) / ОФ (фугасний, вибухає на курсорі)</span><b>Q / ПКМ</b><span>димова завіса — зриває наведення ПТРК</span><b>Телефон</b><span>лівий палець — джойстик, правий — цілитись і стріляти</span></div>
- <p>Дрони б’ють у дах, ПТРК — у борт, танки — у лоб. Пробиті модулі видно в розрізі. Танк ворога міцний спереду — заходь у борт. Кулемет б’є сам.</p>
+ <div class="ctl"><b>W / S</b><span>вперед / назад (корпус)</span><b>A / D</b><span>поворот корпусу</span><b>Миша</b><span>наведення башти; <b>ЛКМ / Пробіл</b> — постріл</span><b>1 / 2 або E</b><span>БПС (бронебійний) / ОФ (фугасний, вибухає на курсорі)</span><b>Q / ПКМ</b><span>димова завіса — зриває наведення ПТРК</span><b>T</b><span>авто-гармата (увімкнена): сама обирає ціль, веде її й стріляє; утримуй ЛКМ / Пробіл — ціляєшся вручну</span><b>Телефон</b><span>лівий палець — джойстик, торкнись правою частиною екрана — ручний вогонь. Кнопки справа: дим, снаряд, авто, пауза, ⛶ повний екран</span></div><p class="rotnote">↻ На телефоні краще грати в горизонтальному режимі — поверни пристрій.</p>
+ <p>Дрони б’ють у дах, ПТРК — у борт, танки — у лоб. Пробиті модулі видно в розрізі. Танк ворога міцний спереду — заходь у борт. Кулемет і гармата стріляють самі: ти керуєш маневром і димом.</p>
  <button class="btn" id="go" style="margin-top:8px;font-size:16px;padding:12px 26px">Вперед на Москву</button>`);
- $('go').onclick=()=>{initAudio();hideOv();newGame();enterLoc(0);};
+ $('go').onclick=()=>{initAudio();if(touchMode)goFull();hideOv();newGame();enterLoc(0);};
 }
 
 /* ================= малювання карти ================= */
@@ -657,7 +712,7 @@ function drawEnemy(c,e){
 }
 function drawMap(){
  const c=mx;c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,MW,MH);
- cam.z=clamp(Math.min(MW/780,MH/580),.5,1.4);
+ const kz=touchMode?[700,500]:[780,580];cam.z=clamp(Math.min(MW/kz[0],MH/kz[1]),.5,1.4);
  const sh=G.shake,ox=(Math.random()-.5)*sh,oy=(Math.random()-.5)*sh;
  c.save();c.translate(MW/2+ox,MH/2+oy);c.scale(cam.z,cam.z);c.translate(-cam.x,-cam.y);
  const x0=cam.x-MW/2/cam.z-40,x1=cam.x+MW/2/cam.z+40,y0=cam.y-MH/2/cam.z-40,y1=cam.y+MH/2/cam.z+40;
@@ -715,10 +770,12 @@ function drawHud(c,S){
  bar(ry+16,'БПС',T.ammo[0],T.cap.ammo[0],T.shell===0?'#e8d060':'#7a7a50');
  bar(ry+32,'ОФ',T.ammo[1],T.cap.ammo[1],T.shell===1?'#e8d060':'#7a7a50');
  bar(ry+48,'ДИМ',T.smoke,T.cap.smoke,'#aab');
- c.fillStyle=T.shell===0?'#e8d060':'#8a8a60';c.fillText(T.shell===0?'▶ БПС':'▶ ОФ',rx+110,ry+72);
+ c.fillStyle=T.shell===0?'#e8d060':'#8a8a60';c.fillText(T.shell===0?'▶ БПС':'▶ ОФ',rx+110,ry+72);c.fillStyle=autoGun?'#9ad06a':'#aa8a60';c.textAlign='left';c.fillText(autoGun?'● АВТО':'○ РУЧНЕ',rx,ry+72);
  // приціл
- if(G.state==='play'){const a=worldToScreen(G.aim.x,G.aim.y);c.strokeStyle='rgba(255,240,170,.85)';c.lineWidth=1.5;c.beginPath();c.arc(a.x,a.y,10,0,TAU);c.moveTo(a.x-16,a.y);c.lineTo(a.x-5,a.y);c.moveTo(a.x+5,a.y);c.lineTo(a.x+16,a.y);c.moveTo(a.x,a.y-16);c.lineTo(a.x,a.y-5);c.moveTo(a.x,a.y+5);c.lineTo(a.x,a.y+16);c.stroke();
+ if(G.state==='play'&&(!touchMode||input.fire||!autoGun)){const a=worldToScreen(G.aim.x,G.aim.y);c.strokeStyle='rgba(255,240,170,.85)';c.lineWidth=1.5;c.beginPath();c.arc(a.x,a.y,10,0,TAU);c.moveTo(a.x-16,a.y);c.lineTo(a.x-5,a.y);c.moveTo(a.x+5,a.y);c.lineTo(a.x+16,a.y);c.moveTo(a.x,a.y-16);c.lineTo(a.x,a.y-5);c.moveTo(a.x,a.y+5);c.lineTo(a.x,a.y+16);c.stroke();
   const rl=T.reload>0?1-T.reload/S.reload:1;c.strokeStyle=rl>=1?'#9ad06a':'#e8a040';c.lineWidth=3;c.beginPath();c.arc(a.x,a.y,15,-Math.PI/2,-Math.PI/2+TAU*clamp(rl,0,1));c.stroke();}
+ if(G.state==='play'&&autoGun&&G.at&&!input.fire){const s=worldToScreen(G.at.e.x,G.at.e.y),r=(G.at.e.r+9)*cam.z+4,q=r*.5;c.strokeStyle='#ff9a3c';c.lineWidth=2;c.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){c.moveTo(s.x+sx*r,s.y+sy*(r-q));c.lineTo(s.x+sx*r,s.y+sy*r);c.lineTo(s.x+sx*(r-q),s.y+sy*r);}c.stroke();}
+ if(G.state==='play'&&touchMode){const s=worldToScreen(T.x,T.y),rl=T.reload>0?1-T.reload/S.reload:1;c.strokeStyle=rl>=1?'rgba(154,208,106,.55)':'rgba(232,160,64,.9)';c.lineWidth=3;c.beginPath();c.arc(s.x,s.y,38*cam.z,-Math.PI/2,-Math.PI/2+TAU*clamp(rl,0,1));c.stroke();}
  // попередження
  let wy=64;c.textAlign='left';c.font='bold 13px system-ui';
  const warn=(t,col)=>{c.fillStyle='rgba(30,0,0,.6)';c.fillRect(12,wy-13,c.measureText(t).width+14,19);c.fillStyle=col;c.fillText(t,19,wy);wy+=23;};
@@ -856,7 +913,7 @@ function updatePanel(){
   return `<div class="cr ${!c.alive?'dead':c.hp<50?'hurt':''}"><div class="nm"><b>${ROLE_UA[c.role]}</b> «${c.cs}»<i>★${c.lvl}</i></div><div>${c.alive?Math.round(c.hp):'—'}</div><div class="bar"><div style="width:${c.hp}%"></div></div><div class="xp"><div style="width:${clamp(nx,0,1)*100}%"></div></div></div>`;}).join('');
  $('res').innerHTML=`<span>БПС <b>${T.ammo[0]}</b></span><span>ОФ <b>${T.ammo[1]}</b></span><span>Паливо <b>${Math.round(T.fuel)}</b></span><span>Знищено <b>${G.kills}</b></span>`;
  $('bShell').firstChild.textContent=T.shell===0?'БПС':'ОФ';
- $('bSmoke').firstChild.textContent=`Дим ${T.smoke}`;
+ $('bSmoke').firstChild.textContent=`Дим ${T.smoke}`;$('bAuto').firstChild.textContent=autoGun?'Авто ✓':'Авто ✗';
  if(G.logDirty){G.logDirty=false;$('log').innerHTML=G.msgs.map(m=>`<div class="${m.cls}"><b>${m.who}:</b> ${m.txt}</div>`).join('');}
 }
 
@@ -869,13 +926,13 @@ addEventListener('keydown',e=>{
  else if(e.code==='KeyQ')smoke();
  else if(e.code==='Digit1')G.T.shell=0;else if(e.code==='Digit2')G.T.shell=1;else if(e.code==='KeyE')G.T.shell=1-G.T.shell;
  else if(e.code==='KeyP'||e.code==='Escape')togglePause();
- else if(e.code==='KeyM')muted=!muted;
+ else if(e.code==='KeyM')muted=!muted;else if(e.code==='KeyT')autoGun=!autoGun;
 });
 addEventListener('keyup',e=>{if(KEYS[e.code])input[KEYS[e.code]]=0;if(e.code==='Space')input.fire=false;});
 let joyId=null,aimId=null;
 function relPos(e){const r=map.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
 map.addEventListener('pointerdown',e=>{
- initAudio();const p=relPos(e);
+ initAudio();if(e.pointerType==='touch')touchMode=true;const p=relPos(e);
  if(e.pointerType==='touch'){
   if(p.x<MW*.42&&joyId===null){joyId=e.pointerId;input.joy={ox:p.x,oy:p.y,x:p.x,y:p.y};}
   else{aimId=e.pointerId;input.mx=p.x;input.my=p.y;input.fire=true;}
@@ -891,6 +948,11 @@ map.addEventListener('contextmenu',e=>e.preventDefault());
 $('bSmoke').onclick=()=>{initAudio();smoke();};
 $('bShell').onclick=()=>{initAudio();G.T.shell=1-G.T.shell;};
 $('bPause').onclick=()=>togglePause();
+$('bAuto').onclick=()=>{initAudio();autoGun=!autoGun;};
+function goFull(){try{const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!document.fullscreenElement&&f){const r=f.call(el);if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}else if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();}catch(e){}}
+$('bFull').onclick=goFull;
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>fit());ro.observe($('mapWrap'));ro.observe($('cutWrap'));}
+addEventListener('orientationchange',()=>setTimeout(fit,200));
 function togglePause(){if(G.state==='play')paused=!paused;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state==='play')paused=true;});
 
