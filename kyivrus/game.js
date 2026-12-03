@@ -24,12 +24,13 @@ const xpNeed = lv => Math.round(28 * Math.pow(lv, 1.45));
 /* ---------- предмети ---------- */
 function itemName(it) {
   const b = BASE[it.base];
+  if (it.set && SETBY[it.set]) return SETBY[it.set].pieces[b.slot];
   if (it.rar === 0) return b.n;
   if (it.rar === 4) return LEGEND_NAMES[b.slot][parseInt(it.uid.slice(-2), 36) % LEGEND_NAMES[b.slot].length];
   const g1 = AFFIX[it.aff[0].k].god, g2 = it.aff[1] && AFFIX[it.aff[1].k].god;
   return b.n + ' ' + g1 + (it.rar === 3 && g2 && g2 !== g1 ? ' і ' + g2 : '');
 }
-function mkItem(baseId, rar, ilvl) {
+function mkItem(baseId, rar, ilvl, setId) {
   const b = BASE[baseId], R = RARITY[rar];
   const main = {};
   for (const k in MAIN[b.slot]) { const [a, c] = MAIN[b.slot][k]; main[k] = Math.round((a + c * ilvl) * b.mod * R.mul * rnd(.95, 1.05) * 10) / 10; }
@@ -43,6 +44,7 @@ function mkItem(baseId, rar, ilvl) {
     aff.push({ k: a.k, v: a.v ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000 });
   }
   const it = { uid: Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4), base: baseId, rar, ilvl, up: 0, main, aff };
+  if (setId) it.set = setId;
   it.name = itemName(it);
   return it;
 }
@@ -58,7 +60,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 
 /* ---------- збереження ---------- */
 function newGame() {
-  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, v: 2 };
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
 }
@@ -72,6 +74,7 @@ function cleanItem(it, slot) {
   const o = { uid: String(it.uid || Math.random().toString(36).slice(2, 10)).slice(0, 24), base: it.base, rar: Math.round(num(it.rar, 0, 4, 0)), ilvl: Math.round(num(it.ilvl, 1, 999, 1)), up: Math.round(num(it.up, 0, MAXUP, 0)), main: {}, aff: [] };
   for (const k of ['atk', 'def', 'hp']) if (it.main && typeof it.main[k] === 'number') o.main[k] = num(it.main[k], 0, 1e7, 0);
   for (const a of (Array.isArray(it.aff) ? it.aff : [])) if (a && AFFIX[a.k] && typeof a.v === 'number' && isFinite(a.v) && o.aff.length < 6) o.aff.push({ k: a.k, v: num(a.v, 0, 1e7, 0) });
+  if (it.set && SETBY[it.set]) o.set = it.set;
   o.name = itemName(o); return o;
 }
 function normalizeSave(s) {
@@ -87,6 +90,13 @@ function normalizeSave(s) {
   n.skills = {}; let sp = 0;
   for (const id in (s.skills || {})) if (SKILL[id]) { const r = Math.round(num(s.skills[id], 0, SKILL[id].max, 0)); if (r) { n.skills[id] = r; sp += r; } }
   if (sp > n.lv - 1) n.skills = {};
+  const cnt = (src, valid, mx) => { const o = {}; for (const k in (src || {})) if (valid(k)) { const v = Math.round(num(src[k], 0, mx, 0)); if (v) o[k] = v; } return o; };
+  n.camp = cnt(s.camp, k => BLD[k], CAMP_MAX);
+  n.codex = cnt(s.codex, k => BASE[k], 31);
+  n.bestiary = cnt(s.bestiary, k => /^(b\d+|[a-z]+)$/.test(k), 1e9);
+  n.sets = cnt(s.sets, k => /^[a-z]+:[a-z]+$/.test(k), 1);
+  n.st = cnt(s.st, k => /^[a-zA-Z]+$/.test(k), 1e12);
+  n.ach = cnt(s.ach, k => ACH_BY[k], 1);
   return n;
 }
 function decodeSave(text) {
@@ -116,8 +126,12 @@ function skillRank(id) { return (P.skills && P.skills[id]) | 0; }
 function skillMods() {
   const m = {};
   for (const id in SKILL) { const r = skillRank(id), s = SKILL[id]; if (r && s.m) for (const k in s.m) m[k] = (m[k] || 0) + s.m[k] * r; }
+  for (const b of BUILDINGS) { const r = campLv(b.id); if (r) for (const k in b.m) m[k] = (m[k] || 0) + b.m[k] * r; }
+  const na = achCount(); if (na) { m.atkPct = (m.atkPct || 0) + .005 * na; m.hpPct = (m.hpPct || 0) + .005 * na; }
   return m;
 }
+const campLv = id => (P.camp && P.camp[id]) | 0;
+const achCount = () => P.ach ? Object.keys(P.ach).length : 0;
 const spentPts = () => Object.keys(P.skills || {}).reduce((a, k) => a + (SKILL[k] ? P.skills[k] : 0), 0);
 const freePts = () => Math.max(0, P.lv - 1 - spentPts());
 const branchPts = b => b.skills.reduce((a, s) => a + skillRank(s.id), 0);
@@ -126,13 +140,61 @@ let P = load() || newGame();
 P.skills = P.skills || {};
 for (const k in P.skills) if (!SKILL[k]) delete P.skills[k];
 P.snd = P.snd || { sfx: true, music: true };
+for (const k of ['camp', 'codex', 'bestiary', 'st', 'ach', 'sets']) if (!P[k] || typeof P[k] !== 'object') P[k] = {};
+for (const it of Object.values(P.equip).concat(P.bag)) if (it && BASE[it.base]) { P.codex[it.base] = (P.codex[it.base] || 0) | (1 << it.rar); if (it.set) P.sets[it.set + ':' + BASE[it.base].slot] = 1; }
 const snd = (n, a) => SND.play(n, a);
 function applySnd() { SND.set(P.snd.sfx, P.snd.music); $('btnSnd').classList.toggle('off', !P.snd.sfx && !P.snd.music); }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { } }
 
+/* ---------- досягнення ---------- */
+const setPiecesFound = () => Object.keys(P.sets).length;
+const maxSetEq = () => Math.max(0, ...Object.values(setCounts(P.equip)));
+const campTotal = () => BUILDINGS.reduce((a, b) => a + campLv(b.id), 0);
+const BEST_ENEMIES = Object.keys(ENEMIES).filter(id => STAGES.some(s => id in s.pool));
+const BEST_TOTAL = BEST_ENEMIES.length + STAGES.length;
+const REWARD = [0, 80, 250, 800, 2500];
+const ACH = [];
+(function () {
+  const A = (id, n, d, goal, get, tier) => ACH.push({ id, n, d, goal, get, tier });
+  A('kill1', 'Мисливець', 'Переможи 100 ворогів', 100, () => P.kills, 1); A('kill2', 'Грозо вовків', 'Переможи 1 000 ворогів', 1000, () => P.kills, 2);
+  A('kill3', 'Месник Русі', 'Переможи 6 000 ворогів', 6000, () => P.kills, 3); A('kill4', 'Легенда степу', 'Переможи 25 000 ворогів', 25000, () => P.kills, 4);
+  A('boss1', 'Перший бій із володарем', 'Переможи 1 боса', 1, () => P.st.bosses | 0, 1); A('boss2', 'Ловець чудовиськ', 'Переможи 8 босів', 8, () => P.st.bosses | 0, 2);
+  A('boss3', 'Погибель Змія', 'Переможи 30 босів', 30, () => P.st.bosses | 0, 3); A('boss4', 'Той, кого бояться боси', 'Переможи 100 босів', 100, () => P.st.bosses | 0, 4);
+  A('stg1', 'У дорогу', 'Пройди 3 рівні', 3, () => P.maxStage - 1, 1); A('stg2', 'Дійшов до Києва', 'Пройди 15 рівнів', 15, () => P.maxStage - 1, 2);
+  A('stg3', 'Друге коло', 'Пройди 30 рівнів', 30, () => P.maxStage - 1, 3); A('stg4', 'Незламний', 'Пройди 60 рівнів', 60, () => P.maxStage - 1, 4);
+  A('lv1', 'Дружинник', 'Досягни 10 рівня героя', 10, () => P.lv, 1); A('lv2', 'Воєвода', 'Досягни 25 рівня', 25, () => P.lv, 2);
+  A('lv3', 'Витязь', 'Досягни 40 рівня', 40, () => P.lv, 3); A('lv4', 'Богатир', 'Досягни 60 рівня', 60, () => P.lv, 4);
+  A('ch1', 'Шукач скринь', 'Відкрий 25 скринь', 25, () => P.st.chests | 0, 1); A('ch2', 'Скарбошукач', 'Відкрий 120 скринь', 120, () => P.st.chests | 0, 2); A('ch3', 'Володар скарбниць', 'Відкрий 500 скринь', 500, () => P.st.chests | 0, 3);
+  A('g1', 'Перша казна', 'Зароби 5 000 золота', 5000, () => P.st.gold | 0, 1); A('g2', 'Багатій', 'Зароби 100 000 золота', 1e5, () => P.st.gold | 0, 2); A('g3', 'Золотий стіл', 'Зароби 2 000 000 золота', 2e6, () => P.st.gold | 0, 4);
+  A('it1', 'Збирач', 'Знайди 40 предметів', 40, () => P.st.items | 0, 1); A('it2', 'Скарбник', 'Знайди 400 предметів', 400, () => P.st.items | 0, 2); A('it3', 'Гори добра', 'Знайди 1 500 предметів', 1500, () => P.st.items | 0, 3);
+  A('lg1', 'Легендарна знахідка', 'Знайди легендарний предмет', 1, () => P.st.legend | 0, 2); A('lg2', 'Улюбленець долі', 'Знайди 8 легендарних предметів', 8, () => P.st.legend | 0, 4);
+  A('fg1', 'Коваль', 'Покращ предмети в горні 30 разів', 30, () => P.st.forges | 0, 1); A('fg2', 'Майстер горна', 'Прокуй предмет до +10', 10, () => P.st.maxUp | 0, 3);
+  A('set1', 'Перші обладунки', 'Одягни 2 предмети одного комплекту', 2, maxSetEq, 1); A('set2', 'Чотири з шести', 'Одягни 4 предмети одного комплекту', 4, maxSetEq, 2);
+  A('set3', 'Повний комплект', 'Одягни весь комплект (6 предметів)', 6, maxSetEq, 3); A('set4', 'Колекціонер комплектів', 'Знайди всі предмети всіх комплектів', SETS.length * 6, setPiecesFound, 4);
+  A('cmp1', 'Хутір', 'Збудуй 6 рівнів табору', 6, campTotal, 1); A('cmp2', 'Городище', 'Збудуй 20 рівнів табору', 20, campTotal, 2);
+  A('cmp3', 'Стольний град', 'Збудуй 40 рівнів табору', 40, campTotal, 3); A('cmp4', 'Досконалий град', 'Розвинь усе до максимуму', BUILDINGS.length * CAMP_MAX, campTotal, 4);
+  A('dth1', 'Падіння', 'Загинь 5 разів', 5, () => P.deaths, 1); A('dth2', 'Непохитний', 'Загинь 30 разів і не здайся', 30, () => P.deaths, 2);
+  A('sk1', 'Учень', 'Вклади 10 очок у навички', 10, spentPts, 1); A('sk2', 'Майстер навичок', 'Вклади 30 очок у навички', 30, spentPts, 3);
+  A('bst1', 'Знавець звіринцю', 'Зустрінь усіх ворогів і босів', BEST_TOTAL, () => Object.keys(P.bestiary).filter(k => /^b\d+$/.test(k) || BEST_ENEMIES.includes(k)).length, 3);
+  A('cdx1', 'Збирач скарбів', 'Знайди 20 різних видів предметів', 20, () => Object.keys(P.codex).length, 2); A('cdx2', 'Повна збірка', 'Знайди всі види предметів', BASES.length, () => Object.keys(P.codex).length, 4);
+  A('prk1', 'Мудрий вибір', 'Обери 30 підсилень у дорозі', 30, () => P.st.perks | 0, 1); A('prk2', 'Сотня рішень', 'Обери 150 підсилень', 150, () => P.st.perks | 0, 3);
+})();
+const ACH_BY = {}; ACH.forEach(a => ACH_BY[a.id] = a);
+function checkAch() {
+  let got = 0;
+  for (const a of ACH) if (!P.ach[a.id] && a.get() >= a.goal) {
+    P.ach[a.id] = 1; got++; const r = REWARD[a.tier]; P.gold += r;
+    toast('🏆 <b>' + a.n + '</b> <span class="dim">+' + fmt(r) + ' золота</span>', 'big');
+  }
+  if (got) { snd('perk'); if (R) refreshStats(true); save(); if (ui.panel === 'journal') showJournal(); }
+}
+
 /* ---------- характеристики ---------- */
+function setCounts(equip) { const c = {}; for (const s of SLOTS) { const it = equip[s]; if (it && it.set && SETBY[it.set]) c[it.set] = (c[it.set] || 0) + 1; } return c; }
+function setMods(equip) { const m = {}, c = setCounts(equip); for (const id in c) for (const t of [2, 4, 6]) if (c[id] >= t) for (const k in SETBY[id].bonus[t].m) m[k] = (m[k] || 0) + SETBY[id].bonus[t].m[k]; return m; }
 function calcStats(equip, m) {
   m = Object.assign({}, m || {}); const sm = skillMods(); for (const k in sm) m[k] = (m[k] || 0) + sm[k];
+  const sb = setMods(equip); for (const k in sb) m[k] = (m[k] || 0) + sb[k];
   const lv = P.lv;
   const f = { atk: 4 + 1.5 * lv, def: 1 + .8 * lv, hp: 60 + 14 * lv, regen: 0 };
   const pct = { atkPct: 0, defPct: 0, hpPct: 0, spd: 0, crit: .05, critDmg: 1.5, luck: 0, lifesteal: 0 };
@@ -160,24 +222,46 @@ function rating(equip) {
   const s = calcStats(equip, {});
   const dps = s.atk * (1 + s.crit * (s.critDmg - 1)) * s.aps;
   const ehp = s.hp * (1 + s.def / (20 + 10 * P.stage)) * (1 + s.lifesteal * 4);
-  return Math.sqrt(dps * ehp);
+  return Math.sqrt(dps * ehp) * (1 + .12 * (s.goldPct + s.xpPct + (s.dropMul - 1) + s.luck * .5));
 }
 function betterThanEquipped(it) {
   const s = slotOf(it), cur = P.equip[s];
   if (!cur) return true;
   return rating(Object.assign({}, P.equip, { [s]: it })) > rating(P.equip) * 1.004;
 }
-function autoEquipBest() {
-  let changed = false, guard = 0, again = true;
-  while (again && guard++ < 20) {
-    again = false;
-    for (const s of SLOTS) {
-      let best = null, bestR = rating(P.equip);
-      for (const it of P.bag) if (slotOf(it) === s) { const r = rating(Object.assign({}, P.equip, { [s]: it })); if (r > bestR * 1.002) { best = it; bestR = r; } }
-      if (best) { equipItem(best.uid, true); again = changed = true; }
+// найкраща конфігурація спорядження з урахуванням комплектів
+function bestConfig() {
+  const cand = {}; for (const s of SLOTS) cand[s] = [P.equip[s]].concat(P.bag.filter(it => slotOf(it) === s)).filter(Boolean);
+  const climb = start => {
+    const cur = Object.assign({}, start); let cr = rating(cur), guard = 0, again = true;
+    while (again && guard++ < 12) {
+      again = false;
+      for (const s of SLOTS) for (const it of cand[s]) { if (it === cur[s]) continue; const t = Object.assign({}, cur, { [s]: it }), r = rating(t); if (r > cr * 1.0005) { cur[s] = it; cr = r; again = true; } }
     }
+    return [cur, cr];
+  };
+  let [best, br] = climb(P.equip);
+  for (const set of SETS) {
+    const st = Object.assign({}, P.equip); let n = 0;
+    for (const s of SLOTS) { const pcs = cand[s].filter(it => it.set === set.id); if (pcs.length) { pcs.sort((a, b) => rating(Object.assign({}, st, { [s]: b })) - rating(Object.assign({}, st, { [s]: a }))); st[s] = pcs[0]; n++; } }
+    if (n < 2) continue;
+    const [c, r] = climb(st); if (r > br * 1.002) { best = c; br = r; }
+    // той самий набір, але без шансу втратити предмети комплекту
+    const lock = Object.assign({}, st); let cr = rating(lock);
+    for (const s of SLOTS) for (const it of cand[s]) { if (lock[s] && lock[s].set === set.id) continue; if (it.set === set.id) continue; const r2 = rating(Object.assign({}, lock, { [s]: it })); if (r2 > cr) { lock[s] = it; cr = r2; } }
+    if (cr > br * 1.002) { best = lock; br = cr; }
   }
+  return best;
+}
+function autoEquipBest() {
+  const cfg = bestConfig(); let changed = false;
+  for (const s of SLOTS) if (cfg[s] && cfg[s] !== P.equip[s]) { equipItem(cfg[s].uid, true); changed = true; }
   return changed;
+}
+function setSummary() {
+  const c = setCounts(P.equip), out = [];
+  for (const id in c) if (c[id] >= 2) out.push(SETBY[id].n + ' ' + c[id] + '/6');
+  return out.join(', ');
 }
 
 /* ---------- бій ---------- */
@@ -286,18 +370,21 @@ function genItem(n, opt) {
   const bases = BASES.filter(b => b.slot === slot && b.tier === tier);
   const base = (bases.length ? pick(bases) : pick(BASES.filter(b => b.slot === slot)));
   const ilvl = Math.max(1, n + (Math.random() < .3 ? -1 : 0) + (rar >= 3 ? 1 : 0));
-  return mkItem(base.id, rar, ilvl);
+  let setId = null;
+  if (rar >= 2 && Math.random() < [0, 0, .28, .4, .55][rar]) { const av = SETS.filter(s => s.act <= actIdx(n)); if (av.length) setId = pick(av).id; }
+  return mkItem(base.id, rar, ilvl, setId);
 }
 function giveItem(it, x) {
   R.drops.push({ x, y: GY - 6, vy: -70, vx: rnd(-14, 14), it, t: 0, fly: false });
 }
+function noteItem(it) { P.codex[it.base] = (P.codex[it.base] || 0) | (1 << it.rar); P.st.items = (P.st.items || 0) + 1; if (it.rar === 4) P.st.legend = (P.st.legend || 0) + 1; if (it.set) P.sets[it.set + ':' + slotOf(it)] = 1; }
 function pickupItem(it) {
-  R.loot.push(it); snd('loot', it.rar);
+  R.loot.push(it); snd('loot', it.rar); noteItem(it);
   const col = RARITY[it.rar].color;
   toast('<b style="color:' + col + '">' + it.name + '</b> <span class="dim">' + RARITY[it.rar].name + '</span>', it.rar >= 3 ? 'big' : '');
   if (P.autoSell >= it.rar) { P.gold += sellPrice(it); R.gold += sellPrice(it); return; }
-  if (P.auto && betterThanEquipped(it)) { P.bag.push(it); equipItem(it.uid, true); return; }
   P.bag.push(it);
+  if (P.auto && (betterThanEquipped(it) || it.set) && autoEquipBest()) return;
   if (P.bag.length > MAXBAG) {
     let w = null, wr = 1e9;
     for (const b of P.bag) { const v = b.rar * 1000 + sellPrice(b); if (v < wr) { wr = v; w = b; } }
@@ -305,7 +392,7 @@ function pickupItem(it) {
     toast('Сумка повна: продано «' + w.name + '»', 'dim');
   }
 }
-function addGold(g, x) { const v = Math.round(g * (1 + R.stats.goldPct)); P.gold += v; R.gold += v; return v; }
+function addGold(g, x) { const v = Math.round(g * (1 + R.stats.goldPct)); P.gold += v; R.gold += v; P.st.gold = (P.st.gold || 0) + v; return v; }
 function addXp(x) {
   const v = Math.round(x * (1 + R.stats.xpPct)); P.xp += v; R.xp += v;
   while (P.xp >= xpNeed(P.lv) && P.lv < 99) {
@@ -317,6 +404,7 @@ function addXp(x) {
 }
 function onKill(e) {
   R.kills++; P.kills++; snd('kill');
+  const bk = e.boss ? 'b' + ((R.n - 1) % STAGES.length) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.n;
   const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * R.mod.gold * (e.boss ? 10 : 1);
   const gv = addGold(g, e.x);
@@ -331,7 +419,7 @@ function onKill(e) {
   } else if (Math.random() < .12 * (1 + R.stats.luck * .6) * R.mod.drop * R.stats.dropMul) giveItem(genItem(n), e.x);
 }
 function openChest(ev) {
-  snd('chest');
+  snd('chest'); P.st.chests = (P.st.chests || 0) + 1;
   const bst = R.flagsOn.rarBoost && R.boostN < R.flagsOn.rarBoost;
   if (bst) R.boostN++;
   const cnt = ri(1, 2) + (ev.tier === 2 ? 1 : 0);
@@ -475,7 +563,7 @@ function offerPerks() {
 }
 function choosePerk(id, silent) {
   const p = PERKS.find(x => x.id === id), r = R;
-  r.perks.push(id); snd('perk');
+  r.perks.push(id); snd('perk'); P.st.perks = (P.st.perks || 0) + 1;
   refreshStats(false);
   if (p.heal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + r.hero.max * p.heal);
   if (p.gold) { const g = addGold((25 + 10 * r.n) * rnd(.9, 1.2)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); }
@@ -484,7 +572,7 @@ function choosePerk(id, silent) {
   updateHud(true);
 }
 function applyFork(i) {
-  const o = FORK_OPTIONS[i], r = R; snd('select');
+  const o = FORK_OPTIONS[i], r = R; snd('select'); P.st.forks = (P.st.forks || 0) + 1;
   r.mod.enemy = o.enemyMul; r.mod.gold = o.goldMul; r.mod.drop = o.drop; r.mod.boost = o.boost;
   if (o.chests) {
     const start = r.hero.x + 150, end = r.L - 220;
@@ -579,6 +667,7 @@ function updateHud(force) {
   for (const id in cnt) { const p = PERKS.find(x => x.id === id); ph += '<span class="pk" title="' + p.n + ': ' + p.d + '"><img src="' + iconURL(p.ic) + '">' + (cnt[id] > 1 ? '<i>' + cnt[id] + '</i>' : '') + '</span>'; }
   if ($('perkRow').dataset.k !== ph) { $('perkRow').innerHTML = ph; $('perkRow').dataset.k = ph; }
   $('btnSpeed').textContent = '×' + ui.speed;
+  const cb = $('cpBadge'), af = campAfford(); if (cb.style.display !== (af ? 'flex' : 'none')) cb.style.display = af ? 'flex' : 'none';
 }
 const urlCache = {};
 function iconURL(kind) { return urlCache['i' + kind] || (urlCache['i' + kind] = SPR.iconCanvas(kind).toDataURL()); }
@@ -644,7 +733,7 @@ function showMenu() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
-  openModal('<h2>Налаштування</h2><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
     '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label></div>' +
     '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
@@ -658,6 +747,85 @@ function showTitle() {
   const cont = P.seen;
   openModal('<div class="title"><div class="logo">ЗОЛОТИЙ СТІЛ</div><div class="sub">Шлях від смерда до князя Київського</div></div><p class="story">' + ACTS[actIdx(P.maxStage)].story + '</p>' +
     '<div class="btns"><button class="btn big" data-a="play">' + (cont ? 'Продовжити шлях' : 'Розпочати шлях') + '</button></div><p class="hint">Герой іде й б\'ється сам. Твій вибір: спорядження, підсилення в дорозі та розвилки.</p>', 'title');
+}
+
+
+/* --- табір --- */
+const campCost = id => Math.round(BLD[id].base * 1.5 * Math.pow(2, campLv(id)));
+const campOthers = id => campTotal() - campLv(id);
+function campNeed(id) { return id === 'terem' ? 4 * (campLv(id) + 1) : 0; }
+function campCanBuild(id) { return campLv(id) < CAMP_MAX && campOthers(id) >= campNeed(id); }
+function campAfford() { return BUILDINGS.some(b => campCanBuild(b.id) && P.gold >= campCost(b.id)); }
+function townName(T) { return T < 3 ? 'Хутір' : T < 10 ? 'Село' : T < 20 ? 'Городище' : T < 32 ? 'Град' : T < 48 ? 'Стольний град' : 'Золоті ворота'; }
+function modText(m, mul) { return Object.keys(m).map(k => '+' + (Math.round(m[k] * mul * 1000) / 10) + '% ' + MOD_LABEL[k]).join(', '); }
+let campTimer = 0;
+function showCamp() {
+  const sc = $('modalBox'), keep = sc.scrollTop, T = campTotal();
+  let html = '<div class="invhead"><h2>Табір · ' + townName(T) + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
+    '<div id="townWrap"><canvas id="townCv" width="320" height="112"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p><div class="bl">';
+  for (const b of BUILDINGS) {
+    const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
+    let pips = ''; for (let i = 0; i < CAMP_MAX; i++) pips += '<u class="' + (i < lv ? 'on' : '') + '"></u>';
+    html += '<div class="bd2' + (max ? ' maxed' : '') + '"><div class="bt"><b>' + b.n + '</b> <span class="pips">' + pips + '</span></div><div class="bdesc">' + b.d + '</div>' +
+      '<div class="bnow">' + (lv ? 'Зараз: ' + modText(b.m, lv) : 'Ще не збудовано') + '</div>' +
+      (max ? '<div class="bmax">Досконалість досягнуто</div>' : !can ? '<div class="need">Потрібно ' + campNeed(b.id) + ' рівнів інших споруд (є ' + campOthers(b.id) + ')</div>' :
+        '<button class="btn" data-a="build" data-id="' + b.id + '"' + (P.gold < cost ? ' disabled' : '') + '>' + (lv ? 'Покращити до ' + (lv + 1) : 'Збудувати') + ' · ' + fmt(cost) + ' з.</button>') + '</div>';
+  }
+  html += '</div>';
+  openModal(html, 'invbox'); ui.inv = true; ui.panel = 'camp'; sc.scrollTop = keep;
+  const cv_ = $('townCv'), g2 = cv_.getContext('2d'); g2.imageSmoothingEnabled = false;
+  const lvs = {}; for (const b of BUILDINGS) lvs[b.id] = campLv(b.id);
+  const draw = () => SPR.drawTown(g2, lvs, performance.now() / 1000, T);
+  draw(); clearInterval(campTimer); campTimer = setInterval(() => { if (ui.panel !== 'camp' || !document.body.contains(cv_)) { clearInterval(campTimer); return; } draw(); }, 160);
+}
+function tryBuild(id) {
+  if (!campCanBuild(id) || P.gold < campCost(id)) { snd('hurt'); return false; }
+  P.gold -= campCost(id); P.camp[id] = campLv(id) + 1; snd('anvil'); if (R) refreshStats(true); save(); checkAch(); return true;
+}
+
+/* --- літопис --- */
+let jtab = 'bestiary';
+const portraits = {};
+function portrait(key, mk, k) { if (portraits[key]) return portraits[key]; const s = mk().c, c = document.createElement('canvas'); c.width = s.width * k; c.height = s.height * k; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(s, 0, 0, c.width, c.height); return portraits[key] = c.toDataURL(); }
+function enemyPortrait(id) {
+  const E = ENEMIES[id];
+  return portrait('e' + id, () => E.kind === 'human' ? SPR.humanoid(E.look, { idle: 0 }) : SPR.beast(E.kind, E.kind, { leg: 1, lunge: 0 }), E.kind === 'human' ? 3 : 2);
+}
+function bossPortrait(i) {
+  const bd = STAGES[i].boss, E = ENEMIES[bd.e] || {};
+  return portrait('b' + i, () => bd.kind === 'human' ? SPR.humanoid(bd.look || E.look, { idle: 0 }) : SPR.beast(bd.kind, bd.pal || bd.kind, { leg: 1, lunge: 0 }), bd.kind === 'human' ? 3 : 1);
+}
+function showJournal() {
+  const sc = $('modalBox'), keep = sc.scrollTop, na = achCount();
+  const tabs = [['bestiary', 'Звіринець'], ['items', 'Скарбниця'], ['ach', 'Досягнення']].map(t => '<button class="btn tab' + (jtab === t[0] ? ' on' : '') + '" data-a="jtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
+  let body = '';
+  if (jtab === 'bestiary') {
+    const seen = Object.keys(P.bestiary).filter(k => /^b\d+$/.test(k) || BEST_ENEMIES.includes(k)).length;
+    body = '<p class="hint" style="margin:0 0 8px">Відкрито: <b>' + seen + ' / ' + BEST_TOTAL + '</b></p><h3>Вороги</h3><div class="jg">' +
+      BEST_ENEMIES.map(id => { const k = P.bestiary[id] | 0; return '<div class="jc' + (k ? '' : ' unk') + '"><img src="' + enemyPortrait(id) + '"><b>' + (k ? ENEMIES[id].n : '???') + '</b><span>' + (k ? 'переможено: ' + fmt(k) : 'не зустрінуто') + '</span></div>'; }).join('') +
+      '</div><h3>Боси</h3><div class="jg">' + STAGES.map((s, i) => { const k = P.bestiary['b' + i] | 0; return '<div class="jc' + (k ? ' boss' : ' unk') + '"><img src="' + bossPortrait(i) + '"><b>' + (k ? s.boss.n : '???') + '</b><span>' + (k ? s.n + ' · ×' + fmt(k) : 'не переможено') + '</span></div>'; }).join('') + '</div>';
+  } else if (jtab === 'items') {
+    const total = BASES.length, got = Object.keys(P.codex).length;
+    body = '<p class="hint" style="margin:0 0 8px">Види предметів: <b>' + got + ' / ' + total + '</b> · предметів комплектів: <b>' + setPiecesFound() + ' / ' + SETS.length * 6 + '</b></p><h3>Комплекти</h3>' +
+      SETS.map(S_ => {
+        const cnt = setCounts(P.equip)[S_.id] || 0;
+        const pcs = SLOTS.map(sl => { const f = P.sets[S_.id + ':' + sl]; return '<span class="sp' + (f ? ' on' : '') + '" style="' + (f ? 'border-color:' + S_.color : '') + '">' + (f ? S_.pieces[sl] : SLOT_NAME[sl] + ' ?') + '</span>'; }).join('');
+        return '<div class="jset" style="--c:' + S_.color + '"><h4>' + S_.n + ' <span class="dim">· одягнено ' + cnt + '/6</span></h4><div class="sps">' + pcs + '</div>' + [2, 4, 6].map(t => '<div class="setb' + (cnt >= t ? ' on' : '') + '">(' + t + ') ' + S_.bonus[t].d + '</div>').join('') + '</div>';
+      }).join('') + '<h3>Усі предмети</h3>' +
+      SLOTS.map(sl => '<div class="jrow"><span class="jl">' + SLOT_NAME[sl] + '</span><div class="jt">' + BASES.filter(b => b.slot === sl).map(b => {
+        const m = P.codex[b.id] | 0; if (!m) return '<span class="tile unk" title="???"><img src="' + itemURL({ base: b.id, rar: 0 }) + '"></span>';
+        const top = 31 - Math.clz32(m);
+        return '<span class="tile" style="border-color:' + RARITY[top].color + '" title="' + b.n + ' · найкраще: ' + RARITY[top].name + '"><img src="' + itemURL({ base: b.id, rar: top }) + '"></span>';
+      }).join('') + '</div></div>').join('');
+  } else {
+    body = '<p class="hint" style="margin:0 0 8px">Здобуто: <b>' + na + ' / ' + ACH.length + '</b> · кожне досягнення дає <b>+0,5% атаки й здоров\'я</b> назавжди (зараз +' + (na * .5).toFixed(1).replace('.', ',') + '%) та золото.</p><div class="al2">' +
+      ACH.slice().sort((a, b) => (!!P.ach[b.id] - !!P.ach[a.id]) * -1 || a.tier - b.tier).map(a => {
+        const v = Math.min(a.goal, a.get()), done = !!P.ach[a.id];
+        return '<div class="ac' + (done ? ' done' : '') + '"><div class="at"><b>' + (done ? '🏆 ' : '') + a.n + '</b><span class="dim">' + (done ? 'отримано' : '+' + fmt(REWARD[a.tier]) + ' з.') + '</span></div><div class="ad">' + a.d + '</div><div class="pb"><i style="width:' + (v / a.goal * 100) + '%"></i></div><div class="an">' + fmt(v) + ' / ' + fmt(a.goal) + '</div></div>';
+      }).join('') + '</div>';
+  }
+  openModal('<div class="invhead"><h2>Літопис</h2><button class="x" data-a="close">✕</button></div><div class="tabs">' + tabs + '</div><div class="jbody">' + body + '</div>', 'invbox');
+  ui.inv = true; ui.panel = 'journal'; $('modalBox').scrollTop = keep;
 }
 
 /* --- навички --- */
@@ -697,6 +865,11 @@ function itemCard(it, equipped) {
   for (const k in it.main) h += '<div class="ml">' + (k === 'atk' ? 'Атака' : k === 'def' ? 'Захист' : 'Здоров\'я') + ': <b>' + fmt(e[k] - (it.aff.filter(a => a.k === k).reduce((s, a) => s + a.v, 0))) + '</b></div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">Швидкість: ' + (1 / b.cd).toFixed(2) + ' уд./с · досяжність ' + b.reach + '</div>';
   for (const a of it.aff) h += '<div class="al">' + affLine(a.k, a.v * (AFFIX[a.k].v ? 1 + .05 * it.up : 1)) + '</div>';
+  if (it.set && SETBY[it.set]) {
+    const S_ = SETBY[it.set], have = setCounts(P.equip)[it.set] || 0;
+    h += '<div class="sethd" style="color:' + S_.color + '">Комплект «' + S_.n + '» · одягнено ' + have + '/6</div>';
+    for (const t of [2, 4, 6]) h += '<div class="setb' + (have >= t ? ' on' : '') + '">(' + t + ') ' + S_.bonus[t].d + '</div>';
+  }
   return h + '</div>';
 }
 function compareHtml(it) {
@@ -718,8 +891,8 @@ let bagScroll = 0;
 function renderInv() {
   const sc = $('modalBox').querySelector('.bag'); if (sc) bagScroll = sc.scrollTop;
   const S = R ? calcStats(P.equip, {}) : calcStats(P.equip, {});
-  const slots = SLOTS.map(s => { const it = P.equip[s]; return '<button class="slot' + (ui.sel === (it && it.uid) && it ? ' sel' : '') + '" ' + (it ? 'data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '"' : 'disabled') + '>' + (it ? '<img src="' + itemURL(it) + '">' : '<span>' + SLOT_NAME[s] + '</span>') + (it && it.up ? '<i>+' + it.up + '</i>' : '') + '</button>'; }).join('');
-  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + '" data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (it.up ? '<i>+' + it.up + '</i>' : '') + (betterThanEquipped(it) ? '<u>▲</u>' : '') + '</button>').join('');
+  const slots = SLOTS.map(s => { const it = P.equip[s]; return '<button class="slot' + (ui.sel === (it && it.uid) && it ? ' sel' : '') + '" ' + (it ? 'data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '"' : 'disabled') + '>' + (it ? '<img src="' + itemURL(it) + '">' : '<span>' + SLOT_NAME[s] + '</span>') + (it && it.up ? '<i>+' + it.up + '</i>' : '') + (it && it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>'; }).join('');
+  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + '" data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (it.up ? '<i>+' + it.up + '</i>' : '') + (betterThanEquipped(it) ? '<u>▲</u>' : '') + (it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>').join('');
   let detail = '<p class="hint">Торкнись предмета, щоб побачити характеристики.</p>';
   const [sel, isEq] = ui.sel ? findItem(ui.sel) : [null, false];
   if (sel) {
@@ -730,12 +903,17 @@ function renderInv() {
   } else ui.sel = null;
   const html = '<div class="invhead"><h2>Спорядження</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
     '<div class="inv"><div class="inv-l"><canvas id="prev" width="112" height="112"></canvas><div class="slots">' + slots + '</div>' +
-    '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div></div>' +
-    '<div class="inv-r"><div class="tools"><button class="btn" data-a="best">Одягнути найкраще</button><button class="btn" data-a="sellbelow">Продати звичайне</button><span class="dim">' + P.bag.length + ' / ' + MAXBAG + '</span></div>' +
+    '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div>' + setPanel() + '</div>' +
+    '<div class="inv-r"><div class="tools"><button class="btn" data-a="best">Одягнути найкраще</button><button class="btn" data-a="junk">Продати непотріб</button><span class="dim">' + P.bag.length + ' / ' + MAXBAG + '</span></div>' +
     '<div class="bag">' + (bag || '<p class="hint">Сумка порожня. Бий ворогів і відкривай скрині.</p>') + '</div><div class="detail">' + detail + '</div></div></div>';
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'inv';
   const nb = $('modalBox').querySelector('.bag'); if (nb) nb.scrollTop = bagScroll;
   const pv = $('prev'); if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#2a2230'; g.fillRect(0, 0, 112, 112); const s = SPR.humanoid(heroLook(), { idle: 0 }); g.drawImage(s.c, 56 - s.ax * 3 + 4, 104 - s.ay * 3, s.c.width * 3, s.c.height * 3); }
+}
+function setPanel() {
+  const c = setCounts(P.equip), ids = Object.keys(c);
+  if (!ids.length) return '<div class="setp dim">Комплекти: збери 2, 4 або 6 предметів одного комплекту для бонусів.</div>';
+  return '<div class="setp">' + ids.map(id => { const S_ = SETBY[id]; return '<div style="color:' + S_.color + '"><b>' + S_.n + ' ' + c[id] + '/6</b></div>' + [2, 4, 6].map(t => '<div class="setb' + (c[id] >= t ? ' on' : '') + '">(' + t + ') ' + S_.bonus[t].d + '</div>').join(''); }).join('') + '</div>';
 }
 function equipItem(uid, quiet) {
   const i = P.bag.findIndex(x => x.uid === uid); if (i < 0) return;
@@ -750,7 +928,9 @@ const actions = {
   fork(d) { applyFork(+d.i); closeModal(); R.state = 'run'; toast('Обрано: <b>' + FORK_OPTIONS[+d.i].n + '</b>', 'big'); },
   next() { closeModal(); P.stage = R.n + 1; startRun(P.stage); },
   again(d) { closeModal(); P.stage = +d.n; startRun(P.stage); },
-  inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); },
+  inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, map() { showMap(); },
+  build(d) { if (tryBuild(d.id)) showCamp(); },
+  jtab(d) { jtab = d.t; $('modalBox').scrollTop = 0; showJournal(); },
   skill(d) {
     const s = SKILL[d.id], b = SKILL_TREE.find(x => x.id === s.branch), r = skillRank(s.id);
     if (r >= s.max || freePts() < 1 || branchPts(b) < s.tier * TIER_PTS) { snd('hurt'); return; }
@@ -762,9 +942,16 @@ const actions = {
   equip(d) { equipItem(d.u); renderInv(); },
   unequip(d) { const [it] = findItem(d.u); if (!it) return; const s = slotOf(it); P.equip[s] = null; P.bag.push(it); afterGear(); renderInv(); },
   sell(d) { const [it] = findItem(d.u); if (!it) return; P.bag.splice(P.bag.indexOf(it), 1); P.gold += sellPrice(it); ui.sel = null; snd('coin'); save(); renderInv(); },
-  upg(d) { const [it] = findItem(d.u); if (!it || it.up >= MAXUP) return; const c = upCost(it); if (P.gold < c) return; P.gold -= c; it.up++; snd('anvil'); afterGear(); renderInv(); },
-  best() { autoEquipBest(); renderInv(); },
-  sellbelow() { let g = 0; P.bag = P.bag.filter(it => { if (it.rar === 0 && !betterThanEquipped(it)) { g += sellPrice(it); return false; } return true; }); P.gold += g; ui.sel = null; save(); renderInv(); if (g) toast('Продано за ' + fmt(g) + ' золота', 'dim'); },
+  upg(d) { const [it] = findItem(d.u); if (!it || it.up >= MAXUP) return; const c = upCost(it); if (P.gold < c) return; P.gold -= c; it.up++; P.st.forges = (P.st.forges || 0) + 1; P.st.maxUp = Math.max(P.st.maxUp | 0, it.up); snd('anvil'); afterGear(); renderInv(); },
+  best() { const ch = autoEquipBest(), s = setSummary(); renderInv(); toast(ch ? 'Одягнено найкраще' + (s ? ' · комплект: ' + s : '') : 'Це вже найкраще з того, що є', 'dim'); snd(ch ? 'equip' : 'click'); },
+  junk() {
+    const cfg = bestConfig(), keep = new Set(SLOTS.map(s => cfg[s] && cfg[s].uid));
+    const junk = P.bag.filter(it => !keep.has(it.uid)), gold = junk.reduce((a, it) => a + sellPrice(it), 0);
+    if (!junk.length) { toast('Непотрібного немає', 'dim'); return; }
+    const hi = junk.filter(it => it.rar >= 3).length;
+    if (!confirm('Продати ' + junk.length + ' предм. за ' + fmt(gold) + ' золота?' + (hi ? '\nСеред них рідкісних/епічних/легендарних: ' + hi + '.' : '') + '\nЗалишаться одягнене й те, що входить у найкращий набір.')) return;
+    const js = new Set(junk.map(i => i.uid)); P.bag = P.bag.filter(it => !js.has(it.uid)); P.gold += gold; ui.sel = null; save(); snd('coin'); renderInv(); toast('Продано ' + junk.length + ' предм. за ' + fmt(gold) + ' золота', 'dim');
+  },
   toggleAuto() { P.auto = !P.auto; save(); },
   exportCopy() {
     const code = encodeSave(), box = $('impBox');
@@ -780,7 +967,7 @@ $('modalBox').addEventListener('click', e => { const el = e.target.closest('[dat
 $('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
 $('btnInv').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'inv' ? closeModal() : renderInv(); };
 $('btnSkills').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'skills' ? closeModal() : showSkills(); };
-$('btnMap').onclick = () => { if (ui.modal) return; snd('click'); showMap(); };
+$('btnCamp').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'camp' ? closeModal() : showCamp(); };
 $('btnMenu').onclick = () => { if (ui.modal) return; snd('click'); showMenu(); };
 $('btnSnd').onclick = () => { const on = !(P.snd.sfx || P.snd.music); P.snd.sfx = P.snd.music = on; applySnd(); save(); snd('click'); };
 $('btnSpeed').onclick = () => { snd('click'); ui.speed = ui.speed % 3 + 1; P.speed = ui.speed; save(); updateHud(true); };
@@ -789,10 +976,13 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && ui.modal && ui.inv) closeModal();
   else if ((e.key === 'i' || e.key === 'I') && R && R.state === 'run') $('btnInv').click();
   else if ((e.key === 'k' || e.key === 'K' || e.key === 'л') && R && (R.state === 'run' || ui.inv)) $('btnSkills').click();
+  else if ((e.key === 'c' || e.key === 'C') && R && (R.state === 'run' || ui.inv)) $('btnCamp').click();
+  else if ((e.key === 'j' || e.key === 'J') && R && R.state === 'run' && !ui.modal) showJournal();
+  else if ((e.key === 'm' || e.key === 'M') && R && R.state === 'run' && !ui.modal) showMap();
 });
 
 /* ---------- головний цикл ---------- */
-let last = performance.now(), acc = 0, saveT = 0;
+let last = performance.now(), acc = 0, saveT = 0, achT = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (R && !ui.modal && !document.hidden) {
@@ -801,6 +991,7 @@ function frame(now) {
     if (acc > TICK * 12) acc = 0;
   }
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
+  achT += dt; if (achT > 1.5) { achT = 0; checkAch(); }
   render(); updateHud();
   requestAnimationFrame(frame);
 }
@@ -820,12 +1011,13 @@ window.__G = {
     return { won, t: R.t - t0, kills: R.kills, gold: R.gold, lv: P.lv, perks: R.perks.length, hpLeft: R.hero.hp / R.hero.max };
   },
   setSpeed(s) { ui.speed = s; }, BAL, encodeSave, decodeSave, normalizeSave, freePts, spentPts, SKILL,
-  setP(p) { P = p; },
+  setP(p) { P = p; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
   botTurn() {
     P.auto = true; P.autoSell = 0; autoEquipBest();
     const pr = ['str', 'skin', 'vital', 'aim', 'fury', 'haste', 'recover', 'iron', 'blood', 'thorns', 'gold', 'wrath', 'phoenix', 'learn', 'lucky'];
     for (let g2 = 0; g2 < 60 && freePts() > 0; g2++) { let did = false; for (const id of pr) { const s = SKILL[id], b = SKILL_TREE.find(x => x.id === s.branch); if (skillRank(id) < s.max && branchPts(b) >= s.tier * TIER_PTS) { P.skills[id] = skillRank(id) + 1; did = true; break; } } if (!did) break; }
-    P.bag = P.bag.filter(it => { if (!betterThanEquipped(it)) { P.gold += sellPrice(it); return false; } return true; });
+    { const cfg = bestConfig(), keep = new Set(SLOTS.map(s => cfg[s] && cfg[s].uid)); P.bag = P.bag.filter(it => { if (!keep.has(it.uid)) { P.gold += sellPrice(it); return false; } return true; }); }
+    checkAch(); for (let k = 0; k < 40; k++) { const o = BUILDINGS.filter(b => campCanBuild(b.id)).sort((a, b) => campCost(a.id) - campCost(b.id))[0]; if (!o || P.gold < campCost(o.id) * 2.2 || !tryBuild(o.id)) break; }
     let g = 0; while (g++ < 60) {
       let best = null, bc = 1e18;
       for (const s of SLOTS) { const it = P.equip[s]; if (it && it.up < MAXUP) { const c = upCost(it) / (1 + it.rar); if (upCost(it) <= P.gold && c < bc) { bc = c; best = it; } } }
