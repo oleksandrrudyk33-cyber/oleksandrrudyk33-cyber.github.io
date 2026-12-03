@@ -787,7 +787,7 @@ function openRest(){
  if(G.state!=='play')return;
  G.state='rest';G.T.v=0;input.fire=false;input.joy=null;
  G.restNotes=repairAll();G.nextLoc=G.loc+1;G.T.y=-G.nextLoc*LEN;
- formUp();G.tab=0;G.shopSnap=snapshot();showShop(false,true);
+ formUp();G.tab=0;G.shopSnap=snapshot();saveGame('shop',G.shopSnap);showShop(false,true);
 }
 function snapshot(){const T=G.T;return{loc:G.nextLoc,credits:G.credits,up:{...G.up},ab:{...G.ab},kills:G.kills,shots:G.shots,t:G.t,kind:T.kind,crew:T.crew.map(c=>({...c})),allies:G.allies.map(a=>a.type),x:T.x,y:T.y};}
 function restoreSnap(snap){
@@ -798,9 +798,18 @@ function restoreSnap(snap){
  for(const t of snap.allies)addAlly(t);
  G.nextLoc=snap.loc;formUp();cam.x=T.x;cam.y=T.y-80;input.fire=false;input.joy=null;
 }
-function restartLevel(){if(!G.cp)return;hideOv();restoreSnap(G.cp);G.state='play';enterLoc(G.nextLoc);}
-function backToShop(){if(!G.shopSnap)return;restoreSnap(G.shopSnap);G.state='rest';G.tab=0;showShop(G.nextLoc===0,true);}
-function startRun(){newGame();G.state='rest';G.nextLoc=0;G.tab=0;G.shopSnap=snapshot();showShop(true,true);}
+const SKEY='tankmarch.save.v1';
+function saveGame(phase,cur){try{localStorage.setItem(SKEY,JSON.stringify({v:1,phase,cur:cur||null,cp:G.cp||null,shopSnap:G.shopSnap||null,auto:autoGun,t:Date.now()}));}catch(e){}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem(SKEY));return d&&d.v===1&&d.shopSnap&&(d.phase==='shop'||d.cp)?d:null;}catch(e){return null;}}
+function clearSave(){try{localStorage.removeItem(SKEY);}catch(e){}}
+function continueRun(d){
+ newGame();G.cp=d.cp;G.shopSnap=d.shopSnap;autoGun=d.auto!==false;
+ if(d.phase==='shop'){restoreSnap(d.cur||d.shopSnap);G.state='rest';G.tab=0;showShop(G.nextLoc===0,true);}
+ else{restoreSnap(d.cp);G.state='play';enterLoc(G.nextLoc);}
+}
+function restartLevel(){if(!G.cp)return;hideOv();restoreSnap(G.cp);G.state='play';enterLoc(G.nextLoc);saveGame('level');}
+function backToShop(){if(!G.shopSnap)return;restoreSnap(G.shopSnap);G.state='rest';G.tab=0;saveGame('shop',G.shopSnap);showShop(G.nextLoc===0,true);}
+function startRun(){newGame();G.state='rest';G.nextLoc=0;G.tab=0;G.shopSnap=snapshot();saveGame('shop',G.shopSnap);showShop(true,true);}
 function evolve(k){
  const T=G.T;T.kind=k;const K=TANKS[k];
  if(K.loader&&!T.crew.find(c=>c.role==='loader'))T.crew.push(newCrew('loader'));
@@ -827,6 +836,9 @@ function shopItems(tab){
  return h;
 }
 function shopBuy(b){
+ shopBuy0(b);saveGame('shop',snapshot());
+}
+function shopBuy0(b){
  const T=G.T;
  if(b.dataset.unit){const k=b.dataset.unit,u=UNITS[k];if(G.credits>=u.cost&&addAlly(k)){G.credits-=u.cost;formUp();}}
  else if(b.dataset.abil){const k=b.dataset.abil,u=ABIL[k];if(G.credits>=u.cost&&G.ab[k]<u.max){G.credits-=u.cost;G.ab[k]++;}}
@@ -842,7 +854,7 @@ function showShop(first,reset){
  const lst=document.querySelector('#ov .list');lst.scrollTop=st;
  document.querySelectorAll('#ov [data-tab]').forEach(b=>b.onclick=()=>{G.tab=+b.dataset.tab;showShop(first,true);});
  lst.onclick=e=>{const b=e.target.closest('[data-unit],[data-abil],[data-evo],[data-up]');if(!b||b.disabled)return;shopBuy(b);showShop(first,false);};
- $('goon').onclick=()=>{G.cp=snapshot();hideOv();G.state='play';enterLoc(G.nextLoc);};
+ $('goon').onclick=()=>{G.cp=snapshot();saveGame('level');hideOv();G.state='play';enterLoc(G.nextLoc);};
 }
 function gameOver(reason){
  if(G.state==='over')return;G.state='over';bigBoom(G.T.x,G.T.y,70);
@@ -850,17 +862,19 @@ function gameOver(reason){
   $('retry').onclick=restartLevel;$('hq').onclick=backToShop;$('again').onclick=()=>{hideOv();startRun();};},1400);
 }
 function victory(){
- if(G.state!=='play')return;G.state='won';
+ if(G.state!=='play')return;G.state='won';clearSave();
  showOv(`<h1 style="color:#9ad06a">Місію виконано!</h1><p>Т-14 знищено, дорога на МКАД відкрита. Екіпаж повертається додому героями.</p><div class="stats"><span>Знищено: <b>${G.kills}</b></span><span>Час: <b>${Math.floor(G.t/60)} хв ${Math.floor(G.t%60)} с</b></span><span>Танк: <b>${TANKS[G.T.kind].name}</b></span></div><button class="btn" id="again">Грати знову</button>`);
  $('again').onclick=()=>{hideOv();startRun();};
 }
 function showOv(h){const o=$('ov');o.innerHTML=`<div class="p">${h}</div>`;o.style.display='flex';}
 function hideOv(){$('ov').style.display='none';}
 function showTitle(){
+ const sv=loadSave(),sn=sv?(sv.phase==='shop'?(sv.cur||sv.shopSnap):sv.cp):null;
  showOv(`<h1>Танковий марш</h1><p>Виживалка-наступ. Ти ведеш колону: командирський танк і куплену техніку — по сімох локаціях: Вовчанськ → Шебекіно → Курськ → Орел → Тула → Серпухів → Москва (МКАД). На кожній локації — лінія оборони (ДОТи, ПТРК, КП, окопи, мінні поля, їжаки): знищ усі опорні пункти, щоб прорвати її. Після прориву — штаб постачання: за кредити купуєш техніку колони й засоби ураження. Зверху — бій, збоку — розріз командирського танка в реальному часі.</p>
  <div class="ctl"><b>W / S</b><span>вперед / назад (корпус)</span><b>A / D</b><span>поворот корпусу</span><b>Миша</b><span>наведення башти; <b>ЛКМ / Пробіл</b> — постріл</span><b>1 / 2 або E</b><span>БПС (бронебійний) / ОФ (фугасний, вибухає на курсорі)</span><b>Q / ПКМ</b><span>димова завіса — зриває наведення ПТРК</span><b>F / V</b><span>залп РСЗВ / свої FPV-дрони (купуються в штабі)</span><b>T</b><span>авто-гармата (увімкнена): сама обирає ціль, веде її й стріляє; утримуй ЛКМ / Пробіл — ціляєшся вручну</span><b>Телефон</b><span>лівий палець — джойстик, торкнись правою частиною екрана — ручний вогонь. Кнопки справа: дим, снаряд, авто, пауза, ⛶ повний екран</span></div><p class="rotnote">↻ На телефоні краще грати в горизонтальному режимі — поверни пристрій.</p>
  <p>Дрони б’ють у дах, ПТРК — у борт, танки — у лоб. Пробиті модулі видно в розрізі. Танк ворога міцний спереду — заходь у борт. Кулемет і гармата стріляють самі: ти керуєш маневром і димом.</p>
- <button class="btn" id="go" style="margin-top:8px;font-size:16px;padding:12px 26px">Вперед на Москву</button>`);
+ ${sv?`<button class="btn" id="cont" style="margin-top:8px;font-size:16px;padding:12px 26px;background:#4d6b2c">Продовжити: ${LOCS[sn.loc].n} · ${sn.credits} кр.</button> `:''}<button class="btn" id="go" style="margin-top:8px;font-size:16px;padding:12px 26px">${sv?'Нова гра':'Вперед на Москву'}</button>${sv?'<p style="font-size:12px">Прогрес зберігається в цьому браузері: початок кожного рівня та закупівлі в штабі.</p>':''}`);
+ if(sv)$('cont').onclick=()=>{initAudio();if(touchMode)goFull();hideOv();continueRun(sv);};
  $('go').onclick=()=>{initAudio();if(touchMode)goFull();hideOv();startRun();};
 }
 
@@ -1238,7 +1252,7 @@ function frame(now){
 }
 fit();newGame('title');G.aim={x:0,y:-300};input.mx=MW/2;input.my=MH/2-100;showTitle();
 requestAnimationFrame(frame);
-window.TANK={get G(){return G},get cam(){return cam},input,openRest,hitPlayer,spawnEnemy,enterLoc,evolve,addAlly,formUp,buildLine,startRun,showShop,shopBuy,launchMlrs,launchFpv,LEN,step(n,dt){for(let i=0;i<n&&G.state==='play';i++)update(dt||.033);},get touch(){return touchMode},set auto(v){autoGun=v}};
+window.TANK={get G(){return G},get cam(){return cam},input,openRest,hitPlayer,spawnEnemy,enterLoc,evolve,addAlly,formUp,buildLine,startRun,saveGame,loadSave,showTitle,showShop,shopBuy,launchMlrs,launchFpv,LEN,step(n,dt){for(let i=0;i<n&&G.state==='play';i++)update(dt||.033);},get touch(){return touchMode},set auto(v){autoGun=v}};
 </script>
 </body>
 </html>
