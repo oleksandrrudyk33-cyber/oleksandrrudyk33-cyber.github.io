@@ -787,9 +787,20 @@ function openRest(){
  if(G.state!=='play')return;
  G.state='rest';G.T.v=0;input.fire=false;input.joy=null;
  G.restNotes=repairAll();G.nextLoc=G.loc+1;G.T.y=-G.nextLoc*LEN;
- formUp();G.tab=0;showShop(false,true);
+ formUp();G.tab=0;G.shopSnap=snapshot();showShop(false,true);
 }
-function startRun(){newGame();G.state='rest';G.nextLoc=0;G.tab=0;showShop(true,true);}
+function snapshot(){const T=G.T;return{loc:G.nextLoc,credits:G.credits,up:{...G.up},ab:{...G.ab},kills:G.kills,shots:G.shots,t:G.t,kind:T.kind,crew:T.crew.map(c=>({...c})),allies:G.allies.map(a=>a.type),x:T.x,y:T.y};}
+function restoreSnap(snap){
+ const keepCp=G.cp,keepShop=G.shopSnap;
+ newGame();G.cp=keepCp;G.shopSnap=keepShop;
+ G.credits=snap.credits;G.up={...snap.up};G.ab={...snap.ab};G.kills=snap.kills;G.shots=snap.shots;G.t=snap.t;
+ const T=G.T;T.kind=snap.kind;T.crew=snap.crew.map(c=>({...c}));refit(T);T.x=snap.x;T.y=snap.y;
+ for(const t of snap.allies)addAlly(t);
+ G.nextLoc=snap.loc;formUp();cam.x=T.x;cam.y=T.y-80;input.fire=false;input.joy=null;
+}
+function restartLevel(){if(!G.cp)return;hideOv();restoreSnap(G.cp);G.state='play';enterLoc(G.nextLoc);}
+function backToShop(){if(!G.shopSnap)return;restoreSnap(G.shopSnap);G.state='rest';G.tab=0;showShop(G.nextLoc===0,true);}
+function startRun(){newGame();G.state='rest';G.nextLoc=0;G.tab=0;G.shopSnap=snapshot();showShop(true,true);}
 function evolve(k){
  const T=G.T;T.kind=k;const K=TANKS[k];
  if(K.loader&&!T.crew.find(c=>c.role==='loader'))T.crew.push(newCrew('loader'));
@@ -831,11 +842,12 @@ function showShop(first,reset){
  const lst=document.querySelector('#ov .list');lst.scrollTop=st;
  document.querySelectorAll('#ov [data-tab]').forEach(b=>b.onclick=()=>{G.tab=+b.dataset.tab;showShop(first,true);});
  lst.onclick=e=>{const b=e.target.closest('[data-unit],[data-abil],[data-evo],[data-up]');if(!b||b.disabled)return;shopBuy(b);showShop(first,false);};
- $('goon').onclick=()=>{hideOv();G.state='play';enterLoc(G.nextLoc);};
+ $('goon').onclick=()=>{G.cp=snapshot();hideOv();G.state='play';enterLoc(G.nextLoc);};
 }
 function gameOver(reason){
  if(G.state==='over')return;G.state='over';bigBoom(G.T.x,G.T.y,70);
- setTimeout(()=>{const L=LOCS[G.loc];showOv(`<h2 style="color:#ff7a5a">Танк втрачено</h2><p>${reason}.</p><div class="stats"><span>Дійшли до: <b>${L.n}</b></span><span>Знищено: <b>${G.kills}</b></span><span>Час: <b>${Math.floor(G.t/60)} хв ${Math.floor(G.t%60)} с</b></span></div><button class="btn" id="again">Спробувати ще</button>`);$('again').onclick=()=>{hideOv();startRun();};},1400);
+ setTimeout(()=>{const L=LOCS[G.loc];showOv(`<h2 style="color:#ff7a5a">Танк втрачено</h2><p>${reason}.</p><div class="stats"><span>Дійшли до: <b>${L.n}</b></span><span>Знищено: <b>${G.kills}</b></span><span>Час: <b>${Math.floor(G.t/60)} хв ${Math.floor(G.t%60)} с</b></span></div><p>Контрольна точка: початок локації «${LOCS[G.cp?G.cp.loc:G.loc].n}». Техніка, екіпаж, кредити й заряди повернуться такими, якими були на старті рівня.</p><div class="hd" style="margin-top:8px;justify-content:flex-start"><button class="btn" id="retry" style="background:#4d6b2c">Перезапустити рівень</button><button class="btn" id="hq">Назад у штаб (змінити закупівлю)</button><button class="btn" id="again">Нова гра</button></div>`);
+  $('retry').onclick=restartLevel;$('hq').onclick=backToShop;$('again').onclick=()=>{hideOv();startRun();};},1400);
 }
 function victory(){
  if(G.state!=='play')return;G.state='won';
