@@ -1,5 +1,5 @@
 /* Службовий скрипт гри «Золотий стіл»: мережа в пріоритеті (завжди свіжа версія), офлайн — з кешу. */
-var CACHE = "zolotyi-stil-v1";
+var CACHE = "zolotyi-stil-v2";
 var SHELL = ["./", "./index.html", "./data.js", "./audio.js", "./sprites.js", "./game.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 
 self.addEventListener("install", function (e) {
@@ -20,11 +20,11 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req).then(function (res) {
+    fetch(req, { cache: "no-cache" }).then(function (res) {
       if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
       return res;
     }).catch(function () {
-      return caches.match(req).then(function (m) { return m || caches.match("./index.html"); });
+      return caches.match(req, { ignoreSearch: true }).then(function (m) { return m || caches.match("./index.html"); });
     })
   );
 });
