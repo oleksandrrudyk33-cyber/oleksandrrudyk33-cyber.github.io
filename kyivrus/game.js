@@ -585,6 +585,32 @@ function applyFork(i) {
 
 /* ================= МАЛЮВАННЯ ================= */
 const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+// вигляд: у вертикальному режимі сцена займає весь екран (зверху додаткове небо, знизу додаткова земля)
+let view = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
+function resizeView() {
+  const rc = $('stage').getBoundingClientRect();
+  const portrait = matchMedia('(orientation:portrait) and (max-width:900px)').matches;
+  let v;
+  if (!portrait || !rc.width || !rc.height) v = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
+  else { const w = 138, h = Math.max(180, Math.round(w * rc.height / rc.width)), ex = h - 180, top = Math.round(ex * .55); v = { w, h, x: Math.round(HERO_X - w * .38), top, bot: ex - top }; }
+  if (v.w === view.w && v.h === view.h && v.x === view.x) return;
+  view = v; cv.width = v.w; cv.height = v.h; ctx.imageSmoothingEnabled = false;
+}
+function drawExtra(B, t, cam) {
+  const x0 = view.x, w = view.w;
+  if (view.top > 0) {
+    const gr = ctx.createLinearGradient(0, -view.top, 0, 0); gr.addColorStop(0, SPR.shade(B.sky[0], -38)); gr.addColorStop(1, B.sky[0]);
+    ctx.fillStyle = gr; ctx.fillRect(x0, -view.top, w, view.top);
+    if (B.dark) { ctx.fillStyle = 'rgba(240,245,255,.8)'; for (let i = 0; i < 26; i++) if ((i * 5 + Math.floor(t * 1.5)) % 7) ctx.fillRect(x0 + (i * 53) % w, -view.top + (i * 29) % view.top, 1, 1); }
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    for (let i = 0; i < 6; i++) { const px = (((i * 83 - cam * .03 * (1 + i % 3 * .3) + t * 5 * (1 + i % 2)) % 420) + 420) % 420 - 40, py = -view.top + 10 + (i * 47) % Math.max(10, view.top - 16); ctx.fillRect(px, py, 30 + (i % 3) * 12, 4); ctx.fillRect(px + 5, py - 3, 18, 3); }
+  }
+  if (view.bot > 0) {
+    ctx.fillStyle = B.ground2; ctx.fillRect(x0, 180, w, view.bot);
+    ctx.fillStyle = SPR.shade(B.ground, 14);
+    for (let i = 0; i < 40; i++) { const px = (((i * 37 - cam * 1.2) % 360) + 360) % 360, py = 182 + (i * 17) % Math.max(2, view.bot - 3); ctx.fillRect(px, py, 1, 3); ctx.fillRect(px + 2, py + 1, 1, 2); }
+  }
+}
 function drawSpr(s, wx, wy, flip, sc, flash) {
   const cam = R.cam, x = Math.round(wx - cam);
   if (x < -90 || x > 410) return;
@@ -594,6 +620,14 @@ function drawSpr(s, wx, wy, flip, sc, flash) {
 function shadow(wx, w) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(Math.round(wx - R.cam - w / 2), GY - 1, w, 3); }
 function shadow0(x) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x - 8, GY - 1, 16, 3); }
 function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const B = BIOMES[R ? R.def.biome : 'village'], t = R ? R.t : performance.now() / 1000;
+  ctx.save(); ctx.translate(-view.x, view.top);
+  if (view.top || view.bot) drawExtra(B, t, R ? R.cam || 0 : t * 38);
+  renderScene();
+  ctx.restore();
+}
+function renderScene() {
   if (!R) {
     const t = performance.now() / 1000, cam = t * 38; SPR.drawBg(ctx, BIOMES.village, cam, t);
     const lk = looks || (looks = heroLook()); shadow0(HERO_X + 0); const s = SPR.humanoid(lk, { moving: 1, walk: Math.floor(t * 9) % 4 });
@@ -644,7 +678,7 @@ function render() {
     if (f.k === 'p') { ctx.globalAlpha = Math.min(1, (f.life - f.t) * 4); ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 2, 2); ctx.globalAlpha = 1; }
     else { ctx.globalAlpha = a; const y = Math.round(f.y); ctx.fillStyle = '#000'; ctx.fillText(f.text, x + 1, y + 1); ctx.fillStyle = f.c; ctx.fillText(f.text, x, y); ctx.globalAlpha = 1; }
   }
-  if (r.state === 'dead') { ctx.fillStyle = 'rgba(80,0,0,.35)'; ctx.fillRect(0, 0, 320, 180); }
+  if (r.state === 'dead') { ctx.fillStyle = 'rgba(80,0,0,.35)'; ctx.fillRect(view.x, -view.top, view.w, view.h); }
 }
 
 /* ================= ІНТЕРФЕЙС ================= */
@@ -997,6 +1031,8 @@ function frame(now) {
 }
 
 /* ---------- запуск ---------- */
+resizeView(); window.addEventListener('resize', resizeView); window.addEventListener('orientationchange', () => setTimeout(resizeView, 200));
+if (window.ResizeObserver) new ResizeObserver(resizeView).observe($('stage'));
 ui.speed = P.speed || 1; applySnd(); updateSp();
 window.addEventListener('beforeunload', save);
 if (!window.__TEST) { showTitle(); requestAnimationFrame(frame); }
@@ -1011,7 +1047,7 @@ window.__G = {
     return { won, t: R.t - t0, kills: R.kills, gold: R.gold, lv: P.lv, perks: R.perks.length, hpLeft: R.hero.hp / R.hero.max };
   },
   setSpeed(s) { ui.speed = s; }, BAL, encodeSave, decodeSave, normalizeSave, freePts, spentPts, SKILL,
-  setP(p) { P = p; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
+  setP(p) { P = p; }, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
   botTurn() {
     P.auto = true; P.autoSell = 0; autoEquipBest();
     const pr = ['str', 'skin', 'vital', 'aim', 'fury', 'haste', 'recover', 'iron', 'blood', 'thorns', 'gold', 'wrath', 'phoenix', 'learn', 'lucky'];

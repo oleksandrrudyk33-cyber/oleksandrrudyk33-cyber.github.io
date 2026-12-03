@@ -105,7 +105,7 @@ select{font:inherit;background:#150f19;color:#eadfc8;border:1px solid #5a4630;bo
 #btnSnd{position:absolute;right:1.5cqw;bottom:1.5cqw;width:max(32px,5.2cqw);height:max(32px,5.2cqw);border-radius:50%;border:1px solid #6a5636;background:#241a28cc;color:#ffe9a8;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
 #btnSnd svg{width:60%;height:60%}
 #btnSnd.off .w{display:none}#btnSnd:not(.off) .x{display:none}
-@supports (height:100dvh){#stage{width:min(100vw,calc((100dvh - 64px) * 16 / 9),1180px)}}
+@supports (height:100dvh){#stage{width:min(100vw,calc((100dvh - 64px) * 16 / 9),1180px)}html,body{height:100dvh}}
 @media (max-height:500px) and (orientation:landscape){
   #stage{width:min(100vw,calc((100vh - 50px) * 16 / 9))}
   @supports (height:100dvh){#stage{width:min(100vw,calc((100dvh - 50px) * 16 / 9))}}
@@ -115,16 +115,16 @@ select{font:inherit;background:#150f19;color:#eadfc8;border:1px solid #5a4630;bo
   .slots .slot{aspect-ratio:auto;height:46px}.bag{max-height:120px}.stats{font-size:.8em}
 }
 @media (orientation:portrait) and (max-width:900px){
-  #stage{width:min(100vw,calc(100vh - 100px));aspect-ratio:1/1}
-  @supports (height:100dvh){#stage{width:min(100vw,calc(100dvh - 100px))}}
-  #cv{object-fit:cover;object-position:39% 50%}
+  body{align-items:stretch}
+  #app{height:100%;gap:0}
+  #stage{width:100%;flex:1 1 0;min-height:0;aspect-ratio:auto;box-shadow:none}
   #hud{font-size:max(11px,3.3cqw);padding:2cqw 2.2cqw}
   .hl{width:43cqw}.hc{max-width:40cqw}.hr{min-width:14cqw}
   .hc #stageTxt{font-size:.82em;line-height:1.15}
   #bossBar{top:14cqw;width:60cqw;font-size:max(11px,3cqw)}
   #toasts{top:15cqw;right:2cqw;max-width:62cqw}.toast{font-size:max(11px,2.9cqw);padding:.6cqw 1.6cqw}
   .pk{width:7.5cqw;height:7.5cqw}
-  #bar{width:100%;padding:0 8px;gap:6px;flex-wrap:nowrap}
+  #bar{width:100%;padding:8px 8px 10px;gap:6px;flex-wrap:nowrap}
   #bar .btn{flex:1 1 0;padding:13px 2px;font-size:12px;min-width:0;white-space:nowrap}
   #bar #btnInv{flex:1.85 1 0}#bar #btnSkills{flex:1.2 1 0}#bar #btnCamp{flex:1 1 0}#bar #btnSpeed{flex:.7 1 0}
   .box{padding:14px 12px}.cards{grid-template-columns:1fr}
