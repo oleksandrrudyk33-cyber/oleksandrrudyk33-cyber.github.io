@@ -592,7 +592,7 @@ function resizeView() {
   const portrait = matchMedia('(orientation:portrait) and (max-width:900px)').matches;
   let v;
   if (!portrait || !rc.width || !rc.height) v = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
-  else { const w = 148, h = Math.max(180, Math.round(w * rc.height / rc.width)), ex = h - 180, top = Math.round(ex * .62); v = { w, h, x: Math.round(HERO_X - w * .38), top, bot: ex - top }; }
+  else { const w = 138, h = Math.max(180, Math.round(w * rc.height / rc.width)), ex = h - 180, top = Math.round(ex * .55); v = { w, h, x: Math.round(HERO_X - w * .38), top, bot: ex - top }; }
   if (v.w === view.w && v.h === view.h && v.x === view.x) return;
   view = v; cv.width = v.w; cv.height = v.h; ctx.imageSmoothingEnabled = false;
 }
