@@ -1,0 +1,723 @@
+'use strict';
+/* ===== «Золотий стіл»: логіка гри ===== */
+(() => {
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function wpick(list) { let t = 0; for (const e of list) t += e[1]; let r = Math.random() * t; for (const e of list) { r -= e[1]; if (r <= 0) return e[0]; } return list[list.length - 1][0]; }
+const fmt = v => Math.round(v).toLocaleString('uk-UA');
+const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
+
+const GY = 160, HERO_X = 92, TICK = .05, MAXBAG = 36, MAXUP = 10;
+const BAL = { hp0: 24, hpg: .85, atk0: 5.5, atkg: .85, gold0: 2, xp0: 3 };
+const SAVE_KEY = 'zolotyi_stil_v1';
+
+/* ---------- допоміжні для рівнів ---------- */
+const stageDef = n => STAGES[(n - 1) % STAGES.length];
+const actIdx = n => n > 15 ? 4 : Math.floor((n - 1) / 3);
+const lap = n => Math.floor((n - 1) / 15) + 1;
+const stageName = n => stageDef(n).n + (n > 15 ? ' · коло ' + lap(n) : '');
+const xpNeed = lv => Math.round(28 * Math.pow(lv, 1.45));
+
+/* ---------- предмети ---------- */
+function itemName(it) {
+  const b = BASE[it.base];
+  if (it.rar === 0) return b.n;
+  if (it.rar === 4) return LEGEND_NAMES[b.slot][parseInt(it.uid.slice(-2), 36) % LEGEND_NAMES[b.slot].length];
+  const g1 = AFFIX[it.aff[0].k].god, g2 = it.aff[1] && AFFIX[it.aff[1].k].god;
+  return b.n + ' ' + g1 + (it.rar === 3 && g2 && g2 !== g1 ? ' і ' + g2 : '');
+}
+function mkItem(baseId, rar, ilvl) {
+  const b = BASE[baseId], R = RARITY[rar];
+  const main = {};
+  for (const k in MAIN[b.slot]) { const [a, c] = MAIN[b.slot][k]; main[k] = Math.round((a + c * ilvl) * b.mod * R.mul * rnd(.95, 1.05) * 10) / 10; }
+  const aff = [];
+  const pool = AFFIXES.filter(a => a.s.split(',').includes(b.slot));
+  for (let i = 0; i < R.aff; i++) {
+    const cand = pool.filter(a => !aff.some(x => x.k === a.k));
+    const a = wpick(cand.map(c => [c, c.w]));
+    let v = a.v ? a.v(ilvl) * rnd(.75, 1.25) : rnd(a.lo, a.hi);
+    v *= 1 + .08 * rar;
+    aff.push({ k: a.k, v: a.v ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000 });
+  }
+  const it = { uid: Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4), base: baseId, rar, ilvl, up: 0, main, aff };
+  it.name = itemName(it);
+  return it;
+}
+function eff(it) {
+  const o = {}, u = 1 + .12 * it.up;
+  for (const k in it.main) o[k] = it.main[k] * u;
+  for (const a of it.aff) o[a.k] = (o[a.k] || 0) + a.v * (AFFIX[a.k].v ? 1 + .05 * it.up : 1);
+  return o;
+}
+const slotOf = it => BASE[it.base].slot;
+const upCost = it => Math.round(14 * Math.pow(it.up + 1, 1.7) * (1 + it.ilvl * .3) * (1 + it.rar * .45));
+const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * .8) * (1 + it.up * .4));
+
+/* ---------- збереження ---------- */
+function newGame() {
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true } };
+  p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
+  return p;
+}
+function load() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+let P = load() || newGame();
+P.snd = P.snd || { sfx: true, music: true };
+const snd = (n, a) => SND.play(n, a);
+function applySnd() { SND.set(P.snd.sfx, P.snd.music); $('btnSnd').classList.toggle('off', !P.snd.sfx && !P.snd.music); }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { } }
+
+/* ---------- характеристики ---------- */
+function calcStats(equip, m) {
+  m = m || {};
+  const lv = P.lv;
+  const f = { atk: 4 + 1.5 * lv, def: 1 + .8 * lv, hp: 60 + 14 * lv, regen: 0 };
+  const pct = { atkPct: 0, defPct: 0, hpPct: 0, spd: 0, crit: .05, critDmg: 1.5, luck: 0, lifesteal: 0 };
+  let cd = 1.0, reach = 16;
+  for (const s of SLOTS) {
+    const it = equip[s]; if (!it) continue;
+    const e = eff(it);
+    f.atk += e.atk || 0; f.def += e.def || 0; f.hp += e.hp || 0; f.regen += e.regen || 0;
+    for (const k in pct) if (e[k]) pct[k] += e[k];
+    if (s === 'weapon') { cd = BASE[it.base].cd; reach = BASE[it.base].reach; }
+  }
+  const atk = f.atk * (1 + pct.atkPct + (m.atkPct || 0));
+  const def = f.def * (1 + pct.defPct + (m.defPct || 0));
+  const hp = f.hp * (1 + pct.hpPct + (m.hpPct || 0));
+  const spd = pct.spd + (m.spd || 0);
+  return {
+    atk, def, hp, cd: cd / (1 + spd), aps: (1 + spd) / cd, spd, reach,
+    crit: Math.min(.85, pct.crit + (m.crit || 0)), critDmg: pct.critDmg + (m.critDmg || 0),
+    luck: pct.luck + (m.luck || 0), lifesteal: pct.lifesteal + (m.lifesteal || 0),
+    regen: f.regen + (m.regenPct || 0) * hp, move: 52 * (1 + (m.move || 0)),
+    goldPct: m.goldPct || 0, xpPct: m.xp || 0, thorns: m.thorns || 0
+  };
+}
+function rating(equip) {
+  const s = calcStats(equip, {});
+  const dps = s.atk * (1 + s.crit * (s.critDmg - 1)) * s.aps;
+  const ehp = s.hp * (1 + s.def / (20 + 10 * P.stage)) * (1 + s.lifesteal * 4);
+  return Math.sqrt(dps * ehp);
+}
+function betterThanEquipped(it) {
+  const s = slotOf(it), cur = P.equip[s];
+  if (!cur) return true;
+  return rating(Object.assign({}, P.equip, { [s]: it })) > rating(P.equip) * 1.004;
+}
+function autoEquipBest() {
+  let changed = false, guard = 0, again = true;
+  while (again && guard++ < 20) {
+    again = false;
+    for (const s of SLOTS) {
+      let best = null, bestR = rating(P.equip);
+      for (const it of P.bag) if (slotOf(it) === s) { const r = rating(Object.assign({}, P.equip, { [s]: it })); if (r > bestR * 1.002) { best = it; bestR = r; } }
+      if (best) { equipItem(best.uid, true); again = changed = true; }
+    }
+  }
+  return changed;
+}
+
+/* ---------- бій ---------- */
+let R = null;                         // поточний забіг
+const ui = { modal: false, inv: false, sel: null, speed: 1 };
+let looks = null;
+function heroLook() {
+  const e = P.equip, L = { skin: '#e3b48e', hair: '#6b4423', acc: {} };
+  const acc = it => it && it.rar >= 2 ? SPR.RAR_COL[it.rar] : null;
+  if (e.body) { L.body = BASE[e.body.base].look.style; L.acc.body = acc(e.body); } else L.body = 'shirt';
+  if (e.helm) { L.helm = BASE[e.helm.base].look.style; L.acc.helm = acc(e.helm); }
+  if (e.boots) L.boots = BASE[e.boots.base].look.style; else L.boots = 'lapti';
+  if (e.weapon) { const b = BASE[e.weapon.base]; L.wType = b.look.type; L.wTier = b.tier; L.acc.weapon = acc(e.weapon); }
+  if (e.shield) { L.shield = BASE[e.shield.base].look.style; L.acc.shield = acc(e.shield); }
+  if (e.amulet) { L.amulet = BASE[e.amulet.base].tier; L.acc.amulet = acc(e.amulet); }
+  return L;
+}
+function perkMods(list) {
+  const m = {}, flags = {};
+  for (const id of list) { const p = PERKS.find(x => x.id === id); if (!p) continue; if (p.m) for (const k in p.m) m[k] = (m[k] || 0) + p.m[k]; if (p.flag) flags[p.flag] = (flags[p.flag] || 0) + 1; }
+  return { m, flags };
+}
+function refreshStats(keepRatio) {
+  const pm = perkMods(R.perks); R.flagsOn = pm.flags;
+  const old = R.stats ? R.hero.max : null;
+  R.stats = calcStats(P.equip, pm.m);
+  R.hero.max = R.stats.hp;
+  if (old) { if (keepRatio) R.hero.hp = clamp(R.hero.hp / old * R.hero.max, 1, R.hero.max); else R.hero.hp = Math.min(R.hero.max, R.hero.hp + Math.max(0, R.hero.max - old)); }
+  looks = heroLook();
+}
+
+function buildLevel(n) {
+  const def = stageDef(n), L = 2000 + 50 * ((n - 1) % 3) + Math.min(250, n * 8);
+  const ev = [];
+  ev.push({ t: 'perk', x: L * .27, prop: null });
+  ev.push({ t: 'fork', x: L * .47 });
+  ev.push({ t: 'perk', x: L * .68, prop: null });
+  const props = PERK_EVENTS.slice().sort(() => Math.random() - .5);
+  ev.filter(e => e.t === 'perk').forEach((e, i) => { e.ev = props[i]; });
+  const chestX = [L * .16, L * .57, L * .83];
+  chestX.forEach(x => ev.push({ t: 'chest', x: x + rnd(-30, 30), tier: wpick([[0, 70], [1, 25], [2, 5]]) }));
+  let x = 200;
+  while (x < L - 260) {
+    if (!ev.some(e => e.t !== 'pack' && Math.abs(e.x - x) < 60)) ev.push({ t: 'pack', x, big: x > L * .6 });
+    x += rnd(100, 150);
+  }
+  ev.push({ t: 'boss', x: L });
+  ev.sort((a, b) => a.x - b.x);
+  return { L, def, ev };
+}
+
+function startRun(n, opts) {
+  opts = opts || {};
+  const lvl = buildLevel(n);
+  R = {
+    n, def: lvl.def, L: lvl.L, ev: lvl.ev, ei: 0,
+    t: 0, state: 'run', hero: { x: 40, hp: 1, max: 1, cd: 0, atk: null, state: 'walk', open: 0, tx: 0 },
+    en: [], drops: [], fx: [], perks: [], flagsOn: {}, mod: { enemy: 1, gold: 1, drop: 1, boost: 0 },
+    kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0
+  };
+  refreshStats(); R.hero.hp = R.hero.max;
+  updateHud(true);
+}
+
+const evOff = ev => ev.t === 'chest' ? 22 : ev.t === 'fork' ? 16 : 30;
+function enemyStats(id, n, boss) {
+  const E = ENEMIES[id] || {};
+  const hp = BAL.hp0 * (1 + BAL.hpg * (n - 1)) * (E.hp || 1) * (boss ? 6 : 1);
+  const atk = BAL.atk0 * (1 + BAL.atkg * (n - 1)) * (E.atk || 1) * (boss ? 1.5 : 1);
+  return { hp, atk };
+}
+function spawnEnemy(id, n, x, boss, bdef) {
+  const E = ENEMIES[id] || ENEMIES[bdef.e] || ENEMIES.wolf;
+  const st = enemyStats(id in ENEMIES ? id : (bdef.e || 'wolf'), n, boss);
+  const kind = boss ? bdef.kind : E.kind;
+  const sc = boss ? (bdef.big || 1) : 1;
+  const e = {
+    id, kind, x, hp: st.hp, max: st.hp, atk: st.atk, cd: (E.cd || 1.2) * (boss ? 1.1 : 1), cdT: rnd(.2, .8), spd: (E.spd || 30) * (boss ? .8 : 1) * rnd(.92, 1.08),
+    rng: (E.rng || 14) + (boss ? (sc - 1) * 8 : 0), boss: !!boss, sc, look: boss ? (bdef.look || E.look) : E.look, pal: boss && bdef.pal ? bdef.pal : kind,
+    name: boss ? bdef.n : E.n, atkT: -1, dur: .42, hitDone: true, flash: 0, seed: Math.random() * 10, spacing: (kind === 'bear' ? 24 : kind === 'dragon' ? 40 : 15) * sc
+  };
+  e.hw = (sc - 1) * 14;
+  if (kind === 'dragon') { e.rng = 46; e.spacing = 50; e.hw = 30; }
+  R.en.push(e); return e;
+}
+function spawnPack(ev) {
+  const n = R.n, pool = Object.entries(R.def.pool);
+  let cnt = ri(1, 3) + (ev.big ? 1 : 0);
+  cnt = Math.max(1, Math.round(cnt * R.mod.enemy));
+  for (let i = 0; i < cnt; i++) spawnEnemy(wpick(pool), n, R.hero.x + 215 + i * 24, false);
+}
+
+/* ---------- видобуток ---------- */
+function rollRarity(luck, boost, minR) {
+  const w = RARITY.map((r, i) => i < minR ? 0 : r.w * (1 + (luck * 1.2 + boost * .6) * i * 1.1));
+  return wpick(w.map((x, i) => [i, x]));
+}
+function genItem(n, opt) {
+  opt = opt || {};
+  const rar = rollRarity(R ? R.stats.luck : 0, (opt.boost || 0) + (R ? R.mod.boost * .3 : 0), opt.min || 0);
+  const act = ACTS[actIdx(n)].tier;
+  const tier = Math.random() < .65 ? act : Math.max(1, act - 1);
+  const slot = wpick([['weapon', 1.4], ['shield', 1], ['helm', 1], ['body', 1], ['boots', 1], ['amulet', .8]]);
+  const bases = BASES.filter(b => b.slot === slot && b.tier === tier);
+  const base = (bases.length ? pick(bases) : pick(BASES.filter(b => b.slot === slot)));
+  const ilvl = Math.max(1, n + (Math.random() < .3 ? -1 : 0) + (rar >= 3 ? 1 : 0));
+  return mkItem(base.id, rar, ilvl);
+}
+function giveItem(it, x) {
+  R.drops.push({ x, y: GY - 6, vy: -70, vx: rnd(-14, 14), it, t: 0, fly: false });
+}
+function pickupItem(it) {
+  R.loot.push(it); snd('loot', it.rar);
+  const col = RARITY[it.rar].color;
+  toast('<b style="color:' + col + '">' + it.name + '</b> <span class="dim">' + RARITY[it.rar].name + '</span>', it.rar >= 3 ? 'big' : '');
+  if (P.autoSell >= it.rar) { P.gold += sellPrice(it); R.gold += sellPrice(it); return; }
+  if (P.auto && betterThanEquipped(it)) { P.bag.push(it); equipItem(it.uid, true); return; }
+  P.bag.push(it);
+  if (P.bag.length > MAXBAG) {
+    let w = null, wr = 1e9;
+    for (const b of P.bag) { const v = b.rar * 1000 + sellPrice(b); if (v < wr) { wr = v; w = b; } }
+    P.bag.splice(P.bag.indexOf(w), 1); P.gold += sellPrice(w); R.gold += sellPrice(w);
+    toast('Сумка повна: продано «' + w.name + '»', 'dim');
+  }
+}
+function addGold(g, x) { const v = Math.round(g * (1 + R.stats.goldPct)); P.gold += v; R.gold += v; return v; }
+function addXp(x) {
+  const v = Math.round(x * (1 + R.stats.xpPct)); P.xp += v; R.xp += v;
+  while (P.xp >= xpNeed(P.lv) && P.lv < 99) {
+    P.xp -= xpNeed(P.lv); P.lv++; R.lvUps++;
+    const oldMax = R.hero.max; refreshStats(); R.hero.hp = Math.min(R.hero.max, R.hero.hp + R.hero.max * .35 + (R.hero.max - oldMax));
+    fx(R.hero.x, GY - 40, 'text', 'Рівень ' + P.lv + '!', '#ffe27a');
+    toast('Новий рівень героя: <b>' + P.lv + '</b>', 'big'); snd('level');
+  }
+}
+function onKill(e) {
+  R.kills++; P.kills++; snd('kill');
+  const n = R.n;
+  const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * R.mod.gold * (e.boss ? 10 : 1);
+  const gv = addGold(g, e.x);
+  addXp((BAL.xp0 + 1.2 * n) * (ENEMIES[e.id] ? (ENEMIES[e.id].hp || 1) : 1.5) * (e.boss ? 8 : 1));
+  fx(e.x, GY - 22 * e.sc, 'gold', '+' + gv, '#ffd84a'); snd('coin');
+  for (let i = 0; i < 8; i++) R.fx.push({ k: 'p', x: e.x, y: GY - 8, vx: rnd(-40, 40), vy: rnd(-70, -10), c: e.kind === 'bog' ? '#6fb35a' : '#b02a2a', t: 0, life: .5 });
+  if (e.boss) {
+    const cnt = 3, bst = R.flagsOn.rarBoost && R.boostN < R.flagsOn.rarBoost;
+    if (bst) R.boostN++;
+    for (let i = 0; i < cnt; i++) giveItem(genItem(n, { min: i === 0 ? 1 : 0, boost: (bst ? 1 : 0) + 1 }), e.x + i * 8);
+    R.bossDead = true; R.endT = 0;
+  } else if (Math.random() < .12 * (1 + R.stats.luck * .6) * R.mod.drop) giveItem(genItem(n), e.x);
+}
+function openChest(ev) {
+  snd('chest');
+  const bst = R.flagsOn.rarBoost && R.boostN < R.flagsOn.rarBoost;
+  if (bst) R.boostN++;
+  const cnt = ri(1, 2) + (ev.tier === 2 ? 1 : 0);
+  for (let i = 0; i < cnt; i++) giveItem(genItem(R.n, { min: ev.tier > 1 ? 1 : 0, boost: (bst ? 1.2 : 0) + ev.tier * .9 }), ev.x + (i - .5) * 10);
+  const gv = addGold((6 + 3 * R.n) * (1 + ev.tier) * rnd(.8, 1.2) * R.mod.gold);
+  fx(ev.x, GY - 30, 'gold', '+' + gv, '#ffd84a');
+  for (let i = 0; i < 14; i++) R.fx.push({ k: 'p', x: ev.x, y: GY - 12, vx: rnd(-50, 50), vy: rnd(-110, -30), c: '#ffe27a', t: 0, life: .7 });
+}
+
+/* ---------- ефекти ---------- */
+function fx(x, y, k, text, color) { R.fx.push({ k, x, y, text, c: color, t: 0, life: k === 'text' ? 1.3 : .9, vy: -22 }); }
+function toast(html, cls) {
+  if (R && R.auto) return;
+  const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.innerHTML = html;
+  const box = $('toasts'); box.appendChild(d);
+  while (box.children.length > 5) box.removeChild(box.firstChild);
+  setTimeout(() => d.remove(), 3800);
+}
+
+/* ---------- крок симуляції ---------- */
+function step(dt) {
+  const r = R; if (!r) return;
+  r.t += dt;
+  tickFx(dt);
+  tickDrops(dt);
+  if (r.state === 'victory' || r.state === 'dead') {
+    r.endT += dt;
+    if (r.endT > (r.state === 'victory' ? 1.3 : 1.0) && !r.shown) { r.shown = true; r.state === 'victory' ? showVictory() : showDefeat(); }
+    return;
+  }
+  if (r.state !== 'run') return;
+  const h = r.hero, S = r.stats;
+  // події
+  while (r.ei < r.ev.length) {
+    const ev = r.ev[r.ei];
+    if (ev.t === 'pack') { if (h.x >= ev.x) { spawnPack(ev); ev.done = true; r.ei++; continue; } break; }
+    if (ev.t === 'boss') { if (h.x >= ev.x - 70 && !r.bossSpawned) { r.bossSpawned = true; const bd = r.def.boss; spawnEnemy(bd.e || bd.kind, r.n, h.x + 190, true, bd); ev.done = true; r.ei++; toast('<b>' + bd.n + '</b> заступає шлях!', 'big'); snd('boss'); continue; } break; }
+    if (ev.done) { r.ei++; continue; }
+    const near = r.en.some(e => e.x - h.x < 130);
+    if (h.x >= ev.x - evOff(ev) && !near && !ev.started) { ev.started = true; startEvent(ev); if (r.state !== 'run') return; break; }
+    break;
+  }
+  // герой
+  let target = null;
+  for (const e of r.en) if (e.x - h.x <= S.reach + e.hw && (!target || e.x < target.x)) target = e;
+  const front = r.en.length ? Math.min.apply(null, r.en.map(e => e.x)) : 1e9;
+  const blockX = (() => { const ev = r.ev[r.ei]; return ev && ev.t !== 'pack' && ev.t !== 'boss' && !ev.done ? ev.x - evOff(ev) : (r.bossSpawned ? r.L : 1e9); })();
+  if (h.state === 'open') {
+    h.open += dt;
+    if (h.open > .7) { const ev = h.openEv; ev.opened = true; ev.done = true; openChest(ev); h.state = 'walk'; r.ei++; }
+  } else if (target) {
+    h.state = 'fight';
+  } else {
+    h.state = 'walk';
+    if (h.x < blockX) h.x += S.move * dt;
+    if (!r.en.length) {   // відновлення на ходу
+      r.hero.hp = Math.min(h.max, h.hp + h.max * .03 * dt);
+    }
+  }
+  if (S.regen > 0) h.hp = Math.min(h.max, h.hp + S.regen * dt);
+  // атака героя
+  h.cd -= dt;
+  if (h.atk) {
+    h.atk.t += dt;
+    if (!h.atk.hit && h.atk.t >= h.atk.dur * .55) { h.atk.hit = true; heroHit(h.atk.tgt || target); }
+    if (h.atk.t >= h.atk.dur) h.atk = null;
+  } else if (target && h.cd <= 0) {
+    h.cd = S.cd; h.atk = { t: 0, dur: Math.min(.45, S.cd * .8), hit: false, tgt: target }; snd('swing');
+  }
+  // вороги
+  r.en.sort((a, b) => a.x - b.x);
+  for (let i = 0; i < r.en.length; i++) {
+    const e = r.en[i];
+    const minX = i === 0 ? h.x + e.rng : r.en[i - 1].x + e.spacing;
+    if (e.x > minX + .5) { e.x = Math.max(minX, e.x - e.spd * dt); e.moving = true; } else e.moving = false;
+    e.cdT -= dt; if (e.flash > 0) e.flash -= dt;
+    if (e.atkT >= 0) {
+      e.atkT += dt;
+      if (!e.hitDone && e.atkT >= e.dur * .5) { e.hitDone = true; enemyHit(e); if (r.state !== 'run') return; }
+      if (e.atkT >= e.dur) e.atkT = -1;
+    } else if (e.x - h.x <= e.rng + 2 && e.cdT <= 0) { e.cdT = e.cd; e.atkT = 0; e.hitDone = false; }
+  }
+  r.en = r.en.filter(e => e.hp > 0);
+  if (r.bossDead && !r.en.length && r.state === 'run') { r.state = 'victory'; r.endT = 0; }
+}
+function heroHit(t) {
+  const r = R, S = r.stats;
+  if (!t || t.hp <= 0) return;
+  const crit = Math.random() < S.crit;
+  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1);
+  t.hp -= dmg; t.flash = .1; snd(crit ? 'crit' : 'hit');
+  fx(t.x, GY - 24 * t.sc, 'dmg', fmt(dmg) + (crit ? '!' : ''), crit ? '#ffd84a' : '#fff');
+  if (S.lifesteal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + dmg * S.lifesteal);
+  for (let i = 0; i < 3; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 12 * t.sc, vx: rnd(10, 60), vy: rnd(-50, -5), c: '#d8d2c0', t: 0, life: .25 });
+  if (t.hp <= 0) onKill(t);
+}
+function enemyHit(e) {
+  const r = R, S = r.stats, h = r.hero;
+  if (e.hp <= 0) return;
+  const K = 14 + 9 * r.n;
+  const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def);
+  h.hp -= dmg; snd('hurt');
+  fx(h.x, GY - 30, 'dmg', fmt(dmg), '#ff6a5a');
+  if (S.thorns) { e.hp -= dmg * S.thorns; if (e.hp <= 0) onKill(e); }
+  if (h.hp <= 0) {
+    if (r.flagsOn.revive && !r.revived) { r.revived = true; snd('revive'); h.hp = h.max * .4; fx(h.x, GY - 44, 'text', 'Друге дихання!', '#9ff5a0'); toast('Друге дихання: ти встав!', 'big'); }
+    else { h.hp = 0; r.state = 'dead'; r.endT = 0; P.deaths++; }
+  }
+}
+function tickFx(dt) {
+  for (const f of R.fx) { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; } else f.y += f.vy * dt; }
+  R.fx = R.fx.filter(f => f.t < f.life);
+}
+function tickDrops(dt) {
+  const h = R.hero;
+  for (const d of R.drops) {
+    d.t += dt;
+    if (!d.fly) { d.vy += 300 * dt; d.y += d.vy * dt; d.x += d.vx * dt; if (d.y > GY - 4) { d.y = GY - 4; d.vy *= -.35; d.vx *= .5; } if (d.t > .7) d.fly = true; }
+    else { const dx = h.x - d.x, dy = (GY - 14) - d.y; d.x += dx * Math.min(1, 9 * dt); d.y += dy * Math.min(1, 9 * dt); if (Math.abs(dx) < 5 && Math.abs(dy) < 5) { d.done = true; pickupItem(d.it); } }
+  }
+  R.drops = R.drops.filter(d => !d.done);
+}
+
+/* ---------- події в дорозі ---------- */
+function startEvent(ev) {
+  const r = R, h = r.hero;
+  if (ev.t === 'chest') { h.state = 'open'; h.open = 0; h.openEv = ev; return; }
+  if (ev.t === 'perk') { r.state = 'event'; ev.done = true; r.ei++; if (r.auto) { choosePerk(offerPerks()[ri(0, 2)].id, true); return; } showPerkEvent(ev); return; }
+  if (ev.t === 'fork') { r.state = 'event'; ev.done = true; r.ei++; if (r.auto) { applyFork(ri(0, 2)); r.state = 'run'; return; } showFork(); return; }
+}
+function offerPerks() {
+  const have = R.perks, out = [];
+  const cand = PERKS.filter(p => !(p.flag === 'revive' && have.includes(p.id)));
+  for (let g = 0; g < 3; g++) {
+    const rar = wpick([[0, 60], [1, 30 + R.stats.luck * 20], [2, 10 + R.stats.luck * 15]]);
+    let pool = cand.filter(p => p.rar === rar && !out.includes(p));
+    if (!pool.length) pool = cand.filter(p => !out.includes(p));
+    out.push(pick(pool));
+  }
+  return out;
+}
+function choosePerk(id, silent) {
+  const p = PERKS.find(x => x.id === id), r = R;
+  r.perks.push(id); snd('perk');
+  refreshStats(false);
+  if (p.heal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + r.hero.max * p.heal);
+  if (p.gold) { const g = addGold((25 + 10 * r.n) * rnd(.9, 1.2)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); }
+  r.state = 'run';
+  if (!silent) { closeModal(); toast('Підсилення: <b>' + p.n + '</b>', 'big'); }
+  updateHud(true);
+}
+function applyFork(i) {
+  const o = FORK_OPTIONS[i], r = R; snd('select');
+  r.mod.enemy = o.enemyMul; r.mod.gold = o.goldMul; r.mod.drop = o.drop; r.mod.boost = o.boost;
+  if (o.chests) {
+    const start = r.hero.x + 150, end = r.L - 220;
+    for (let k = 0; k < o.chests; k++) { const x = start + (end - start) * (k + 1) / (o.chests + 1) + rnd(-25, 25); r.ev.push({ t: 'chest', x, tier: 1 }); }
+    r.ev.sort((a, b) => a.x - b.x);
+    r.ei = r.ev.findIndex(e => !e.done);
+  }
+  r.forkName = o.n;
+}
+
+/* ================= МАЛЮВАННЯ ================= */
+const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+function drawSpr(s, wx, wy, flip, sc, flash) {
+  const cam = R.cam, x = Math.round(wx - cam);
+  if (x < -90 || x > 410) return;
+  ctx.save(); ctx.translate(x, Math.round(wy)); ctx.scale(flip ? -sc : sc, sc);
+  ctx.drawImage(flash ? SPR.flashOf(s.c) : s.c, -s.ax, -s.ay); ctx.restore();
+}
+function shadow(wx, w) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(Math.round(wx - R.cam - w / 2), GY - 1, w, 3); }
+function shadow0(x) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x - 8, GY - 1, 16, 3); }
+function render() {
+  if (!R) {
+    const t = performance.now() / 1000, cam = t * 38; SPR.drawBg(ctx, BIOMES.village, cam, t);
+    const lk = looks || (looks = heroLook()); shadow0(HERO_X + 0); const s = SPR.humanoid(lk, { moving: 1, walk: Math.floor(t * 9) % 4 });
+    ctx.drawImage(s.c, HERO_X - s.ax, GY - s.ay); return;
+  }
+  const r = R, h = r.hero;
+  r.cam = h.x - HERO_X;
+  SPR.drawBg(ctx, BIOMES[r.def.biome], r.cam, r.t);
+  // об'єкти подій
+  for (const ev of r.ev) {
+    if (ev.t === 'pack' || ev.t === 'boss') continue;
+    if (Math.abs(ev.x - h.x) > 260) continue;
+    if (ev.t === 'chest') { shadow(ev.x, 16); drawSpr(SPR.chestSprite(ev.tier, !!ev.opened), ev.x, GY, false, 1); }
+    else if (ev.t === 'fork') { drawSpr(SPR.propSprite('sign'), ev.x, GY, false, 1); }
+    else if (ev.t === 'perk') { if (ev.ev.prop === 'volkhv') { shadow(ev.x, 14); drawSpr(SPR.humanoid({ body: 'shirt', bodyMain: '#e8e4d8', boots: 'lapti', wType: 'club', wTier: 1, hair: '#f0f0f0', skin: '#d9a98a', beard: 1, helm: null }, { idle: Math.floor(r.t * 2) % 2 }), ev.x, GY, true, 1); } else drawSpr(SPR.propSprite(ev.ev.prop), ev.x, GY, false, 1); }
+  }
+  // вороги
+  for (let i = r.en.length - 1; i >= 0; i--) {
+    const e = r.en[i];
+    shadow(e.x, 14 * e.sc);
+    const leg = e.moving ? Math.floor((r.t + e.seed) * 9) % 4 : 1;
+    let s;
+    const lunge = e.atkT >= 0 && e.atkT > e.dur * .25 && e.atkT < e.dur * .75 ? 2 : 0;
+    if (e.kind === 'human') s = SPR.humanoid(e.look, e.atkT >= 0 ? { atk: Math.round(e.atkT / e.dur * 8) / 8 } : e.moving ? { moving: 1, walk: leg } : { idle: Math.floor((r.t + e.seed) * 2) % 2 });
+    else s = SPR.beast(e.kind, e.pal, { leg, lunge });
+    drawSpr(s, e.x, GY, true, e.sc, e.flash > 0);
+    if (!e.boss && e.hp < e.max) { const bx = Math.round(e.x - r.cam) - 8, by = GY - 36 * Math.max(1, e.sc * .7) - 2; ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 18, 4); ctx.fillStyle = '#b02a2a'; ctx.fillRect(bx, by, Math.max(1, Math.round(16 * e.hp / e.max)), 2); }
+  }
+  // герой
+  shadow(h.x, 16);
+  let pose;
+  if (h.atk) pose = { atk: Math.round(h.atk.t / h.atk.dur * 8) / 8 };
+  else if (h.state === 'walk') pose = { moving: 1, walk: Math.floor(r.t * 9) % 4 };
+  else pose = { idle: Math.floor(r.t * 2) % 2 };
+  if (r.state === 'dead') pose = { idle: 1 };
+  drawSpr(SPR.humanoid(looks, pose), h.x, GY, false, 1, false);
+  if (h.state === 'open') { ctx.fillStyle = '#000'; ctx.fillRect(Math.round(h.x - r.cam) - 10, GY - 40, 22, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(h.x - r.cam) - 9, GY - 39, Math.round(20 * h.open / .7), 2); }
+  // здобич
+  for (const d of r.drops) {
+    const x = Math.round(d.x - r.cam), col = SPR.RAR_COL[d.it.rar];
+    if (!d.fly) { const a = .25 + .15 * Math.sin(r.t * 8); ctx.fillStyle = col; ctx.globalAlpha = a; ctx.fillRect(x - 3, GY - 40, 6, 36); ctx.globalAlpha = 1; }
+    const ic = SPR.dropIcon(d.it, BASE); ctx.drawImage(ic, x - 9, Math.round(d.y) - 15);
+  }
+  // частинки й цифри
+  ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
+  for (const f of r.fx) {
+    const x = Math.round(f.x - r.cam), a = Math.min(1, (f.life - f.t) * 3);
+    if (f.k === 'p') { ctx.globalAlpha = Math.min(1, (f.life - f.t) * 4); ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 2, 2); ctx.globalAlpha = 1; }
+    else { ctx.globalAlpha = a; const y = Math.round(f.y); ctx.fillStyle = '#000'; ctx.fillText(f.text, x + 1, y + 1); ctx.fillStyle = f.c; ctx.fillText(f.text, x, y); ctx.globalAlpha = 1; }
+  }
+  if (r.state === 'dead') { ctx.fillStyle = 'rgba(80,0,0,.35)'; ctx.fillRect(0, 0, 320, 180); }
+}
+
+/* ================= ІНТЕРФЕЙС ================= */
+let hudT = 0;
+function updateHud(force) {
+  if (!R) return;
+  const now = performance.now(); if (!force && now - hudT < 90) return; hudT = now;
+  const h = R.hero, ai = actIdx(P.maxStage);
+  $('rankTxt').textContent = ACTS[ai].rank + ' · рів. ' + P.lv;
+  $('hpFill').style.width = clamp(h.hp / h.max * 100, 0, 100) + '%';
+  $('hpTxt').textContent = fmt(h.hp) + ' / ' + fmt(h.max);
+  $('xpFill').style.width = clamp(P.xp / xpNeed(P.lv) * 100, 0, 100) + '%';
+  $('stageTxt').textContent = P.stage > 0 ? R.n + '. ' + stageName(R.n) : '';
+  $('progFill').style.width = clamp(h.x / R.L * 100, 0, 100) + '%';
+  $('goldTxt').textContent = fmt(P.gold);
+  const boss = R.en.find(e => e.boss);
+  $('bossBar').style.display = boss ? 'block' : 'none';
+  if (boss) { $('bossName').textContent = boss.name; $('bossFill').style.width = clamp(boss.hp / boss.max * 100, 0, 100) + '%'; }
+  let ph = ''; const cnt = {}; R.perks.forEach(id => cnt[id] = (cnt[id] || 0) + 1);
+  for (const id in cnt) { const p = PERKS.find(x => x.id === id); ph += '<span class="pk" title="' + p.n + ': ' + p.d + '"><img src="' + iconURL(p.ic) + '">' + (cnt[id] > 1 ? '<i>' + cnt[id] + '</i>' : '') + '</span>'; }
+  if ($('perkRow').dataset.k !== ph) { $('perkRow').innerHTML = ph; $('perkRow').dataset.k = ph; }
+  $('btnSpeed').textContent = '×' + ui.speed;
+}
+const urlCache = {};
+function iconURL(kind) { return urlCache['i' + kind] || (urlCache['i' + kind] = SPR.iconCanvas(kind).toDataURL()); }
+function itemURL(it) { const k = 't' + it.base + it.rar; return urlCache[k] || (urlCache[k] = SPR.itemIcon(it, BASE).toDataURL()); }
+
+function openModal(html, cls) { $('modalBox').className = 'box ' + (cls || ''); $('modalBox').innerHTML = html; $('modal').classList.add('on'); ui.modal = true; }
+function closeModal() { const wasInv = ui.inv; $('modal').classList.remove('on'); ui.modal = false; ui.inv = false; if (wasInv && R && R.endModal && (R.state === 'victory' || R.state === 'dead')) openModal(R.endModal); }
+
+function showPerkEvent(ev) {
+  snd('event');
+  const offers = offerPerks(); R.offers = offers;
+  const cards = offers.map((p, i) => '<button class="card r' + p.rar + '" data-a="perk" data-i="' + i + '"><img src="' + iconURL(p.ic) + '"><b>' + p.n + '</b><span>' + p.d + '</span><em style="color:' + PERK_RAR[p.rar].color + '">' + PERK_RAR[p.rar].name + '</em><kbd>' + (i + 1) + '</kbd></button>').join('');
+  openModal('<h2>' + ev.ev.t + '</h2><p class="flavor">' + ev.ev.d + '</p><div class="cards">' + cards + '</div><p class="hint">Підсилення діє до кінця рівня.</p>', 'wide');
+}
+function showFork() {
+  snd('event');
+  const cards = FORK_OPTIONS.map((o, i) => '<button class="card" data-a="fork" data-i="' + i + '"><img src="' + iconURL(o.ic) + '"><b>' + o.n + '</b><span>' + o.d + '</span><kbd>' + (i + 1) + '</kbd></button>').join('');
+  openModal('<h2>Розвилка на шляху</h2><p class="flavor">Дорога ділиться надвоє. Куди підеш, воїне?</p><div class="cards">' + cards + '</div>', 'wide');
+}
+function showVictory() {
+  save(); snd('victory');
+  const n = R.n, items = R.loot.slice().sort((a, b) => b.rar - a.rar).slice(0, 8);
+  const first = n === P.maxStage;
+  if (first) P.maxStage = n + 1;
+  P.stage = n + 1; save();
+  const best = items.map(it => '<img class="mini" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '" src="' + itemURL(it) + '">').join('');
+  const bd = R.def.boss.n;
+  let html = '<h2>Перемога!</h2><p class="flavor">«' + bd + '» переможено. Рівень «' + stageName(n) + '» пройдено.</p>' +
+    '<div class="sum"><div><b>' + R.kills + '</b>ворогів</div><div><b>' + fmt(R.gold) + '</b>золота</div><div><b>' + fmt(R.xp) + '</b>досвіду</div><div><b>' + R.loot.length + '</b>предметів</div></div>' +
+    (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '');
+  const endOfAct = n <= 15 && n % 3 === 0;
+  if (n === 15 && first) html += '<p class="story">' + FINAL_TEXT + '</p>';
+  else if (endOfAct && first) html += '<p class="story"><b>Нове звання: ' + ACTS[actIdx(n + 1)].rank + '.</b> ' + ACTS[actIdx(n + 1)].story + '</p>';
+  html += '<div class="btns"><button class="btn big" data-a="next">Далі: ' + stageName(n + 1) + '</button><button class="btn" data-a="inv">Спорядження</button><button class="btn" data-a="again" data-n="' + n + '">Повторити рівень</button></div>';
+  R.endModal = html; openModal(html);
+}
+function showDefeat() {
+  save(); snd('defeat');
+  const n = R.n;
+  const tips = ['Покращуй спорядження: одягай речі з вищою рідкістю та кувай їх у горні.', 'Підсилення в дорозі бувають вирішальними. Обирай те, чого не вистачає: захист або атаку.', 'Повтори раніші рівні, щоб здобути досвід, золото й кращий лут.', 'На розвилці обережний шлях дає менше ворогів, а ризикований — кращу здобич.'];
+  R.endModal = ('<h2>Ти поліг…</h2><p class="flavor">' + R.def.n + ' виявилася суворою. Але справжній воїн підводиться.</p><p class="hint">' + pick(tips) + '</p>' +
+    '<div class="btns"><button class="btn big" data-a="again" data-n="' + n + '">Спробувати знову</button><button class="btn" data-a="inv">Спорядження</button>' + (n > 1 ? '<button class="btn" data-a="again" data-n="' + (n - 1) + '">Попередній рівень</button>' : '') + '</div>');
+  openModal(R.endModal);
+}
+function showMap() {
+  let html = '<h2>Карта шляху</h2><p class="hint">Обери рівень. Нові відкриваються після перемоги над босом.</p><div class="map">';
+  const total = Math.max(15, P.maxStage + 2);
+  for (let a = 0; a * 3 < Math.min(total, 18); a++) {
+    html += '<div class="act"><h3>' + (a < 5 ? ACTS[a].rank : 'Нове коло') + '</h3>';
+    for (let i = 1; i <= 3; i++) {
+      const n = a * 3 + i; if (n > Math.max(15, P.maxStage + 1)) break;
+      const lock = n > P.maxStage;
+      html += '<button class="lvl' + (n === R.n ? ' cur' : '') + '" ' + (lock ? 'disabled' : 'data-a="again" data-n="' + n + '"') + '><b>' + n + '</b> ' + stageName(n) + (n < P.maxStage ? ' <i>✓</i>' : '') + '</button>';
+    }
+    html += '</div>';
+  }
+  html += '</div><div class="btns"><button class="btn" data-a="close">Закрити</button></div>';
+  openModal(html, 'wide');
+}
+function showMenu() {
+  const sellOpts = [['-1', 'нічого'], ['0', 'звичайне'], ['1', 'до добротного']].map(o => '<option value="' + o[0] + '"' + (String(P.autoSell) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+  openModal('<h2>Налаштування</h2><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+    '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label></div>' +
+    '<p class="hint">Герой сам іде, б\'ється й підбирає здобич. Ти вирішуєш: що вдягнути, які підсилення взяти й куди звернути на розвилці. Прогрес зберігається автоматично.</p>' +
+    '<div class="btns"><button class="btn" data-a="close">Закрити</button><button class="btn danger" data-a="reset">Почати все спочатку</button></div>');
+}
+function showTitle() {
+  const cont = P.seen;
+  openModal('<div class="title"><div class="logo">ЗОЛОТИЙ СТІЛ</div><div class="sub">Шлях від смерда до князя Київського</div></div><p class="story">' + ACTS[actIdx(P.maxStage)].story + '</p>' +
+    '<div class="btns"><button class="btn big" data-a="play">' + (cont ? 'Продовжити шлях' : 'Розпочати шлях') + '</button></div><p class="hint">Герой іде й б\'ється сам. Твій вибір: спорядження, підсилення в дорозі та розвилки.</p>', 'title');
+}
+
+/* --- інвентар --- */
+function statLines(s) {
+  return [['Атака', fmt(s.atk)], ['Захист', fmt(s.def)], ['Здоров\'я', fmt(s.hp)], ['Атак за секунду', s.aps.toFixed(2)], ['Шанс крит. удару', pc(s.crit)], ['Крит. шкода', pc(s.critDmg)], ['Удача', pc(s.luck)], ['Життєкрадіжка', pc(s.lifesteal, 1)], ['Відновлення/с', s.regen.toFixed(1)]];
+}
+function affLine(k, v) {
+  const flat = !!AFFIX[k].v;
+  return '+' + (k === 'regen' ? v.toFixed(1) + '/с' : flat ? fmt(v) : (k === 'lifesteal' ? (v * 100).toFixed(1) : Math.round(v * 100)) + '%') + ' ' + STAT_LABEL[k];
+}
+function itemCard(it, equipped) {
+  const b = BASE[it.base], R_ = RARITY[it.rar], e = eff(it);
+  let h = '<div class="ic" style="border-color:' + R_.color + '"><div class="in" style="color:' + R_.color + '">' + it.name + (it.up ? ' <span class="up">+' + it.up + '</span>' : '') + '</div>' +
+    '<div class="im">' + R_.name + ' · ' + SLOT_NAME[b.slot] + ' · рівень ' + it.ilvl + (equipped ? ' · одягнено' : '') + '</div>';
+  for (const k in it.main) h += '<div class="ml">' + (k === 'atk' ? 'Атака' : k === 'def' ? 'Захист' : 'Здоров\'я') + ': <b>' + fmt(e[k] - (it.aff.filter(a => a.k === k).reduce((s, a) => s + a.v, 0))) + '</b></div>';
+  if (b.slot === 'weapon') h += '<div class="ml dim">Швидкість: ' + (1 / b.cd).toFixed(2) + ' уд./с · досяжність ' + b.reach + '</div>';
+  for (const a of it.aff) h += '<div class="al">' + affLine(a.k, a.v * (AFFIX[a.k].v ? 1 + .05 * it.up : 1)) + '</div>';
+  return h + '</div>';
+}
+function compareHtml(it) {
+  const s = slotOf(it), cur = P.equip[s];
+  if (cur && cur.uid === it.uid) return '';
+  const a = calcStats(P.equip, {}), b = calcStats(Object.assign({}, P.equip, { [s]: it }), {});
+  const rows = [['atk', 'Атака', 0], ['def', 'Захист', 0], ['hp', 'Здоров\'я', 0], ['aps', 'Атак/с', 2], ['crit', 'Крит. шанс', 'p'], ['critDmg', 'Крит. шкода', 'p'], ['luck', 'Удача', 'p'], ['lifesteal', 'Життєкр.', 'p'], ['regen', 'Відновл./с', 1]];
+  let h = '<div class="cmp"><div class="dim">Якщо одягнути:</div>';
+  for (const r of rows) {
+    const d = b[r[0]] - a[r[0]]; if (Math.abs(d) < (r[2] === 'p' ? .0005 : r[2] === 2 ? .005 : .05)) continue;
+    const txt = r[2] === 'p' ? (d > 0 ? '+' : '') + (d * 100).toFixed(1) + '%' : (d > 0 ? '+' : '') + d.toFixed(r[2] || 0);
+    h += '<span class="' + (d > 0 ? 'pos' : 'neg') + '">' + r[1] + ' ' + txt + '</span> ';
+  }
+  const rt = rating(Object.assign({}, P.equip, { [s]: it })) / rating(P.equip) - 1;
+  return h + '<div class="' + (rt >= 0 ? 'pos' : 'neg') + '">Загальна сила: ' + (rt >= 0 ? '+' : '') + (rt * 100).toFixed(1) + '%</div></div>';
+}
+function findItem(uid) { for (const s of SLOTS) if (P.equip[s] && P.equip[s].uid === uid) return [P.equip[s], true]; const it = P.bag.find(i => i.uid === uid); return it ? [it, false] : [null, false]; }
+let bagScroll = 0;
+function renderInv() {
+  const sc = $('modalBox').querySelector('.bag'); if (sc) bagScroll = sc.scrollTop;
+  const S = R ? calcStats(P.equip, {}) : calcStats(P.equip, {});
+  const slots = SLOTS.map(s => { const it = P.equip[s]; return '<button class="slot' + (ui.sel === (it && it.uid) && it ? ' sel' : '') + '" ' + (it ? 'data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '"' : 'disabled') + '>' + (it ? '<img src="' + itemURL(it) + '">' : '<span>' + SLOT_NAME[s] + '</span>') + (it && it.up ? '<i>+' + it.up + '</i>' : '') + '</button>'; }).join('');
+  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + '" data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (it.up ? '<i>+' + it.up + '</i>' : '') + (betterThanEquipped(it) ? '<u>▲</u>' : '') + '</button>').join('');
+  let detail = '<p class="hint">Торкнись предмета, щоб побачити характеристики.</p>';
+  const [sel, isEq] = ui.sel ? findItem(ui.sel) : [null, false];
+  if (sel) {
+    detail = itemCard(sel, isEq) + (isEq ? '' : compareHtml(sel)) + '<div class="btns">' +
+      (isEq ? '<button class="btn" data-a="unequip" data-u="' + sel.uid + '">Зняти</button>' : '<button class="btn big" data-a="equip" data-u="' + sel.uid + '">Одягнути</button>') +
+      (sel.up < MAXUP ? '<button class="btn" data-a="upg" data-u="' + sel.uid + '"' + (P.gold < upCost(sel) ? ' disabled' : '') + '>Кувати +' + (sel.up + 1) + ' · ' + fmt(upCost(sel)) + ' з.</button>' : '<span class="dim">Максимальне кування</span>') +
+      (isEq ? '' : '<button class="btn" data-a="sell" data-u="' + sel.uid + '">Продати · ' + fmt(sellPrice(sel)) + ' з.</button>') + '</div>';
+  } else ui.sel = null;
+  const html = '<div class="invhead"><h2>Спорядження</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
+    '<div class="inv"><div class="inv-l"><canvas id="prev" width="112" height="112"></canvas><div class="slots">' + slots + '</div>' +
+    '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div></div>' +
+    '<div class="inv-r"><div class="tools"><button class="btn" data-a="best">Одягнути найкраще</button><button class="btn" data-a="sellbelow">Продати звичайне</button><span class="dim">' + P.bag.length + ' / ' + MAXBAG + '</span></div>' +
+    '<div class="bag">' + (bag || '<p class="hint">Сумка порожня. Бий ворогів і відкривай скрині.</p>') + '</div><div class="detail">' + detail + '</div></div></div>';
+  openModal(html, 'invbox'); ui.inv = true;
+  const nb = $('modalBox').querySelector('.bag'); if (nb) nb.scrollTop = bagScroll;
+  const pv = $('prev'); if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#2a2230'; g.fillRect(0, 0, 112, 112); const s = SPR.humanoid(heroLook(), { idle: 0 }); g.drawImage(s.c, 56 - s.ax * 3 + 4, 104 - s.ay * 3, s.c.width * 3, s.c.height * 3); }
+}
+function equipItem(uid, quiet) {
+  const i = P.bag.findIndex(x => x.uid === uid); if (i < 0) return;
+  const it = P.bag[i], s = slotOf(it), old = P.equip[s];
+  P.bag.splice(i, 1); if (old) P.bag.push(old); P.equip[s] = it;
+  afterGear(); if (!quiet) { ui.sel = it.uid; snd('equip'); }
+}
+function afterGear() { if (R) refreshStats(true); save(); }
+
+const actions = {
+  perk(d) { choosePerk(R.offers[+d.i].id); },
+  fork(d) { applyFork(+d.i); closeModal(); R.state = 'run'; toast('Обрано: <b>' + FORK_OPTIONS[+d.i].n + '</b>', 'big'); },
+  next() { closeModal(); P.stage = R.n + 1; startRun(P.stage); },
+  again(d) { closeModal(); P.stage = +d.n; startRun(P.stage); },
+  inv() { renderInv(); }, close() { closeModal(); },
+  play() { SND.unlock(); P.seen = true; closeModal(); startRun(P.stage); save(); },
+  sel(d) { ui.sel = d.u; renderInv(); const dt = document.querySelector('.detail'); if (dt && matchMedia('(orientation:portrait)').matches) dt.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
+  equip(d) { equipItem(d.u); renderInv(); },
+  unequip(d) { const [it] = findItem(d.u); if (!it) return; const s = slotOf(it); P.equip[s] = null; P.bag.push(it); afterGear(); renderInv(); },
+  sell(d) { const [it] = findItem(d.u); if (!it) return; P.bag.splice(P.bag.indexOf(it), 1); P.gold += sellPrice(it); ui.sel = null; snd('coin'); save(); renderInv(); },
+  upg(d) { const [it] = findItem(d.u); if (!it || it.up >= MAXUP) return; const c = upCost(it); if (P.gold < c) return; P.gold -= c; it.up++; snd('anvil'); afterGear(); renderInv(); },
+  best() { autoEquipBest(); renderInv(); },
+  sellbelow() { let g = 0; P.bag = P.bag.filter(it => { if (it.rar === 0 && !betterThanEquipped(it)) { g += sellPrice(it); return false; } return true; }); P.gold += g; ui.sel = null; save(); renderInv(); if (g) toast('Продано за ' + fmt(g) + ' золота', 'dim'); },
+  toggleAuto() { P.auto = !P.auto; save(); },
+  reset() { if (confirm('Видалити весь прогрес і почати спочатку?')) { localStorage.removeItem(SAVE_KEY); P = newGame(); closeModal(); R = null; showTitle(); } }
+};
+$('modalBox').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.tagName === 'SELECT' || el.tagName === 'INPUT') return; const a = actions[el.dataset.a]; if (a) { if (!['sell', 'upg', 'equip', 'perk', 'fork'].includes(el.dataset.a)) snd('click'); a(el.dataset); } });
+$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
+$('btnInv').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv ? closeModal() : renderInv(); };
+$('btnMap').onclick = () => { if (ui.modal) return; snd('click'); showMap(); };
+$('btnMenu').onclick = () => { if (ui.modal) return; snd('click'); showMenu(); };
+$('btnSnd').onclick = () => { const on = !(P.snd.sfx || P.snd.music); P.snd.sfx = P.snd.music = on; applySnd(); save(); snd('click'); };
+$('btnSpeed').onclick = () => { snd('click'); ui.speed = ui.speed % 3 + 1; P.speed = ui.speed; save(); updateHud(true); };
+window.addEventListener('keydown', e => {
+  if (e.key >= '1' && e.key <= '3' && R && R.state === 'event' && ui.modal) { const b = $('modalBox').querySelectorAll('.card')[+e.key - 1]; if (b) b.click(); }
+  else if (e.key === 'Escape' && ui.modal && ui.inv) closeModal();
+  else if ((e.key === 'i' || e.key === 'I') && R && R.state === 'run') $('btnInv').click();
+});
+
+/* ---------- головний цикл ---------- */
+let last = performance.now(), acc = 0, saveT = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (R && !ui.modal && !document.hidden) {
+    acc += dt * ui.speed;
+    let g = 0; while (acc >= TICK && g++ < 12) { step(TICK); acc -= TICK; }
+    if (acc > TICK * 12) acc = 0;
+  }
+  saveT += dt; if (saveT > 8) { saveT = 0; save(); }
+  render(); updateHud();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- запуск ---------- */
+ui.speed = P.speed || 1; applySnd();
+window.addEventListener('beforeunload', save);
+if (!window.__TEST) { showTitle(); requestAnimationFrame(frame); }
+
+/* ---------- сервісне: тест балансу ---------- */
+window.__G = {
+  get P() { return P; }, set P(v) { P = v; }, get R() { return R; }, newGame, startRun, step, calcStats, rating, autoEquipBest, xpNeed, genItem, mkItem, ui, STAGE_N: () => STAGES.length,
+  simStage(n, maxT) {
+    startRun(n, { auto: true }); const t0 = R.t; maxT = maxT || 600;
+    while (R.state === 'run' || ((R.state === 'victory' || R.state === 'dead') && !R.shown)) { step(TICK); if (R.state === 'victory' || R.state === 'dead') { R.shown = true; } if (R.t > maxT) break; }
+    const won = R.state === 'victory'; if (won && n === P.maxStage) P.maxStage = n + 1;
+    return { won, t: R.t - t0, kills: R.kills, gold: R.gold, lv: P.lv, perks: R.perks.length, hpLeft: R.hero.hp / R.hero.max };
+  },
+  setSpeed(s) { ui.speed = s; },
+  botTurn() {
+    P.auto = true; P.autoSell = 0; autoEquipBest();
+    P.bag = P.bag.filter(it => { if (!betterThanEquipped(it)) { P.gold += sellPrice(it); return false; } return true; });
+    let g = 0; while (g++ < 60) {
+      let best = null, bc = 1e18;
+      for (const s of SLOTS) { const it = P.equip[s]; if (it && it.up < MAXUP) { const c = upCost(it) / (1 + it.rar); if (upCost(it) <= P.gold && c < bc) { bc = c; best = it; } } }
+      if (!best) break; P.gold -= upCost(best); best.up++;
+    }
+  },
+};
+})();
