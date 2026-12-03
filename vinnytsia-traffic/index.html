@@ -42,6 +42,14 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #mission .bar2{height:6px;border-radius:3px;background:#10161e;margin:6px 0;overflow:hidden}
 #mission .bar2 i{display:block;height:100%;background:var(--ok)}
 #mission .ev{color:var(--warn);margin-top:4px}
+#money button{padding:0 6px;font-size:11px;margin:0 4px;border-radius:5px}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 8px}
+.seg button{padding:4px 9px}
+.hdr{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-top:10px}
+#autolog{right:8px;bottom:44px;width:320px;display:none;font-size:12px;max-height:48%;overflow:auto}
+#autolog .al{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #2a3748;padding:5px 0;margin-top:5px}
+#autolog small{color:var(--mut)}
+#autolog button{padding:2px 8px}
 #modal{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:8}
 #modal .box{background:var(--pn);border:1px solid #33445a;border-radius:12px;padding:18px 20px;max-width:580px;width:calc(100% - 24px);max-height:92%;overflow:auto}
 #modal h2{margin:0 0 6px}
@@ -63,10 +71,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <div class="grp" id="spd">
     <button data-s="0">⏸</button><button data-s="1" class="on">1×</button><button data-s="4">4×</button><button data-s="16">16×</button>
   </div>
+  <div class="chip"><small>Сезон / населення</small><b id="season" style="font-size:13px">—</b></div>
   <div class="chip"><small>Попит</small><input id="dem" type="range" min="30" max="200" value="100" style="width:90px;vertical-align:middle"> <span id="demv">100%</span></div>
   <div class="grp" id="layer">
     <button data-l="live" class="on">Трафік</button><button data-l="fc">Прогноз</button>
   </div>
+  <button id="bauto" title="Раз на добу о 22:00 гра сама вкладає гроші у вузькі місця за прогнозом на завтра">🤖 Автопілот: Вимк</button>
+  <button id="bhint" title="Показати найперевантаженішу вулицю">💡 Підказка</button>
   <button id="bmis">🎯 Місії</button>
   <button id="bfc">📈 Прогноз потоку</button>
   <button id="breset" title="Скинути гру">⟲</button>
@@ -74,6 +85,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div id="sel" class="panel"></div>
 <div id="mission" class="panel"></div>
 <div id="modal"></div>
+<div id="autolog" class="panel"></div>
 <div id="fc" class="panel">
   <h3>Прогноз завантаженості за добу</h3>
   <canvas id="chart" width="860" height="300"></canvas>
@@ -116,6 +128,25 @@ const ZONES = [
 ];
 let PEAK_RATE = 6800;           // авто/год на піку при попиті 100%
 let demandScale = 1;
+const MON=['Вересень','Жовтень','Листопад','Грудень','Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень'];
+/* dem — загальна активність, uni/shop — вагa вишів і торгівлі, wx — швидкість потоку (погода) */
+const SEASON=[
+ {i:'🍂',dem:1.05,uni:1.3,shop:1.0,wx:1.00},{i:'🌧',dem:1.05,uni:1.25,shop:1.0,wx:.97},{i:'🌧',dem:1.0,uni:1.2,shop:1.05,wx:.94},
+ {i:'❄',dem:1.0,uni:1.0,shop:1.35,wx:.88},{i:'❄',dem:.88,uni:.6,shop:.9,wx:.85},{i:'❄',dem:.95,uni:1.1,shop:1.0,wx:.88},
+ {i:'🌱',dem:1.0,uni:1.2,shop:1.05,wx:.95},{i:'🌷',dem:1.02,uni:1.2,shop:1.1,wx:.98},{i:'🌿',dem:1.03,uni:1.2,shop:1.1,wx:1.0},
+ {i:'☀',dem:.95,uni:.5,shop:1.1,wx:1.0},{i:'☀',dem:.85,uni:.3,shop:1.0,wx:1.0},{i:'☀',dem:.9,uni:.4,shop:1.25,wx:1.0}];
+const DIFFS=[
+ {id:'easy',name:'Легко',inc:1.5,dem:1,tgt:1.5,desc:'Дохід +50%, цілі м’якші на 50%. Підказка 💡 і прогноз допоможуть знайти, що розширювати.'},
+ {id:'norm',name:'Нормально',inc:1,dem:1,tgt:1,desc:'Базовий баланс.'},
+ {id:'hard',name:'Складно',inc:.75,dem:1.08,tgt:.85,desc:'Більший попит, менше грошей, суворіші цілі.'}];
+const SCENS=[
+ {id:'flex',name:'Єдиний бюджет',split:null,start:1,inc:1,desc:'Усі гроші в одному гаманці — витрачайте куди завгодно.'},
+ {id:'bal',name:'50 / 50',split:[.5,.5],start:1,inc:1,desc:'Дві статті порівну: «Дороги» (смуги, швидкість) і «Перехрестя» (світлофори, кільця). Дохід ділиться так само; кошти можна перекидати кнопками 🛣 / 🚦.'},
+ {id:'road',name:'Дороги 70%',split:[.7,.3],start:1,inc:1,desc:'70% бюджету та доходу — на дороги, 30% — на перехрестя.'},
+ {id:'node',name:'Перехрестя 70%',split:[.3,.7],start:1,inc:1,desc:'30% — на дороги, 70% — на світлофори та кільця.'},
+ {id:'lump',name:'Все наперед',split:null,start:1.6,inc:.6,desc:'Великий стартовий бюджет, але дохід від поїздок менший: вкладайтесь одразу.'},
+ {id:'drip',name:'Поступово',split:null,start:.6,inc:1.5,desc:'Малий старт, зате дохід зростає швидше: вкладайте з ростом міста.'}];
+const KIND={'Центр':'center','Медгородок / ВНТУ':'uni','ТЦ Artfox':'shop','ТЦ Old Town':'shop'};
 
 /* ------------------------------------------------------------ projection */
 const LAT0 = 49.235, LON0 = 28.47, KX = 111320*Math.cos(LAT0*Math.PI/180), KY = 110574;
@@ -207,6 +238,7 @@ function routeTo(src,dst,cost){
 /* ----------------------------------------------------------------- zones */
 function initZones(){
   for(const z of ZONES){
+    z.kind=KIND[z.n]||(z.res>=z.att?'home':'hub');
     const [cx,cy]=proj(z.lon,z.lat); z.x=cx; z.y=cy; z.nodes=[]; let bd=1e18,bi=0;
     N.forEach((n,i)=>{ const d=Math.hypot(n.x-cx,n.y-cy); if(d<z.r&&n.out.length&&n.in.length) z.nodes.push(i); if(d<bd){bd=d;bi=i;} });
     if(!z.nodes.length) z.nodes.push(bi);
@@ -218,10 +250,15 @@ const curve = h => Math.min(1, .07 + .93*(.9*gauss(h,8,1.3)+0.88*gauss(h,17.5,1.
 function mix(h){ // частки типів поїздок
   if(h>=6&&h<10.5) return [.7,.05,.25]; if(h>=15.5&&h<20) return [.05,.7,.25]; return [.1,.1,.8];
 }
-const wRes=z=>z.res, wAtt=z=>z.att, wAll=z=>z.res+z.att;
+const kindMul=z=>{ if(!S.cal) return 1; const m=SEASON[S.month]; const k=z.kind; return k==='shop'?m.shop:k==='uni'?m.uni:k==='center'?1+(m.shop-1)*.5:1; };
+const wRes=z=>z.res, wAtt=z=>z.att*kindMul(z), wAll=z=>z.res+wAtt(z);
+const rampF=()=>{ const lv=S.level; if(!lv||!lv.ramp) return 1; return Math.min(1,lv.ramp0+(1-lv.ramp0)*(S.t/86400)/lv.ramp); };
+const popF=()=>{ const lv=S.level; return lv&&lv.growth?Math.pow(1+lv.growth,S.t/86400):1; };
+const seasonDem=()=>S.cal?SEASON[S.month].dem:1;
+const effScale=()=>demandScale*S.diff.dem*rampF()*popF()*seasonDem();
 function pickZone(f){ let s=0; for(const z of ZONES) s+=f(z); let r=Math.random()*s; for(const z of ZONES){ r-=f(z); if(r<=0) return z; } return ZONES[0]; }
 function odMatrix(h){ // вектор автомобілів/год між зонами
-  const T=PEAK_RATE*demandScale*curve(h), m=mix(h), F=ZONES.map(()=>ZONES.map(()=>0));
+  const T=PEAK_RATE*effScale()*curve(h), m=mix(h), F=ZONES.map(()=>ZONES.map(()=>0));
   const S=[0,0,0],A=[0,0,0]; // нормування
   const fs=[[wRes,wAtt],[wAtt,wRes],[wAll,wAll]];
   fs.forEach(([fo,fd],k)=>{ let so=0,sd=0; ZONES.forEach(z=>{so+=fo(z);sd+=fd(z);}); S[k]=so;A[k]=sd; });
@@ -231,12 +268,12 @@ function odMatrix(h){ // вектор автомобілів/год між зо�
 
 /* ------------------------------------------------------------ simulation */
 const DT=.5;
-const S={level:null,events:[],day:{sum:0,n:0},evalDay:-1,accDay:-1,won:false,prevSpd:1,t:6*3600,tick:0,cars:[],pend:[],money:1500000,earned:0,done:0,delayEMA:1,costLive:null,costFree:null,lastCost:-99,lastSec:0,spd:1,lost:0,nextId:1};
+const S={auto:0,autoDay:-1,autoUsed:false,autoRep:null,diff:DIFFS[0],scen:SCENS[0],pots:[0,0],split:null,cal:false,month:0,wx:1,calDay:-1,good:0,streak:0,hist:[],spent:0,level:null,events:[],day:{sum:0,n:0},evalDay:-1,accDay:-1,won:false,prevSpd:1,t:6*3600,tick:0,cars:[],pend:[],money:1500000,earned:0,done:0,delayEMA:1,costLive:null,costFree:null,lastCost:-99,lastSec:0,spd:1,lost:0,nextId:1};
 let costLive,costFree;
 function nodeDelay(n){ return n.round?2:n.sig===2?4:n.sig===1?9:(n.in.length>=3?2.5:0); }
 function refreshCosts(){
   if(!costLive){ costLive=new Float64Array(E.length); costFree=new Float64Array(E.length); }
-  for(const e of E){ const d=nodeDelay(N[e.b]); const cp=e.closed?1e6:0; costFree[e.id]=e.len/e.vmax+d+cp; costLive[e.id]=e.len/Math.max(1.5,Math.min(e.vmax,e.avgV))+d+cp; }
+  for(const e of E){ const d=nodeDelay(N[e.b]); const vc=e.vmax*S.wx, cp=e.closed?1e6:0; costFree[e.id]=e.len/vc+d+cp; costLive[e.id]=e.len/Math.max(1.5,Math.min(vc,e.avgV))+d+cp; }
   S.lastCost=S.t;
 }
 function sigGreen(n,e){
@@ -270,12 +307,12 @@ function tryEnter(o,d,t0){
   const route=routeTo(o,d,cost); if(!route||!route.length||E[route[0]].closed) return 'bad';
   const e=E[route[0]]; const last=e.cars.length?e.cars[e.cars.length-1]:null;
   if(last && last.s-e.cl<e.s0+1.2) return 'wait';
-  let fr=0; for(const r of route) fr+=E[r].len/E[r].vmax;
+  let fr=0; for(const r of route) fr+=E[r].len/(E[r].vmax*S.wx);
   S.cars.push; const c={id:S.nextId++,route,ri:0,s:0,v:Math.min(e.vmax*.5,5),vf:.88+Math.random()*.2,wait:0,t0,free:fr,tk:-1,e:e};
   e.cars.push(c); S.cars.push(c); return 'ok';
 }
 function spawn(dt){
-  const h=(S.t/3600)%24, m=mix(h), T=PEAK_RATE*demandScale*curve(h)/3600*dt;
+  const h=(S.t/3600)%24, m=mix(h), T=PEAK_RATE*effScale()*curve(h)/3600*dt;
   let k=Math.floor(T); if(Math.random()<T-k) k++;
   for(;k>0;k--){
     const r=Math.random(); let zo,zd;
@@ -306,7 +343,7 @@ function step(){
         vlim=Math.sqrt(turnSpeed(e,nx)**2+2*3*Math.max(0,dEnd));
         if(cross){ const l=nx.cars.length?nx.cars[nx.cars.length-1]:null; gap=dEnd+(l?l.s-nx.cl:60); } else gap=dEnd-.5;
       }
-      let v=Math.min(e.vmax*c.vf,c.v+2*DT,vlim);
+      let v=Math.min(e.vmax*S.wx*c.vf,c.v+2*DT,vlim);
       const sg=(gap-e.s0)/e.tau; if(sg<v) v=Math.max(0,sg);
       v=Math.max(v,c.v-9*DT); if(v<0)v=0;
       let s=c.s+v*DT;
@@ -325,25 +362,29 @@ function step(){
   }
   S.t+=DT;
   if(S.tick%2===0){ smartUpdate(); applyEvents(); dayHooks(); // раз на ~1с
-    for(const e of E){ if(e.cnt){ const mv=e.sumV/e.cnt; e.avgV=e.avgV*.94+mv*.06; e.cnt=0; e.sumV=0; } else e.avgV+=(e.vmax*.9-e.avgV)*.03; } }
+    for(const e of E){ if(e.cnt){ const mv=e.sumV/e.cnt; e.avgV=e.avgV*.94+mv*.06; e.cnt=0; e.sumV=0; } else e.avgV+=(e.vmax*S.wx*.9-e.avgV)*.03; } }
   if(S.t-S.lastCost>10) refreshCosts();
   if(S.tick%10===0) S.cars=S.cars.filter(c=>!c.dead);
 }
 function finish(c){
   const tt=S.t-c.t0, r=Math.max(1,tt/Math.max(10,c.free));
   S.delayEMA=S.delayEMA*.985+r*.015; S.done++; peakAdd(Math.min(r,3));
-  const q=Math.min(1,Math.max(.15,1/r)); S.money+=40*q; S.earned+=40*q;
+  const q=Math.min(1,Math.max(.15,1/r)); income(40*q*S.diff.inc*S.scen.inc);
 }
 
 /* ---------------------------------------------------------------- upgrade */
 const FMT=n=>'₴'+Math.round(n).toLocaleString('uk-UA');
 const costLane=e=>e.len*150, costSpeed=e=>e.len*25;
 const NODE_COST={1:150000,2:260000,3:420000};
-function spend(c){ if(S.money<c){ toast('Не вистачає коштів: потрібно '+FMT(c)); return false; } S.money-=c; return true; }
-function upLanes(list){ list=list.filter(e=>e.lanes<4); if(!list.length)return toast('Максимум смуг'); const c=list.reduce((a,e)=>a+costLane(e),0); if(!spend(c))return; list.forEach(e=>{e.lanes++;applyEdge(e);}); markStale(); refreshCosts(); save(); updatePanel(); }
-function upSpeed(list,d){ list=list.filter(e=>d>0?e.vmax<e.v0+14:e.vmax>e.v0-6); if(!list.length)return toast('Ліміт швидкості досягнуто'); const c=d>0?list.reduce((a,e)=>a+costSpeed(e),0):0; if(!spend(c))return; list.forEach(e=>{e.vmax=Math.max(5,e.vmax+d/3.6);}); markStale(); refreshCosts(); save(); updatePanel(); }
+function income(x){ S.money+=x; S.earned+=x; if(S.split){ S.pots[0]+=x*S.split[0]; S.pots[1]+=x*S.split[1]; } }
+function spend(c,kind){ if(S.money<c){ toast('Не вистачає коштів: потрібно '+FMT(c)); return false; }
+  if(S.split){ const k=kind==='node'?1:0; if(S.pots[k]<c){ toast(`У статті «${k?'Перехрестя':'Дороги'}» не вистачає: потрібно ${FMT(c)}, є ${FMT(S.pots[k])}. Перекиньте кошти кнопкою 🛣 / 🚦 угорі.`); return false; } S.pots[k]-=c; }
+  S.money-=c; S.spent+=c; return true; }
+function transfer(to){ if(!S.split) return; const from=1-to, amt=Math.min(200000,S.pots[from]); if(amt<=0) return toast('У тій статті немає коштів'); S.pots[from]-=amt; S.pots[to]+=amt; save(); }
+function upLanes(list){ list=list.filter(e=>e.lanes<4); if(!list.length)return toast('Максимум смуг'); const c=list.reduce((a,e)=>a+costLane(e),0); if(!spend(c,'road'))return; list.forEach(e=>{e.lanes++;applyEdge(e);}); markStale(); refreshCosts(); save(); updatePanel(); }
+function upSpeed(list,d){ list=list.filter(e=>d>0?e.vmax<e.v0+14:e.vmax>e.v0-6); if(!list.length)return toast('Ліміт швидкості досягнуто'); const c=d>0?list.reduce((a,e)=>a+costSpeed(e),0):0; if(!spend(c,'road'))return; list.forEach(e=>{e.vmax=Math.max(5,e.vmax+d/3.6);}); markStale(); refreshCosts(); save(); updatePanel(); }
 function setNode(n,kind){ // 1 фікс. світлофор, 2 розумний, 3 кільце, 0 прибрати
-  if(kind===0){ n.sig=0;n.round=false; } else { if(!spend(NODE_COST[kind]))return; if(kind===3){n.sig=0;n.round=true;} else {n.sig=kind;n.round=false;} }
+  if(kind===0){ n.sig=0;n.round=false; } else { if(!spend(NODE_COST[kind],'node'))return; if(kind===3){n.sig=0;n.round=true;} else {n.sig=kind;n.round=false;} }
   markStale(); refreshCosts(); save(); updatePanel(); }
 
 /* ---------------------------------------------------------------- forecast */
@@ -355,7 +396,7 @@ function forecastHour(h){
   const F=odMatrix(h), nE=E.length, flow=new Float32Array(nE), t0=new Float64Array(nE), cap=new Float64Array(nE), cost=new Float64Array(nE);
   const ncap=new Float64Array(N.length), nflow=new Float64Array(N.length);
   for(const n of N) ncap[n.id]=nodeCap(n);
-  const clo=closedSet(h); for(const e of E){ t0[e.id]=e.len/e.vmax+nodeDelay(N[e.b])+(clo.has(e.id)?1e5:0); cap[e.id]=capOf(e); }
+  const clo=closedSet(h); for(const e of E){ t0[e.id]=e.len/(e.vmax*S.wx)+nodeDelay(N[e.b])+(clo.has(e.id)?1e5:0); cap[e.id]=capOf(e); }
   const nodeX=e=>nflow[e.b]/ncap[e.b];
   const ITER=3;
   for(let it=1;it<=ITER;it++){
@@ -373,7 +414,7 @@ function forecastHour(h){
   let over=0; const by=new Map();
   for(const e of E){ const r=ratio[e.id]; if(r>.8){ over+=e.len; const k=e.name||('безіменна ('+e.hw+')'); const o=by.get(k)||{n:k,r:0,len:0}; o.r=Math.max(o.r,r); o.len+=e.len; by.set(k,o); } }
   const top=[...by.values()].sort((a,b)=>b.r*Math.sqrt(b.len)-a.r*Math.sqrt(a.len)).slice(0,5);
-  return {flow,cap,ratio,delay:w0>0?w/w0:1,overKm:over/1000,top,total:PEAK_RATE*demandScale*curve(h)};
+  return {flow,cap,ratio,delay:w0>0?w/w0:1,overKm:over/1000,top,total:PEAK_RATE*effScale()*curve(h)};
 }
 function markStale(){ FC.stale=true; $('fcst').textContent=FC.delay?'Дані застаріли — натисніть «Розрахувати»':''; }
 async function runForecast(){
@@ -402,15 +443,16 @@ function drawChart(){ showTop();
 const cv=$('c'), ctx=cv.getContext('2d');
 const cam={x:0,y:0,k:.06}; let W=0,H=0,DPR=1,layer='live',sel=null;
 function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=innerWidth;H=innerHeight; cv.width=W*DPR;cv.height=H*DPR; }
-addEventListener('resize',resize);
+function layoutPanels(){ if(innerWidth<=760){ $('mission').style.top=''; $('sel').style.top=''; return; } const t=Math.ceil(document.querySelector('.bar').getBoundingClientRect().bottom)+8+'px'; $('mission').style.top=t; $('sel').style.top=t; }
+addEventListener('resize',()=>{ resize(); layoutPanels(); });
 const sx=x=>(x-cam.x)*cam.k+W/2, sy=y=>(y-cam.y)*cam.k+H/2;
 const wx=x=>(x-W/2)/cam.k+cam.x, wy=y=>(y-H/2)/cam.k+cam.y;
 function ratioColor(r){ r=Math.max(0,Math.min(1,r)); // 0=червоний 1=зелений
   const h=r*120; return `hsl(${h|0},85%,${48+8*(r)}%)`; }
 function edgeColor(e){
   if(layer==='fc'&&FC.hourFlow.length){ const hf=FC.hourFlow[+$('fch').value]; const x=hf.ratio[e.id]; return ratioColor(1-Math.min(1,x*1.1)); }
-  if(!e.cars.length && e.avgV>e.vmax*.8) return e.cls>=3?'#4b6a58':'#3a4a46';
-  return ratioColor((e.avgV/e.vmax-.15)/.8);
+  if(!e.cars.length && e.avgV>e.vmax*S.wx*.8) return e.cls>=3?'#4b6a58':'#3a4a46';
+  return ratioColor((e.avgV/(e.vmax*S.wx)-.15)/.8);
 }
 function pathOf(e){ const p=e.pts; ctx.moveTo(sx(p[0]),sy(p[1])); for(let i=2;i<p.length;i+=2) ctx.lineTo(sx(p[i]),sy(p[i+1])); }
 function carPos(e,s){ const p=e.pts,cum=e.cum; let i=1; while(i<cum.length-1&&cum[i]<s)i++; const a=cum[i-1],b=cum[i],t=b>a?(s-a)/(b-a):0; return [p[2*i-2]+(p[2*i]-p[2*i-2])*t, p[2*i-1]+(p[2*i+1]-p[2*i-1])*t]; }
@@ -469,7 +511,7 @@ function updatePanel(){
   if(sel.type==='edge'){
     const e=E[sel.id], g=sel.group, one=e; const lc=g.reduce((a,x)=>a+(x.lanes<4?costLane(x):0),0), sc=g.reduce((a,x)=>a+costSpeed(x),0);
     const lenG=g.reduce((a,x)=>a+x.len,0)|0;
-    const ratio=e.avgV/e.vmax;
+    const ratio=e.avgV/(e.vmax*S.wx);
     p.innerHTML=`<h3>${e.name||'Вулиця без назви'}</h3><div class="sub">${HWN[e.hw.replace('_link','')]||e.hw} · довжина ділянки ${e.len|0} м · вся вулиця ${lenG} м</div>
     <div class="row"><span>Смуг у напрямку</span><b>${e.lanes}</b></div>
     <div class="row"><span>Ліміт швидкості</span><b>${Math.round(e.vmax*3.6)} км/год</b></div>
@@ -504,6 +546,11 @@ $('layer').onclick=ev=>{ const l=ev.target.dataset.l; if(!l)return; if(l==='fc'&
 function setSpeed(v){ S.spd=v; document.querySelectorAll('#spd button').forEach(b=>b.classList.toggle('on',+b.dataset.s===v)); }
 $('spd').onclick=ev=>{ const s=ev.target.dataset.s; if(s==null)return; setSpeed(+s); };
 $('dem').oninput=()=>{ demandScale=$('dem').value/100; $('demv').textContent=$('dem').value+'%'; markStale(); };
+$('money').addEventListener('click',ev=>{ const t=ev.target.dataset.t; if(t!=null) transfer(+t); });
+$('bhint').onclick=()=>{ if($('modal').style.display==='flex') return; const h=(S.t/3600)%24, hr=(h>=6&&h<12)?8:17; const f=forecastHour(hr); let be=null,br=0; for(const e of E){ if(f.ratio[e.id]>br){ br=f.ratio[e.id]; be=e; } }
+  if(!be||br<.6){ toast('Вузьких місць у прогнозі немає — місто справляється 👍'); return; }
+  sel={type:'edge',id:be.id,group:groupOf(be)}; cam.x=(be.pts[0]+be.pts[be.pts.length-2])/2; cam.y=(be.pts[1]+be.pts[be.pts.length-1])/2; cam.k=Math.max(cam.k,.3); updatePanel();
+  toast(`💡 О ${hr}:00 найбільше навантаження: ${be.name||'вулиця без назви'} (${Math.round(br*100)}%). Розширте її чи додайте регулювання на перехресті.`); };
 $('bmis').onclick=()=>openMissions(false);
 $('bfc').onclick=()=>{ const p=$('fc'); p.style.display=p.style.display==='block'?'none':'block'; if(p.style.display==='block'){ drawChart(); if(!FC.hourFlow.length) runForecast(); } };
 $('bcalc').onclick=runForecast;
@@ -513,16 +560,21 @@ $('breset').onclick=()=>{ if(confirm('Скинути гру та всі апґр
 
 /* -------------------------------------------------------------------- save */
 const LEVELS=[
- {id:'free',name:'Вільна гра',desc:'Без цілей. Щодня можливе ДТП на головній дорозі — дивіться прогноз і готуйтесь.',budget:1500000,demand:100,days:0,target:0,events:[],accidents:true},
- {id:'peak',name:'1. Година пік',desc:'Попит +8%, і центр починає стояти. Знайдіть вузькі місця за прогнозом та розшийте їх: у піки (07–10 і 16–19) сильно затриманих поїздок (понад ×1.5 від вільного проїзду) має бути не більше 5%.',budget:1200000,demand:108,days:3,target:.05,events:[]},
- {id:'bridge',name:'2. Міст на ремонті',desc:'Центральний міст закритий 07:00–19:00 щодня. Перерозподіліть потоки: сильно затриманих поїздок у піки не більше 8%.',budget:2000000,demand:100,days:4,target:.08,events:[{label:'Ремонт Центрального мосту',name:'Центральний міст',from:7,to:19}]},
- {id:'fest',name:'3. Фестиваль на Соборній',desc:'Соборна закрита 15:00–22:00, а попит +25%. Не більше 18% сильно затриманих поїздок у піки.',budget:3000000,demand:125,days:4,target:.18,events:[{label:'Фестиваль на Соборній',name:'Соборна вулиця',from:15,to:22}]},
- {id:'rush',name:'4. Місто росте',desc:'Попит 140%. Не більше 25% сильно затриманих поїздок у піки — без смуг, кілець і розумних світлофорів на великих перехрестях не обійтись.',budget:4000000,demand:140,days:5,target:.25,events:[]},
+ {id:'free',name:'Вільна гра',desc:'Без цілей: сезони, зростання міста і випадкові ДТП. Дивіться прогноз і розвивайте мережу у своєму темпі.',budget:1500000,demand:100,days:0,target:0,events:[],accidents:true,calendar:true,growth:.01,unit:''},
+ {id:'peak',name:'1. Година пік',desc:'Навантаження зростає з першого дня. Знайдіть вузькі місця за прогнозом і розшийте їх. Утримайте сильно затриманих поїздок у піки (07–10 і 16–19) в межах цілі 2 дні поспіль.',budget:1200000,demand:108,ramp0:.65,ramp:2,hold:2,days:6,target:.05,events:[]},
+ {id:'bridge',name:'2. Міст на ремонті',desc:'Центральний міст закритий 07:00–19:00 щодня, а навантаження наростає. Перерозподіліть потоки й утримайте ціль 2 дні поспіль.',budget:2000000,demand:100,ramp0:.7,ramp:2,hold:2,days:7,target:.08,events:[{label:'Ремонт Центрального мосту',name:'Центральний міст',from:7,to:19}]},
+ {id:'fest',name:'3. Фестиваль на Соборній',desc:'Соборна закрита 15:00–22:00, попит +25%. Витримайте ціль 2 дні поспіль.',budget:3000000,demand:125,ramp0:.7,ramp:2,hold:2,days:7,target:.18,events:[{label:'Фестиваль на Соборній',name:'Соборна вулиця',from:15,to:22}]},
+ {id:'rush',name:'4. Місто росте',desc:'Попит 140% і населення додає 3% щодня. Утримайте ціль 3 дні поспіль — без смуг, кілець і розумних світлофорів на великих перехрестях не обійтись.',budget:4000000,demand:140,ramp0:.7,ramp:2,hold:3,days:9,target:.25,growth:.03,events:[]},
+ {id:'career',mode:'career',name:'Кар’єра: рік у Вінниці',desc:'12 місяців (1 місяць = 1 доба): сезони, зимова ожеледиця, студентський вересень, святковий шопінг у грудні, літні відпустки та населення, що зростає на 2% щомісяця. Утримайте ціль щонайменше в 9 місяцях з 12.',budget:2500000,demand:100,days:12,needGood:9,target:.12,events:[],accidents:true,calendar:true,growth:.02,unit:'міс.'},
 ];
-const STARS_KEY='vinnytsia-traffic-stars';
+const tgtOf=lv=>Math.min(.6,lv.target*S.diff.tgt);
+const STARS_KEY='vinnytsia-traffic-stars', PICK_KEY='vinnytsia-traffic-choice';
 const getStars=()=>{ try{return JSON.parse(localStorage.getItem(STARS_KEY)||'{}');}catch(e){return {};} };
 function setStars(id,n){ const st=getStars(); if((st[id]||0)<n){ st[id]=n; try{localStorage.setItem(STARS_KEY,JSON.stringify(st));}catch(e){} } }
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+let choice={diff:'easy',scen:'flex'}; try{ Object.assign(choice,JSON.parse(localStorage.getItem(PICK_KEY)||'{}')); }catch(e){}
+const applyPick=()=>{ S.diff=DIFFS.find(d=>d.id===choice.diff)||DIFFS[0]; S.scen=SCENS.find(c=>c.id===choice.scen)||SCENS[0]; S.split=S.scen.split; };
+applyPick();
 
 function peakAdd(r){ const h=(S.t/3600)%24; if((h>=7&&h<10)||(h>=16&&h<19)){ S.day.n++; if(r>=1.5) S.day.sum++; } }
 const dayScore=()=>S.day.n>=30?S.day.sum/S.day.n:null;
@@ -535,60 +587,137 @@ function applyEvents(){ const h=(S.t/3600)%24, day=Math.floor(S.t/86400); let ch
   for(const ev of S.events){ const act=evActive(ev,h,day); if(act!==ev.on){ ev.on=act; ch=true; for(const i of ev.ids) E[i].closed=act; toast((act?'⛔ ':'✅ ')+ev.label+(act?': проїзд закрито':': проїзд відновлено')); } }
   if(ch){ refreshCosts(); markStale(); } }
 function makeAccident(day){
-  const cand=E.filter(e=>e.cls>=3&&e.len>60&&e.lanes>=1); if(!cand.length) return; const e=cand[(Math.random()*cand.length)|0];
-  const ids=[e.id,...E.filter(x=>x.a===e.b&&x.b===e.a).map(x=>x.id)]; const from=7+Math.floor(Math.random()*3)+(Math.random()<.5?0:.5)+ (Math.random()<.5?0:9), to=from+1.5;
+  const cand=E.filter(e=>e.cls>=3&&e.len>60); if(!cand.length) return; const e=cand[(Math.random()*cand.length)|0];
+  const ids=[e.id,...E.filter(x=>x.a===e.b&&x.b===e.a).map(x=>x.id)]; const from=7+Math.floor(Math.random()*3)+(Math.random()<.5?0:.5)+(Math.random()<.5?0:9), to=from+1.5;
   const label='ДТП: '+(e.name||'головна дорога'); S.events=S.events.filter(x=>x.day==null||x.day>=day); S.events.push({label,ids,from,to,day,on:false});
   toast('⚠ Сьогодні очікується: '+label+', '+hh(from)+'–'+hh(to)); markStale(); }
+function setLevelFlags(lv){ S.cal=!!lv.calendar; S.calDay=-1; }
+function calendarTick(day){
+  if(S.calDay===day) return; const first=S.calDay<0; S.calDay=day;
+  if(!S.cal){ S.month=0; S.wx=1; return; }
+  const m=day%12, sn=SEASON[m]; S.month=m; S.wx=sn.wx; refreshCosts(); markStale();
+  if(!first||day>0) toast(`${sn.i} ${MON[m]}: активність ${Math.round(sn.dem*100)}%`+(sn.wx<.95?', погода сповільнює рух':'')+(sn.shop>1.2?', шопінг у піку':'')+(sn.uni>1.2?', студентський сезон':'')+(sn.uni<.5?', виші на канікулах':'')); }
 function dayHooks(){ const day=Math.floor(S.t/86400), h=(S.t/3600)%24, lv=S.level; if(!lv) return;
+  calendarTick(day);
+  if(S.auto&&S.autoDay!==day&&h>=22){ S.autoDay=day; autoRun(day,S.auto); }
   if(lv.accidents&&S.accDay!==day&&h>=5){ S.accDay=day; makeAccident(day); }
   if(lv.days&&!S.won&&S.evalDay!==day&&h>=21){ S.evalDay=day; evalDay(day); } }
-function evalDay(day){ const lv=S.level, sc=dayScore()??1;
-  if(sc<=lv.target){ const stars=sc<=lv.target*.8?3:sc<=lv.target*.9?2:1; setStars(lv.id,stars); S.won=true; save(); openModal(`<h2>Місію виконано! <span class="stars">${starStr(stars)}</span></h2><p>${lv.name}: сильно затриманих поїздок у піки <b>${fmtS(sc)}</b> при цілі ≤ ${fmtS(lv.target)}. Витрачено ${FMT(lv.budget-S.money+S.earned)} з бюджету.</p><p style="color:var(--mut)">Зірки: ★ — виконати ціль, ★★ — з запасом 10%, ★★★ — з запасом 20%.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="on" id="mcont">Грати далі</button><button id="mlist">До місій</button></div>`); $('mcont').onclick=closeModal; $('mlist').onclick=()=>openMissions(false); }
-  else if(day+1>=lv.days){ S.won=true; save(); openModal(`<h2>Не вийшло 😔</h2><p>${lv.name}: за ${lv.days} дн. сильно затриманих поїздок у піки ${fmtS(sc)}, ціль ≤ ${fmtS(lv.target)}.</p><div style="display:flex;gap:8px"><button class="on" id="mretry">Спробувати знову</button><button id="mlist">До місій</button></div>`); $('mretry').onclick=()=>startLevel(lv.id); $('mlist').onclick=()=>openMissions(false); }
-  else toast(`День ${day+1}: затриманих поїздок ${fmtS(sc)}, ціль ≤ ${fmtS(lv.target)}. Покращуйте мережу!`);
+function finishRun(html,onRetry){ S.won=true; save(); openModal(html); }
+function evalDay(day){ const lv=S.level, sc=dayScore()??0, tg=tgtOf(lv), ok=sc<=tg; S.hist.push(sc);
+  if(lv.mode==='career'){
+    if(ok) S.good++;
+    toast(`${MON[day%12]}: затриманих ${fmtS(sc)} (ціль ≤ ${fmtS(tg)}) — ${ok?'✅':'❌'} · успішних ${S.good}/${day+1}`);
+    if(day+1>=lv.days){ const g=S.good, stars=capStars(g>=lv.needGood+2?3:g>=lv.needGood+1?2:g>=lv.needGood?1:0); if(stars) setStars(lv.id,stars);
+      const rows=S.hist.map((v,i)=>`${SEASON[i%12].i} ${MON[i%12]}: ${fmtS(v)} ${v<=tg?'✅':'❌'}`).join(' · ');
+      finishRun(`<h2>${stars?'Рік пройдено!':'Рік не вдався'} <span class="stars">${starStr(stars)}</span></h2>${S.autoUsed?'<p style="color:var(--warn)">Автопілот робив покупки за вас, тому максимум — ★★.</p>':''}<p>Успішних місяців: <b>${g}</b> з ${lv.days} (потрібно ${lv.needGood}).</p><p style="color:var(--mut);font-size:12px">${rows}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="on" id="mcont">Грати далі</button><button id="mretry">Ще раз</button><button id="mlist">До місій</button></div>`);
+      $('mcont').onclick=closeModal; $('mretry').onclick=()=>startLevel(lv.id); $('mlist').onclick=()=>openMissions(false); }
+  } else {
+    const rampDone=day+1>=Math.ceil(lv.ramp||0); S.streak=(ok&&rampDone)?S.streak+1:0;
+    if(S.streak>=lv.hold){ const stars=capStars(sc<=tg*.8?3:sc<=tg*.9?2:1); setStars(lv.id,stars);
+      finishRun(`<h2>Місію виконано! <span class="stars">${starStr(stars)}</span></h2><p>${lv.name}: сильно затриманих поїздок у піки <b>${fmtS(sc)}</b> при цілі ≤ ${fmtS(tg)} (серія ${S.streak} дн.). Витрачено ${FMT(S.spent)}.</p>${S.autoUsed?'<p style="color:var(--warn)">Автопілот робив покупки за вас, тому максимум — ★★.</p>':''}<p style="color:var(--mut)">Зірки: ★ — виконати ціль, ★★ — із запасом 10%, ★★★ — із запасом 20% (за останній день).</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="on" id="mcont">Грати далі</button><button id="mlist">До місій</button></div>`);
+      $('mcont').onclick=closeModal; $('mlist').onclick=()=>openMissions(false); }
+    else if(day+1>=lv.days){ finishRun(`<h2>Не вийшло 😔</h2><p>${lv.name}: за ${lv.days} дн. не вдалося утримати ціль ≤ ${fmtS(tg)} ${lv.hold} дн. поспіль (останній день: ${fmtS(sc)}).</p><p style="color:var(--mut)">Порада: кнопка 💡 показує найперевантаженішу вулицю, а у вікні місій можна вибрати легший рівень або інший розподіл бюджету.</p><div style="display:flex;gap:8px"><button class="on" id="mretry">Спробувати знову</button><button id="mlist">До місій</button></div>`); $('mretry').onclick=()=>startLevel(lv.id); $('mlist').onclick=()=>openMissions(false); }
+    else toast(`День ${day+1}: затриманих ${fmtS(sc)}, ціль ≤ ${fmtS(tg)}${rampDone?` · серія ${S.streak}/${lv.hold}`:' · навантаження ще зростає'}`);
+  }
   S.day={sum:0,n:0}; }
 function resetWorld(lv){
   for(const e of E){ e.lanes=e.lanes0; e.vmax=e.v0; applyEdge(e); e.cars=[]; e.closed=false; e.avgV=e.v0*.9; e.cnt=0; e.sumV=0; }
   for(const n of N){ n.sig=n.sig0; n.round=false; n.cur=0; n.since=0; n.ylw=0; n.busy=0; }
-  Object.assign(S,{level:lv,t:6*3600,cars:[],pend:[],money:lv.budget,earned:0,done:0,lost:0,delayEMA:1,day:{sum:0,n:0},evalDay:-1,accDay:-1,won:false});
+  applyPick(); const money=lv.budget*S.scen.start;
+  Object.assign(S,{level:lv,t:6*3600,cars:[],pend:[],money,earned:0,spent:0,done:0,lost:0,delayEMA:1,day:{sum:0,n:0},evalDay:-1,accDay:-1,won:false,good:0,streak:0,hist:[],month:0,wx:1,autoDay:-1,autoUsed:false,autoRep:null,
+    pots:S.split?[money*S.split[0],money*S.split[1]]:[0,0]});
+  setLevelFlags(lv);
   demandScale=lv.demand/100; $('dem').value=lv.demand; $('demv').textContent=lv.demand+'%';
   resolveEvents(lv); FC.hourFlow=[]; FC.delay=null; FC.base=null; FC.stale=true; $('fcst').textContent='';
-  refreshCosts(); sel=null; updatePanel(); setLayer('live'); }
+  refreshCosts(); sel=null; updatePanel(); setLayer('live'); lastMis=''; renderAutoLog(); }
 function startLevel(id){ resetWorld(LEVELS.find(l=>l.id===id)); closeModal(); save(); }
 function openModal(html){ if($('modal').style.display!=='flex') S.prevSpd=S.spd||1; setSpeed(0); const m=$('modal'); m.innerHTML='<div class="box">'+html+'</div>'; m.style.display='flex'; }
 function closeModal(){ $('modal').style.display='none'; if(S.spd===0) setSpeed(S.prevSpd||1); }
 function openMissions(first){
   const st=getStars();
-  openModal(`<h2>${first?'Вінниця: Traffic Jam':'Місії'}</h2><p style="color:var(--mut);margin-top:0">${first?'Ви — головний інженер руху Вінниці. Розвантажте реальні вулиці міста: розширюйте дороги, ставте розумні світлофори, дивіться прогноз і не допустіть гридлоку.':'Нова місія скидає місто та апґрейди.'}</p>`+
-   LEVELS.map(l=>`<div class="lv"><div><b>${l.name}</b><small>${l.desc}</small>${l.days?`<small>Бюджет ${FMT(l.budget)} · ${l.days} дн. · ціль ≤ ${fmtS(l.target)} затриманих поїздок</small>`:''}</div><div class="stars">${l.days?starStr(st[l.id]||0):''}</div><button data-id="${l.id}" class="on">Почати</button></div>`).join('')+
+  openModal(`<h2>${first?'Вінниця: Traffic Jam':'Місії'}</h2><p style="color:var(--mut);margin-top:0">${first?'Ви — головний інженер руху Вінниці. Розвантажуйте реальні вулиці міста, поки воно росте: дивіться прогноз, розширюйте дороги, налаштовуйте перехрестя й розподіляйте бюджет.':'Нова місія скидає місто та апґрейди.'}</p>
+   <div class="hdr">Складність</div><div class="seg" id="sgd">${DIFFS.map(d=>`<button data-d="${d.id}" class="${choice.diff===d.id?'on':''}">${d.name}</button>`).join('')}</div><div id="dd" style="color:var(--mut);font-size:12px;margin:-4px 0 6px"></div>
+   <div class="hdr">Сценарій бюджету</div><div class="seg" id="sgc">${SCENS.map(c=>`<button data-c="${c.id}" class="${choice.scen===c.id?'on':''}">${c.name}</button>`).join('')}</div><div id="cd" style="color:var(--mut);font-size:12px;margin:-4px 0 6px"></div>`+
+   LEVELS.map(l=>`<div class="lv"><div><b>${l.name}</b><small>${l.desc}</small>${l.days?`<small>Бюджет ${FMT(l.budget)} · ${l.days} ${l.unit||'дн.'} · ціль ≤ ${fmtS(tgtOf(l))} затриманих поїздок</small>`:''}</div><div class="stars">${l.days?starStr(st[l.id]||0):''}</div><button data-id="${l.id}" class="on">Почати</button></div>`).join('')+
    (first?'':'<button id="mclose">Закрити</button>'));
-  $('modal').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>startLevel(b.dataset.id)); if($('mclose')) $('mclose').onclick=closeModal; }
-let lastMis='';
+  const m=$('modal'), refresh=()=>{ $('dd').textContent=(DIFFS.find(d=>d.id===choice.diff)||DIFFS[0]).desc; $('cd').textContent=(SCENS.find(c=>c.id===choice.scen)||SCENS[0]).desc; };
+  const persist=()=>{ try{localStorage.setItem(PICK_KEY,JSON.stringify(choice));}catch(e){} applyPick(); };
+  m.querySelectorAll('#sgd button').forEach(b=>b.onclick=()=>{ choice.diff=b.dataset.d; m.querySelectorAll('#sgd button').forEach(x=>x.classList.toggle('on',x===b)); persist(); refresh(); updateLevelsText(); });
+  m.querySelectorAll('#sgc button').forEach(b=>b.onclick=()=>{ choice.scen=b.dataset.c; m.querySelectorAll('#sgc button').forEach(x=>x.classList.toggle('on',x===b)); persist(); refresh(); });
+  function updateLevelsText(){ m.querySelectorAll('.lv').forEach((row,i)=>{ const l=LEVELS[i]; if(!l.days)return; const sm=row.querySelectorAll('small'); sm[sm.length-1].textContent=`Бюджет ${FMT(l.budget)} · ${l.days} ${l.unit||'дн.'} · ціль ≤ ${fmtS(tgtOf(l))} затриманих поїздок`; }); }
+  refresh(); updateLevelsText();
+  m.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>startLevel(b.dataset.id)); if($('mclose')) $('mclose').onclick=closeModal; }
+/* ---------------------------------------------------------- автопілот бюджету */
+const AUTO_NAMES=['Вимк','Радник','Півавтомат','Повний'];
+const capStars=n=>S.autoUsed?Math.min(n,2):n;
+function autoForecast(day){ // прогноз піків на НАСТУПНУ добу: з її сезоном, зростанням і закриттями
+  const sv={t:S.t,month:S.month,wx:S.wx}, nd=day+1; S.t=nd*86400+8*3600; if(S.cal){ S.month=nd%12; S.wx=SEASON[S.month].wx; }
+  let res; try{ res=[8,17].map(h=>forecastHour(h)); } finally{ S.t=sv.t; S.month=sv.month; S.wx=sv.wx; } return res; }
+function autoCandidates(res){
+  const n=E.length, mx=new Float64Array(n), ln=new Float64Array(n), fl=new Float64Array(n);
+  for(const r of res) for(let i=0;i<n;i++){ mx[i]=Math.max(mx[i],r.ratio[i]); ln[i]=Math.max(ln[i],r.flow[i]/r.cap[i]); fl[i]=Math.max(fl[i],r.flow[i]); }
+  const streets=new Map(), nodes=new Map();
+  for(const e of E){ const i=e.id; if(e.closed||mx[i]<=.85||e.len<40||e.cls<2||(!e.name&&e.cls<3)) continue; const ben=fl[i]*(mx[i]-.8)*Math.sqrt(e.len);
+    if(ln[i]>.8&&e.lanes<3){ const k=(e.name||'w'+e.way)+'|'+e.hw; let o=streets.get(k); if(!o){ o={kind:'lanes',name:e.name||'вулиця без назви',edges:[],cost:0,ben:0,max:0}; streets.set(k,o); } o.edges.push(e); o.cost+=costLane(e); o.ben+=ben; o.max=Math.max(o.max,mx[i]); }
+    else { const nd=N[e.b]; if(nd.in.length>=4&&nd.sig!==2&&!nd.round){ let o=nodes.get(nd.id); if(!o){ const nm=[...new Set(nd.in.map(j=>E[j].name).filter(Boolean))].slice(0,2).join(' / ')||'перехрестя'; o={kind:'node',node:nd.id,name:nm,cost:NODE_COST[2],ben:0,max:0}; nodes.set(nd.id,o); } o.ben+=ben; o.max=Math.max(o.max,mx[i]); } } }
+  const out=[...streets.values(),...nodes.values()]; out.forEach(o=>o.eff=o.ben/Math.sqrt(o.cost)); return out.sort((a,b)=>b.eff-a.eff); }
+function buyItem(it,auto){ if(it.done) return; const before=S.money; if(it.kind==='lanes') upLanes(it.edges); else setNode(N[it.node],2); if(S.money<before-1){ it.done=true; if(auto) S.autoUsed=true; } renderAutoLog(); }
+function autoRun(day,mode){
+  const res=autoForecast(day), cands=autoCandidates(res), cap=mode===2?.6:1;
+  const rem=S.split?[S.pots[0]*cap,S.pots[1]*cap]:[S.money*cap], items=[];
+  for(const it of cands){ if(items.length>=8) break; const k=S.split?(it.kind==='node'?1:0):0; if(it.cost>rem[k]) continue; rem[k]-=it.cost; items.push(it); }
+  S.autoRep={day,mode,items,none:!cands.length,skipped:cands.length-items.length};
+  if(mode>=2) for(const it of items) buyItem(it,true);
+  renderAutoLog(); toast('🤖 Автопілот: '+(mode===1?(items.length?'є рекомендації на завтра':'завтра вузьких місць не очікується'):'куплено пунктів: '+items.filter(x=>x.done).length)); }
+let lastAL='';
+function renderAutoLog(){ const p=$('autolog'), r=S.autoRep; if(!r){ p.style.display='none'; lastAL=''; return; }
+  const rows=r.items.map((it,i)=>`<div class="al"><div>${it.kind==='lanes'?'🛣 +смуга':'🚦 розумний світлофор'}: <b>${it.name}</b>${it.kind==='lanes'?` (${it.edges.length} діл., ${Math.round(it.edges.reduce((a,e)=>a+e.len,0))} м)`:''}<br><small>прогноз завантаження ${Math.round(it.max*100)}% · ${FMT(it.cost)}</small></div>${it.done?'<span style="color:var(--ok)">✅</span>':r.mode===1?`<button data-i="${i}">Купити</button>`:''}</div>`).join('');
+  const html=`<div style="display:flex;justify-content:space-between;gap:8px"><b>🤖 Автопілот (${AUTO_NAMES[r.mode]}) · прогноз на день ${r.day+2}</b><button data-x="1">✕</button></div>`+(rows||`<div class="al">${r.none?'Вузьких місць на завтра не передбачається 👍':'Є вузькі місця, але в бюджеті немає коштів на їх усунення.'}</div>`)+(r.mode===1&&r.items.some(x=>!x.done)?'<button data-all="1" class="on" style="margin-top:6px">Купити все</button>':'')+(r.skipped>0&&rows?`<br><small>Ще ${r.skipped} пунктів не вмістились у бюджет.</small>`:'');
+  if(html===lastAL) return; lastAL=html; p.innerHTML=html; p.style.display='block';
+  p.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>buyItem(r.items[+b.dataset.i],false));
+  const all=p.querySelector('[data-all]'); if(all) all.onclick=()=>{ r.items.forEach(it=>buyItem(it,false)); };
+  p.querySelector('[data-x]').onclick=()=>{ S.autoRep=null; renderAutoLog(); }; }
+function setAuto(m){ S.auto=m; $('bauto').textContent='🤖 Автопілот: '+AUTO_NAMES[m]; $('bauto').classList.toggle('on',m>0); }
+$('bauto').onclick=()=>{ if($('modal').style.display==='flex') return; setAuto((S.auto+1)%4); if(S.auto>0){ const day=Math.floor(S.t/86400); S.autoDay=day; autoRun(day,S.auto); } else { S.autoRep=null; renderAutoLog(); } save(); };
+
+let lastMis='', lastMoney='', lastSeason='';
+function moneyHud(){ let h; if(S.split) h=`<button data-t="0" title="Перекинути ₴200 000 з «Перехрестя» у «Дороги»">+🛣</button>🛣 ${FMT(S.pots[0])} · 🚦 ${FMT(S.pots[1])}<button data-t="1" title="Перекинути ₴200 000 з «Доріг» у «Перехрестя»">+🚦</button>`; else h=FMT(S.money);
+  if(h!==lastMoney){ lastMoney=h; $('money').innerHTML=h; } $('money').style.fontSize=S.split?'12px':''; }
+function seasonHud(){ const lv=S.level; let h; const pop=popF();
+  if(S.cal){ const sn=SEASON[S.month]; h=`${sn.i} ${MON[S.month]}`; } else h='—';
+  if(pop>1.005) h+=` · 👥 +${Math.round((pop-1)*100)}%`; if(rampF()<.995) h+=' · ↗ зростання';
+  if(S.cal&&S.wx<.95) h+=' · слизько';
+  if(h!==lastSeason){ lastSeason=h; $('season').textContent=h; } }
 function missionHud(){ const lv=S.level, p=$('mission'); if(!lv||(!lv.days&&!S.events.length)){ p.style.display='none'; return; }
-  const day=Math.floor(S.t/86400), sc=dayScore(); let html='';
-  if(lv.days){ const pct=sc?Math.max(0,Math.min(100,100*(2-sc/lv.target)/1)):0; html+=`<b>${lv.name}</b> · день ${Math.min(day+1,lv.days)}/${lv.days}<br>Ціль: сильно затриманих поїздок у піки ≤ ${fmtS(lv.target)}<br>Сьогодні: <b style="color:${sc==null?'var(--mut)':sc<=lv.target?'var(--ok)':'var(--bad)'}">${sc==null?'—':fmtS(sc)}</b>${S.won?' · виконано':''}`; }
+  const day=Math.floor(S.t/86400), sc=dayScore(), tg=tgtOf(lv); let html='';
+  const cur=`Сьогодні: <b style="color:${sc==null?'var(--mut)':sc<=tg?'var(--ok)':'var(--bad)'}">${sc==null?'—':fmtS(sc)}</b> (ціль ≤ ${fmtS(tg)})`;
+  if(lv.mode==='career') html+=`<b>${lv.name}</b><br>${SEASON[day%12].i} ${MON[Math.min(day,11)%12]} · місяць ${Math.min(day+1,lv.days)}/${lv.days}<br>Успішних: <b>${S.good}</b> (потрібно ${lv.needGood})<br>${cur}${S.won?' · завершено':''}`;
+  else if(lv.days){ html+=`<b>${lv.name}</b> · день ${Math.min(day+1,lv.days)}/${lv.days}<br>Серія: <b>${S.streak}/${lv.hold}</b> дн. поспіль<br>${cur}${S.won?' · завершено':''}`; if(lv.ramp&&rampF()<.995) html+=`<br><span style="color:var(--mut)">Навантаження зараз ${Math.round(rampF()*100)}% від повного</span>`; }
   else html+=`<b>${lv.name}</b>`;
   for(const ev of S.events){ if(ev.day==null||ev.day===day) html+=`<div class="ev">${ev.on?'⛔':'🕒'} ${ev.label} ${hh(ev.from)}–${hh(ev.to)}</div>`; }
   if(html!==lastMis){ lastMis=html; p.innerHTML=html; } p.style.display='block'; }
 
-const SAVE_KEY='vinnytsia-traffic-v2';
-function save(){ try{ const ed={},nd={}; E.forEach(e=>{ if(e.lanes!==e.lanes0||e.vmax!==e.v0) ed[e.id]=[e.lanes,e.vmax]; }); N.forEach(n=>{ if(n.sig!==n.sig0||n.round) nd[n.id]=[n.sig,n.round?1:0]; }); localStorage.setItem(SAVE_KEY,JSON.stringify({ne:E.length,money:S.money,t:S.t,ed,nd,base:FC.base,lv:S.level&&S.level.id,day:S.day,evalDay:S.evalDay,accDay:S.accDay,won:S.won,dem:demandScale})); }catch(e){} }
+const SAVE_KEY='vinnytsia-traffic-v3';
+function save(){ try{ const ed={},nd={}; E.forEach(e=>{ if(e.lanes!==e.lanes0||e.vmax!==e.v0) ed[e.id]=[e.lanes,e.vmax]; }); N.forEach(n=>{ if(n.sig!==n.sig0||n.round) nd[n.id]=[n.sig,n.round?1:0]; });
+  localStorage.setItem(SAVE_KEY,JSON.stringify({ne:E.length,money:S.money,pots:S.pots,spent:S.spent,t:S.t,ed,nd,base:FC.base,lv:S.level&&S.level.id,day:S.day,evalDay:S.evalDay,accDay:S.accDay,won:S.won,dem:demandScale,good:S.good,streak:S.streak,hist:S.hist,diff:S.diff.id,scen:S.scen.id,auto:S.auto,autoDay:S.autoDay,autoUsed:S.autoUsed})); }catch(e){} }
 function load(){ try{ const j=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!j||j.ne!==E.length||!j.lv)return false; const lv=LEVELS.find(l=>l.id===j.lv); if(!lv)return false;
-  S.level=lv; S.money=j.money; S.t=j.t; S.day=j.day||{sum:0,n:0}; S.evalDay=j.evalDay; S.accDay=j.accDay; S.won=!!j.won; demandScale=j.dem||1; $('dem').value=Math.round(demandScale*100); $('demv').textContent=$('dem').value+'%';
+  S.diff=DIFFS.find(d=>d.id===j.diff)||DIFFS[0]; S.scen=SCENS.find(c=>c.id===j.scen)||SCENS[0]; S.split=S.scen.split; S.pots=j.pots||[0,0]; S.spent=j.spent||0;
+  S.level=lv; S.money=j.money; S.t=j.t; S.day=j.day||{sum:0,n:0}; S.evalDay=j.evalDay; S.accDay=j.accDay; S.won=!!j.won; S.good=j.good||0; S.streak=j.streak||0; S.hist=j.hist||[]; S.auto=j.auto||0; S.autoDay=j.autoDay??-1; S.autoUsed=!!j.autoUsed; setLevelFlags(lv);
+  demandScale=j.dem||1; $('dem').value=Math.round(demandScale*100); $('demv').textContent=$('dem').value+'%';
   for(const k in j.ed){ const e=E[k]; e.lanes=j.ed[k][0]; e.vmax=j.ed[k][1]; applyEdge(e); } for(const k in j.nd){ N[k].sig=j.nd[k][0]; N[k].round=!!j.nd[k][1]; } if(j.base)FC.base=j.base; resolveEvents(lv); return true; }catch(e){ return false; } }
 
 /* -------------------------------------------------------------------- main */
 function hud(){
   const t=S.t, h=Math.floor(t/3600)%24, m=Math.floor(t/60)%60;
   $('clock').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); $('day').textContent='День '+(Math.floor(t/86400)+1);
-  $('money').textContent=FMT(S.money); const d=S.delayEMA; $('delay').textContent='×'+d.toFixed(2); $('delay').style.color=d<1.3?'var(--ok)':d<2?'var(--warn)':'var(--bad)';
+  moneyHud(); seasonHud(); const d=S.delayEMA; $('delay').textContent='×'+d.toFixed(2); $('delay').style.color=d<1.3?'var(--ok)':d<2?'var(--warn)':'var(--bad)';
   $('cnt').textContent=S.cars.length+' / '+S.pend.length;
 }
 let lastF=performance.now(), lastSave=0, acc=0;
 function frame(now){
   const dt=Math.min(.1,(now-lastF)/1000); lastF=now;
   if(S.spd>0){ acc+=dt*S.spd*30/DT; const t0=performance.now(); let n=0; while(acc>=1&&n<60&&performance.now()-t0<14){ step(); acc--; n++; } if(acc>3)acc=3; }
-  draw(); hud(); missionHud();
+  draw(); hud(); missionHud(); if(S.tick%20===0) layoutPanels();
   if(now-lastSave>10000){ lastSave=now; save(); }
   if(sel&&sel.type==='edge'&&(S.tick%15===0)) updatePanelLive();
   requestAnimationFrame(frame);
@@ -599,12 +728,12 @@ function init(){
   resize(); buildGraph(); initZones();
   dist=new Float64Array(N.length); prevE=new Int32Array(N.length); seenS=new Int32Array(N.length);
   for(const n of N) n.sig0=n.sig;
-  refreshCosts(); const loaded=load(); refreshCosts();
+  refreshCosts(); const loaded=load(); refreshCosts(); setAuto(S.auto);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const n of N){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y);}
   cam.x=(x0+x1)/2; cam.y=(y0+y1)/2; cam.k=Math.min(W/(x1-x0),H/(y1-y0))*.95;
   $('load').style.display='none';
-  if(!loaded){ S.level=LEVELS[0]; resolveEvents(S.level); openMissions(true); }
-  window.__game={LEVELS,startLevel,evalDay,S,E,N,FC,cam,step,forecastHour,ZONES,runForecast,setNode,upLanes,setPeak:v=>{PEAK_RATE=v;}};
+  if(!loaded){ S.level=LEVELS[0]; setLevelFlags(S.level); resolveEvents(S.level); openMissions(true); }
+  window.__game={autoRun,setAuto,DIFFS,SCENS,choice,applyPick,transfer,effScale,LEVELS,startLevel,evalDay,S,E,N,FC,cam,step,forecastHour,ZONES,runForecast,setNode,upLanes,setPeak:v=>{PEAK_RATE=v;}};
   requestAnimationFrame(frame);
 }
 setTimeout(init,30);
