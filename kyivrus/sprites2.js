@@ -504,5 +504,151 @@ const SPR2 = (() => {
       }
     });
   }
-  return { setScale, bands, cloudSpr, drawBg, chestSprite, propSprite, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, on: false };
+
+  /* ================= ІКОНКИ (координати 0..100) ================= */
+  const ICOL = [28, 20, 16];
+  const icon = (key, S, fn, q) => cached(key, () => { const k = mk(S, S), x = k.getContext('2d'); x.scale(S / 100, S / 100); fn(x); return post(k, q || 14, ICOL); });
+  const RAR_COL = ['#b9b9b9', '#5fd35f', '#4aa3ff', '#b25cff', '#ffa526'];
+  const star5 = (x, cx, cy, R, r, fill) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; p.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q]); } poly(x, p, fill); };
+  function iconCanvas(kind) {
+    return icon('ic' + kind, 64, x => {
+      if (kind === 'heart') { x.beginPath(); x.moveTo(50, 88); x.bezierCurveTo(8, 56, 8, 18, 30, 16); x.bezierCurveTo(42, 15, 48, 24, 50, 30); x.bezierCurveTo(52, 24, 58, 15, 70, 16); x.bezierCurveTo(92, 18, 92, 56, 50, 88); x.fillStyle = lg(x, 20, 15, 80, 88, '#ff7a7a', '#a81c2c'); x.fill(); ell(x, 31, 33, 7, 5, 'rgba(255,255,255,.7)', -.6); }
+      else if (kind === 'bolt') { poly(x, [[58, 6], [22, 54], [44, 54], [34, 94], [80, 40], [54, 40]], lg(x, 30, 6, 70, 94, '#fff29a', '#e8a21a')); }
+      else if (kind === 'drop') { x.beginPath(); x.moveTo(50, 8); x.bezierCurveTo(50, 8, 20, 46, 20, 64); x.bezierCurveTo(20, 82, 34, 92, 50, 92); x.bezierCurveTo(66, 92, 80, 82, 80, 64); x.bezierCurveTo(80, 46, 50, 8, 50, 8); x.fillStyle = lg(x, 30, 20, 76, 90, '#8fe0ff', '#1f78c0'); x.fill(); ell(x, 38, 62, 6, 10, 'rgba(255,255,255,.65)', .3); }
+      else if (kind === 'star') { star5(x, 50, 54, 42, 18, lg(x, 20, 10, 80, 96, '#fff29a', '#d99a1a')); ell(x, 42, 40, 5, 3, 'rgba(255,255,255,.7)', -.5); }
+      else if (kind === 'cup') { path(x, [[22, 18], [78, 18], [74, 50], [60, 64], [40, 64], [26, 50]], lg(x, 20, 18, 80, 64, '#fff29a', '#b8841c')); ell(x, 50, 20, 28, 6, '#e8a03a'); rect(x, 46, 62, 8, 18, '#c9962a'); path(x, [[28, 90], [34, 78], [66, 78], [72, 90]], lg(x, 28, 78, 72, 90, '#f0cc55', '#9a7018')); ell(x, 34, 34, 4, 10, 'rgba(255,255,255,.45)', .2); }
+      else if (kind === 'coin') { ell(x, 50, 50, 40, 40, lg(x, 15, 15, 85, 85, '#fff29a', '#b8841c')); ell(x, 50, 50, 30, 30, lg(x, 25, 25, 75, 75, '#f6d96a', '#d9a42a')); rect(x, 46, 28, 8, 44, '#a9822a'); rect(x, 36, 34, 28, 6, '#a9822a'); rect(x, 36, 60, 28, 6, '#a9822a'); }
+      else if (kind === 'clover') { for (const [cx, cy] of [[34, 34], [66, 34], [34, 66], [66, 66]]) ell(x, cx, cy, 20, 20, lg(x, cx - 20, cy - 20, cx + 20, cy + 20, '#7fe070', '#2f8a34')); line(x, [50, 50], [62, 94], '#2f8a34', 6); ell(x, 50, 50, 6, 6, '#a9f098'); }
+      else if (kind === 'sword') { x.save(); x.translate(50, 54); x.rotate(Math.PI / 4); x.scale(2.1, 2.1); x.translate(0, 18); weapon(x, 'sword', 3); x.restore(); }
+      else if (kind === 'shield') { x.save(); x.translate(50, 46); x.scale(2.7, 2.7); shield(x, 'kite', 0, 0); x.restore(); }
+      else if (kind === 'boot') { path(x, [[34, 10], [60, 10], [60, 52], [88, 66], [88, 90], [24, 90], [28, 56]], lg(x, 24, 10, 88, 90, '#c08a54', '#5a3418')); rect(x, 34, 10, 26, 10, '#d9b078'); rect(x, 24, 82, 66, 8, '#2a1a10'); line(x, [38, 32], [58, 32], 'rgba(0,0,0,.25)', 2); }
+    });
+  }
+  function itemIcon(it, BM) {
+    const b = BM[it.base], r = it.rar, acc = r >= 2 ? RAR_COL[r] : null;
+    return icon('it' + it.base + '_' + r, 96, x => {
+      x.scale(1, 1);
+      if (b.slot === 'weapon') { x.save(); x.translate(50, 52); x.rotate(Math.PI / 4); x.scale(1.45, 1.45); x.translate(0, 22); weapon(x, b.look.type, b.tier, acc); x.restore(); }
+      else if (b.slot === 'shield') { x.save(); x.translate(50, 48); x.scale(2.0, 2.0); shield(x, b.look.style, 0, 0, acc); x.restore(); }
+      else if (b.slot === 'helm') { x.save(); x.translate(50, 56); x.scale(2.7, 2.7); helm(x, b.look.style, 0, 0, '#6b4423', acc); x.restore(); }
+      else if (b.slot === 'body') { x.save(); x.translate(44, 100); x.scale(1.9, 1.9); torso(x, b.look.style, null, 0, 0, acc); const B = BODYP[b.look.style]; rect(x, -9, -33, 9, 14, B.pants); rect(x, 2, -33, 9, 14, B.pants); x.restore(); }
+      else if (b.slot === 'boots') { const bp = BOOTP[b.look.style]; x.save(); x.translate(44, 92); x.scale(2.6, 2.6); const hh = bp.h; path(x, [[-6, -hh], [5.5, -hh], [5.5, -7], [14, -5], [14, 0], [-7, 0]], lg(x, -6, -hh, 8, 0, bp.a, bp.b)); if (bp.gold) rect(x, -6, -hh, 11.5, 2.6, GOLD[0]); rect(x, -7, -2.6, 21, 2.6, '#21140a'); if (acc) ell(x, 0, -hh / 2, 1.6, 1.6, acc); x.restore(); }
+      else { const col = ['', '#c9b58a', '#f0e6c8', '#c98a43', '#d6dde4', '#f6d96a'][b.tier]; x.save(); x.translate(50, 50); path(x, [[-34, -34], [-20, 4], [0, 14], [20, 4], [34, -34]], null, false); x.strokeStyle = '#6b4526'; x.lineWidth = 3.4; x.stroke(); x.restore(); ell(x, 50, 66, 20, 22, lg(x, 36, 46, 66, 88, shade(col, 30), shade(col, -60))); ell(x, 44, 58, 5, 7, 'rgba(255,255,255,.55)', .4); if (acc) { ell(x, 50, 68, 7, 7, acc); } }
+    }, 14);
+  }
+  function dropIcon(it, BM) { return itemIcon(it, BM); }
+
+  /* ================= ТАБІР / ПОСЕЛЕННЯ ================= */
+  const TW = 320, TH = 112, TGY = 88;
+  function bld(key, w, h, fn) { return cached('T' + key, () => { const k = mk(w * SC, h * SC), x = k.getContext('2d'); x.scale(SC, SC); x.translate(w / 2, h); const meta = { smoke: [], flags: [], fire: [] }; fn(x, meta); return Object.assign({ c: post(k, 14, [30, 20, 18]), w, h }, meta); }); }
+  const logWall = (x, a, b, w, h, c) => { rect(x, a, b, w, h, lg(x, 0, b, 0, b + h, shade(c, 18), shade(c, -22))); for (let yy = b + 3; yy < b + h - 1; yy += 3) rect(x, a, yy, w, .7, 'rgba(0,0,0,.3)'); rect(x, a, b, 1, h, 'rgba(255,255,255,.12)'); };
+  const stoneWall = (x, a, b, w, h, c) => { rect(x, a, b, w, h, lg(x, 0, b, 0, b + h, shade(c, 14), shade(c, -26))); for (let yy = b + 3, k = 0; yy < b + h; yy += 3, k++) { rect(x, a, yy, w, .6, 'rgba(0,0,0,.28)'); for (let xx = a + (k % 2) * 3; xx < a + w; xx += 6) rect(x, xx, yy - 3, .6, 3, 'rgba(0,0,0,.2)'); } };
+  const roofV = (x, cx, y, w, h, c) => { poly(x, [[cx - w / 2, y + h], [cx, y], [cx + w / 2, y + h]], lg(x, cx, y, cx, y + h, shade(c, 26), shade(c, -30))); for (let i = 1; i < 4; i++) line(x, [cx - w / 2 * i / 4 - w * .02, y + h * (1 - i / 5)], [cx + w / 2 * i / 4 + w * .02, y + h * (1 - i / 5)], 'rgba(0,0,0,.18)', .6); };
+  const winV = (x, a, b) => { rect(x, a, b, 3.4, 3.6, '#2a1c10'); rect(x, a + .6, b + .6, 2.2, 2.4, '#ffd070'); };
+  const doorV = (x, a, b, h) => { path(x, [[a, b + h], [a, b + 1.5], [a + 1.6, b], [a + 3.4, b + 1.5], [a + 3.4, b + h]], '#2a1c10'); ell(x, a + 2.7, b + h * .55, .5, .5, '#c9a043'); };
+  const domeV = (x, cx, y, r, c, gold) => { path(x, [[cx - r, y + r * 1.3], [cx - r * 1.1, y + r * .5], [cx - r * .5, y - r * .5], [cx, y - r * 1.5], [cx + r * .5, y - r * .5], [cx + r * 1.1, y + r * .5], [cx + r, y + r * 1.3]], lg(x, cx - r, y - r, cx + r, y + r, shade(c, 40), shade(c, -30))); line(x, [cx, y - r * 1.5], [cx, y - r * 2.7], gold, .9); line(x, [cx - 1.4, y - r * 2.2], [cx + 1.4, y - r * 2.2], gold, .9); };
+  function building(name, l) {
+    if (!l) return bld(name + 0, 30, 10, (x) => { rect(x, -12, -4, 24, 1.2, '#b99a68'); for (const dx of [-12, 11]) rect(x, dx, -7, 1.2, 7, '#8a6238'); rect(x, -12, -2.5, 24, 2.5, '#5a4630'); });
+    if (name === 'hunt') return bld(name + l, 60, 36, (x, m) => {
+      const w = 14 + l * 1.5, h = 9 + Math.min(l, 6), up = Math.floor(l / 3);
+      logWall(x, -w / 2, -h, w, h, '#6a4a2c'); roofV(x, 0, -h - 7 - up, w + 7, 7 + up, l >= 5 ? '#4a6a3a' : '#a8843a'); doorV(x, -2, -7, 7); if (l >= 2) winV(x, w / 2 - 6, -h + 3);
+      if (l >= 4) for (const dx of [-6, 5]) { line(x, [dx, -h - 8 - up], [dx + 1, -h - 11 - up], '#e8dcc0', .8); }
+      const rx = w / 2 + 3; rect(x, rx, -11, 1, 11, '#5a3a1a'); rect(x, rx + 12, -11, 1, 11, '#5a3a1a'); rect(x, rx, -11, 13, 1, '#5a3a1a');
+      for (let i = 0; i < Math.min(5, l); i++) path(x, [[rx + 1 + i * 2.4, -10], [rx + 3 + i * 2.4, -10], [rx + 3.4 + i * 2.4, -5 - (i % 2) * 2], [rx + 1.4 + i * 2.4, -5 - (i % 2) * 2]], ['#9a6a3a', '#7a7a80', '#b08a5a', '#6a4a2a', '#c0b090'][i]);
+      if (l >= 3) for (const dx of [-w / 2 - 6, -w / 2 - 3]) rect(x, dx, -5, 1, 5, '#8a6238');
+      if (l >= 7) m.smoke.push([-w / 2 + 3, -h - 8 - up]); if (l >= 8) { rect(x, -5, -h - 16 - up, 10, 1.4, '#c9a043'); }
+    });
+    if (name === 'forge') return bld(name + l, 64, 50, (x, m) => {
+      const w = 16 + l * 2, h = 10 + Math.min(l * 1.2, 9);
+      if (l >= 3) { stoneWall(x, -w / 2, -h, w, h, '#77737f'); logWall(x, -w / 2, -h, w, Math.floor(h / 2), '#6a4a2c'); } else logWall(x, -w / 2, -h, w, h, '#6a4a2c');
+      roofV(x, 0, -h - 7, w + 5, 7, l >= 5 ? '#4c4a58' : '#6a4a2c');
+      const chx = w / 2 - 6, chh = 8 + Math.min(l, 6); stoneWall(x, chx, -h - chh + 2, 5, chh, '#5a5662'); m.smoke.push([chx + 2.5, -h - chh]);
+      rect(x, -w / 2 + 3, -8, 6, 8, '#1a1018'); m.fire.push([-w / 2 + 6, -4, 3.4]);
+      rect(x, 2, -6, 5, 2, '#3a3a44'); rect(x, 3, -4, 3, 4, '#2a2a34'); rect(x, 1, -7, 2, 1, '#3a3a44');
+      if (l >= 4) { rect(x, w / 2 + 2, -8, 1, 8, '#5a3a1a'); rect(x, w / 2 + 2, -8, 6, 1, '#5a3a1a'); for (let i = 0; i < 3; i++) rect(x, w / 2 + 3 + i * 2, -7, .9, 5, '#d0d4e0'); }
+      if (l >= 6) { rect(x, -w / 2 - 6, -5, 5, 5, '#6a4a2c'); rect(x, -w / 2 - 5, -8, 3, 3, '#d0d4e0'); }
+      if (l >= 8) m.flags.push([-w / 2 + 1, -h - 16, '#c0392b']);
+    });
+    if (name === 'market') return bld(name + l, 90, 36, (x, m) => {
+      const n = Math.max(1, Math.min(4, Math.ceil(l / 2))), cols = ['#c0392b', '#2f6bb0', '#2f8a4a', '#c9a043'];
+      for (let i = 0; i < n; i++) { const sx = -(n * 15) / 2 + i * 15, c = cols[i % 4];
+        rect(x, sx, -12, 1.1, 12, '#5a3a1a'); rect(x, sx + 12, -12, 1.1, 12, '#5a3a1a'); rect(x, sx, -6, 13, 3, lg(x, 0, -6, 0, -3, '#a58850', '#6a4a2c'));
+        for (let k = 0; k < 13; k += 2) poly(x, [[sx + k, -16], [sx + k + 2, -16], [sx + k + 2.4, -11.5], [sx + k - .4, -11.5]], (k / 2) % 2 ? '#f0e8d8' : c);
+        for (let k = 0; k < 3; k++) ell(x, sx + 3 + k * 3.5, -7.6, 1.3, 1.3, ['#e0a030', '#c05030', '#a0c040'][(i + k) % 3]); }
+      if (l >= 3) { rect(x, -29, -7, 5, 7, lg(x, -29, 0, -24, 0, '#8a6a3c', '#4a3220')); rect(x, -29, -4, 5, .8, '#3a2a1a'); }
+      if (l >= 4) { rect(x, 25, -5, 5, 5, '#8a6238'); rect(x, 26, -8, 3, 3, '#a58850'); }
+      if (l >= 5) { rect(x, -.5, -30, 1, 15, '#3a2a1a'); m.flags.push([0, -30, '#e0b93b']); }
+      if (l >= 7) for (let i = 0; i < 4; i++) ell(x, -22 + i * 15, -1, 2.2, 1, '#e0c040');
+      if (l >= 8) rect(x, -30, -2, 60, 2, '#a5894a');
+    });
+    if (name === 'barracks') return bld(name + l, 90, 66, (x, m) => {
+      if (l < 2) { roofV(x, 0, -10, 20, 10, '#b8ad92'); rect(x, -2, -5, 4, 5, '#3a2e22'); rect(x, -9.5, -10, 1, 10, '#5a3a1a'); m.flags.push([0, -14, '#c0392b']); return; }
+      const w = 18 + l * 2, h = 11 + Math.min(l * 1.5, 11), sb = l >= 5, wl = sb ? stoneWall : logWall;
+      wl(x, -w / 2, -h, w, h, sb ? '#8a8794' : '#6e4e2e'); doorV(x, -2, -8, 8); winV(x, -w / 2 + 3, -h + 3); winV(x, w / 2 - 6, -h + 3);
+      roofV(x, 0, -h - 7, w + 5, 7, sb ? '#5a4a68' : '#6a4a2a');
+      if (l >= 4) { const tx = -w / 2 - 8, th = 18 + l; wl(x, tx, -th, 8, th, sb ? '#7e7b88' : '#6e4e2e'); roofV(x, tx + 4, -th - 7, 13, 7, '#5a3a22'); rect(x, tx + 3, -th + 4, 2, 3, '#1a1018'); }
+      if (l >= 6) { const tx = w / 2, th = 20 + l; wl(x, tx, -th, 8, th, '#7e7b88'); roofV(x, tx + 4, -th - 7, 13, 7, '#5a4a68'); rect(x, tx + 3, -th + 4, 2, 3, '#1a1018'); m.flags.push([tx + 4, -th - 17, '#c0392b']); }
+      if (l >= 3) m.flags.push([0, -h - 16, '#c0392b']);
+      if (l >= 7) { rect(x, w / 2 + 10, -9, 1.6, 9, '#5a3a1a'); rect(x, w / 2 + 8, -8, 6, 2, '#8a6238'); rect(x, w / 2 + 9, -12, 4, 3, '#c9a043'); }
+      if (l >= 8) rect(x, -w / 2, -h - 8, w, 1, '#c9a043');
+    });
+    if (name === 'terem') return bld(name + l, 110, 78, (x, m) => {
+      const w = 20 + l * 3, h = 12 + Math.min(l, 6) * 2, rc = l >= 5 ? '#b0392b' : '#8a4a2a';
+      logWall(x, -w / 2, -h, w, h, '#7a5632'); rect(x, -w / 2 - 2, -3, w + 4, 3, '#5a4a40');
+      for (let xx = -w / 2 + 3; xx < w / 2 - 4; xx += 7) { winV(x, xx, -h + 4); if (h > 20) winV(x, xx, -h + 12); }
+      doorV(x, -2, -9, 9); rect(x, -5, -2, 10, 2, '#8a8070'); roofV(x, 0, -h - 9, w + 7, 9, rc);
+      if (l >= 2) for (let xx = -w / 2 - 2; xx < w / 2 + 3; xx += 3) rect(x, xx, -h - 1, 1.6, 1, '#c9a043');
+      if (l >= 3) { const tw = 12, th = 10 + l; logWall(x, -tw / 2, -h - th, tw, th, '#82603a'); winV(x, -2, -h - th + 4); roofV(x, 0, -h - th - 9, tw + 5, 9, rc); }
+      if (l >= 5) for (const sd of [-1, 1]) { const tx = sd < 0 ? -w / 2 - 9 : w / 2; logWall(x, tx, -h + 2, 9, h - 2, '#82603a'); roofV(x, tx + 4.5, -h - 6, 13, 8, '#b0392b'); winV(x, tx + 3, -h + 8); }
+      if (l >= 7) { m.flags.push([-w / 2 - 6, -h - 18, '#e0b93b']); m.flags.push([w / 2 + 6, -h - 18, '#e0b93b']); }
+      if (l >= 8) { rect(x, -w / 2 - 3, -1, w + 6, 1, '#e0b93b'); for (let i = 0; i < 4; i++) rect(x, -12 + i * 8, -3, 2, 3, '#e0b93b'); }
+    });
+    if (name === 'church') return bld(name + l, 80, 70, (x, m) => {
+      const w = 14 + Math.min(l, 6) * 2, h = 12 + Math.min(l, 6) * 2, st = l >= 5;
+      (st ? stoneWall : logWall)(x, -w / 2, -h, w, h, st ? '#ebe5d5' : '#7a5632'); if (st) rect(x, -w / 2, -2, w, 2, '#b8b2a2');
+      doorV(x, -2, -9, 9); winV(x, -w / 2 + 2, -h + 5); winV(x, w / 2 - 5, -h + 5);
+      const gold = l >= 7, dc = gold ? '#e8c040' : l >= 5 ? '#2f6ab0' : '#7a5a34', gc = '#f0d060';
+      if (l < 3) { roofV(x, 0, -h - 8, w + 5, 8, '#6a4a2a'); line(x, [0, -h - 8], [0, -h - 14], gc, .9); line(x, [-2, -h - 12], [2, -h - 12], gc, .9); }
+      else { roofV(x, 0, -h - 3, w + 3, 3, st ? '#d0c8b8' : '#6a4a2a'); const r1 = l >= 6 ? 7 : 6; domeV(x, 0, -h - r1 - 2, r1, dc, gc); if (l >= 6) for (const d of [-1, 1]) domeV(x, d * (w / 2 + 1), -h - 4, 3, dc, gc); if (l >= 8) for (const d of [-1, 1]) domeV(x, d * (w / 2 - 5), -h - 12, 3, dc, gc); }
+      if (l >= 4) { const bx = w / 2 + 4; rect(x, bx, -h - 2, 5, h + 2, st ? '#d8d2c2' : '#6a4a2c'); rect(x, bx + 1, -h + 1, 3, 4, '#1a1018'); roofV(x, bx + 2.5, -h - 8, 8, 6, '#5a3a22'); }
+    });
+  }
+  function drawTown(g, L, t, T) {
+    g.setTransform(SC, 0, 0, SC, 0, 0); g.imageSmoothingEnabled = false;
+    const W = TW, H = TH, GY = TGY, q = c => c.width / SC;
+    // небо / пагорби / земля — статичний шар
+    const back = cached('Tback' + (T >= 8) + (T >= 20) + (T >= 32), () => {
+      const k = mk(W * SC, H * SC), x = k.getContext('2d'); x.scale(SC, SC);
+      bands(x, 0, 0, W, GY, '#2f2a55', '#eaa66a', 12);
+      ell(x, 256, 30, 14, 14, lg(x, 246, 20, 266, 40, '#fff6d0', '#ffd88a')); ell(x, 256, 30, 20, 20, 'rgba(255,230,160,.22)');
+      for (let i = 0; i < 26; i++) { const sx = (i * 67) % W, sy = (i * 29) % 40; rect(x, sx, sy, .9, .9, '#f0e8ff'); }
+      x.beginPath(); x.moveTo(0, GY - 6); for (let i = 0; i <= 80; i++) { const px = i * 4; x.lineTo(px, GY - 22 - Math.sin(px * .035) * 6 - Math.sin(px * .09) * 3); } x.lineTo(W, GY - 6); x.lineTo(W, GY); x.lineTo(0, GY); x.closePath(); x.fillStyle = lg(x, 0, GY - 34, 0, GY, '#5a4a70', '#3a2e54'); x.fill();
+      for (let xx = 0; xx < W; xx += 6) { const th = 8 + ((xx * 13) % 7); poly(x, [[xx, GY - 12 - th], [xx + 3, GY - 12], [xx - 3, GY - 12]], '#2d2a42'); }
+      rect(x, 0, GY, W, H - GY, lg(x, 0, GY, 0, H, '#5a7a42', '#3e5830')); rect(x, 0, GY, W, 1.6, '#7ea455');
+      rect(x, 0, GY + 11, W, 12, lg(x, 0, GY + 11, 0, GY + 23, '#8c6e48', '#6a5034')); for (let xx = 0; xx < W; xx += 9) ell(x, xx + (xx % 3), GY + 16, 1.6, .7, '#5e4630');
+      const wallC = T >= 20 ? '#8d8a96' : '#7a5a34';
+      if (T >= 8) { const wh = T >= 32 ? 17 : T >= 20 ? 14 : 10; for (let xx = 0; xx < W; xx += 4) { const top = GY - wh - ((xx * 7) % 3 === 0 && T < 20 ? 2 : 0); rect(x, xx, top, 3.4, GY - top, lg(x, xx, top, xx + 3, top, shade(wallC, 18), shade(wallC, -22))); if (T < 20) poly(x, [[xx, top], [xx + 1.7, top - 3], [xx + 3.4, top]], shade(wallC, 10)); } if (T >= 20) for (let xx = 0; xx < W; xx += 8) rect(x, xx, GY - wh - 2.5, 4, 2.5, '#a5a2ae'); }
+      return post(k, 14, null);
+    });
+    g.drawImage(back, 0, 0, W, H);
+    // центр (початок): намет
+    if (T === 0) { roofV(g, 160, GY - 13, 26, 13, '#b8ad92'); rect(g, 158, GY - 6, 4, 6, '#3a2e22'); rect(g, 178, GY - 2, 8, 2, '#4a3a2a'); ell(g, 182, GY - 4, 2.4 + Math.sin(t * 9) * .5, 2.6, '#ff9a2a'); }
+    const sites = [['hunt', 24], ['forge', 64], ['market', 106], ['barracks', 156], ['terem', 214], ['church', 282]];
+    for (const [name, cx] of sites) {
+      const l = L[name] | 0, b = building(name, l);
+      g.drawImage(b.c, cx - b.w / 2, GY - b.h + 0, b.w, b.h);
+      for (const [sx, sy] of b.smoke) for (let i = 0; i < 3; i++) { const k = (t * .7 + i / 3) % 1, r = 1.6 - k * .6; ell(g, cx + sx + Math.sin(k * 6 + i) * 2, GY + sy - k * 18, r + 1, r + 1, 'rgba(225,220,230,' + (.6 - k * .55).toFixed(2) + ')'); }
+      for (const [fx, fy, r] of b.fire) { const fl = 1 + Math.sin(t * 17 + cx) * .15; ell(g, cx + fx, GY + fy, r * fl, r * fl * 1.1, '#e0561e'); ell(g, cx + fx, GY + fy + .6, r * .62 * fl, r * .7 * fl, '#ffb040'); ell(g, cx + fx, GY + fy + 1, r * .3, r * .35, '#fff0b0'); }
+      for (const [fx, fy, col] of b.flags) { rect(g, cx + fx, GY + fy, 1, 10, '#3a2a1a'); const w = Math.sin(t * 5 + cx) * 1.2; poly(g, [[cx + fx + 1, GY + fy], [cx + fx + 7, GY + fy + 1.5 + w * .3], [cx + fx + 1, GY + fy + 4]], col); }
+    }
+    // перші кроки містян
+    const folk = Math.min(9, Math.floor(T / 3));
+    for (let i = 0; i < folk; i++) {
+      const sp = 3 + (i % 3), px = ((i * 53 + t * sp * (i % 2 ? 1 : -1)) % 340 + 340) % 340 - 10, c = ['#c0392b', '#2f6bb0', '#6a8a3a', '#a07040', '#8a5a9a'][i % 5], bob = Math.abs(Math.sin(t * 6 + i)) * 1.1;
+      rect(g, px, GY + 12 - bob, 3.2, 3.6, c); ell(g, px + 1.6, GY + 10.4 - bob, 1.6, 1.7, '#e3b48e'); rect(g, px + .2, GY + 16 - bob, 1, 1.4, '#2a1c10'); rect(g, px + 2, GY + 16 - bob, 1, 1.4, '#2a1c10');
+    }
+    if (T >= 32) for (const tx of [4, 308]) { stoneWall(g, tx, GY - 30, 10, 30, '#8d8a96'); rect(g, tx - 1, GY - 33, 12, 3, '#a5a2ae'); for (let k = 0; k < 12; k += 4) rect(g, tx - 1 + k, GY - 36, 3, 3, '#a5a2ae'); rect(g, tx + 4, GY - 22, 2, 4, '#1a1018'); rect(g, tx + 5, GY - 46, 1, 10, '#3a2a1a'); poly(g, [[tx + 6, GY - 46], [tx + 13, GY - 44.5 + Math.sin(t * 5) * .6], [tx + 6, GY - 42]], '#e0b93b'); }
+    return g;
+  }
+  return { drawTown, iconCanvas, itemIcon, dropIcon, setScale, bands, cloudSpr, drawBg, chestSprite, propSprite, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, on: false };
 })();

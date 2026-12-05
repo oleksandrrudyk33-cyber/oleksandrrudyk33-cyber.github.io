@@ -620,7 +620,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false
 // вигляд: у вертикальному режимі сцена займає весь екран (зверху додаткове небо, знизу додаткова земля)
 // висока щільність пікселів: логіка світу 320×180, малюємо у K разів щільніше (K=4 → 1280×720)
 const HI = typeof SPR2 !== 'undefined' && !/gfx=old/.test(location.search), K = HI ? 4 : 1;
-if (HI) { SPR2.setScale(K); SPR.humanoid = SPR2.humanoid; SPR.beast = SPR2.beast; SPR.drawBg = SPR2.drawBg; SPR.chestSprite = SPR2.chestSprite; SPR.propSprite = SPR2.propSprite; }
+if (HI) { SPR2.setScale(K); SPR.humanoid = SPR2.humanoid; SPR.beast = SPR2.beast; SPR.drawBg = SPR2.drawBg; SPR.chestSprite = SPR2.chestSprite; SPR.propSprite = SPR2.propSprite; SPR.drawTown = SPR2.drawTown; SPR.iconCanvas = SPR2.iconCanvas; SPR.itemIcon = SPR2.itemIcon; SPR.dropIcon = SPR2.dropIcon; }
 let view = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
 cv.width = view.w * K; cv.height = view.h * K; ctx.imageSmoothingEnabled = false;
 function resizeView() {
@@ -714,7 +714,7 @@ function renderScene() {
   for (const d of r.drops) {
     const x = Math.round(d.x - r.cam), col = SPR.RAR_COL[d.it.rar];
     if (!d.fly) { const a = .25 + .15 * Math.sin(r.t * 8); ctx.fillStyle = col; ctx.globalAlpha = a; ctx.fillRect(x - 3, GY - 40, 6, 36); ctx.globalAlpha = 1; }
-    const ic = SPR.dropIcon(d.it, BASE); ctx.drawImage(ic, x - 9, Math.round(d.y) - 15);
+    const ic = SPR.dropIcon(d.it, BASE); ctx.drawImage(ic, x - 9, Math.round(d.y) - 15, 18, 18);
   }
   // частинки й цифри
   ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
@@ -842,7 +842,7 @@ let campTimer = 0;
 function showCamp() {
   const sc = $('modalBox'), keep = sc.scrollTop, T = campTotal();
   let html = '<div class="invhead"><h2>Табір · ' + townName(T) + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
-    '<div id="townWrap"><canvas id="townCv" width="320" height="112"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p><div class="bl">';
+    '<div id="townWrap"><canvas id="townCv" width="' + (320 * K) + '" height="' + (112 * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p><div class="bl">';
   for (const b of BUILDINGS) {
     const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
     let pips = ''; for (let i = 0; i < CAMP_MAX; i++) pips += '<u class="' + (i < lv ? 'on' : '') + '"></u>';
