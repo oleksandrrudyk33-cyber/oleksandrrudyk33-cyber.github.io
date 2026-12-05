@@ -356,5 +356,148 @@ const SPR2 = (() => {
       return { c: post(k, 9, OLC), ax: OX * u / SC, ay: OY * u / SC, sc: SC };
     });
   }
-  return { setScale, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, on: false };
+
+  /* ================= ФОНИ ================= */
+  const hs = (i, sd) => { const x = Math.sin(i * 127.1 + sd * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const strip = (key, lw, h, q, fn) => cached(key, () => { const k = mk(lw * SC, h * SC), x = k.getContext('2d'); x.scale(SC, SC); fn(x, lw, h); return post(k, q, null); });
+  function pineV(x, cx, by, h, c1) {
+    rect(x, cx - 1.2, by - 6, 2.6, 6, '#4a3322');
+    for (let t = 0; t < 4; t++) { const w = 15 - t * 3, y1 = by - 4 - h * t / 4.2, y0 = y1 - h * .42; poly(x, [[cx, y0], [cx + w / 2, y1], [cx - w / 2, y1]], lg(x, cx - w / 2, y0, cx + w / 2, y1, shade(c1, 22), shade(c1, -22))); }
+  }
+  function birchV(x, cx, by, h, leaf) {
+    limb(x, [[cx, by], [cx + .6, by - h]], '#ece8dc', 2.4); for (let i = 3; i < h; i += 5) rect(x, cx - 1, by - i, 1.6, .9, '#222');
+    for (const [dx, dy, r] of [[-4, -5, 5], [3, -7, 5.5], [0, -11, 5.8], [-5, -11, 4], [5, -12, 4]]) ell(x, cx + dx, by - h + dy, r, r * .85, lg(x, cx + dx - r, by - h + dy - r, cx + dx + r, by - h + dy + r, shade(leaf, 24), shade(leaf, -28)));
+  }
+  function oakV(x, cx, by, h, leaf) {
+    path(x, [[cx - 2.4, by], [cx - 1.4, by - h * .6], [cx - 2.6, by - h], [cx + 2.8, by - h], [cx + 1.6, by - h * .6], [cx + 2.4, by]], lg(x, cx - 3, 0, cx + 3, 0, '#6a4a2a', '#3e2a16'));
+    for (const [dx, dy, r] of [[-7, -3, 7], [7, -4, 7], [0, -9, 8.5], [-3, -1, 7.5], [4, -1, 7]]) ell(x, cx + dx, by - h + dy, r, r * .82, lg(x, cx + dx - r, by - h + dy - r, cx + dx + r, by - h + dy + r, shade(leaf, 26), shade(leaf, -34)));
+    for (let i = 0; i < 6; i++) ell(x, cx - 8 + hs(i, cx) * 16, by - h - 6 + hs(i, 3) * 9, 1.3, 1, shade(leaf, 38));
+  }
+  function deadV(x, cx, by, h) {
+    limb(x, [[cx, by], [cx + 1, by - h * .5], [cx - 1, by - h]], '#2a2218', 3.4);
+    limb(x, [[cx + 1, by - h * .5], [cx + 7, by - h * .6], [cx + 10, by - h * .8]], '#2a2218', 2); limb(x, [[cx, by - h * .65], [cx - 6, by - h * .75], [cx - 8, by - h * .95]], '#2a2218', 1.8);
+    limb(x, [[cx - 1, by - h * .9], [cx + 3, by - h * 1.05]], '#2a2218', 1.4);
+  }
+  function reedsV(x, cx, by) { for (let i = 0; i < 7; i++) { const hh = 9 + hs(i, cx) * 8; limb(x, [[cx + i * 1.6, by + 4], [cx + i * 1.6 + (i % 2 ? 1.2 : -1.2), by - hh]], '#5a7a3a', 1.1); ell(x, cx + i * 1.6 + (i % 2 ? 1.2 : -1.2), by - hh - 1.6, .9, 2.4, '#7a5a2a'); } }
+  function kurganV(x, cx, by, r) { path(x, [[cx - r * 1.8, by], [cx - r * 1.3, by - r * .8], [cx, by - r * 1.15], [cx + r * 1.3, by - r * .8], [cx + r * 1.8, by]], lg(x, cx, by - r, cx, by, '#e2c882', '#a8884a')); for (let i = 0; i < 5; i++) line(x, [cx - r + i * r * .5, by - r * .5], [cx - r + i * r * .5 + 1, by - r * .75], '#8fa24a', .8); }
+  function hutV(x, cx, by) {
+    const w = 26, h = 15; rect(x, cx - w / 2, by - h, w, h, lg(x, 0, by - h, 0, by, '#9a7650', '#6e4e2e')); for (let i = 2; i < h; i += 3) rect(x, cx - w / 2, by - h + i, w, .8, 'rgba(0,0,0,.28)');
+    poly(x, [[cx - w / 2 - 4, by - h + 1], [cx, by - h - 12], [cx + w / 2 + 4, by - h + 1]], lg(x, cx, by - h - 12, cx, by - h, '#e0bc62', '#a98238'));
+    for (let i = 0; i < 6; i++) line(x, [cx - 11 + i * 4.4, by - h - 1], [cx - 11 + i * 4.4 - 3, by - h + 1], 'rgba(100,70,20,.55)', .9);
+    path(x, [[cx - 8, by], [cx - 8, by - 8], [cx - 5, by - 10], [cx - 2, by - 8], [cx - 2, by]], '#3b2a1a'); rect(x, cx + 3, by - 11, 6, 5.5, '#f6dc8c'); rect(x, cx + 5.8, by - 11, .8, 5.5, '#6b4e30'); rect(x, cx + 3, by - 8.4, 6, .8, '#6b4e30');
+  }
+  function wallV(x, cx, by, h) {
+    const w = 34; rect(x, cx - w / 2, by - h, w, h, lg(x, 0, by - h, 0, by, '#b69a74', '#7a6140'));
+    for (let i = 0; i < w; i += 6) rect(x, cx - w / 2 + i, by - h - 3.5, 3.6, 3.6, '#b69a74');
+    for (let j = 4; j < h; j += 5) { rect(x, cx - w / 2, by - h + j, w, .7, 'rgba(0,0,0,.3)'); for (let i = (j / 5 % 2) * 4; i < w; i += 8) rect(x, cx - w / 2 + i, by - h + j - 5, .7, 5, 'rgba(0,0,0,.2)'); }
+    path(x, [[cx - 3.5, by], [cx - 3.5, by - 8], [cx, by - 11], [cx + 3.5, by - 8], [cx + 3.5, by]], '#3b2a1a');
+  }
+  function churchV(x, cx, by) {
+    rect(x, cx - 8, by - 22, 16, 22, lg(x, cx - 8, 0, cx + 8, 0, '#fbf3df', '#cfc4a8')); rect(x, cx - 2.2, by - 15, 4.4, 8, '#6f98c8');
+    path(x, [[cx - 7, by - 24], [cx - 7, by - 31], [cx - 3, by - 40], [cx, by - 46], [cx + 3, by - 40], [cx + 7, by - 31], [cx + 7, by - 24]], lg(x, cx - 7, by - 46, cx + 7, by - 24, '#f6d96a', '#a9822a'));
+    rect(x, cx - .5, by - 54, 1, 9, '#f0cc55'); rect(x, cx - 3, by - 51.5, 6, 1, '#f0cc55');
+  }
+  function fgFor(B) { return B.obj; }
+  function drawObj(x, B, kind, cx, by, a, b) {
+    if (kind === 'pine') pineV(x, cx, by, 24 + a * 16, '#2f5a3f');
+    else if (kind === 'birch') birchV(x, cx, by, 18 + a * 9, '#c8a43c');
+    else if (kind === 'oak') { if (b > .72 && B.tree === 'oak' && !B.river) hutV(x, cx, by + 2); else oakV(x, cx, by, 11 + a * 7, '#4d8a3f'); }
+    else if (kind === 'dead') { if (b > .6) reedsV(x, cx, by); else deadV(x, cx, by + 2, 24 + a * 12); }
+    else if (kind === 'kurgan') kurganV(x, cx, by + 4, 8 + a * 8);
+    else if (kind === 'hut') { if (b > .55) hutV(x, cx, by + 2); else oakV(x, cx, by, 12 + a * 7, '#4d8a3f'); }
+    else if (kind === 'wall') wallV(x, cx, by + 4, 22 + a * 9);
+  }
+  let bgKey = '';
+  function bgStrips(B, id) {
+    const P = id + '_';
+    return {
+      sky: null,
+      far: strip(P + 'far', 640, 90, 12, (x, W, H) => {
+        const sd = hs(id.length, 5) * 6 + 1;
+        if (B.peaks) { for (let i = 0; i < 9; i++) { const cx = i * 80 + hs(i, 3) * 30 - 10, h = 44 + hs(i, 4) * 34; for (const o of [-640, 0, 640]) { poly(x, [[cx + o - h * .95, H], [cx + o, H - h], [cx + o + h * .95, H]], lg(x, cx + o - h, H - h, cx + o + h, H, shade(B.far, 18), shade(B.far, -26))); poly(x, [[cx + o - h * .2, H - h * .8], [cx + o, H - h], [cx + o + h * .2, H - h * .8], [cx + o + h * .06, H - h * .7], [cx + o - h * .05, H - h * .78]], '#f4f7fb'); } } }
+        else {
+          x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= 160; i++) { const px = i * 4, y = H - 26 - Math.sin(px / 640 * 6.2832 * 2 + sd) * 9 - Math.sin(px / 640 * 6.2832 * 5 + sd * 2) * 4 - 6; x.lineTo(px, y); } x.lineTo(640, H); x.closePath(); x.fillStyle = lg(x, 0, H - 44, 0, H, shade(B.far, 16), shade(B.far, -14)); x.fill();
+          if (B.obj === 'pine') for (let i = 0; i < 70; i++) { const px = i * 9.14, y = H - 31 - Math.sin(px / 640 * 6.2832 * 2 + sd) * 9 - Math.sin(px / 640 * 6.2832 * 5 + sd * 2) * 4; poly(x, [[px, y - 12], [px + 4, y + 2], [px - 4, y + 2]], shade(B.far, -18)); }
+        }
+        if (B.obj === 'wall') for (let i = 0; i < 6; i++) churchV(x, i * 107 + 40 + hs(i, 8) * 30, H - 10);
+      }),
+      mid: strip(P + 'mid', 640, 60, 12, (x, W, H) => {
+        const n = B.obj === 'hut' ? 12 : 20, gap = W / n;
+        for (let i = 0; i < n; i++) { const cx = i * gap + hs(i, 11) * gap * .6, a = hs(i, 12), b = hs(i, 13); for (const o of [-W, 0, W]) drawObj(x, B, B.obj, cx + o, 50, a, b); }
+      }),
+      ground: strip(P + 'gr', 320, 42, 12, (x, W, H) => {
+        x.fillStyle = lg(x, 0, 0, 0, 12, shade(B.ground, 18), B.ground); x.fillRect(0, 0, W, 2); x.fillStyle = lg(x, 0, 2, 0, 12, B.ground, B.ground2); x.fillRect(0, 2, W, 10);
+        x.fillStyle = lg(x, 0, 12, 0, 32, shade(B.path, 12), shade(B.path, -14)); x.fillRect(0, 12, W, 20); rect(x, 0, 12, W, .8, shade(B.path, -34)); rect(x, 0, 31.2, W, .8, shade(B.path, -38));
+        for (let i = 0; i < 26; i++) { const px = i * 12.3 + hs(i, 1) * 4, py = 14 + hs(i, 2) * 15; ell(x, px, py, 1.6 + hs(i, 3) * 2, .7, shade(B.path, -24)); ell(x, px + 4, py + 1.2, 1.2, .5, shade(B.path, 20)); }
+        x.fillStyle = lg(x, 0, 32, 0, 42, B.ground2, shade(B.ground2, -18)); x.fillRect(0, 32, W, 10);
+        for (let i = 0; i < 12; i++) ell(x, i * 27 + hs(i, 6) * 10, 36 + hs(i, 7) * 4, 5 + hs(i, 9) * 4, 1, shade(B.ground2, 10));
+      }),
+      grass: strip(P + 'gf', 400, 16, 10, (x, W, H) => { for (let i = 0; i < 70; i++) { const px = i * 5.7 + hs(i, 4) * 3, hh = 4 + hs(i, 5) * 6, c = hs(i, 6) > .5 ? shade(B.ground, 28) : shade(B.ground, -4); limb(x, [[px, H], [px + (hs(i, 7) - .5) * 3, H - hh]], c, 1.2); } })
+    };
+  }
+  const hex2 = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const mix = (a, b, t) => { const p = hex2(a), q = hex2(b); return 'rgb(' + p.map((v, i) => Math.round(v + (q[i] - v) * t)).join(',') + ')'; };
+  function bands(g, x0, y0, w, h, c0, c1, n) { for (let i = 0; i < n; i++) { g.fillStyle = mix(c0, c1, i / (n - 1)); const ya = y0 + h * i / n, yb = y0 + h * (i + 1) / n; g.fillRect(x0, ya, w, yb - ya + .3); } }
+  function cloudSpr(i) { return cached('cloud' + i, () => { const k = mk(70 * SC, 26 * SC), x = k.getContext('2d'); x.scale(SC, SC); const P = [[[12, 17, 8, 6], [26, 12, 9, 9], [41, 14, 9, 8], [54, 18, 7, 5], [34, 18, 12, 6]], [[10, 18, 7, 5], [22, 13, 8, 8], [38, 11, 10, 10], [52, 16, 8, 7], [30, 19, 13, 5]], [[14, 16, 9, 7], [30, 14, 8, 8], [44, 17, 9, 6], [24, 19, 12, 5]]][i % 3]; for (const [cx, cy, rx, ry] of P) ell(x, cx, cy, rx, ry, '#ffffff'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = lg(x, 0, 6, 0, 24, 'rgba(255,255,255,0)', 'rgba(150,170,200,.75)'); x.fillRect(0, 0, 70, 26); x.globalCompositeOperation = 'destination-out'; x.fillRect(0, 22.5, 70, 8); return post(k, 8, null); }); }
+  function sunSpr(day) { return cached('sun' + day, () => { const k = mk(44 * SC, 44 * SC), x = k.getContext('2d'); x.scale(SC, SC); ell(x, 22, 22, 20, 20, day ? 'rgba(255,248,200,.35)' : 'rgba(220,240,230,.18)'); ell(x, 22, 22, 11, 11, day ? lg(x, 12, 12, 32, 32, '#fffbe0', '#ffd96a') : lg(x, 12, 12, 32, 32, '#f4f8f4', '#b8c8c0')); return post(k, 8, null); }); }
+  function drawBg(g, B, cam, t) {
+    const id = B.sky[0] + B.far, S = bgStrips(B, id), q = v => v / SC;
+    const blit = (c, x, y, a) => { if (a != null) g.globalAlpha = a; g.drawImage(c, x, y, q(c.width), q(c.height)); if (a != null) g.globalAlpha = 1; };
+    const tile = (c, par, y, ext) => { const lw = q(c.width), off = ((cam * par) % lw + lw) % lw; for (let x = -off; x < 330; x += lw) blit(c, x, y); };
+    bands(g, 0, 0, 320, 140, B.sky[0], B.sky[1], 18);
+    const sx = 236 - Math.round(cam * .01) % 400; blit(sunSpr(!B.dark), sx - 22, 2, .9);
+    for (let i = 0; i < 4; i++) { const c = cloudSpr(i % 3), lw = 420, px = (((i * 110 - (cam * .03 + t * 6) * (1 + i % 2 * .4)) % lw) + lw) % lw - 60; blit(c, px, 8 + (i * 17) % 34, .62); }
+    tile(S.far, B.peaks ? .06 : .08, 144 - q(S.far.height) + 0);
+    if (B.river) { g.fillStyle = '#4a8ac8'; g.fillRect(0, 110, 320, 18); g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 14; i++) { const wx = (((i * 47 - cam * .12 - t * 8) % 340) + 340) % 340; g.fillRect(wx, 112 + (i * 5) % 14, 6, .8); } }
+    g.fillStyle = B.mid; g.fillRect(0, 124, 320, 20);
+    tile(S.mid, .35, 134 - 50);
+    if (B.fog) { g.fillStyle = 'rgba(200,225,210,.28)'; g.fillRect(0, 118, 320, 32); for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(210,230,215,.25)'; g.fillRect((((i * 90 - (cam * .2 + t * 5)) % 400) + 400) % 400 - 60, 128 + i * 4, 60, 4); } }
+    tile(S.ground, 1, 138);
+    tile(S.grass, 1.15, 166);
+    if (B.dark) { g.fillStyle = 'rgba(8,14,20,' + B.dark + ')'; g.fillRect(0, 0, 320, 180); }
+  }
+  const logical = (key, W, H, OX, OY, q, fn) => cached(key, () => { const k = mk(W * SC, H * SC), x = k.getContext('2d'); x.scale(SC, SC); x.translate(OX, OY); fn(x); return { c: post(k, q, OLC), ax: OX, ay: OY, sc: SC }; });
+  function chestSprite(tier, open) {
+    return logical('C' + tier + open, 30, 30, 15, 27, 16, x => {
+      const body = ['#7a4a22', '#6d5a46', '#a8841f'][tier], lid = ['#8d5a2b', '#85715c', '#e0b93b'][tier], band = ['#3f2a1a', '#a7aeb7', '#fff0a0'][tier];
+      path(x, [[-8, 0], [-8.4, -10], [8.4, -10], [8, 0]], lg(x, -8, -10, 8, 0, shade(body, 24), shade(body, -34)));
+      for (let i = 0; i < 3; i++) line(x, [-7, -7.5 + i * 3], [7, -7.5 + i * 3], 'rgba(0,0,0,.22)', .6);
+      if (open) {
+        ell(x, 0, -12, 7, 3, lg(x, 0, -16, 0, -8, '#fff8d0', '#ffd24a'));
+        path(x, [[-8.4, -10], [-9, -17], [-6, -22], [6, -22], [9, -17], [8.4, -10], [6, -12], [-6, -12]], lg(x, 0, -22, 0, -10, shade(lid, 28), shade(lid, -26)));
+        for (let i = 0; i < 4; i++) line(x, [-3 + i * 2, -14], [-2.4 + i * 2, -18], 'rgba(255,240,150,.8)', .7);
+      } else path(x, [[-8.6, -10], [-8.6, -15], [-5, -19.5], [5, -19.5], [8.6, -15], [8.6, -10]], lg(x, 0, -19.5, 0, -10, shade(lid, 30), shade(lid, -28)));
+      rect(x, -8, -10, 2.2, 10, band); rect(x, 5.8, -10, 2.2, 10, band); if (!open) { rect(x, -8.6, -16, 2.4, 6, band); rect(x, 6.2, -16, 2.4, 6, band); }
+      path(x, [[-2, -9], [2, -9], [2, -4.5], [0, -3], [-2, -4.5]], lg(x, -2, -9, 2, -3, '#ffe27a', '#a9822a')); ell(x, 0, -6.4, .7, .7, '#3a2a10');
+    });
+  }
+  function propSprite(kind) {
+    return logical('P' + kind, 44, 50, 22, 46, 14, x => {
+      if (kind === 'idol') {
+        path(x, [[-5, 0], [-4.4, -22], [-6, -28], [-4, -34], [4, -34], [6, -28], [4.4, -22], [5, 0]], lg(x, -6, 0, 6, 0, '#9a7448', '#5e4222'));
+        path(x, [[-5, -34], [-7, -40], [0, -44], [7, -40], [5, -34]], lg(x, -7, -44, 7, -34, '#b0884e', '#6e4e28'));
+        ell(x, -2.3, -30, 1.2, 1.4, '#f0e2a8'); ell(x, 2.3, -30, 1.2, 1.4, '#f0e2a8'); line(x, [-2, -26], [2, -26], '#3f2a1a', .9);
+        rect(x, -5, -20, 10, 1.2, '#b8321f'); rect(x, -5, -13, 10, 1.2, '#b8321f'); ell(x, 0, -17, 1.6, 1.6, '#e8c050');
+        poly(x, [[-9, 0], [-7, -4], [7, -4], [9, 0]], lg(x, 0, -4, 0, 0, '#8a8a8a', '#505050')); ell(x, -9, -1.5, 3, 1.6, '#e8a03a'); ell(x, 9, -1.5, 3, 1.6, '#e8a03a'); ell(x, -9, -3.6, 1.2, 2, '#ffd070'); ell(x, 9, -3.6, 1.2, 2, '#ffd070');
+      } else if (kind === 'cart') {
+        path(x, [[-17, -8], [-18, -17], [18, -17], [17, -8]], lg(x, 0, -17, 0, -8, '#a8733a', '#6b4526'));
+        for (let i = 0; i < 4; i++) line(x, [-16, -15 + i * 2], [16, -15 + i * 2], 'rgba(0,0,0,.2)', .5);
+        path(x, [[-14, -17], [-12, -27], [0, -30], [12, -27], [14, -17]], lg(x, 0, -30, 0, -17, '#efe2b8', '#bba878')); for (let i = -2; i <= 2; i++) line(x, [i * 5, -29], [i * 5 + 1, -17], 'rgba(120,90,50,.5)', .6);
+        rect(x, -14, -20, 28, 2.4, '#b8321f'); line(x, [17, -10], [28, -6], '#5e3a1a', 2);
+        for (const wx of [-10, 10]) { ell(x, wx, -5, 6, 6, lg(x, wx - 6, -11, wx + 6, 1, '#6a4a2a', '#2e2010')); ell(x, wx, -5, 4, 4, '#4a3320'); ell(x, wx, -5, 1.4, 1.4, '#d4b27a'); for (let a = 0; a < 4; a++) line(x, [wx, -5], [wx + Math.cos(a * .785) * 4.5, -5 + Math.sin(a * .785) * 4.5], '#c9a06a', .7), line(x, [wx, -5], [wx - Math.cos(a * .785) * 4.5, -5 - Math.sin(a * .785) * 4.5], '#c9a06a', .7); }
+      } else if (kind === 'well') {
+        path(x, [[-11, 0], [-11, -11], [11, -11], [11, 0]], lg(x, -11, -11, 11, 0, '#aaa69e', '#6b6860'));
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) rect(x, -11 + c * 5.6 + (r % 2) * 2.8, -11 + r * 3.6, 5.2, 3.2, 'rgba(0,0,0,.14)');
+        ell(x, 0, -11, 11, 3, '#3a6ea8'); ell(x, -2, -11.4, 4, 1, '#7fb4e8');
+        rect(x, -11, -27, 2.4, 17, '#6a4a2a'); rect(x, 8.6, -27, 2.4, 17, '#6a4a2a');
+        path(x, [[-14, -27], [0, -34], [14, -27], [12, -25], [0, -30], [-12, -25]], lg(x, 0, -34, 0, -25, '#9a6a38', '#5e3a1a')); line(x, [0, -29], [0, -19], '#888', .8); rect(x, -2.6, -19, 5.2, 4.4, lg(x, -3, -19, 3, -14, '#8a5a30', '#4e3016'));
+      } else if (kind === 'sign') {
+        path(x, [[-1.8, 0], [-1.4, -36], [1.8, -36], [2, 0]], lg(x, -2, 0, 2, 0, '#8a5e34', '#4e3016'));
+        path(x, [[2, -34], [15, -34], [18, -30.5], [15, -27], [2, -27]], lg(x, 0, -34, 0, -27, '#c08848', '#7a4e24')); line(x, [5, -30.5], [14, -30.5], '#3f2a1a', 1);
+        path(x, [[-2, -24], [-15, -24], [-18, -20.5], [-15, -17], [-2, -17]], lg(x, 0, -24, 0, -17, '#c08848', '#7a4e24')); line(x, [-5, -20.5], [-14, -20.5], '#3f2a1a', 1);
+        ell(x, 0, 0, 5, 1.6, 'rgba(60,40,20,.5)');
+      }
+    });
+  }
+  return { setScale, bands, cloudSpr, drawBg, chestSprite, propSprite, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, on: false };
 })();

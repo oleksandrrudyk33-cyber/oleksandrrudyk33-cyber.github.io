@@ -537,8 +537,8 @@ function tickDrops(dt) {
   const h = R.hero;
   for (const d of R.drops) {
     d.t += dt;
-    if (!d.fly) { d.vy += 300 * dt; d.y += d.vy * dt; d.x += d.vx * dt; if (d.y > GY - 4) { d.y = GY - 4; d.vy *= -.35; d.vx *= .5; } if (d.t > .7) d.fly = true; }
-    else { const dx = h.x - d.x, dy = (GY - 14) - d.y; d.x += dx * Math.min(1, 9 * dt); d.y += dy * Math.min(1, 9 * dt); if (Math.abs(dx) < 5 && Math.abs(dy) < 5) { d.done = true; pickupItem(d.it); } }
+    if (!d.fly) { d.vy += 300 * dt; d.y += d.vy * dt; d.x += d.vx * dt; if (d.y > GY - 4) { d.y = GY - 4; d.vy *= -.35; d.vx *= .5; } if (d.t > .3) d.fly = true; }
+    else { const dx = h.x - d.x, dy = (GY - 14) - d.y; const k = Math.min(1, 22 * dt); d.x += dx * k; d.y += dy * k; if ((Math.abs(dx) < 9 && Math.abs(dy) < 9) || d.t > 1) { d.done = true; pickupItem(d.it); } }
   }
   R.drops = R.drops.filter(d => !d.done);
 }
@@ -588,7 +588,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false
 // вигляд: у вертикальному режимі сцена займає весь екран (зверху додаткове небо, знизу додаткова земля)
 // висока щільність пікселів: логіка світу 320×180, малюємо у K разів щільніше (K=4 → 1280×720)
 const HI = typeof SPR2 !== 'undefined' && !/gfx=old/.test(location.search), K = HI ? 4 : 1;
-if (HI) { SPR2.setScale(K); SPR.humanoid = SPR2.humanoid; SPR.beast = SPR2.beast; }
+if (HI) { SPR2.setScale(K); SPR.humanoid = SPR2.humanoid; SPR.beast = SPR2.beast; SPR.drawBg = SPR2.drawBg; SPR.chestSprite = SPR2.chestSprite; SPR.propSprite = SPR2.propSprite; }
 let view = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
 cv.width = view.w * K; cv.height = view.h * K; ctx.imageSmoothingEnabled = false;
 function resizeView() {
@@ -603,11 +603,17 @@ function resizeView() {
 function drawExtra(B, t, cam) {
   const x0 = view.x, w = view.w;
   if (view.top > 0) {
+    if (HI) {
+      SPR2.bands(ctx, x0, -view.top, w, view.top + .3, SPR.shade(B.sky[0], -38), B.sky[0], 6);
+      if (B.dark) { ctx.fillStyle = 'rgba(240,245,255,.8)'; for (let i = 0; i < 26; i++) if ((i * 5 + Math.floor(t * 1.5)) % 7) ctx.fillRect(x0 + (i * 53) % w, -view.top + (i * 29) % view.top, 1, 1); }
+      ctx.globalAlpha = .62; for (let i = 0; i < 3; i++) { const c = SPR2.cloudSpr(i), lw = 420, px = (((i * 150 - (cam * .03 + t * 6) * (1 + i % 2 * .4)) % lw) + lw) % lw - 60; ctx.drawImage(c, px, -view.top + 2 + (i * 7) % Math.max(2, view.top - 18), c.width / 4, c.height / 4); } ctx.globalAlpha = 1;
+    } else {
     const gr = ctx.createLinearGradient(0, -view.top, 0, 0); gr.addColorStop(0, SPR.shade(B.sky[0], -38)); gr.addColorStop(1, B.sky[0]);
     ctx.fillStyle = gr; ctx.fillRect(x0, -view.top, w, view.top);
     if (B.dark) { ctx.fillStyle = 'rgba(240,245,255,.8)'; for (let i = 0; i < 26; i++) if ((i * 5 + Math.floor(t * 1.5)) % 7) ctx.fillRect(x0 + (i * 53) % w, -view.top + (i * 29) % view.top, 1, 1); }
     ctx.fillStyle = 'rgba(255,255,255,.45)';
     for (let i = 0; i < 6; i++) { const px = (((i * 83 - cam * .03 * (1 + i % 3 * .3) + t * 5 * (1 + i % 2)) % 420) + 420) % 420 - 40, py = -view.top + 10 + (i * 47) % Math.max(10, view.top - 16); ctx.fillRect(px, py, 30 + (i % 3) * 12, 4); ctx.fillRect(px + 5, py - 3, 18, 3); }
+    }
   }
   if (view.bot > 0) {
     ctx.fillStyle = B.ground2; ctx.fillRect(x0, 180, w, view.bot);
