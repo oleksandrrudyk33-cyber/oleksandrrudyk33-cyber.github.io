@@ -10,7 +10,7 @@ function wpick(list) { let t = 0; for (const e of list) t += e[1]; let r = Math.
 const fmt = v => Math.round(v).toLocaleString('uk-UA');
 const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
 
-const GY = 160, HERO_X = 92, TICK = .05, MAXBAG = 36, MAXUP = 20;
+const GY = 160, HERO_X = 92, TICK = .05, MAXBAG = 100, MAXUP = 20;
 const BAL = { hp0: 24, hpg: .85, atk0: 5.5, atkg: .85, gold0: 2, xp0: 3, rampFrom: 12, ramp: .05, rampPow: 1.3 };
 const SAVE_KEY = 'zolotyi_stil_v1';
 
@@ -291,7 +291,7 @@ function heroLook() {
   if (e.body) { L.body = BASE[e.body.base].look.style; L.acc.body = acc(e.body); if (e.body.tint) L.bodyMain = TINTS[e.body.tint]; } else L.body = 'shirt';
   if (e.helm) { L.helm = BASE[e.helm.base].look.style; L.acc.helm = acc(e.helm); }
   if (e.boots) L.boots = BASE[e.boots.base].look.style; else L.boots = 'lapti';
-  if (e.weapon) { const b = BASE[e.weapon.base]; L.wType = b.look.type; L.wTier = b.tier; L.acc.weapon = acc(e.weapon); }
+  if (e.weapon) { const b = BASE[e.weapon.base]; L.wType = b.look.type; L.wTier = b.tier; L.acc.weapon = acc(e.weapon); if (b.hands === 2 && !b.ranged) L.twoH = 1; }
   const wb_ = e.weapon && BASE[e.weapon.base];
   if (e.shield && !(wb_ && wb_.hands === 2)) { const sb = BASE[e.shield.base]; if (sb.off) { L.off = { type: sb.look.type, tier: sb.tier }; L.acc.off = acc(e.shield); } else { L.shield = sb.look.style; L.acc.shield = acc(e.shield); } }
   if (e.amulet) { L.amulet = BASE[e.amulet.base].tier; L.acc.amulet = acc(e.amulet); }
@@ -517,6 +517,7 @@ function step(dt) {
   if (h.atk) {
     h.atk.t += dt;
     if (!h.atk.hit && h.atk.t >= h.atk.dur * .55) { h.atk.hit = true; heroHit(h.atk.tgt || target); }
+    if (S.dual && !h.atk.hit2 && h.atk.t >= h.atk.dur * .72) { h.atk.hit2 = true; const t2 = (h.atk.tgt && h.atk.tgt.hp > 0) ? h.atk.tgt : target; if (t2 && t2.hp > 0 && r.state === 'run') heroHit(t2, .45); }
     if (h.atk.t >= h.atk.dur) h.atk = null;
   } else if (target && h.cd <= 0) {
     h.cd = S.cd; h.atk = { t: 0, dur: Math.min(.45, S.cd * .8), hit: false, tgt: target }; snd('swing');
@@ -545,13 +546,13 @@ function step(dt) {
   r.en = r.en.filter(e => e.hp > 0);
   if (r.bossDead && !r.en.length && r.state === 'run') { r.state = 'victory'; r.endT = 0; }
 }
-function heroHit(t) {
+function heroHit(t, mult) {
   const r = R, S = r.stats;
   if (!t || t.hp <= 0) return;
   const crit = Math.random() < S.crit;
   if (t.dodge && Math.random() < t.dodge) { fx(t.x, GY - 24 * t.sc, 'text', 'Мимо', '#bbb'); return; }
   const rage = S.fx.rage && r.hero.hp < r.hero.max * .5 ? 1 + S.fx.rage : 1;
-  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0)) * (1 + Math.min(10, r.streak) * .03) * rage;
+  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1);
   t.hp -= dmg;
   if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
   if (S.fx.burn && Math.random() < .18) { const b = S.atk * S.fx.burn; t.hp -= b; fx(t.x, GY - 34 * t.sc, 'dmg', fmt(b), '#ff8a3a'); for (let i = 0; i < 4; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 14 * t.sc, vx: rnd(-20, 20), vy: rnd(-70, -20), c: '#ff8a3a', t: 0, life: .4 }); }
@@ -963,11 +964,11 @@ function affLine(k, v) {
 }
 function itemCard(it, equipped) {
   const b = BASE[it.base], R_ = RARITY[it.rar], e = eff(it);
-  let h = '<div class="ic" style="border-color:' + R_.color + '"><div class="in" style="color:' + R_.color + '">' + it.name +  + '</div>' +
+  let h = '<div class="ic" style="border-color:' + R_.color + '"><div class="in" style="color:' + R_.color + '">' + it.name + '</div>' +
     '<div class="im">' + R_.name + ' · ' + SLOT_NAME[b.slot] + ' · рівень ' + it.ilvl + (equipped ? ' · одягнено' : '') + '</div>';
   for (const k in it.main) h += '<div class="ml">' + (k === 'atk' ? 'Атака' : k === 'def' ? 'Захист' : 'Здоров\'я') + ': <b>' + fmt(e[k] - (it.aff.filter(a => a.k === k).reduce((s, a) => s + a.v, 0))) + '</b></div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">' + (b.ranged ? 'Дальній бій' : b.hands === 2 ? 'Дворучна' : 'Одноручна') + (b.hands === 2 ? ' · друга рука зайнята' : '') + '</div>';
-  if (b.off) h += '<div class="ml dim">Клинок у другій руці: з одноручною зброєю +8% швидкості атаки</div>';
+  if (b.off) h += '<div class="ml dim">Клинок у другій руці: з одноручною зброєю б’є другим ударом (45% шкоди) і дає +8% швидкості атаки</div>';
   if (b.slot === 'shield' && P.equip.weapon && BASE[P.equip.weapon.base].hands === 2) h += '<div class="ml dim" style="color:#e0907a">Не діє, поки в руках дворучна зброя</div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">Швидкість: ' + (1 / b.cd).toFixed(2) + ' уд./с · досяжність ' + b.reach + '</div>';
   if (it.fx) h += '<div class="fxl"><b>' + FXBY[it.fx.k].n + ':</b> ' + FXBY[it.fx.k].d(it.fx.v) + '</div>';

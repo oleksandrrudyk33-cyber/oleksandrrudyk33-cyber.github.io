@@ -106,9 +106,12 @@ const SPR2 = (() => {
     } else if (type === 'axe2') {
       rect(x, -2, -60, 4, 72, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); for (const sd of [1, -1]) { path(x, [[sd * 2, -58], [sd * 16, -66], [sd * 21, -52], [sd * 16, -38], [sd * 2, -46]], lg(x, 0, -66, sd * 21, -38, m[0], m[1])); } line(x, [4, -56], [16, -52], '#fff', .7); poly(x, [[-2, -60], [0, -70], [2, -60]], m[1]);
     } else if (type === 'crossbow') {
-      rect(x, -2, -32, 4, 38, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); x.beginPath(); x.moveTo(-14, -28); x.quadraticCurveTo(0, -38, 14, -28); x.strokeStyle = m[1]; x.lineWidth = 3; x.lineCap = 'round'; x.stroke(); line(x, [-14, -28], [0, -22], 'rgba(235,235,225,.9)', .7); line(x, [14, -28], [0, -22], 'rgba(235,235,225,.9)', .7); poly(x, [[-1.2, -34], [1.2, -34], [0, -42]], m[0]);
+      rect(x, -2, -32, 4, 38, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); x.beginPath(); x.moveTo(-14, -28); x.quadraticCurveTo(0, -38, 14, -28); x.strokeStyle = m[1]; x.lineWidth = 3; x.lineCap = 'round'; x.stroke(); line(x, [-14, -28], [0, -22], 'rgba(235,235,225,.9)', .7); line(x, [14, -28], [0, -22], 'rgba(235,235,225,.9)', .7); if (BOWP >= 0) { line(x, [0, -22], [0, -40], '#cfd2d8', 1.1); poly(x, [[-1.8, -38], [1.8, -38], [0, -46]], '#e8edf2'); }
     } else if (type === 'bow') {
-      limb(x, [[2, 8], [10, -10], [2, -28]], lg(x, 0, -28, 10, 8, WOOD[0], WOOD[1]), 2.4); line(x, [2, 8], [2, -28], 'rgba(235,235,225,.9)', .6); line(x, [2, -10], [14, -10], '#cfd2d8', .8);
+      limb(x, [[2, 8], [10, -10], [2, -28]], lg(x, 0, -28, 10, 8, WOOD[0], WOOD[1]), 2.4);
+      const pl = BOWP > 0 ? BOWP : 0, nx = 2 - 18 * pl;
+      line(x, [2, -28], [nx, -10], 'rgba(235,235,225,.9)', .6); line(x, [nx, -10], [2, 8], 'rgba(235,235,225,.9)', .6);
+      if (BOWP >= 0) { line(x, [nx, -10], [nx + 26, -10], '#cfd2d8', .9); poly(x, [[nx + 26, -12], [nx + 32, -10], [nx + 26, -8]], '#e8edf2'); line(x, [nx, -10], [nx - 3, -12], '#c9362a', .8); line(x, [nx, -10], [nx - 3, -8], '#c9362a', .8); }
     } else if (type === 'spear') {
       rect(x, -1.8, -70, 3.6, 84, WOOD[0]); rect(x, .4, -70, 1.4, 84, WOOD[1]);
       poly(x, [[-4.5, -70], [0, -90], [4.5, -70], [0, -66]], lg(x, -4, -90, 4, -66, m[0], m[1])); line(x, [0, -86], [0, -70], '#fff', .8);
@@ -219,6 +222,7 @@ const SPR2 = (() => {
     if (acc) ell(x, 6 + l, top + 12, 1.8, 1.8, acc);
   }
 
+  let BOWP = 0;   // натяг тятиви: 0..1, -1 = вистрілено
   function humanoid(look, pose) {
     const key = 'H' + JSON.stringify(look) + JSON.stringify(pose);
     return cached(key, () => {
@@ -235,6 +239,13 @@ const SPR2 = (() => {
           const u = (atkT - K[i][0]) / (K[i + 1][0] - K[i][0]);
           armA = K[i][1] + (K[i + 1][1] - K[i][1]) * u; wpA = K[i][2] + (K[i + 1][2] - K[i][2]) * u; lean = K[i][3] + (K[i + 1][3] - K[i][3]) * u; break;
         }
+      }
+      const rg = look.wType === 'bow' || look.wType === 'crossbow';
+      BOWP = -1;
+      if (rg && atkT != null) {
+        const ap = atkT < .2 ? atkT / .2 : atkT > .85 ? 1 - (atkT - .85) / .15 : 1;
+        armA = 125 + (82 - 125) * ap; wpA = 35 + ((look.wType === 'bow' ? 0 : 90) - 35) * ap;
+        lean = atkT >= .55 && atkT < .75 ? -1.8 : 0; BOWP = atkT < .55 ? Math.min(1, atkT / .4) : -1;
       }
       const sk = look.skin || '#e3b48e', skd = shade(sk, -34), hair = look.hair || '#6b4423';
       const B = BODYP[look.body || 'shirt'] || BODYP.shirt, acc = look.acc || {};
@@ -256,7 +267,8 @@ const SPR2 = (() => {
       };
       leg(-2, -3 - swing, lift === 1 ? -5 : 0, true);
       // задня рука (під щитом)
-      limb(x, [[-3 + lean, -62 + bob], [-10 + lean, -50 + bob], [-6 + lean, -42 + bob]], shade(mainC, -45), 7); ell(x, -6 + lean, -41 + bob, 3.3, 3.3, shade(sk, -22));
+      const free2 = look.off || look.twoH || rg;
+      if (!free2) { limb(x, [[-3 + lean, -62 + bob], [-10 + lean, -50 + bob], [-6 + lean, -42 + bob]], shade(mainC, -45), 7); ell(x, -6 + lean, -41 + bob, 3.3, 3.3, shade(sk, -22)); }
       torso(x, look.body || 'shirt', look.bodyMain, lean, bob, acc.body);
       if (look.amulet) { const col = ['', '#c9b58a', '#f0e6c8', '#c98a43', '#d6dde4', '#f6d96a'][look.amulet]; line(x, [-3 + lean, -66 + bob], [5 + lean, -52 + bob], 'rgba(60,40,20,.8)', .9); ell(x, 5 + lean, -50 + bob, 2.6, 3, lg(x, 3, -53, 8, -47, col, shade(col, -50))); if (acc.amulet) ell(x, 5 + lean, -50 + bob, 1.2, 1.2, acc.amulet); }
       leg(5, 6 + swing, lift === -1 ? -5 : 0, false);
@@ -276,13 +288,29 @@ const SPR2 = (() => {
       x.restore();
       // щит
       if (look.shield) shield(x, look.shield, -4 + lean, -46 + bob, acc.shield);
-      if (look.off) { x.save(); x.translate(-5 + lean, -42 + bob); x.rotate(-.55); weapon(x, look.off.type, look.off.tier || 1, acc.off); x.restore(); ell(x, -5 + lean, -42 + bob, 3.3, 3.3, shade(sk, -10)); }
+      const bsx = -3 + lean, bsy = -62 + bob, backArm = (tx, ty, col) => { const mx = (bsx + tx) / 2 - 2, my = (bsy + ty) / 2 + 5; limb(x, [[bsx, bsy], [mx, my], [tx, ty]], col || shade(mainC, -30), 6.6); };
+      if (look.off) {
+        const t0 = atkT == null ? 0 : Math.min(1, Math.max(0, (atkT - .15) / .85));
+        const KO = [[0, 150, -25], [.3, 62, -50], [.55, 105, 100], [.8, 125, 60], [1, 150, -25]]; let oa = 150, ow = -25;
+        for (let i = 0; i < KO.length - 1; i++) if (t0 >= KO[i][0] && t0 <= KO[i + 1][0]) { const u = (t0 - KO[i][0]) / (KO[i + 1][0] - KO[i][0]); oa = KO[i][1] + (KO[i + 1][1] - KO[i][1]) * u; ow = KO[i][2] + (KO[i + 1][2] - KO[i][2]) * u; break; }
+        const oar = oa * Math.PI / 180, ohx = bsx + Math.sin(oar) * 19, ohy = bsy - Math.cos(oar) * 19;
+        backArm(ohx, ohy); x.save(); x.translate(ohx, ohy); x.rotate(ow * Math.PI / 180); weapon(x, look.off.type, look.off.tier || 1, acc.off); x.restore(); ell(x, ohx, ohy, 3.4, 3.4, shade(sk, -10));
+      }
       // передня рука та зброя
       const sx = 5 + lean, sy = -62 + bob, ar = armA * Math.PI / 180, L = 21;
       const hxp = sx + Math.sin(ar) * L, hyp = sy - Math.cos(ar) * L, ex = sx + Math.sin(ar) * L * .5 - Math.cos(ar) * 2.5, ey = sy - Math.cos(ar) * L * .5 - Math.sin(ar) * 2.5;
       limb(x, [[sx, sy], [ex, ey], [hxp, hyp]], shade(mainC, -12), 7.4);
       if (look.body === 'chain' || look.body === 'lamellar') { limb(x, [[sx, sy], [(sx + ex) / 2, (sy + ey) / 2]], B.trim, 7.8); }
       if (look.wType) { x.save(); x.translate(hxp, hyp); x.rotate(wpA * Math.PI / 180); weapon(x, look.wType, look.wTier || 1, acc.weapon); x.restore(); }
+      const pullV = BOWP; BOWP = 0;
+      if (rg || look.twoH) {
+        const w = wpA * Math.PI / 180; let tx, ty;
+        if (rg && atkT == null) { tx = -6 + lean; ty = -42 + bob; }
+        else if (look.wType === 'bow') { tx = hxp + 2 - 18 * Math.max(0, pullV); ty = hyp - 10; }
+        else if (look.wType === 'crossbow') { tx = hxp + 18 * Math.sin(w); ty = hyp - 18 * Math.cos(w); }
+        else { tx = hxp - 9 * Math.sin(w); ty = hyp + 9 * Math.cos(w); }
+        backArm(tx, ty); ell(x, tx, ty, 3.4, 3.4, shade(sk, -12));
+      }
       ell(x, hxp, hyp, 3.7, 3.7, lg(x, hxp - 3, hyp - 3, hxp + 3, hyp + 3, shade(sk, 10), shade(sk, -26)));
       if (look.claws) for (let i = -1; i <= 1; i++) line(x, [hxp + i * 2, hyp], [hxp + i * 2.4 + Math.sin(ar) * 7, hyp - Math.cos(ar) * 7], '#e8f0ea', 1.4);
       return { c: post(k, 9, OLC), ax: OX * U / SC, ay: OY * U / SC, sc: SC };
