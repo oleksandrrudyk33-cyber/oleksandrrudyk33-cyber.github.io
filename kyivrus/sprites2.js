@@ -4,10 +4,11 @@
    перетворюється на пікселі: жорсткий край, обмежена палітра, 1-піксельний контур.
    Світ гри лишається в логічних 320×180; спрайти мають вдвічі щільніші пікселі (sc = 2). */
 const SPR2 = (() => {
-  const SC = 2, U = .52; const BU = { wolf: .6, boar: .66, bear: .78, bog: .8, dragon: .8 };                       // U — фізичних пікселів на одну «одиницю» малюнка (герой ≈ 100 одиниць)
-  const OLC = [28, 18, 24];
+  let SC = 2, U = .52; const BU0 = { wolf: .6, boar: .66, bear: .78, bog: .8, dragon: .8 }; let BU = Object.assign({}, BU0);
+  function setScale(sc) { SC = sc; U = .26 * sc; for (const k in BU0) BU[k] = BU0[k] * sc / 2; cache.clear(); }                       // U — фізичних пікселів на одну «одиницю» малюнка (герой ≈ 100 одиниць)
+  const OLC = [28, 18, 24]; const cache = new Map();
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
-  const cache = new Map();
+  
   const cached = (key, fn) => { let v = cache.get(key); if (!v) { v = fn(); cache.set(key, v); } return v; };
 
   function shade(hex, amt) {
@@ -355,5 +356,5 @@ const SPR2 = (() => {
       return { c: post(k, 9, OLC), ax: OX * u / SC, ay: OY * u / SC, sc: SC };
     });
   }
-  return { SC, U, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, on: false };
+  return { setScale, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, on: false };
 })();
