@@ -34,7 +34,7 @@ function itemName(it) {
 function mkItem(baseId, rar, ilvl, setId) {
   const b = BASE[baseId], R = RARITY[rar];
   const main = {};
-  for (const k in MAIN[b.slot]) { const [a, c] = MAIN[b.slot][k]; main[k] = Math.round((a + c * ilvl) * b.mod * R.mul * rnd(.95, 1.05) * 10) / 10; }
+  for (const k in (b.main || MAIN[b.slot])) { const [a, c] = (b.main || MAIN[b.slot])[k]; main[k] = Math.round((a + c * ilvl) * b.mod * R.mul * rnd(.95, 1.05) * 10) / 10; }
   const aff = [];
   const pool = AFFIXES.filter(a => a.s.split(',').includes(b.slot));
   for (let i = 0; i < R.aff; i++) {
@@ -205,7 +205,10 @@ function calcStats(equip, m) {
   const pct = { atkPct: 0, defPct: 0, hpPct: 0, spd: 0, crit: .05, critDmg: 1.5, luck: 0, lifesteal: 0, dodge: 0, thorns: 0, goldPct: 0, xpPct: 0, move: 0, dmgRed: 0, drop: 0 };
   const fxs = {};
   let cd = 1.0, reach = 16;
+  const wb = equip.weapon ? BASE[equip.weapon.base] : null, twoH = !!(wb && wb.hands === 2), ranged = !!(wb && wb.ranged);
+  const dual = !!(equip.shield && BASE[equip.shield.base].off && wb && !twoH);
   for (const s of SLOTS) {
+    if (s === 'shield' && twoH) continue;
     const it = equip[s]; if (!it) continue;
     const e = eff(it);
     f.atk += e.atk || 0; f.def += e.def || 0; f.hp += e.hp || 0; f.regen += e.regen || 0;
@@ -216,12 +219,12 @@ function calcStats(equip, m) {
   const atk = f.atk * (1 + pct.atkPct + (m.atkPct || 0));
   const def = f.def * (1 + pct.defPct + (m.defPct || 0));
   const hp = f.hp * (1 + pct.hpPct + (m.hpPct || 0));
-  const spd = pct.spd + (m.spd || 0);
+  const spd = pct.spd + (m.spd || 0) + (dual ? .08 : 0);
   return {
     atk, def, hp, cd: cd / (1 + spd), aps: (1 + spd) / cd, spd, reach,
     crit: Math.min(.85, pct.crit + (m.crit || 0)), critDmg: pct.critDmg + (m.critDmg || 0),
     luck: pct.luck + (m.luck || 0), lifesteal: pct.lifesteal + (m.lifesteal || 0),
-    regen: f.regen + (m.regenPct || 0) * hp, move: 52 * (1 + (m.move || 0) + pct.move), fx: fxs,
+    regen: f.regen + (m.regenPct || 0) * hp, move: 52 * (1 + (m.move || 0) + pct.move), fx: fxs, ranged, twoH, dual,
     goldPct: pct.goldPct + (m.goldPct || 0), xpPct: pct.xpPct + (m.xp || 0), thorns: pct.thorns + (m.thorns || 0), dodge: Math.min(.5, pct.dodge + (m.dodge || 0)), dmgRed: Math.min(.5, (m.dmgRed || 0) + pct.dmgRed), dropMul: 1 + (m.drop || 0) + pct.drop
   };
 }
@@ -283,7 +286,8 @@ function heroLook() {
   if (e.helm) { L.helm = BASE[e.helm.base].look.style; L.acc.helm = acc(e.helm); }
   if (e.boots) L.boots = BASE[e.boots.base].look.style; else L.boots = 'lapti';
   if (e.weapon) { const b = BASE[e.weapon.base]; L.wType = b.look.type; L.wTier = b.tier; L.acc.weapon = acc(e.weapon); }
-  if (e.shield) { L.shield = BASE[e.shield.base].look.style; L.acc.shield = acc(e.shield); }
+  const wb_ = e.weapon && BASE[e.weapon.base];
+  if (e.shield && !(wb_ && wb_.hands === 2)) { const sb = BASE[e.shield.base]; if (sb.off) { L.off = { type: sb.look.type, tier: sb.tier }; L.acc.off = acc(e.shield); } else { L.shield = sb.look.style; L.acc.shield = acc(e.shield); } }
   if (e.amulet) { L.amulet = BASE[e.amulet.base].tier; L.acc.amulet = acc(e.amulet); }
   return L;
 }
@@ -389,7 +393,7 @@ function genItem(n, opt) {
   const base = (bases.length ? pick(bases) : pick(BASES.filter(b => b.slot === slot)));
   const ilvl = Math.max(1, n + (Math.random() < .3 ? -1 : 0) + (rar >= 3 ? 1 : 0));
   let setId = null;
-  if (rar >= 2 && Math.random() < [0, 0, .28, .4, .55][rar]) { const av = SETS.filter(s => s.act <= actIdx(n)); if (av.length) setId = pick(av).id; }
+  if (rar >= 2 && !base.off && !base.ranged && Math.random() < [0, 0, .28, .4, .55][rar]) { const av = SETS.filter(s => s.act <= actIdx(n)); if (av.length) setId = pick(av).id; }
   return mkItem(base.id, rar, ilvl, setId);
 }
 function giveItem(it, x) {
@@ -543,6 +547,7 @@ function heroHit(t) {
   const rage = S.fx.rage && r.hero.hp < r.hero.max * .5 ? 1 + S.fx.rage : 1;
   const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0)) * (1 + Math.min(10, r.streak) * .03) * rage;
   t.hp -= dmg;
+  if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
   if (S.fx.burn && Math.random() < .18) { const b = S.atk * S.fx.burn; t.hp -= b; fx(t.x, GY - 34 * t.sc, 'dmg', fmt(b), '#ff8a3a'); for (let i = 0; i < 4; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 14 * t.sc, vx: rnd(-20, 20), vy: rnd(-70, -20), c: '#ff8a3a', t: 0, life: .4 }); }
   if (crit && S.fx.thunder) { const o = r.en.find(e => e !== t && e.hp > 0); if (o) { const b = S.atk * S.fx.thunder; o.hp -= b; o.flash = .1; fx(o.x, GY - 30 * o.sc, 'dmg', fmt(b), '#9ad8ff'); if (o.hp <= 0) onKill(o); } } t.flash = .1; snd(crit ? 'crit' : 'hit');
   fx(t.x, GY - 24 * t.sc, 'dmg', fmt(dmg) + (crit ? '!' : ''), crit ? '#ffd84a' : '#fff');
@@ -955,6 +960,9 @@ function itemCard(it, equipped) {
   let h = '<div class="ic" style="border-color:' + R_.color + '"><div class="in" style="color:' + R_.color + '">' + it.name + (it.up ? ' <span class="up">+' + it.up + '</span>' : '') + '</div>' +
     '<div class="im">' + R_.name + ' · ' + SLOT_NAME[b.slot] + ' · рівень ' + it.ilvl + (equipped ? ' · одягнено' : '') + '</div>';
   for (const k in it.main) h += '<div class="ml">' + (k === 'atk' ? 'Атака' : k === 'def' ? 'Захист' : 'Здоров\'я') + ': <b>' + fmt(e[k] - (it.aff.filter(a => a.k === k).reduce((s, a) => s + a.v, 0))) + '</b></div>';
+  if (b.slot === 'weapon') h += '<div class="ml dim">' + (b.ranged ? 'Дальній бій' : b.hands === 2 ? 'Дворучна' : 'Одноручна') + (b.hands === 2 ? ' · друга рука зайнята' : '') + '</div>';
+  if (b.off) h += '<div class="ml dim">Клинок у другій руці: з одноручною зброєю +8% швидкості атаки</div>';
+  if (b.slot === 'shield' && P.equip.weapon && BASE[P.equip.weapon.base].hands === 2) h += '<div class="ml dim" style="color:#e0907a">Не діє, поки в руках дворучна зброя</div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">Швидкість: ' + (1 / b.cd).toFixed(2) + ' уд./с · досяжність ' + b.reach + '</div>';
   if (it.fx) h += '<div class="fxl"><b>' + FXBY[it.fx.k].n + ':</b> ' + FXBY[it.fx.k].d(it.fx.v) + '</div>';
   for (const a of it.aff) h += '<div class="al">' + affLine(a.k, a.v * (AFFIX[a.k].v ? 1 + .05 * it.up : 1)) + '</div>';

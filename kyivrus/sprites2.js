@@ -79,6 +79,34 @@ const SPR2 = (() => {
       rect(x, -2, -50, 4, 58, WOOD[0]); rect(x, 0.5, -50, 1.5, 58, WOOD[1]);
       path(x, [[2, -48], [14, -52], [20, -42], [14, -32], [2, -34]], lg(x, 2, -52, 20, -32, m[0], m[1]));
       line(x, [4, -46], [16, -46], '#ffffff', .9);
+    } else if (type === 'dagger') {
+      path(x, [[-2.4, -3], [-2, -16], [0, -25], [2, -16], [2.4, -3]], lg(x, -2, 0, 2, 0, m[0], m[1])); line(x, [0, -5], [0, -22], 'rgba(255,255,255,.8)', .7);
+      rect(x, -5, -4, 10, 2, lg(x, 0, -4, 0, -2, '#d9b04a', '#8a6a22')); rect(x, -1.6, -2, 3.2, 8, '#5a3418'); ell(x, 0, 8, 2, 2, '#d9b04a');
+    } else if (type === 'handaxe') {
+      rect(x, -1.5, -28, 3, 36, WOOD[0]); path(x, [[1.5, -27], [10, -30], [13, -22], [10, -14], [1.5, -17]], lg(x, 1, -30, 13, -14, m[0], m[1])); line(x, [3, -25], [10, -25], '#fff', .7);
+    } else if (type === 'shortsword') {
+      path(x, [[-3, -4], [-2.6, -26], [0, -36], [2.6, -26], [3, -4]], lg(x, -3, 0, 3, 0, m[0], m[1])); line(x, [0, -6], [0, -32], 'rgba(255,255,255,.85)', .9);
+      rect(x, -7, -4.5, 14, 2.4, lg(x, 0, -5, 0, -2, '#d9b04a', '#8a6a22')); rect(x, -1.8, -2, 3.6, 9, '#5a3418'); ell(x, 0, 9, 2.6, 2.6, '#d9b04a');
+    } else if (type === 'hoe') {
+      rect(x, -1.6, -56, 3.2, 66, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); path(x, [[0, -56], [14, -52], [15, -42], [9, -44], [3, -49]], lg(x, 0, -56, 15, -42, m[0], m[1])); line(x, [3, -53], [13, -50], '#fff', .6);
+    } else if (type === 'scythe') {
+      rect(x, -1.5, -70, 3, 82, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); x.beginPath(); x.moveTo(0, -70); x.bezierCurveTo(14, -80, 32, -72, 40, -56); x.bezierCurveTo(30, -66, 14, -70, 0, -66); x.closePath(); x.fillStyle = lg(x, 0, -80, 40, -56, m[0], m[1]); x.fill(); line(x, [4, -70], [30, -68], '#fff', .6);
+      rect(x, -4, -34, 8, 2.4, WOOD[1]); rect(x, -4, -20, 8, 2.4, WOOD[1]);
+    } else if (type === 'pitchfork') {
+      rect(x, -1.6, -62, 3.2, 74, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); line(x, [-6, -66], [6, -66], m[1], 2.2); for (const dx of [-6, 0, 6]) poly(x, [[dx - 1.2, -64], [dx + 1.2, -64], [dx, -80]], lg(x, dx, -80, dx, -64, m[0], m[1]));
+    } else if (type === 'flail') {
+      rect(x, -2, -24, 4, 32, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); for (let i = 0; i < 4; i++) ell(x, 3 + i * 2.6, -30 - i * 2.2, 1.4, 1.1, m[1]); ell(x, 14, -40, 5, 5, lg(x, 10, -44, 18, -36, m[0], m[1])); for (let a = 0; a < 6; a++) poly(x, [[14 + Math.cos(a * 1.05) * 4, -40 + Math.sin(a * 1.05) * 4], [14 + Math.cos(a * 1.05) * 8, -40 + Math.sin(a * 1.05) * 8], [14 + Math.cos(a * 1.05 + .4) * 4, -40 + Math.sin(a * 1.05 + .4) * 4]], m[1]);
+    } else if (type === 'claymore' || type === 'greatsword') {
+      const L2 = 74; path(x, [[-4.4, -8], [-4, -L2 * .5], [-1.4, -L2 + 8], [0, -L2 - 4], [1.4, -L2 + 8], [4, -L2 * .5], [4.4, -8]], lg(x, -4, 0, 4, 0, m[0], m[1])); line(x, [0, -10], [0, -L2 + 4], 'rgba(255,255,255,.9)', 1.2);
+      path(x, [[-12, -7], [-12, -3], [12, -3], [12, -7], [5, -9], [-5, -9]], lg(x, 0, -9, 0, -3, '#d9b04a', '#8a6a22')); ell(x, -12, -5, 2.4, 2.4, '#c9a043'); ell(x, 12, -5, 2.4, 2.4, '#c9a043'); rect(x, -2.4, -3, 4.8, 15, '#5a3418'); ell(x, 0, 14, 3.6, 3.6, '#d9b04a');
+    } else if (type === 'halberd') {
+      rect(x, -1.8, -76, 3.6, 92, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); poly(x, [[-3.4, -76], [0, -96], [3.4, -76]], lg(x, 0, -96, 0, -76, m[0], m[1])); path(x, [[1.5, -76], [16, -80], [20, -66], [16, -56], [1.5, -62]], lg(x, 1, -80, 20, -56, m[0], m[1])); poly(x, [[-1.5, -72], [-11, -70], [-1.5, -65]], m[1]); line(x, [4, -74], [15, -68], '#fff', .7);
+    } else if (type === 'hammer') {
+      rect(x, -2, -52, 4, 62, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); path(x, [[-11, -62], [11, -62], [12, -50], [-12, -50]], lg(x, -11, -62, 11, -50, m[0], m[1])); rect(x, -11, -62, 22, 2, 'rgba(255,255,255,.4)'); poly(x, [[11, -60], [18, -56], [11, -52]], m[1]);
+    } else if (type === 'axe2') {
+      rect(x, -2, -60, 4, 72, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); for (const sd of [1, -1]) { path(x, [[sd * 2, -58], [sd * 16, -66], [sd * 21, -52], [sd * 16, -38], [sd * 2, -46]], lg(x, 0, -66, sd * 21, -38, m[0], m[1])); } line(x, [4, -56], [16, -52], '#fff', .7); poly(x, [[-2, -60], [0, -70], [2, -60]], m[1]);
+    } else if (type === 'crossbow') {
+      rect(x, -2, -32, 4, 38, lg(x, -2, 0, 2, 0, WOOD[0], WOOD[1])); x.beginPath(); x.moveTo(-14, -28); x.quadraticCurveTo(0, -38, 14, -28); x.strokeStyle = m[1]; x.lineWidth = 3; x.lineCap = 'round'; x.stroke(); line(x, [-14, -28], [0, -22], 'rgba(235,235,225,.9)', .7); line(x, [14, -28], [0, -22], 'rgba(235,235,225,.9)', .7); poly(x, [[-1.2, -34], [1.2, -34], [0, -42]], m[0]);
     } else if (type === 'bow') {
       limb(x, [[2, 8], [10, -10], [2, -28]], lg(x, 0, -28, 10, 8, WOOD[0], WOOD[1]), 2.4); line(x, [2, 8], [2, -28], 'rgba(235,235,225,.9)', .6); line(x, [2, -10], [14, -10], '#cfd2d8', .8);
     } else if (type === 'spear') {
@@ -248,6 +276,7 @@ const SPR2 = (() => {
       x.restore();
       // щит
       if (look.shield) shield(x, look.shield, -4 + lean, -46 + bob, acc.shield);
+      if (look.off) { x.save(); x.translate(-5 + lean, -42 + bob); x.rotate(-.55); weapon(x, look.off.type, look.off.tier || 1, acc.off); x.restore(); ell(x, -5 + lean, -42 + bob, 3.3, 3.3, shade(sk, -10)); }
       // передня рука та зброя
       const sx = 5 + lean, sy = -62 + bob, ar = armA * Math.PI / 180, L = 21;
       const hxp = sx + Math.sin(ar) * L, hyp = sy - Math.cos(ar) * L, ex = sx + Math.sin(ar) * L * .5 - Math.cos(ar) * 2.5, ey = sy - Math.cos(ar) * L * .5 - Math.sin(ar) * 2.5;
@@ -528,7 +557,7 @@ const SPR2 = (() => {
     const b = BM[it.base], r = it.rar, acc = r >= 2 ? RAR_COL[r] : null;
     return icon('it' + it.base + '_' + r, 96, x => {
       x.scale(1, 1);
-      if (b.slot === 'weapon') { x.save(); x.translate(50, 52); x.rotate(Math.PI / 4); x.scale(1.45, 1.45); x.translate(0, 22); weapon(x, b.look.type, b.tier, acc); x.restore(); }
+      if (b.slot === 'weapon' || b.off) { x.save(); x.translate(50, 52); x.rotate(Math.PI / 4); x.scale(b.hands === 2 ? 1.0 : b.off ? 2.0 : 1.45, b.hands === 2 ? 1.0 : b.off ? 2.0 : 1.45); x.translate(0, b.hands === 2 ? 30 : b.off ? 12 : 22); weapon(x, b.look.type, b.tier, acc); x.restore(); }
       else if (b.slot === 'shield') { x.save(); x.translate(50, 48); x.scale(2.0, 2.0); shield(x, b.look.style, 0, 0, acc); x.restore(); }
       else if (b.slot === 'helm') { x.save(); x.translate(50, 56); x.scale(2.7, 2.7); helm(x, b.look.style, 0, 0, '#6b4423', acc); x.restore(); }
       else if (b.slot === 'body') { x.save(); x.translate(44, 100); x.scale(1.9, 1.9); torso(x, b.look.style, null, 0, 0, acc); const B = BODYP[b.look.style]; rect(x, -9, -33, 9, 14, B.pants); rect(x, 2, -33, 9, 14, B.pants); x.restore(); }

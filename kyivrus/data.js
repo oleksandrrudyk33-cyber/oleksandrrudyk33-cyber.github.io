@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Дані гри «Золотий стіл» ===== */
 const SLOTS = ['weapon', 'shield', 'helm', 'body', 'boots', 'amulet'];
-const SLOT_NAME = { weapon: 'Зброя', shield: 'Щит', helm: 'Шолом', body: 'Броня', boots: 'Взуття', amulet: 'Оберіг' };
+const SLOT_NAME = { weapon: 'Зброя', shield: 'Друга рука', helm: 'Шолом', body: 'Броня', boots: 'Взуття', amulet: 'Оберіг' };
 
 const RARITY = [
   { id: 'common', name: 'Звичайне', color: '#b9b9b9', mul: 1.0, aff: 0, w: 60 },
@@ -107,6 +107,43 @@ const ITEM_FX = [
 ];
 const FXBY = {}; ITEM_FX.forEach(f => FXBY[f.id] = f);
 const TINTS = [null, '#7a3a3a', '#3a5a8a', '#3a6a4a', '#6a4a7a', '#8a6a2a', '#4a4a52', '#8a3a5a'];
+/* ===== Класи зброї: одноручна / дворучна / дальня / друга рука (замість щита) ===== */
+BASES.push(
+  // одноручні (з щитом або з другим клинком)
+  { id: 'hoe', slot: 'weapon', n: 'Мотика', tier: 1, mod: .9, cd: .95, reach: 20, look: { type: 'hoe' } },
+  { id: 'sickle', slot: 'weapon', n: 'Серп', tier: 1, mod: .85, cd: .72, reach: 18, look: { type: 'handaxe' } },
+  { id: 'flail', slot: 'weapon', n: 'Ціп', tier: 2, mod: 1.1, cd: 1.1, reach: 22, look: { type: 'flail' } },
+  { id: 'gsword', slot: 'weapon', n: 'Гладіус', tier: 3, mod: 1.05, cd: .78, reach: 22, look: { type: 'shortsword' } },
+  // дворучні (друга рука зайнята — щит не діє)
+  { id: 'scythe', slot: 'weapon', n: 'Коса', tier: 1, mod: 1.5, cd: 1.3, reach: 28, hands: 2, look: { type: 'scythe' } },
+  { id: 'pitchfork', slot: 'weapon', n: 'Вила', tier: 1, mod: 1.35, cd: 1.15, reach: 30, hands: 2, look: { type: 'pitchfork' } },
+  { id: 'greataxe', slot: 'weapon', n: 'Дворучна сокира', tier: 2, mod: 1.75, cd: 1.35, reach: 24, hands: 2, look: { type: 'axe2' } },
+  { id: 'claymore', slot: 'weapon', n: 'Дворучний меч', tier: 3, mod: 1.8, cd: 1.25, reach: 28, hands: 2, look: { type: 'claymore' } },
+  { id: 'halberd', slot: 'weapon', n: 'Алебарда', tier: 3, mod: 1.85, cd: 1.3, reach: 34, hands: 2, look: { type: 'halberd' } },
+  { id: 'warhammer', slot: 'weapon', n: 'Бойовий молот', tier: 4, mod: 2.1, cd: 1.4, reach: 24, hands: 2, look: { type: 'hammer' } },
+  { id: 'zweihand', slot: 'weapon', n: 'Цвайхандер', tier: 4, mod: 2.05, cd: 1.3, reach: 30, hands: 2, look: { type: 'claymore' } },
+  { id: 'kladenets', slot: 'weapon', n: 'Кладенець-велетень', tier: 5, mod: 2.4, cd: 1.3, reach: 32, hands: 2, look: { type: 'claymore' } },
+  { id: 'rhalberd', slot: 'weapon', n: 'Княжа алебарда', tier: 5, mod: 2.35, cd: 1.25, reach: 36, hands: 2, look: { type: 'halberd' } },
+  // дальній бій (дві руки)
+  { id: 'sbow', slot: 'weapon', n: 'Короткий лук', tier: 1, mod: .95, cd: 1.0, reach: 85, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'hbow', slot: 'weapon', n: 'Мисливський лук', tier: 2, mod: 1.15, cd: 1.0, reach: 95, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'xbow', slot: 'weapon', n: 'Арбалет', tier: 3, mod: 1.55, cd: 1.5, reach: 100, hands: 2, ranged: 1, look: { type: 'crossbow' } },
+  { id: 'lbow', slot: 'weapon', n: 'Довгий лук', tier: 4, mod: 1.35, cd: .9, reach: 110, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'hxbow', slot: 'weapon', n: 'Важкий арбалет', tier: 4, mod: 2.1, cd: 1.7, reach: 108, hands: 2, ranged: 1, look: { type: 'crossbow' } },
+  { id: 'rbow', slot: 'weapon', n: 'Княжий лук', tier: 5, mod: 1.8, cd: .8, reach: 115, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'gxbow', slot: 'weapon', n: 'Золотий арбалет', tier: 5, mod: 2.6, cd: 1.5, reach: 112, hands: 2, ranged: 1, look: { type: 'crossbow' } },
+  // друга рука: клинок замість щита (при одноручній зброї +8% швидкості атаки)
+  { id: 'knife', slot: 'shield', off: 1, n: 'Ніж', tier: 1, mod: 1, main: { atk: [2.0, 1.6] }, look: { type: 'dagger' } },
+  { id: 'hatchet2', slot: 'shield', off: 1, n: 'Топірець', tier: 1, mod: 1, main: { atk: [2.3, 1.7] }, look: { type: 'handaxe' } },
+  { id: 'dagger', slot: 'shield', off: 1, n: 'Кинджал', tier: 2, mod: 1, main: { atk: [2.1, 1.7] }, look: { type: 'dagger' } },
+  { id: 'smallaxe', slot: 'shield', off: 1, n: 'Малий топір', tier: 2, mod: 1, main: { atk: [2.4, 1.8] }, look: { type: 'handaxe' } },
+  { id: 'stiletto', slot: 'shield', off: 1, n: 'Стилет', tier: 3, mod: 1, main: { atk: [2.3, 1.9] }, look: { type: 'dagger' } },
+  { id: 'shorts', slot: 'shield', off: 1, n: 'Короткий меч', tier: 3, mod: 1, main: { atk: [2.6, 2.0] }, look: { type: 'shortsword' } },
+  { id: 'misericord', slot: 'shield', off: 1, n: 'Мізерикордія', tier: 4, mod: 1, main: { atk: [2.5, 2.0] }, look: { type: 'dagger' } },
+  { id: 'bulatknife', slot: 'shield', off: 1, n: 'Булатний ніж', tier: 4, mod: 1, main: { atk: [2.8, 2.1] }, look: { type: 'shortsword' } },
+  { id: 'rdagger', slot: 'shield', off: 1, n: 'Княжий кинджал', tier: 5, mod: 1, main: { atk: [2.8, 2.2] }, look: { type: 'dagger' } },
+  { id: 'gaxe', slot: 'shield', off: 1, n: 'Золотий топірець', tier: 5, mod: 1, main: { atk: [3.0, 2.3] }, look: { type: 'handaxe' } }
+);
 const BASE = {}; BASES.forEach(b => BASE[b.id] = b);
 
 /* основні характеристики за слотом: (a + b*ilvl) * mod * рідкість */
