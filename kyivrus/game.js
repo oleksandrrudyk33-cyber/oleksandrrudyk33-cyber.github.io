@@ -10,7 +10,7 @@ function wpick(list) { let t = 0; for (const e of list) t += e[1]; let r = Math.
 const fmt = v => Math.round(v).toLocaleString('uk-UA');
 const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
 
-const GY = 160, HERO_X = 92, TICK = .05, MAXBAG = 36, MAXUP = 10;
+const GY = 160, HERO_X = 92, TICK = .05, MAXBAG = 36, MAXUP = 20;
 const BAL = { hp0: 24, hpg: .85, atk0: 5.5, atkg: .85, gold0: 2, xp0: 3, rampFrom: 12, ramp: .05, rampPow: 1.3 };
 const SAVE_KEY = 'zolotyi_stil_v1';
 
@@ -44,7 +44,7 @@ function mkItem(baseId, rar, ilvl, setId) {
     v *= 1 + .08 * rar;
     aff.push({ k: a.k, v: a.v ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000 });
   }
-  const it = { uid: Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4), base: baseId, rar, ilvl, up: 0, main, aff };
+  const it = { uid: Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4), base: baseId, rar, ilvl, main, aff };
   if (rar >= 3) { const fxs = ITEM_FX.filter(f => f.s.split(',').includes(b.slot)); if (fxs.length) { const f = pick(fxs); it.fx = { k: f.id, v: Math.round((f.v[0] + (f.v[1] - f.v[0]) * (rar === 4 ? rnd(.7, 1) : rnd(0, .6))) * 100) / 100 }; } }
   if (b.slot === 'body' && Math.random() < .7) it.tint = 1 + Math.floor(Math.random() * (TINTS.length - 1));
   if (setId) it.set = setId;
@@ -52,18 +52,21 @@ function mkItem(baseId, rar, ilvl, setId) {
   return it;
 }
 function eff(it) {
-  const o = {}, u = 1 + .12 * it.up;
+  const o = {}, lv = sUp(it), u = 1 + .08 * lv;
   for (const k in it.main) o[k] = it.main[k] * u;
-  for (const a of it.aff) o[a.k] = (o[a.k] || 0) + a.v * (AFFIX[a.k].v ? 1 + .05 * it.up : 1);
+  for (const a of it.aff) o[a.k] = (o[a.k] || 0) + a.v * (AFFIX[a.k].v ? 1 + .03 * lv : 1);
   return o;
 }
 const slotOf = it => BASE[it.base].slot;
-const upCost = it => Math.round(14 * Math.pow(it.up + 1, 1.7) * (1 + it.ilvl * .3) * (1 + it.rar * .45) * (1 - Math.min(.5, skillMods().forge || 0)));
-const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * .8) * (1 + it.up * .4) * (1 + (skillMods().sell || 0)));
+const sUp = it => (P.slotUp && P.slotUp[slotOf(it)]) | 0;
+const slotCap = () => Math.min(MAXUP, 5 + 4 * actIdx(P.maxStage));
+const slotLv = s => (P.slotUp && P.slotUp[s]) | 0;
+const upCost = sl => Math.round(25 * Math.pow(slotLv(sl) + 1, 1.75) * (1 + P.maxStage * .12) * (1 - Math.min(.5, skillMods().forge || 0)));
+const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * .8) * (1 + (skillMods().sell || 0)));
 
 /* ---------- збереження ---------- */
 function newGame() {
-  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
 }
@@ -74,7 +77,7 @@ function cleanItem(it, slot) {
   if (!it || typeof it !== 'object' || !BASE[it.base]) return null;
   if (slot && BASE[it.base].slot !== slot) return null;
   const num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d;
-  const o = { uid: String(it.uid || Math.random().toString(36).slice(2, 10)).slice(0, 24), base: it.base, rar: Math.round(num(it.rar, 0, 4, 0)), ilvl: Math.round(num(it.ilvl, 1, 999, 1)), up: Math.round(num(it.up, 0, MAXUP, 0)), main: {}, aff: [] };
+  const o = { uid: String(it.uid || Math.random().toString(36).slice(2, 10)).slice(0, 24), base: it.base, rar: Math.round(num(it.rar, 0, 4, 0)), ilvl: Math.round(num(it.ilvl, 1, 999, 1)), main: {}, aff: [] };
   for (const k of ['atk', 'def', 'hp']) if (it.main && typeof it.main[k] === 'number') o.main[k] = num(it.main[k], 0, 1e7, 0);
   for (const a of (Array.isArray(it.aff) ? it.aff : [])) if (a && AFFIX[a.k] && typeof a.v === 'number' && isFinite(a.v) && o.aff.length < 6) o.aff.push({ k: a.k, v: num(a.v, 0, 1e7, 0) });
   if (it.set && SETBY[it.set]) o.set = it.set;
@@ -96,6 +99,8 @@ function normalizeSave(s) {
   for (const id in (s.skills || {})) if (SKILL[id]) { const r = Math.round(num(s.skills[id], 0, SKILL[id].max, 0)); if (r) { n.skills[id] = r; sp += r; } }
   if (sp > n.lv - 1) n.skills = {};
   const cnt = (src, valid, mx) => { const o = {}; for (const k in (src || {})) if (valid(k)) { const v = Math.round(num(src[k], 0, mx, 0)); if (v) o[k] = v; } return o; };
+  if (!s.slotUp) migrateUp(s);
+  n.slotUp = cnt(s.slotUp, k => SLOTS.includes(k), MAXUP);
   n.camp = cnt(s.camp, k => BLD[k], CAMP_MAX);
   n.codex = cnt(s.codex, k => BASE[k], 31);
   n.bestiary = cnt(s.bestiary, k => /^(b\d+|[a-z]+)$/.test(k), 1e9);
@@ -140,7 +145,8 @@ const achCount = () => P.ach ? Object.keys(P.ach).length : 0;
 const spentPts = () => Object.keys(P.skills || {}).reduce((a, k) => a + (SKILL[k] ? P.skills[k] : 0), 0);
 const freePts = () => Math.max(0, P.lv - 1 - spentPts());
 const branchPts = b => b.skills.reduce((a, s) => a + skillRank(s.id), 0);
-function load() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function migrateUp(p) { if (p && !p.slotUp) { p.slotUp = {}; for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it && it.up) p.slotUp[sl] = Math.min(MAXUP, it.up | 0); } } if (p) { for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it) delete it.up; } (p.bag || []).forEach(i => delete i.up); } return p; }
+function load() { try { const s = localStorage.getItem(SAVE_KEY); return s ? migrateUp(JSON.parse(s)) : null; } catch (e) { return null; } }
 let P = load() || newGame();
 P.skills = P.skills || {};
 for (const k in P.skills) if (!SKILL[k]) delete P.skills[k];
@@ -173,7 +179,7 @@ const ACH = [];
   A('g1', 'Перша казна', 'Зароби 5 000 золота', 5000, () => P.st.gold | 0, 1); A('g2', 'Багатій', 'Зароби 100 000 золота', 1e5, () => P.st.gold | 0, 2); A('g3', 'Золотий стіл', 'Зароби 2 000 000 золота', 2e6, () => P.st.gold | 0, 4);
   A('it1', 'Збирач', 'Знайди 40 предметів', 40, () => P.st.items | 0, 1); A('it2', 'Скарбник', 'Знайди 400 предметів', 400, () => P.st.items | 0, 2); A('it3', 'Гори добра', 'Знайди 1 500 предметів', 1500, () => P.st.items | 0, 3);
   A('lg1', 'Легендарна знахідка', 'Знайди легендарний предмет', 1, () => P.st.legend | 0, 2); A('lg2', 'Улюбленець долі', 'Знайди 8 легендарних предметів', 8, () => P.st.legend | 0, 4);
-  A('fg1', 'Коваль', 'Покращ предмети в горні 30 разів', 30, () => P.st.forges | 0, 1); A('fg2', 'Майстер горна', 'Прокуй предмет до +10', 10, () => P.st.maxUp | 0, 3);
+  A('fg1', 'Коваль', 'Прокачай слоти в кузні 30 разів', 30, () => P.st.forges | 0, 1); A('fg2', 'Майстер горна', 'Прокачай слот до +10', 10, () => P.st.maxUp | 0, 3);
   A('set1', 'Перші обладунки', 'Одягни 2 предмети одного комплекту', 2, maxSetEq, 1); A('set2', 'Чотири з шести', 'Одягни 4 предмети одного комплекту', 4, maxSetEq, 2);
   A('set3', 'Повний комплект', 'Одягни весь комплект (6 предметів)', 6, maxSetEq, 3); A('set4', 'Колекціонер комплектів', 'Знайди всі предмети всіх комплектів', SETS.length * 6, setPiecesFound, 4);
   A('cmp1', 'Хутір', 'Збудуй 6 рівнів табору', 6, campTotal, 1); A('cmp2', 'Городище', 'Збудуй 20 рівнів табору', 20, campTotal, 2);
@@ -957,7 +963,7 @@ function affLine(k, v) {
 }
 function itemCard(it, equipped) {
   const b = BASE[it.base], R_ = RARITY[it.rar], e = eff(it);
-  let h = '<div class="ic" style="border-color:' + R_.color + '"><div class="in" style="color:' + R_.color + '">' + it.name + (it.up ? ' <span class="up">+' + it.up + '</span>' : '') + '</div>' +
+  let h = '<div class="ic" style="border-color:' + R_.color + '"><div class="in" style="color:' + R_.color + '">' + it.name +  + '</div>' +
     '<div class="im">' + R_.name + ' · ' + SLOT_NAME[b.slot] + ' · рівень ' + it.ilvl + (equipped ? ' · одягнено' : '') + '</div>';
   for (const k in it.main) h += '<div class="ml">' + (k === 'atk' ? 'Атака' : k === 'def' ? 'Захист' : 'Здоров\'я') + ': <b>' + fmt(e[k] - (it.aff.filter(a => a.k === k).reduce((s, a) => s + a.v, 0))) + '</b></div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">' + (b.ranged ? 'Дальній бій' : b.hands === 2 ? 'Дворучна' : 'Одноручна') + (b.hands === 2 ? ' · друга рука зайнята' : '') + '</div>';
@@ -965,7 +971,7 @@ function itemCard(it, equipped) {
   if (b.slot === 'shield' && P.equip.weapon && BASE[P.equip.weapon.base].hands === 2) h += '<div class="ml dim" style="color:#e0907a">Не діє, поки в руках дворучна зброя</div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">Швидкість: ' + (1 / b.cd).toFixed(2) + ' уд./с · досяжність ' + b.reach + '</div>';
   if (it.fx) h += '<div class="fxl"><b>' + FXBY[it.fx.k].n + ':</b> ' + FXBY[it.fx.k].d(it.fx.v) + '</div>';
-  for (const a of it.aff) h += '<div class="al">' + affLine(a.k, a.v * (AFFIX[a.k].v ? 1 + .05 * it.up : 1)) + '</div>';
+  for (const a of it.aff) h += '<div class="al">' + affLine(a.k, a.v * (AFFIX[a.k].v ? 1 + .03 * sUp(it) : 1)) + '</div>';
   if (it.set && SETBY[it.set]) {
     const S_ = SETBY[it.set], have = setCounts(P.equip)[it.set] || 0;
     h += '<div class="sethd" style="color:' + S_.color + '">Комплект «' + S_.n + '» · одягнено ' + have + '/6</div>';
@@ -992,19 +998,19 @@ let bagScroll = 0;
 function renderInv() {
   const sc = $('modalBox').querySelector('.bag'); if (sc) bagScroll = sc.scrollTop;
   const S = R ? calcStats(P.equip, {}) : calcStats(P.equip, {});
-  const slots = SLOTS.map(s => { const it = P.equip[s]; return '<button class="slot' + (ui.sel === (it && it.uid) && it ? ' sel' : '') + '" ' + (it ? 'data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '"' : 'disabled') + '>' + (it ? '<img src="' + itemURL(it) + '">' : '<span>' + SLOT_NAME[s] + '</span>') + (it && it.up ? '<i>+' + it.up + '</i>' : '') + (it && it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>'; }).join('');
-  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + '" data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (it.up ? '<i>+' + it.up + '</i>' : '') + (betterThanEquipped(it) ? '<u>▲</u>' : '') + (it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>').join('');
+  const slots = SLOTS.map(s => { const it = P.equip[s]; return '<button class="slot' + (ui.sel === (it && it.uid) && it ? ' sel' : '') + '" ' + (it ? 'data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '"' : 'disabled') + '>' + (it ? '<img src="' + itemURL(it) + '">' : '<span>' + SLOT_NAME[s] + '</span>') + (slotLv(s) ? '<i>+' + slotLv(s) + '</i>' : '') + (it && it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>'; }).join('');
+  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + '" data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (betterThanEquipped(it) ? '<u>▲</u>' : '') + (it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>').join('');
   let detail = '<p class="hint">Торкнись предмета, щоб побачити характеристики.</p>';
   const [sel, isEq] = ui.sel ? findItem(ui.sel) : [null, false];
   if (sel) {
     detail = itemCard(sel, isEq) + (isEq ? '' : compareHtml(sel)) + '<div class="btns">' +
       (isEq ? '<button class="btn" data-a="unequip" data-u="' + sel.uid + '">Зняти</button>' : '<button class="btn big" data-a="equip" data-u="' + sel.uid + '">Одягнути</button>') +
-      (sel.up < MAXUP ? '<button class="btn" data-a="upg" data-u="' + sel.uid + '"' + (P.gold < upCost(sel) ? ' disabled' : '') + '>Кувати +' + (sel.up + 1) + ' · ' + fmt(upCost(sel)) + ' з.</button>' : '<span class="dim">Максимальне кування</span>') +
       (isEq ? '' : '<button class="btn" data-a="sell" data-u="' + sel.uid + '">Продати · ' + fmt(sellPrice(sel)) + ' з.</button>') + '</div>';
   } else ui.sel = null;
+  const forge = '<div class="forgep"><div class="dim">Кузня слотів (рівень діє на будь-яку річ у слоті) · ліміт +' + slotCap() + '</div>' + SLOTS.map(sl => { const lv = slotLv(sl), full = lv >= slotCap(), c = upCost(sl); return '<button class="btn" data-a="upg" data-s="' + sl + '"' + (full || P.gold < c ? ' disabled' : '') + '>' + SLOT_NAME[sl] + ' +' + lv + (full ? (lv >= MAXUP ? ' · макс.' : ' · ліміт акту') : ' → +' + (lv + 1) + ' · ' + fmt(c) + ' з.') + '</button>'; }).join('') + '</div>';
   const html = '<div class="invhead"><h2>Спорядження</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
     '<div class="inv"><div class="inv-l"><div class="eq"><canvas id="prev" width="112" height="112"></canvas><div class="slots">' + slots + '</div></div>' +
-    '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div>' + setPanel() + '</div>' +
+    forge + '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div>' + setPanel() + '</div>' +
     '<div class="inv-r"><div class="tools"><button class="btn" data-a="best">Одягнути найкраще</button><button class="btn" data-a="junk">Продати непотріб</button><span class="dim">' + P.bag.length + ' / ' + MAXBAG + '</span></div>' +
     '<div class="bag">' + (bag || '<p class="hint">Сумка порожня. Бий ворогів і відкривай скрині.</p>') + '</div><div class="detail">' + detail + '</div></div></div>';
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'inv';
@@ -1043,7 +1049,7 @@ const actions = {
   equip(d) { equipItem(d.u); renderInv(); },
   unequip(d) { const [it] = findItem(d.u); if (!it) return; const s = slotOf(it); P.equip[s] = null; P.bag.push(it); afterGear(); renderInv(); },
   sell(d) { const [it] = findItem(d.u); if (!it) return; P.bag.splice(P.bag.indexOf(it), 1); P.gold += sellPrice(it); ui.sel = null; snd('coin'); save(); renderInv(); },
-  upg(d) { const [it] = findItem(d.u); if (!it || it.up >= MAXUP) return; const c = upCost(it); if (P.gold < c) return; P.gold -= c; it.up++; P.st.forges = (P.st.forges || 0) + 1; P.st.maxUp = Math.max(P.st.maxUp | 0, it.up); snd('anvil'); afterGear(); renderInv(); },
+  upg(d) { const sl = d.s; if (!SLOTS.includes(sl) || slotLv(sl) >= slotCap()) return; const c = upCost(sl); if (P.gold < c) return; P.gold -= c; P.slotUp[sl] = slotLv(sl) + 1; P.st.forges = (P.st.forges || 0) + 1; P.st.maxUp = Math.max(P.st.maxUp | 0, P.slotUp[sl]); snd('anvil'); afterGear(); renderInv(); },
   best() { const ch = autoEquipBest(), s = setSummary(); renderInv(); toast(ch ? 'Одягнено найкраще' + (s ? ' · комплект: ' + s : '') : 'Це вже найкраще з того, що є', 'dim'); snd(ch ? 'equip' : 'click'); },
   junk() {
     const cfg = bestConfig(), keep = new Set(SLOTS.map(s => cfg[s] && cfg[s].uid));
@@ -1123,8 +1129,8 @@ window.__G = {
     checkAch(); for (let k = 0; k < 40; k++) { const o = BUILDINGS.filter(b => campCanBuild(b.id)).sort((a, b) => campCost(a.id) - campCost(b.id))[0]; if (!o || P.gold < campCost(o.id) * 2.2 || !tryBuild(o.id)) break; }
     let g = 0; while (g++ < 60) {
       let best = null, bc = 1e18;
-      for (const s of SLOTS) { const it = P.equip[s]; if (it && it.up < MAXUP) { const c = upCost(it) / (1 + it.rar); if (upCost(it) <= P.gold && c < bc) { bc = c; best = it; } } }
-      if (!best) break; P.gold -= upCost(best); best.up++;
+      for (const s of SLOTS) { if (slotLv(s) < slotCap() && upCost(s) <= P.gold && upCost(s) < bc) { bc = upCost(s); best = s; } }
+      if (!best) break; P.gold -= upCost(best); P.slotUp[best] = slotLv(best) + 1;
     }
   },
 };
