@@ -96,6 +96,17 @@ BASES.push(
   { id: 'am4b', slot: 'amulet', n: 'Громовик', tier: 4, mod: 1, look: {} },
   { id: 'am5b', slot: 'amulet', n: 'Золота монета Русі', tier: 5, mod: 1, look: {} }
 );
+/* ===== Особливі властивості (епічні й легендарні) ===== */
+const ITEM_FX = [
+  { id: 'burn', n: 'Пекельний вогонь', s: 'weapon,amulet', v: [.5, .9], d: v => '18% шанс підпалити ворога: +' + Math.round(v * 100) + '% шкоди' },
+  { id: 'thunder', n: 'Перунів грім', s: 'weapon,amulet', v: [.5, .9], d: v => 'Крит. удар б\'є блискавкою по сусіду: ' + Math.round(v * 100) + '% шкоди' },
+  { id: 'vamp', n: 'Жага перемоги', s: 'helm,body,amulet', v: [.04, .08], d: v => 'За кожне вбивство лікує ' + Math.round(v * 100) + '% здоров\'я' },
+  { id: 'greed', n: 'Золота лихоманка', s: 'boots,helm,amulet', v: [.25, .5], d: v => '+' + Math.round(v * 100) + '% золота за вбивство' },
+  { id: 'block', n: 'Відсіч', s: 'shield,body', v: [.10, .20], d: v => Math.round(v * 100) + '% шанс відбити удар повністю' },
+  { id: 'rage', n: 'Бойовий гнів', s: 'weapon,body,amulet', v: [.15, .30], d: v => '+' + Math.round(v * 100) + '% атаки, коли здоров\'я нижче 50%' }
+];
+const FXBY = {}; ITEM_FX.forEach(f => FXBY[f.id] = f);
+const TINTS = [null, '#7a3a3a', '#3a5a8a', '#3a6a4a', '#6a4a7a', '#8a6a2a', '#4a4a52', '#8a3a5a'];
 const BASE = {}; BASES.forEach(b => BASE[b.id] = b);
 
 /* основні характеристики за слотом: (a + b*ilvl) * mod * рідкість */
@@ -125,14 +136,17 @@ const AFFIXES = [
   { k: 'dodge', s: 'boots,amulet,helm,body', lo: .02, hi: .05, god: 'Стрибога', w: 4 },
   { k: 'thorns', s: 'shield,body', lo: .04, hi: .10, god: 'Перуна', w: 4 },
   { k: 'goldPct', s: 'amulet,boots,helm', lo: .08, hi: .18, god: 'Велеса', w: 4 },
-  { k: 'xpPct', s: 'amulet,helm,body', lo: .06, hi: .14, god: 'Велеса', w: 3 }
+  { k: 'xpPct', s: 'amulet,helm,body', lo: .06, hi: .14, god: 'Велеса', w: 3 },
+  { k: 'move', s: 'boots,amulet', lo: .05, hi: .12, god: 'Стрибога', w: 3 },
+  { k: 'dmgRed', s: 'body,shield', lo: .02, hi: .05, god: 'Дажбога', w: 3 },
+  { k: 'drop', s: 'amulet,helm,boots', lo: .06, hi: .14, god: 'Велеса', w: 3 }
 ];
 const AFFIX = {}; AFFIXES.forEach(a => AFFIX[a.k] = a);
 const STAT_LABEL = {
   atk: 'Атака', def: 'Захист', hp: 'Здоров\'я', atkPct: 'Атака', defPct: 'Захист', hpPct: 'Здоров\'я',
   spd: 'Швидкість атаки', crit: 'Шанс крит. удару', critDmg: 'Крит. шкода', luck: 'Удача',
   lifesteal: 'Життєкрадіжка', regen: 'Відновлення здоров\'я',
-  dodge: 'Ухилення', thorns: 'Шипи', goldPct: 'Золото', xpPct: 'Досвід'
+  dodge: 'Ухилення', thorns: 'Шипи', goldPct: 'Золото', xpPct: 'Досвід', move: 'Швидкість ходьби', dmgRed: 'Зменшення шкоди', drop: 'Шанс здобичі'
 };
 
 const LEGEND_NAMES = {
@@ -365,7 +379,22 @@ const SETS = [
     bonus: { 2: { m: { xp: .15 }, d: '+15% досвіду' }, 4: { m: { hpPct: .10, luck: .08 }, d: '+10% здоров\'я, +8% удачі' }, 6: { m: { xp: .2, atkPct: .12, regenPct: .006 }, d: '+20% досвіду, +12% атаки, відновлення' } } },
   { id: 'knyaz', n: 'Регалії князя', color: '#e04848', act: 3,
     pieces: { weapon: 'Меч князя', shield: 'Княжий щит', helm: 'Княжа шапка', body: 'Княжа броня', boots: 'Княжі чоботи', amulet: 'Княжа гривна' },
-    bonus: { 2: { m: { atkPct: .06, defPct: .06 }, d: '+6% атаки й захисту' }, 4: { m: { hpPct: .12, goldPct: .12 }, d: '+12% здоров\'я, +12% золота' }, 6: { m: { atkPct: .12, dmgRed: .08, goldPct: .2, xp: .15 }, d: '+12% атаки, −8% шкоди, +20% золота, +15% досвіду' } } }
+    bonus: { 2: { m: { atkPct: .06, defPct: .06 }, d: '+6% атаки й захисту' }, 4: { m: { hpPct: .12, goldPct: .12 }, d: '+12% здоров\'я, +12% золота' }, 6: { m: { atkPct: .12, dmgRed: .08, goldPct: .2, xp: .15 }, d: '+12% атаки, −8% шкоди, +20% золота, +15% досвіду' } } },
+  { id: 'lisova', n: 'Лісова варта', color: '#6ad06a', act: 0,
+    pieces: { weapon: 'Лук лісничого', shield: 'Щит лісничого', helm: 'Капюшон лісничого', body: 'Куртка лісничого', boots: 'Постоли лісничого', amulet: 'Жолудь-оберіг' },
+    bonus: { 2: { m: { dodge: .05 }, d: '+5% ухилення' }, 4: { m: { move: .12, hpPct: .08 }, d: '+12% швидкості ходьби, +8% здоров\'я' }, 6: { m: { dodge: .08, crit: .06, regenPct: .004 }, d: '+8% ухилення, +6% крит. шансу, відновлення' } } },
+  { id: 'steppe', n: 'Степовий вершник', color: '#e0a050', act: 1,
+    pieces: { weapon: 'Шабля вершника', shield: 'Щит вершника', helm: 'Малахай', body: 'Степовий каптан', boots: 'Чоботи вершника', amulet: 'Тавро степу' },
+    bonus: { 2: { m: { spd: .07 }, d: '+7% швидкості атаки' }, 4: { m: { crit: .07, dodge: .05 }, d: '+7% крит. шансу, +5% ухилення' }, 6: { m: { spd: .1, critDmg: .4, move: .15 }, d: '+10% швидкості атаки, +40% крит. шкоди, +15% ходьби' } } },
+  { id: 'varyag', n: 'Північна варта', color: '#8ab4e8', act: 2,
+    pieces: { weapon: 'Секира варяга', shield: 'Щит варяга', helm: 'Шолом варяга', body: 'Кольчуга варяга', boots: 'Чоботи варяга', amulet: 'Молот Тора' },
+    bonus: { 2: { m: { thorns: .12 }, d: 'Шипи: 12% шкоди назад' }, 4: { m: { defPct: .12, hpPct: .08 }, d: '+12% захисту, +8% здоров\'я' }, 6: { m: { thorns: .2, dmgRed: .1, atkPct: .12 }, d: 'Шипи 20%, −10% шкоди, +12% атаки' } } },
+  { id: 'cargrad', n: 'Скарби Царгорода', color: '#e8d070', act: 3,
+    pieces: { weapon: 'Візантійський меч', shield: 'Візантійський щит', helm: 'Діадема', body: 'Парчевий каптан', boots: 'Сап\'янці', amulet: 'Золотий хрест' },
+    bonus: { 2: { m: { goldPct: .2, xp: .1 }, d: '+20% золота, +10% досвіду' }, 4: { m: { drop: .2, luck: .12 }, d: '+20% здобичі, +12% удачі' }, 6: { m: { goldPct: .35, xp: .25, luck: .2 }, d: '+35% золота, +25% досвіду, +20% удачі' } } },
+  { id: 'bohatyr', n: 'Богатирська міць', color: '#f08040', act: 4,
+    pieces: { weapon: 'Кладенець богатиря', shield: 'Щит богатиря', helm: 'Шолом богатиря', body: 'Лати богатиря', boots: 'Чоботи богатиря', amulet: 'Ілліна гривна' },
+    bonus: { 2: { m: { hpPct: .12 }, d: '+12% здоров\'я' }, 4: { m: { atkPct: .15, lifesteal: .03 }, d: '+15% атаки, +3% життєкрадіжки' }, 6: { m: { atkPct: .2, hpPct: .2, dmgRed: .12, critDmg: .4 }, d: '+20% атаки, +20% здоров\'я, −12% шкоди, +40% крит. шкоди' } } }
 ];
 const SETBY = {}; SETS.forEach(s => SETBY[s.id] = s);
 
