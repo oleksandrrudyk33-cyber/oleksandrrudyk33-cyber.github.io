@@ -16,9 +16,10 @@ const SAVE_KEY = 'zolotyi_stil_v1';
 
 /* ---------- допоміжні для рівнів ---------- */
 const stageDef = n => STAGES[(n - 1) % STAGES.length];
-const actIdx = n => n > 15 ? 4 : Math.floor((n - 1) / 3);
-const lap = n => Math.floor((n - 1) / 15) + 1;
-const stageName = n => stageDef(n).n + (n > 15 ? ' · коло ' + lap(n) : '');
+const NS = STAGES.length;
+const actIdx = n => n > NS ? 4 : Math.floor((n - 1) / PER_ACT);
+const lap = n => Math.floor((n - 1) / NS) + 1;
+const stageName = n => stageDef(n).n + (n > NS ? ' · коло ' + lap(n) : '');
 const xpNeed = lv => Math.round(28 * Math.pow(lv, 1.45));
 
 /* ---------- предмети ---------- */
@@ -33,7 +34,7 @@ function itemName(it) {
 function mkItem(baseId, rar, ilvl, setId) {
   const b = BASE[baseId], R = RARITY[rar];
   const main = {};
-  for (const k in MAIN[b.slot]) { const [a, c] = MAIN[b.slot][k]; main[k] = Math.round((a + c * ilvl) * b.mod * R.mul * rnd(.95, 1.05) * 10) / 10; }
+  for (const k in (b.main || MAIN[b.slot])) { const [a, c] = (b.main || MAIN[b.slot])[k]; main[k] = Math.round((a + c * ilvl) * b.mod * R.mul * rnd(.95, 1.05) * 10) / 10; }
   const aff = [];
   const pool = AFFIXES.filter(a => a.s.split(',').includes(b.slot));
   for (let i = 0; i < R.aff; i++) {
@@ -44,6 +45,8 @@ function mkItem(baseId, rar, ilvl, setId) {
     aff.push({ k: a.k, v: a.v ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000 });
   }
   const it = { uid: Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4), base: baseId, rar, ilvl, up: 0, main, aff };
+  if (rar >= 3) { const fxs = ITEM_FX.filter(f => f.s.split(',').includes(b.slot)); if (fxs.length) { const f = pick(fxs); it.fx = { k: f.id, v: Math.round((f.v[0] + (f.v[1] - f.v[0]) * (rar === 4 ? rnd(.7, 1) : rnd(0, .6))) * 100) / 100 }; } }
+  if (b.slot === 'body' && Math.random() < .7) it.tint = 1 + Math.floor(Math.random() * (TINTS.length - 1));
   if (setId) it.set = setId;
   it.name = itemName(it);
   return it;
@@ -75,6 +78,8 @@ function cleanItem(it, slot) {
   for (const k of ['atk', 'def', 'hp']) if (it.main && typeof it.main[k] === 'number') o.main[k] = num(it.main[k], 0, 1e7, 0);
   for (const a of (Array.isArray(it.aff) ? it.aff : [])) if (a && AFFIX[a.k] && typeof a.v === 'number' && isFinite(a.v) && o.aff.length < 6) o.aff.push({ k: a.k, v: num(a.v, 0, 1e7, 0) });
   if (it.set && SETBY[it.set]) o.set = it.set;
+  if (it.fx && FXBY[it.fx.k] && typeof it.fx.v === 'number' && isFinite(it.fx.v)) o.fx = { k: it.fx.k, v: Math.max(0, Math.min(2, it.fx.v)) };
+  if (Number.isInteger(it.tint) && it.tint > 0 && it.tint < TINTS.length) o.tint = it.tint;
   o.name = itemName(o); return o;
 }
 function normalizeSave(s) {
@@ -160,8 +165,8 @@ const ACH = [];
   A('kill3', 'Месник Русі', 'Переможи 6 000 ворогів', 6000, () => P.kills, 3); A('kill4', 'Легенда степу', 'Переможи 25 000 ворогів', 25000, () => P.kills, 4);
   A('boss1', 'Перший бій із володарем', 'Переможи 1 боса', 1, () => P.st.bosses | 0, 1); A('boss2', 'Ловець чудовиськ', 'Переможи 8 босів', 8, () => P.st.bosses | 0, 2);
   A('boss3', 'Погибель Змія', 'Переможи 30 босів', 30, () => P.st.bosses | 0, 3); A('boss4', 'Той, кого бояться боси', 'Переможи 100 босів', 100, () => P.st.bosses | 0, 4);
-  A('stg1', 'У дорогу', 'Пройди 3 рівні', 3, () => P.maxStage - 1, 1); A('stg2', 'Дійшов до Києва', 'Пройди 15 рівнів', 15, () => P.maxStage - 1, 2);
-  A('stg3', 'Друге коло', 'Пройди 30 рівнів', 30, () => P.maxStage - 1, 3); A('stg4', 'Незламний', 'Пройди 60 рівнів', 60, () => P.maxStage - 1, 4);
+  A('stg1', 'У дорогу', 'Пройди 3 рівні', 3, () => P.maxStage - 1, 1); A('stg2', 'Дійшов до Києва', 'Пройди 30 рівнів', 30, () => P.maxStage - 1, 2);
+  A('stg3', 'Друге коло', 'Пройди 60 рівнів', 60, () => P.maxStage - 1, 3); A('stg4', 'Незламний', 'Пройди 120 рівнів', 120, () => P.maxStage - 1, 4);
   A('lv1', 'Дружинник', 'Досягни 10 рівня героя', 10, () => P.lv, 1); A('lv2', 'Воєвода', 'Досягни 25 рівня', 25, () => P.lv, 2);
   A('lv3', 'Витязь', 'Досягни 40 рівня', 40, () => P.lv, 3); A('lv4', 'Богатир', 'Досягни 60 рівня', 60, () => P.lv, 4);
   A('ch1', 'Шукач скринь', 'Відкрий 25 скринь', 25, () => P.st.chests | 0, 1); A('ch2', 'Скарбошукач', 'Відкрий 120 скринь', 120, () => P.st.chests | 0, 2); A('ch3', 'Володар скарбниць', 'Відкрий 500 скринь', 500, () => P.st.chests | 0, 3);
@@ -197,32 +202,38 @@ function calcStats(equip, m) {
   const sb = setMods(equip); for (const k in sb) m[k] = (m[k] || 0) + sb[k];
   const lv = P.lv;
   const f = { atk: 4 + 1.5 * lv, def: 1 + .8 * lv, hp: 60 + 14 * lv, regen: 0 };
-  const pct = { atkPct: 0, defPct: 0, hpPct: 0, spd: 0, crit: .05, critDmg: 1.5, luck: 0, lifesteal: 0 };
+  const pct = { atkPct: 0, defPct: 0, hpPct: 0, spd: 0, crit: .05, critDmg: 1.5, luck: 0, lifesteal: 0, dodge: 0, thorns: 0, goldPct: 0, xpPct: 0, move: 0, dmgRed: 0, drop: 0 };
+  const fxs = {};
   let cd = 1.0, reach = 16;
+  const wb = equip.weapon ? BASE[equip.weapon.base] : null, twoH = !!(wb && wb.hands === 2), ranged = !!(wb && wb.ranged);
+  const dual = !!(equip.shield && BASE[equip.shield.base].off && wb && !twoH);
   for (const s of SLOTS) {
+    if (s === 'shield' && twoH) continue;
     const it = equip[s]; if (!it) continue;
     const e = eff(it);
     f.atk += e.atk || 0; f.def += e.def || 0; f.hp += e.hp || 0; f.regen += e.regen || 0;
     for (const k in pct) if (e[k]) pct[k] += e[k];
+    if (it.fx) fxs[it.fx.k] = (fxs[it.fx.k] || 0) + it.fx.v;
     if (s === 'weapon') { cd = BASE[it.base].cd; reach = BASE[it.base].reach; }
   }
   const atk = f.atk * (1 + pct.atkPct + (m.atkPct || 0));
   const def = f.def * (1 + pct.defPct + (m.defPct || 0));
   const hp = f.hp * (1 + pct.hpPct + (m.hpPct || 0));
-  const spd = pct.spd + (m.spd || 0);
+  const spd = pct.spd + (m.spd || 0) + (dual ? .08 : 0);
   return {
     atk, def, hp, cd: cd / (1 + spd), aps: (1 + spd) / cd, spd, reach,
     crit: Math.min(.85, pct.crit + (m.crit || 0)), critDmg: pct.critDmg + (m.critDmg || 0),
     luck: pct.luck + (m.luck || 0), lifesteal: pct.lifesteal + (m.lifesteal || 0),
-    regen: f.regen + (m.regenPct || 0) * hp, move: 52 * (1 + (m.move || 0)),
-    goldPct: m.goldPct || 0, xpPct: m.xp || 0, thorns: m.thorns || 0, dmgRed: Math.min(.5, m.dmgRed || 0), dropMul: 1 + (m.drop || 0)
+    regen: f.regen + (m.regenPct || 0) * hp, move: 52 * (1 + (m.move || 0) + pct.move), fx: fxs, ranged, twoH, dual,
+    goldPct: pct.goldPct + (m.goldPct || 0), xpPct: pct.xpPct + (m.xp || 0), thorns: pct.thorns + (m.thorns || 0), dodge: Math.min(.5, pct.dodge + (m.dodge || 0)), dmgRed: Math.min(.5, (m.dmgRed || 0) + pct.dmgRed), dropMul: 1 + (m.drop || 0) + pct.drop
   };
 }
 function rating(equip) {
   const s = calcStats(equip, {});
   const dps = s.atk * (1 + s.crit * (s.critDmg - 1)) * s.aps;
   const ehp = s.hp * (1 + s.def / (20 + 10 * P.stage)) * (1 + s.lifesteal * 4);
-  return Math.sqrt(dps * ehp) * (1 + .12 * (s.goldPct + s.xpPct + (s.dropMul - 1) + s.luck * .5));
+  const nfx = Object.keys(s.fx).length;
+  return Math.sqrt(dps * ehp) * (1 + .12 * (s.goldPct + s.xpPct + (s.dropMul - 1) + s.luck * .5) + .04 * nfx + .3 * (s.dodge + (s.fx.block || 0)));
 }
 function betterThanEquipped(it) {
   const s = slotOf(it), cur = P.equip[s];
@@ -271,11 +282,12 @@ let looks = null;
 function heroLook() {
   const e = P.equip, L = { skin: '#e3b48e', hair: '#6b4423', acc: {} };
   const acc = it => it && it.rar >= 2 ? SPR.RAR_COL[it.rar] : null;
-  if (e.body) { L.body = BASE[e.body.base].look.style; L.acc.body = acc(e.body); } else L.body = 'shirt';
+  if (e.body) { L.body = BASE[e.body.base].look.style; L.acc.body = acc(e.body); if (e.body.tint) L.bodyMain = TINTS[e.body.tint]; } else L.body = 'shirt';
   if (e.helm) { L.helm = BASE[e.helm.base].look.style; L.acc.helm = acc(e.helm); }
   if (e.boots) L.boots = BASE[e.boots.base].look.style; else L.boots = 'lapti';
   if (e.weapon) { const b = BASE[e.weapon.base]; L.wType = b.look.type; L.wTier = b.tier; L.acc.weapon = acc(e.weapon); }
-  if (e.shield) { L.shield = BASE[e.shield.base].look.style; L.acc.shield = acc(e.shield); }
+  const wb_ = e.weapon && BASE[e.weapon.base];
+  if (e.shield && !(wb_ && wb_.hands === 2)) { const sb = BASE[e.shield.base]; if (sb.off) { L.off = { type: sb.look.type, tier: sb.tier }; L.acc.off = acc(e.shield); } else { L.shield = sb.look.style; L.acc.shield = acc(e.shield); } }
   if (e.amulet) { L.amulet = BASE[e.amulet.base].tier; L.acc.amulet = acc(e.amulet); }
   return L;
 }
@@ -321,39 +333,49 @@ function startRun(n, opts) {
     n, def: lvl.def, L: lvl.L, ev: lvl.ev, ei: 0,
     t: 0, state: 'run', hero: { x: 40, hp: 1, max: 1, cd: 0, atk: null, state: 'walk', open: 0, tx: 0 },
     en: [], drops: [], fx: [], perks: [], flagsOn: {}, mod: { enemy: 1, gold: 1, drop: 1, boost: 0 },
-    kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0
+    streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0
   };
+  if (n >= 3 && !opts.noOmen && Math.random() < .4) { R.omen = pick(OMENS); R.om = R.omen.m; R.mod.enemy = R.om.enemy || 1; R.mod.gold = R.om.gold || 1; R.mod.drop = R.om.drop || 1; R.mod.boost = R.om.boost || 0; }
   refreshStats(); R.hero.hp = R.hero.max;
   updateHud(true);
+  if (R.omen && !window.__TEST) setTimeout(() => R === R && toast('Прикмета дня — <b>' + R.omen.n + '</b>: ' + R.omen.d, 'big'), 400);
 }
 
 const evOff = ev => ev.t === 'chest' ? 22 : ev.t === 'fork' ? 16 : 30;
 const ramp = n => n > BAL.rampFrom ? 1 + BAL.ramp * Math.pow(n - BAL.rampFrom, BAL.rampPow) : 1;
 function enemyStats(id, n, boss) {
   const E = ENEMIES[id] || {}, rp = ramp(n);
-  const hp = BAL.hp0 * (1 + BAL.hpg * (n - 1)) * rp * (E.hp || 1) * (boss ? 6 : 1);
-  const atk = BAL.atk0 * (1 + BAL.atkg * (n - 1)) * Math.sqrt(rp) * (E.atk || 1) * (boss ? 1.5 : 1);
+  const om = (R && R.om) || {};
+  const hp = BAL.hp0 * (1 + BAL.hpg * (n - 1)) * rp * (E.hp || 1) * (boss ? 6 : 1) * (om.ehp || 1);
+  const atk = BAL.atk0 * (1 + BAL.atkg * (n - 1)) * Math.sqrt(rp) * (E.atk || 1) * (boss ? 1.5 : 1) * (om.eatk || 1);
   return { hp, atk };
 }
-function spawnEnemy(id, n, x, boss, bdef) {
+function spawnEnemy(id, n, x, boss, bdef, elite) {
   const E = ENEMIES[id] || ENEMIES[bdef.e] || ENEMIES.wolf;
   const st = enemyStats(id in ENEMIES ? id : (bdef.e || 'wolf'), n, boss);
   const kind = boss ? bdef.kind : E.kind;
   const sc = boss ? (bdef.big || 1) : 1;
   const e = {
     id, kind, x, hp: st.hp, max: st.hp, atk: st.atk, cd: (E.cd || 1.2) * (boss ? 1.1 : 1), cdT: rnd(.2, .8), spd: (E.spd || 30) * (boss ? .8 : 1) * rnd(.92, 1.08),
-    rng: (E.rng || 14) + (boss ? (sc - 1) * 8 : 0), boss: !!boss, sc, look: boss ? (bdef.look || E.look) : E.look, pal: boss && bdef.pal ? bdef.pal : kind,
+    rng: (E.rng || 14) + (boss ? (sc - 1) * 8 : 0), boss: !!boss, sc, look: boss ? (bdef.look || E.look) : E.look, pal: boss && bdef.pal ? bdef.pal : (E.pal || kind),
     name: boss ? bdef.n : E.n, atkT: -1, dur: .42, hitDone: true, flash: 0, seed: Math.random() * 10, spacing: (kind === 'bear' ? 24 : kind === 'dragon' ? 40 : 15) * sc
   };
-  e.hw = (sc - 1) * 14;
+  for (const k of ['ranged', 'armor', 'heal', 'enrage', 'regen', 'poison', 'dodge']) if (E[k]) e[k] = E[k];
+  if (elite) {
+    e.elite = elite; e.hp = e.max = e.hp * elite.hp; e.atk *= elite.atk; e.spd *= elite.spd || 1; e.cd *= elite.cd || 1; e.sc = e.sc * 1.15; e.name = elite.n + ' ' + e.name; e.vamp = elite.vamp || 0;
+    e.spacing *= 1.15;
+  }
+  e.hw = (e.sc - 1) * 14;
   if (kind === 'dragon') { e.rng = 46; e.spacing = 50; e.hw = 30; }
+  if (e.ranged) e.rng = E.rng;
   R.en.push(e); return e;
 }
 function spawnPack(ev) {
   const n = R.n, pool = Object.entries(R.def.pool);
   let cnt = ri(1, 3) + (ev.big ? 1 : 0);
   cnt = Math.max(1, Math.round(cnt * R.mod.enemy));
-  for (let i = 0; i < cnt; i++) spawnEnemy(wpick(pool), n, R.hero.x + 215 + i * 24, false);
+  const ech = Math.min(.2, .05 + n * .004);
+  for (let i = 0; i < cnt; i++) spawnEnemy(wpick(pool), n, R.hero.x + 215 + i * 24, false, null, Math.random() < ech ? pick(ELITES) : null);
 }
 
 /* ---------- видобуток ---------- */
@@ -371,7 +393,7 @@ function genItem(n, opt) {
   const base = (bases.length ? pick(bases) : pick(BASES.filter(b => b.slot === slot)));
   const ilvl = Math.max(1, n + (Math.random() < .3 ? -1 : 0) + (rar >= 3 ? 1 : 0));
   let setId = null;
-  if (rar >= 2 && Math.random() < [0, 0, .28, .4, .55][rar]) { const av = SETS.filter(s => s.act <= actIdx(n)); if (av.length) setId = pick(av).id; }
+  if (rar >= 2 && !base.off && !base.ranged && Math.random() < [0, 0, .28, .4, .55][rar]) { const av = SETS.filter(s => s.act <= actIdx(n)); if (av.length) setId = pick(av).id; }
   return mkItem(base.id, rar, ilvl, setId);
 }
 function giveItem(it, x) {
@@ -394,7 +416,7 @@ function pickupItem(it) {
 }
 function addGold(g, x) { const v = Math.round(g * (1 + R.stats.goldPct)); P.gold += v; R.gold += v; P.st.gold = (P.st.gold || 0) + v; return v; }
 function addXp(x) {
-  const v = Math.round(x * (1 + R.stats.xpPct)); P.xp += v; R.xp += v;
+  const v = Math.round(x * (1 + R.stats.xpPct) * ((R.om && R.om.xp) || 1)); P.xp += v; R.xp += v;
   while (P.xp >= xpNeed(P.lv) && P.lv < 99) {
     P.xp -= xpNeed(P.lv); P.lv++; R.lvUps++;
     const oldMax = R.hero.max; refreshStats(); R.hero.hp = Math.min(R.hero.max, R.hero.hp + R.hero.max * .35 + (R.hero.max - oldMax));
@@ -403,12 +425,14 @@ function addXp(x) {
   }
 }
 function onKill(e) {
-  R.kills++; P.kills++; snd('kill');
+  R.kills++; P.kills++; snd('kill'); R.streak++; R.streakT = 5;
   const bk = e.boss ? 'b' + ((R.n - 1) % STAGES.length) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.n;
-  const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * R.mod.gold * (e.boss ? 10 : 1);
-  const gv = addGold(g, e.x);
-  addXp((BAL.xp0 + 1.2 * n) * (ENEMIES[e.id] ? (ENEMIES[e.id].hp || 1) : 1.5) * (e.boss ? 8 : 1));
+  const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * R.mod.gold * (e.boss ? 10 : 1) * (e.elite ? (e.elite.gold || 3) : 1);
+  const gv = addGold(g * (1 + (R.stats.fx.greed || 0)), e.x);
+  if (R.stats.fx.vamp) { const hh = R.hero; hh.hp = Math.min(hh.max, hh.hp + hh.max * R.stats.fx.vamp); }
+  addXp((BAL.xp0 + 1.2 * n) * (ENEMIES[e.id] ? (ENEMIES[e.id].hp || 1) : 1.5) * (e.boss ? 8 : 1) * (e.elite ? 3 : 1));
+  if (e.elite) { giveItem(genItem(n, { min: 1, boost: .8 }), e.x); if (Math.random() < .3) giveItem(genItem(n, { min: 1, boost: .5 }), e.x + 10); P.st.elites = (P.st.elites | 0) + 1; }
   fx(e.x, GY - 22 * e.sc, 'gold', '+' + gv, '#ffd84a'); snd('coin');
   for (let i = 0; i < 8; i++) R.fx.push({ k: 'p', x: e.x, y: GY - 8, vx: rnd(-40, 40), vy: rnd(-70, -10), c: e.kind === 'bog' ? '#6fb35a' : '#b02a2a', t: 0, life: .5 });
   if (e.boss) {
@@ -480,6 +504,8 @@ function step(dt) {
     }
   }
   if (S.regen > 0) h.hp = Math.min(h.max, h.hp + S.regen * dt);
+  if (r.streakT > 0) { r.streakT -= dt; if (r.streakT <= 0) r.streak = 0; }
+  if (h.poison) { h.poison.t -= dt; heroTake(h.poison.dps * dt); if (r.state !== 'run') return; if (h.poison && h.poison.t <= 0) h.poison = null; }
   // атака героя
   h.cd -= dt;
   if (h.atk) {
@@ -496,6 +522,14 @@ function step(dt) {
     const minX = i === 0 ? h.x + e.rng : r.en[i - 1].x + e.spacing;
     if (e.x > minX + .5) { e.x = Math.max(minX, e.x - e.spd * dt); e.moving = true; } else e.moving = false;
     e.cdT -= dt; if (e.flash > 0) e.flash -= dt;
+    if (e.ranged && e.rng > 18) e.rng = Math.max(18, e.rng - 16 * dt);   // стрільці поступово зближуються
+    if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
+    if (e.heal) { e.healT = (e.healT == null ? 2 : e.healT) - dt; if (e.healT <= 0) { e.healT = 3; let tt = null; for (const a of r.en) if (a.hp > 0 && a.hp < a.max * .85 && (!tt || a.hp / a.max < tt.hp / tt.max)) tt = a; if (tt) { const v = tt.max * .12; tt.hp = Math.min(tt.max, tt.hp + v); fx(tt.x, GY - 26 * tt.sc, 'text', '+' + fmt(v), '#7fe38a'); } } }
+    if (e.enrage && !e.enr && e.hp > 0 && e.hp < e.max * .5) { e.enr = true; e.atk *= 1.5; e.spd *= 1.4; e.cd *= .75; fx(e.x, GY - 34 * e.sc, 'text', 'Лють!', '#ff6a4a'); }
+    if (e.boss && !e.phase2 && e.hp > 0 && e.hp < e.max * .5) {
+      e.phase2 = true; e.atk *= 1.25; fx(e.x, GY - 38 * e.sc, 'text', 'Розлючений!', '#ff6a4a'); toast('<b>' + e.name + '</b> кличе підмогу!', 'big');
+      const pl = Object.entries(r.def.pool); for (let k = 0; k < 2; k++) spawnEnemy(wpick(pl), r.n, e.x + 26 + k * 24, false);
+    }
     if (e.atkT >= 0) {
       e.atkT += dt;
       if (!e.hitDone && e.atkT >= e.dur * .5) { e.hitDone = true; enemyHit(e); if (r.state !== 'run') return; }
@@ -509,36 +543,51 @@ function heroHit(t) {
   const r = R, S = r.stats;
   if (!t || t.hp <= 0) return;
   const crit = Math.random() < S.crit;
-  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1);
-  t.hp -= dmg; t.flash = .1; snd(crit ? 'crit' : 'hit');
+  if (t.dodge && Math.random() < t.dodge) { fx(t.x, GY - 24 * t.sc, 'text', 'Мимо', '#bbb'); return; }
+  const rage = S.fx.rage && r.hero.hp < r.hero.max * .5 ? 1 + S.fx.rage : 1;
+  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0)) * (1 + Math.min(10, r.streak) * .03) * rage;
+  t.hp -= dmg;
+  if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
+  if (S.fx.burn && Math.random() < .18) { const b = S.atk * S.fx.burn; t.hp -= b; fx(t.x, GY - 34 * t.sc, 'dmg', fmt(b), '#ff8a3a'); for (let i = 0; i < 4; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 14 * t.sc, vx: rnd(-20, 20), vy: rnd(-70, -20), c: '#ff8a3a', t: 0, life: .4 }); }
+  if (crit && S.fx.thunder) { const o = r.en.find(e => e !== t && e.hp > 0); if (o) { const b = S.atk * S.fx.thunder; o.hp -= b; o.flash = .1; fx(o.x, GY - 30 * o.sc, 'dmg', fmt(b), '#9ad8ff'); if (o.hp <= 0) onKill(o); } } t.flash = .1; snd(crit ? 'crit' : 'hit');
   fx(t.x, GY - 24 * t.sc, 'dmg', fmt(dmg) + (crit ? '!' : ''), crit ? '#ffd84a' : '#fff');
   if (S.lifesteal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + dmg * S.lifesteal);
   for (let i = 0; i < 3; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 12 * t.sc, vx: rnd(10, 60), vy: rnd(-50, -5), c: '#d8d2c0', t: 0, life: .25 });
   if (t.hp <= 0) onKill(t);
 }
-function enemyHit(e) {
-  const r = R, S = r.stats, h = r.hero;
-  if (e.hp <= 0) return;
-  const K = 14 + 9 * r.n;
-  const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed);
-  h.hp -= dmg; snd('hurt');
-  fx(h.x, GY - 30, 'dmg', fmt(dmg), '#ff6a5a');
-  if (S.thorns) { e.hp -= dmg * S.thorns; if (e.hp <= 0) onKill(e); }
-  if (h.hp <= 0) {
-    if (r.flagsOn.revive && !r.revived) { r.revived = true; snd('revive'); h.hp = h.max * .4; fx(h.x, GY - 44, 'text', 'Друге дихання!', '#9ff5a0'); toast('Друге дихання: ти встав!', 'big'); }
+function heroTake(dmg) {
+  const r = R, h = r.hero;
+  h.hp -= dmg;
+  if (h.hp <= 0 && r.state === 'run') {
+    if (r.flagsOn.revive && !r.revived) { r.revived = true; snd('revive'); h.hp = h.max * .4; h.poison = null; fx(h.x, GY - 44, 'text', 'Друге дихання!', '#9ff5a0'); toast('Друге дихання: ти встав!', 'big'); }
     else { h.hp = 0; r.state = 'dead'; r.endT = 0; P.deaths++; }
   }
 }
+function enemyHit(e) {
+  const r = R, S = r.stats, h = r.hero;
+  if (e.hp <= 0) return;
+  if (e.ranged) { const life = Math.max(.12, (e.x - h.x) / 300); r.fx.push({ k: 'a', x: e.x - 6, y: GY - 26, vx: -(e.x - h.x - 8) / life, c: e.poison ? '#7fe0d0' : '#e8d8a8', t: 0, life }); }
+  if (Math.random() < S.dodge) { fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
+  if (S.fx.block && Math.random() < S.fx.block) { fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
+  const K = 14 + 9 * r.n;
+  const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed);
+  snd('hurt');
+  fx(h.x, GY - 30, 'dmg', fmt(dmg), '#ff6a5a');
+  if (e.vamp) e.hp = Math.min(e.max, e.hp + dmg * e.vamp);
+  if (e.poison) h.poison = { t: 4, dps: dmg * .22 };
+  if (S.thorns) { e.hp -= dmg * S.thorns; if (e.hp <= 0) onKill(e); }
+  heroTake(dmg);
+}
 function tickFx(dt) {
-  for (const f of R.fx) { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; } else f.y += f.vy * dt; }
+  for (const f of R.fx) { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; } else if (f.k === 'a') f.x += f.vx * dt; else f.y += f.vy * dt; }
   R.fx = R.fx.filter(f => f.t < f.life);
 }
 function tickDrops(dt) {
   const h = R.hero;
   for (const d of R.drops) {
     d.t += dt;
-    if (!d.fly) { d.vy += 300 * dt; d.y += d.vy * dt; d.x += d.vx * dt; if (d.y > GY - 4) { d.y = GY - 4; d.vy *= -.35; d.vx *= .5; } if (d.t > .7) d.fly = true; }
-    else { const dx = h.x - d.x, dy = (GY - 14) - d.y; d.x += dx * Math.min(1, 9 * dt); d.y += dy * Math.min(1, 9 * dt); if (Math.abs(dx) < 5 && Math.abs(dy) < 5) { d.done = true; pickupItem(d.it); } }
+    if (!d.fly) { d.vy += 300 * dt; d.y += d.vy * dt; d.x += d.vx * dt; if (d.y > GY - 4) { d.y = GY - 4; d.vy *= -.35; d.vx *= .5; } if (d.t > .3) d.fly = true; }
+    else { const dx = h.x - d.x, dy = (GY - 14) - d.y; const k = Math.min(1, 22 * dt); d.x += dx * k; d.y += dy * k; if ((Math.abs(dx) < 9 && Math.abs(dy) < 9) || d.t > 1) { d.done = true; pickupItem(d.it); } }
   }
   R.drops = R.drops.filter(d => !d.done);
 }
@@ -573,7 +622,7 @@ function choosePerk(id, silent) {
 }
 function applyFork(i) {
   const o = FORK_OPTIONS[i], r = R; snd('select'); P.st.forks = (P.st.forks || 0) + 1;
-  r.mod.enemy = o.enemyMul; r.mod.gold = o.goldMul; r.mod.drop = o.drop; r.mod.boost = o.boost;
+  const om = r.om || {}; r.mod.enemy = o.enemyMul * (om.enemy || 1); r.mod.gold = o.goldMul * (om.gold || 1); r.mod.drop = o.drop * (om.drop || 1); r.mod.boost = o.boost + (om.boost || 0);
   if (o.chests) {
     const start = r.hero.x + 150, end = r.L - 220;
     for (let k = 0; k < o.chests; k++) { const x = start + (end - start) * (k + 1) / (o.chests + 1) + rnd(-25, 25); r.ev.push({ t: 'chest', x, tier: 1 }); }
@@ -586,7 +635,11 @@ function applyFork(i) {
 /* ================= МАЛЮВАННЯ ================= */
 const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
 // вигляд: у вертикальному режимі сцена займає весь екран (зверху додаткове небо, знизу додаткова земля)
+// висока щільність пікселів: логіка світу 320×180, малюємо у K разів щільніше (K=4 → 1280×720)
+const HI = typeof SPR2 !== 'undefined' && !/gfx=old/.test(location.search), K = HI ? 4 : 1;
+if (HI) { SPR2.setScale(K); SPR.humanoid = SPR2.humanoid; SPR.beast = SPR2.beast; SPR.drawBg = SPR2.drawBg; SPR.chestSprite = SPR2.chestSprite; SPR.propSprite = SPR2.propSprite; SPR.drawTown = SPR2.drawTown; SPR.iconCanvas = SPR2.iconCanvas; SPR.itemIcon = SPR2.itemIcon; SPR.dropIcon = SPR2.dropIcon; }
 let view = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
+cv.width = view.w * K; cv.height = view.h * K; ctx.imageSmoothingEnabled = false;
 function resizeView() {
   const rc = $('stage').getBoundingClientRect();
   const portrait = matchMedia('(orientation:portrait) and (max-width:900px)').matches;
@@ -594,16 +647,22 @@ function resizeView() {
   if (!portrait || !rc.width || !rc.height) v = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
   else { const w = 138, h = Math.max(180, Math.round(w * rc.height / rc.width)), ex = h - 180, top = Math.round(ex * .55); v = { w, h, x: Math.round(HERO_X - w * .38), top, bot: ex - top }; }
   if (v.w === view.w && v.h === view.h && v.x === view.x) return;
-  view = v; cv.width = v.w; cv.height = v.h; ctx.imageSmoothingEnabled = false;
+  view = v; cv.width = v.w * K; cv.height = v.h * K; ctx.imageSmoothingEnabled = false;
 }
 function drawExtra(B, t, cam) {
   const x0 = view.x, w = view.w;
   if (view.top > 0) {
+    if (HI) {
+      SPR2.bands(ctx, x0, -view.top, w, view.top + .3, SPR.shade(B.sky[0], -38), B.sky[0], 6);
+      if (B.dark) { ctx.fillStyle = 'rgba(240,245,255,.8)'; for (let i = 0; i < 26; i++) if ((i * 5 + Math.floor(t * 1.5)) % 7) ctx.fillRect(x0 + (i * 53) % w, -view.top + (i * 29) % view.top, 1, 1); }
+      ctx.globalAlpha = .62; for (let i = 0; i < 3; i++) { const c = SPR2.cloudSpr(i), lw = 420, px = (((i * 150 - (cam * .03 + t * 6) * (1 + i % 2 * .4)) % lw) + lw) % lw - 60; ctx.drawImage(c, px, -view.top + 2 + (i * 7) % Math.max(2, view.top - 18), c.width / 4, c.height / 4); } ctx.globalAlpha = 1;
+    } else {
     const gr = ctx.createLinearGradient(0, -view.top, 0, 0); gr.addColorStop(0, SPR.shade(B.sky[0], -38)); gr.addColorStop(1, B.sky[0]);
     ctx.fillStyle = gr; ctx.fillRect(x0, -view.top, w, view.top);
     if (B.dark) { ctx.fillStyle = 'rgba(240,245,255,.8)'; for (let i = 0; i < 26; i++) if ((i * 5 + Math.floor(t * 1.5)) % 7) ctx.fillRect(x0 + (i * 53) % w, -view.top + (i * 29) % view.top, 1, 1); }
     ctx.fillStyle = 'rgba(255,255,255,.45)';
     for (let i = 0; i < 6; i++) { const px = (((i * 83 - cam * .03 * (1 + i % 3 * .3) + t * 5 * (1 + i % 2)) % 420) + 420) % 420 - 40, py = -view.top + 10 + (i * 47) % Math.max(10, view.top - 16); ctx.fillRect(px, py, 30 + (i % 3) * 12, 4); ctx.fillRect(px + 5, py - 3, 18, 3); }
+    }
   }
   if (view.bot > 0) {
     ctx.fillStyle = B.ground2; ctx.fillRect(x0, 180, w, view.bot);
@@ -614,13 +673,13 @@ function drawExtra(B, t, cam) {
 function drawSpr(s, wx, wy, flip, sc, flash) {
   const cam = R.cam, x = Math.round(wx - cam);
   if (x < -90 || x > 410) return;
-  ctx.save(); ctx.translate(x, Math.round(wy)); ctx.scale(flip ? -sc : sc, sc);
-  ctx.drawImage(flash ? SPR.flashOf(s.c) : s.c, -s.ax, -s.ay); ctx.restore();
+  const q = sc / (s.sc || 1); ctx.save(); ctx.translate(x, Math.round(wy)); ctx.scale(flip ? -q : q, q);
+  const m = s.sc || 1; ctx.drawImage(flash ? SPR.flashOf(s.c) : s.c, -s.ax * m, -s.ay * m); ctx.restore();
 }
 function shadow(wx, w) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(Math.round(wx - R.cam - w / 2), GY - 1, w, 3); }
 function shadow0(x) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x - 8, GY - 1, 16, 3); }
 function render() {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(K, 0, 0, K, 0, 0);
   const B = BIOMES[R ? R.def.biome : 'village'], t = R ? R.t : performance.now() / 1000;
   ctx.save(); ctx.translate(-view.x, view.top);
   if (view.top || view.bot) drawExtra(B, t, R ? R.cam || 0 : t * 38);
@@ -631,7 +690,7 @@ function renderScene() {
   if (!R) {
     const t = performance.now() / 1000, cam = t * 38; SPR.drawBg(ctx, BIOMES.village, cam, t);
     const lk = looks || (looks = heroLook()); shadow0(HERO_X + 0); const s = SPR.humanoid(lk, { moving: 1, walk: Math.floor(t * 9) % 4 });
-    ctx.drawImage(s.c, HERO_X - s.ax, GY - s.ay); return;
+    ctx.drawImage(s.c, HERO_X - s.ax, GY - s.ay, s.c.width / (s.sc || 1), s.c.height / (s.sc || 1)); return;
   }
   const r = R, h = r.hero;
   r.cam = h.x - HERO_X;
@@ -653,8 +712,10 @@ function renderScene() {
     const lunge = e.atkT >= 0 && e.atkT > e.dur * .25 && e.atkT < e.dur * .75 ? 2 : 0;
     if (e.kind === 'human') s = SPR.humanoid(e.look, e.atkT >= 0 ? { atk: Math.round(e.atkT / e.dur * 8) / 8 } : e.moving ? { moving: 1, walk: leg } : { idle: Math.floor((r.t + e.seed) * 2) % 2 });
     else s = SPR.beast(e.kind, e.pal, { leg, lunge });
+    if (e.elite) { ctx.fillStyle = e.elite.c; ctx.globalAlpha = .28 + .12 * Math.sin(r.t * 6); ctx.fillRect(Math.round(e.x - r.cam) - 12 * e.sc, GY - 2, 24 * e.sc, 3); ctx.globalAlpha = 1; }
     drawSpr(s, e.x, GY, true, e.sc, e.flash > 0);
-    if (!e.boss && e.hp < e.max) { const bx = Math.round(e.x - r.cam) - 8, by = GY - 36 * Math.max(1, e.sc * .7) - 2; ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 18, 4); ctx.fillStyle = '#b02a2a'; ctx.fillRect(bx, by, Math.max(1, Math.round(16 * e.hp / e.max)), 2); }
+    if (e.elite) { ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(e.name, Math.round(e.x - r.cam) + 1, GY - 46 * Math.max(1, e.sc * .7) + 1); ctx.fillStyle = e.elite.c; ctx.fillText(e.name, Math.round(e.x - r.cam), GY - 46 * Math.max(1, e.sc * .7)); }
+    if ((!e.boss && e.hp < e.max) || e.elite) { const bx = Math.round(e.x - r.cam) - 8, by = GY - 36 * Math.max(1, e.sc * .7) - 2; ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 18, 4); ctx.fillStyle = '#b02a2a'; ctx.fillRect(bx, by, Math.max(1, Math.round(16 * e.hp / e.max)), 2); }
   }
   // герой
   shadow(h.x, 16);
@@ -664,18 +725,20 @@ function renderScene() {
   else pose = { idle: Math.floor(r.t * 2) % 2 };
   if (r.state === 'dead') pose = { idle: 1 };
   drawSpr(SPR.humanoid(looks, pose), h.x, GY, false, 1, false);
+  if (r.streak >= 3) { ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; const sx = Math.round(h.x - r.cam), sy = GY - 52; ctx.fillStyle = '#000'; ctx.fillText('Запал ×' + r.streak, sx + 1, sy + 1); ctx.fillStyle = r.streak >= 10 ? '#ff9a3a' : '#ffe27a'; ctx.fillText('Запал ×' + r.streak, sx, sy); }
   if (h.state === 'open') { ctx.fillStyle = '#000'; ctx.fillRect(Math.round(h.x - r.cam) - 10, GY - 40, 22, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(h.x - r.cam) - 9, GY - 39, Math.round(20 * h.open / .7), 2); }
   // здобич
   for (const d of r.drops) {
     const x = Math.round(d.x - r.cam), col = SPR.RAR_COL[d.it.rar];
     if (!d.fly) { const a = .25 + .15 * Math.sin(r.t * 8); ctx.fillStyle = col; ctx.globalAlpha = a; ctx.fillRect(x - 3, GY - 40, 6, 36); ctx.globalAlpha = 1; }
-    const ic = SPR.dropIcon(d.it, BASE); ctx.drawImage(ic, x - 9, Math.round(d.y) - 15);
+    const ic = SPR.dropIcon(d.it, BASE); ctx.drawImage(ic, x - 9, Math.round(d.y) - 15, 18, 18);
   }
   // частинки й цифри
   ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
   for (const f of r.fx) {
     const x = Math.round(f.x - r.cam), a = Math.min(1, (f.life - f.t) * 3);
-    if (f.k === 'p') { ctx.globalAlpha = Math.min(1, (f.life - f.t) * 4); ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 2, 2); ctx.globalAlpha = 1; }
+    if (f.k === 'a') { ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 7, 1); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, Math.round(f.y), 2, 1); }
+    else if (f.k === 'p') { ctx.globalAlpha = Math.min(1, (f.life - f.t) * 4); ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 2, 2); ctx.globalAlpha = 1; }
     else { ctx.globalAlpha = a; const y = Math.round(f.y); ctx.fillStyle = '#000'; ctx.fillText(f.text, x + 1, y + 1); ctx.fillStyle = f.c; ctx.fillText(f.text, x, y); ctx.globalAlpha = 1; }
   }
   if (r.state === 'dead') { ctx.fillStyle = 'rgba(80,0,0,.35)'; ctx.fillRect(view.x, -view.top, view.w, view.h); }
@@ -732,8 +795,8 @@ function showVictory() {
   let html = '<h2>Перемога!</h2><p class="flavor">«' + bd + '» переможено. Рівень «' + stageName(n) + '» пройдено.</p>' +
     '<div class="sum"><div><b>' + R.kills + '</b>ворогів</div><div><b>' + fmt(R.gold) + '</b>золота</div><div><b>' + fmt(R.xp) + '</b>досвіду</div><div><b>' + R.loot.length + '</b>предметів</div></div>' +
     (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '');
-  const endOfAct = n <= 15 && n % 3 === 0;
-  if (n === 15 && first) html += '<p class="story">' + FINAL_TEXT + '</p>';
+  const endOfAct = n <= NS && n % PER_ACT === 0;
+  if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>';
   else if (endOfAct && first) html += '<p class="story"><b>Нове звання: ' + ACTS[actIdx(n + 1)].rank + '.</b> ' + ACTS[actIdx(n + 1)].story + '</p>';
   if (freePts() > 0) html += '<p class="gold" style="justify-content:center;width:100%">Вільних очок навичок: ' + freePts() + '</p>';
   html += '<div class="btns"><button class="btn big" data-a="next">Далі: ' + stageName(n + 1) + '</button><button class="btn" data-a="inv">Спорядження</button>' + (freePts() > 0 ? '<button class="btn" data-a="skills">Навички</button>' : '') + '<button class="btn" data-a="again" data-n="' + n + '">Повторити рівень</button></div>';
@@ -749,11 +812,11 @@ function showDefeat() {
 }
 function showMap() {
   let html = '<h2>Карта шляху</h2><p class="hint">Обери рівень. Нові відкриваються після перемоги над босом.</p><div class="map">';
-  const total = Math.max(15, P.maxStage + 2);
-  for (let a = 0; a * 3 < Math.min(total, 18); a++) {
+  const total = Math.max(NS, P.maxStage + 2);
+  for (let a = 0; a * PER_ACT < Math.min(total, NS + PER_ACT); a++) {
     html += '<div class="act"><h3>' + (a < 5 ? ACTS[a].rank : 'Нове коло') + '</h3>';
-    for (let i = 1; i <= 3; i++) {
-      const n = a * 3 + i; if (n > Math.max(15, P.maxStage + 1)) break;
+    for (let i = 1; i <= PER_ACT; i++) {
+      const n = a * PER_ACT + i; if (n > Math.max(NS, P.maxStage + 1)) break;
       const lock = n > P.maxStage;
       html += '<button class="lvl' + (n === R.n ? ' cur' : '') + '" ' + (lock ? 'disabled' : 'data-a="again" data-n="' + n + '"') + '><b>' + n + '</b> ' + stageName(n) + (n < P.maxStage ? ' <i>✓</i>' : '') + '</button>';
     }
@@ -796,7 +859,7 @@ let campTimer = 0;
 function showCamp() {
   const sc = $('modalBox'), keep = sc.scrollTop, T = campTotal();
   let html = '<div class="invhead"><h2>Табір · ' + townName(T) + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
-    '<div id="townWrap"><canvas id="townCv" width="320" height="112"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p><div class="bl">';
+    '<div id="townWrap"><canvas id="townCv" width="' + (320 * K) + '" height="' + (112 * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p><div class="bl">';
   for (const b of BUILDINGS) {
     const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
     let pips = ''; for (let i = 0; i < CAMP_MAX; i++) pips += '<u class="' + (i < lv ? 'on' : '') + '"></u>';
@@ -820,10 +883,10 @@ function tryBuild(id) {
 /* --- літопис --- */
 let jtab = 'bestiary';
 const portraits = {};
-function portrait(key, mk, k) { if (portraits[key]) return portraits[key]; const s = mk().c, c = document.createElement('canvas'); c.width = s.width * k; c.height = s.height * k; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(s, 0, 0, c.width, c.height); return portraits[key] = c.toDataURL(); }
+function portrait(key, mk, k) { if (portraits[key]) return portraits[key]; const o = mk(), s = o.c, q = o.sc || 1, c = document.createElement('canvas'); c.width = Math.round(s.width * k / q); c.height = Math.round(s.height * k / q); const x = c.getContext('2d'); x.imageSmoothingEnabled = q > 1; x.drawImage(s, 0, 0, c.width, c.height); return portraits[key] = c.toDataURL(); }
 function enemyPortrait(id) {
   const E = ENEMIES[id];
-  return portrait('e' + id, () => E.kind === 'human' ? SPR.humanoid(E.look, { idle: 0 }) : SPR.beast(E.kind, E.kind, { leg: 1, lunge: 0 }), E.kind === 'human' ? 3 : 2);
+  return portrait('e' + id, () => E.kind === 'human' ? SPR.humanoid(E.look, { idle: 0 }) : SPR.beast(E.kind, E.pal || E.kind, { leg: 1, lunge: 0 }), E.kind === 'human' ? 3 : 2);
 }
 function bossPortrait(i) {
   const bd = STAGES[i].boss, E = ENEMIES[bd.e] || {};
@@ -886,7 +949,7 @@ function showSkills() {
 }
 /* --- інвентар --- */
 function statLines(s) {
-  return [['Атака', fmt(s.atk)], ['Захист', fmt(s.def)], ['Здоров\'я', fmt(s.hp)], ['Атак за секунду', s.aps.toFixed(2)], ['Шанс крит. удару', pc(s.crit)], ['Крит. шкода', pc(s.critDmg)], ['Удача', pc(s.luck)], ['Життєкрадіжка', pc(s.lifesteal, 1)], ['Відновлення/с', s.regen.toFixed(1)]];
+  return [['Атака', fmt(s.atk)], ['Захист', fmt(s.def)], ['Здоров\'я', fmt(s.hp)], ['Атак за секунду', s.aps.toFixed(2)], ['Шанс крит. удару', pc(s.crit)], ['Крит. шкода', pc(s.critDmg)], ['Ухилення', pc(s.dodge)], ['Удача', pc(s.luck)], ['Життєкрадіжка', pc(s.lifesteal, 1)], ['Відновлення/с', s.regen.toFixed(1)]];
 }
 function affLine(k, v) {
   const flat = !!AFFIX[k].v;
@@ -897,7 +960,11 @@ function itemCard(it, equipped) {
   let h = '<div class="ic" style="border-color:' + R_.color + '"><div class="in" style="color:' + R_.color + '">' + it.name + (it.up ? ' <span class="up">+' + it.up + '</span>' : '') + '</div>' +
     '<div class="im">' + R_.name + ' · ' + SLOT_NAME[b.slot] + ' · рівень ' + it.ilvl + (equipped ? ' · одягнено' : '') + '</div>';
   for (const k in it.main) h += '<div class="ml">' + (k === 'atk' ? 'Атака' : k === 'def' ? 'Захист' : 'Здоров\'я') + ': <b>' + fmt(e[k] - (it.aff.filter(a => a.k === k).reduce((s, a) => s + a.v, 0))) + '</b></div>';
+  if (b.slot === 'weapon') h += '<div class="ml dim">' + (b.ranged ? 'Дальній бій' : b.hands === 2 ? 'Дворучна' : 'Одноручна') + (b.hands === 2 ? ' · друга рука зайнята' : '') + '</div>';
+  if (b.off) h += '<div class="ml dim">Клинок у другій руці: з одноручною зброєю +8% швидкості атаки</div>';
+  if (b.slot === 'shield' && P.equip.weapon && BASE[P.equip.weapon.base].hands === 2) h += '<div class="ml dim" style="color:#e0907a">Не діє, поки в руках дворучна зброя</div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">Швидкість: ' + (1 / b.cd).toFixed(2) + ' уд./с · досяжність ' + b.reach + '</div>';
+  if (it.fx) h += '<div class="fxl"><b>' + FXBY[it.fx.k].n + ':</b> ' + FXBY[it.fx.k].d(it.fx.v) + '</div>';
   for (const a of it.aff) h += '<div class="al">' + affLine(a.k, a.v * (AFFIX[a.k].v ? 1 + .05 * it.up : 1)) + '</div>';
   if (it.set && SETBY[it.set]) {
     const S_ = SETBY[it.set], have = setCounts(P.equip)[it.set] || 0;
@@ -942,7 +1009,7 @@ function renderInv() {
     '<div class="bag">' + (bag || '<p class="hint">Сумка порожня. Бий ворогів і відкривай скрині.</p>') + '</div><div class="detail">' + detail + '</div></div></div>';
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'inv';
   const nb = $('modalBox').querySelector('.bag'); if (nb) nb.scrollTop = bagScroll;
-  const pv = $('prev'); if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#2a2230'; g.fillRect(0, 0, 112, 112); const s = SPR.humanoid(heroLook(), { idle: 0 }); g.drawImage(s.c, 56 - s.ax * 3 + 4, 104 - s.ay * 3, s.c.width * 3, s.c.height * 3); }
+  const pv = $('prev'); if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#2a2230'; g.fillRect(0, 0, 112, 112); const s = SPR.humanoid(heroLook(), { idle: 0 }); g.imageSmoothingEnabled = (s.sc || 1) > 1; g.drawImage(s.c, 56 - s.ax * 3 + 4, 104 - s.ay * 3, s.c.width * 3 / (s.sc || 1), s.c.height * 3 / (s.sc || 1)); }
 }
 function setPanel() {
   const c = setCounts(P.equip), ids = Object.keys(c);

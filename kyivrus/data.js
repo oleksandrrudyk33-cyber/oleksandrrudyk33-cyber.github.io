@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Дані гри «Золотий стіл» ===== */
 const SLOTS = ['weapon', 'shield', 'helm', 'body', 'boots', 'amulet'];
-const SLOT_NAME = { weapon: 'Зброя', shield: 'Щит', helm: 'Шолом', body: 'Броня', boots: 'Взуття', amulet: 'Оберіг' };
+const SLOT_NAME = { weapon: 'Зброя', shield: 'Друга рука', helm: 'Шолом', body: 'Броня', boots: 'Взуття', amulet: 'Оберіг' };
 
 const RARITY = [
   { id: 'common', name: 'Звичайне', color: '#b9b9b9', mul: 1.0, aff: 0, w: 60 },
@@ -54,6 +54,96 @@ const BASES = [
   { id: 'am4', slot: 'amulet', n: 'Перунів знак', tier: 4, mod: 1, look: {} },
   { id: 'am5', slot: 'amulet', n: 'Золота гривна', tier: 5, mod: 1, look: {} }
 ];
+BASES.push(
+  { id: 'rogatyna', slot: 'weapon', n: 'Рогатина', tier: 1, mod: .95, cd: .95, reach: 28, look: { type: 'spear' } },
+  { id: 'kisten', slot: 'weapon', n: 'Кистень', tier: 1, mod: 1.05, cd: 1.0, reach: 18, look: { type: 'mace' } },
+  { id: 'topir', slot: 'weapon', n: 'Топір', tier: 2, mod: 1.15, cd: 1.05, reach: 21, look: { type: 'axe' } },
+  { id: 'skram', slot: 'weapon', n: 'Скрамасакс', tier: 2, mod: .95, cd: .78, reach: 20, look: { type: 'sword' } },
+  { id: 'ratyshche', slot: 'weapon', n: 'Ратище', tier: 3, mod: 1.2, cd: 1.0, reach: 32, look: { type: 'spear' } },
+  { id: 'kelep', slot: 'weapon', n: 'Келеп', tier: 3, mod: 1.4, cd: 1.2, reach: 21, look: { type: 'mace' } },
+  { id: 'berdysh', slot: 'weapon', n: 'Бердиш', tier: 4, mod: 1.5, cd: 1.2, reach: 26, look: { type: 'axe' } },
+  { id: 'bulat', slot: 'weapon', n: 'Булатна шабля', tier: 4, mod: 1.25, cd: .8, reach: 24, look: { type: 'saber' } },
+  { id: 'palash', slot: 'weapon', n: 'Палаш', tier: 5, mod: 1.5, cd: .7, reach: 26, look: { type: 'saber' } },
+  { id: 'rspear', slot: 'weapon', n: 'Князівський спис', tier: 5, mod: 1.45, cd: .85, reach: 34, look: { type: 'spear' } },
+
+  { id: 'pavesa', slot: 'shield', n: 'Павеза', tier: 1, mod: 1.1, look: { style: 'wicker' } },
+  { id: 'chervl', slot: 'shield', n: 'Червлений щит', tier: 2, mod: 1.1, look: { style: 'round' } },
+  { id: 'vshield', slot: 'shield', n: 'Варязький щит', tier: 3, mod: 1.12, look: { style: 'rimmed' } },
+  { id: 'romb', slot: 'shield', n: 'Ромбічний щит', tier: 4, mod: 1.1, look: { style: 'kite' } },
+  { id: 'gshield', slot: 'shield', n: 'Золочений щит', tier: 5, mod: 1.15, look: { style: 'royal' } },
+
+  { id: 'kolpak', slot: 'helm', n: 'Колпак', tier: 1, mod: 1.1, look: { style: 'cap' } },
+  { id: 'misyurka', slot: 'helm', n: 'Мисюрка', tier: 2, mod: 1.1, look: { style: 'cone' } },
+  { id: 'nhelm', slot: 'helm', n: 'Шолом із личиною', tier: 3, mod: 1.12, look: { style: 'nasal' } },
+  { id: 'ahelm', slot: 'helm', n: 'Шолом-ерихонка', tier: 4, mod: 1.1, look: { style: 'aventail' } },
+  { id: 'ghelm', slot: 'helm', n: 'Золотий шолом', tier: 5, mod: 1.15, look: { style: 'royal' } },
+
+  { id: 'kozhukh', slot: 'body', n: 'Кожух', tier: 1, mod: 1.1, look: { style: 'shirt' } },
+  { id: 'kuyak', slot: 'body', n: 'Куяк', tier: 2, mod: 1.1, look: { style: 'leather' } },
+  { id: 'bakhterets', slot: 'body', n: 'Бахтерець', tier: 3, mod: 1.12, look: { style: 'chain' } },
+  { id: 'yushman', slot: 'body', n: 'Юшман', tier: 4, mod: 1.1, look: { style: 'lamellar' } },
+  { id: 'kaftan', slot: 'body', n: 'Княжий кафтан', tier: 5, mod: 1.15, look: { style: 'royal' } },
+
+  { id: 'postoly', slot: 'boots', n: 'Постоли', tier: 1, mod: 1.1, look: { style: 'lapti' } },
+  { id: 'sapyan', slot: 'boots', n: 'Сап\'янові чоботи', tier: 2, mod: 1.1, look: { style: 'shoes' } },
+  { id: 'yukht', slot: 'boots', n: 'Юхтові чоботи', tier: 3, mod: 1.12, look: { style: 'boots' } },
+  { id: 'cboots', slot: 'boots', n: 'Кольчужні чоботи', tier: 4, mod: 1.1, look: { style: 'iron' } },
+  { id: 'gboots', slot: 'boots', n: 'Золочені чоботи', tier: 5, mod: 1.15, look: { style: 'royal' } },
+
+  { id: 'am1b', slot: 'amulet', n: 'Мідний хрестик', tier: 1, mod: 1, look: {} },
+  { id: 'am2b', slot: 'amulet', n: 'Ведмежий кіготь', tier: 2, mod: 1, look: {} },
+  { id: 'am3b', slot: 'amulet', n: 'Срібна гривна', tier: 3, mod: 1, look: {} },
+  { id: 'am4b', slot: 'amulet', n: 'Громовик', tier: 4, mod: 1, look: {} },
+  { id: 'am5b', slot: 'amulet', n: 'Золота монета Русі', tier: 5, mod: 1, look: {} }
+);
+/* ===== Особливі властивості (епічні й легендарні) ===== */
+const ITEM_FX = [
+  { id: 'burn', n: 'Пекельний вогонь', s: 'weapon,amulet', v: [.5, .9], d: v => '18% шанс підпалити ворога: +' + Math.round(v * 100) + '% шкоди' },
+  { id: 'thunder', n: 'Перунів грім', s: 'weapon,amulet', v: [.5, .9], d: v => 'Крит. удар б\'є блискавкою по сусіду: ' + Math.round(v * 100) + '% шкоди' },
+  { id: 'vamp', n: 'Жага перемоги', s: 'helm,body,amulet', v: [.04, .08], d: v => 'За кожне вбивство лікує ' + Math.round(v * 100) + '% здоров\'я' },
+  { id: 'greed', n: 'Золота лихоманка', s: 'boots,helm,amulet', v: [.25, .5], d: v => '+' + Math.round(v * 100) + '% золота за вбивство' },
+  { id: 'block', n: 'Відсіч', s: 'shield,body', v: [.10, .20], d: v => Math.round(v * 100) + '% шанс відбити удар повністю' },
+  { id: 'rage', n: 'Бойовий гнів', s: 'weapon,body,amulet', v: [.15, .30], d: v => '+' + Math.round(v * 100) + '% атаки, коли здоров\'я нижче 50%' }
+];
+const FXBY = {}; ITEM_FX.forEach(f => FXBY[f.id] = f);
+const TINTS = [null, '#7a3a3a', '#3a5a8a', '#3a6a4a', '#6a4a7a', '#8a6a2a', '#4a4a52', '#8a3a5a'];
+/* ===== Класи зброї: одноручна / дворучна / дальня / друга рука (замість щита) ===== */
+BASES.push(
+  // одноручні (з щитом або з другим клинком)
+  { id: 'hoe', slot: 'weapon', n: 'Мотика', tier: 1, mod: .9, cd: .95, reach: 20, look: { type: 'hoe' } },
+  { id: 'sickle', slot: 'weapon', n: 'Серп', tier: 1, mod: .85, cd: .72, reach: 18, look: { type: 'handaxe' } },
+  { id: 'flail', slot: 'weapon', n: 'Ціп', tier: 2, mod: 1.1, cd: 1.1, reach: 22, look: { type: 'flail' } },
+  { id: 'gsword', slot: 'weapon', n: 'Гладіус', tier: 3, mod: 1.05, cd: .78, reach: 22, look: { type: 'shortsword' } },
+  // дворучні (друга рука зайнята — щит не діє)
+  { id: 'scythe', slot: 'weapon', n: 'Коса', tier: 1, mod: 1.5, cd: 1.3, reach: 28, hands: 2, look: { type: 'scythe' } },
+  { id: 'pitchfork', slot: 'weapon', n: 'Вила', tier: 1, mod: 1.35, cd: 1.15, reach: 30, hands: 2, look: { type: 'pitchfork' } },
+  { id: 'greataxe', slot: 'weapon', n: 'Дворучна сокира', tier: 2, mod: 1.75, cd: 1.35, reach: 24, hands: 2, look: { type: 'axe2' } },
+  { id: 'claymore', slot: 'weapon', n: 'Дворучний меч', tier: 3, mod: 1.8, cd: 1.25, reach: 28, hands: 2, look: { type: 'claymore' } },
+  { id: 'halberd', slot: 'weapon', n: 'Алебарда', tier: 3, mod: 1.85, cd: 1.3, reach: 34, hands: 2, look: { type: 'halberd' } },
+  { id: 'warhammer', slot: 'weapon', n: 'Бойовий молот', tier: 4, mod: 2.1, cd: 1.4, reach: 24, hands: 2, look: { type: 'hammer' } },
+  { id: 'zweihand', slot: 'weapon', n: 'Цвайхандер', tier: 4, mod: 2.05, cd: 1.3, reach: 30, hands: 2, look: { type: 'claymore' } },
+  { id: 'kladenets', slot: 'weapon', n: 'Кладенець-велетень', tier: 5, mod: 2.4, cd: 1.3, reach: 32, hands: 2, look: { type: 'claymore' } },
+  { id: 'rhalberd', slot: 'weapon', n: 'Княжа алебарда', tier: 5, mod: 2.35, cd: 1.25, reach: 36, hands: 2, look: { type: 'halberd' } },
+  // дальній бій (дві руки)
+  { id: 'sbow', slot: 'weapon', n: 'Короткий лук', tier: 1, mod: .95, cd: 1.0, reach: 85, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'hbow', slot: 'weapon', n: 'Мисливський лук', tier: 2, mod: 1.15, cd: 1.0, reach: 95, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'xbow', slot: 'weapon', n: 'Арбалет', tier: 3, mod: 1.55, cd: 1.5, reach: 100, hands: 2, ranged: 1, look: { type: 'crossbow' } },
+  { id: 'lbow', slot: 'weapon', n: 'Довгий лук', tier: 4, mod: 1.35, cd: .9, reach: 110, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'hxbow', slot: 'weapon', n: 'Важкий арбалет', tier: 4, mod: 2.1, cd: 1.7, reach: 108, hands: 2, ranged: 1, look: { type: 'crossbow' } },
+  { id: 'rbow', slot: 'weapon', n: 'Княжий лук', tier: 5, mod: 1.8, cd: .8, reach: 115, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'gxbow', slot: 'weapon', n: 'Золотий арбалет', tier: 5, mod: 2.6, cd: 1.5, reach: 112, hands: 2, ranged: 1, look: { type: 'crossbow' } },
+  // друга рука: клинок замість щита (при одноручній зброї +8% швидкості атаки)
+  { id: 'knife', slot: 'shield', off: 1, n: 'Ніж', tier: 1, mod: 1, main: { atk: [2.0, 1.6] }, look: { type: 'dagger' } },
+  { id: 'hatchet2', slot: 'shield', off: 1, n: 'Топірець', tier: 1, mod: 1, main: { atk: [2.3, 1.7] }, look: { type: 'handaxe' } },
+  { id: 'dagger', slot: 'shield', off: 1, n: 'Кинджал', tier: 2, mod: 1, main: { atk: [2.1, 1.7] }, look: { type: 'dagger' } },
+  { id: 'smallaxe', slot: 'shield', off: 1, n: 'Малий топір', tier: 2, mod: 1, main: { atk: [2.4, 1.8] }, look: { type: 'handaxe' } },
+  { id: 'stiletto', slot: 'shield', off: 1, n: 'Стилет', tier: 3, mod: 1, main: { atk: [2.3, 1.9] }, look: { type: 'dagger' } },
+  { id: 'shorts', slot: 'shield', off: 1, n: 'Короткий меч', tier: 3, mod: 1, main: { atk: [2.6, 2.0] }, look: { type: 'shortsword' } },
+  { id: 'misericord', slot: 'shield', off: 1, n: 'Мізерикордія', tier: 4, mod: 1, main: { atk: [2.5, 2.0] }, look: { type: 'dagger' } },
+  { id: 'bulatknife', slot: 'shield', off: 1, n: 'Булатний ніж', tier: 4, mod: 1, main: { atk: [2.8, 2.1] }, look: { type: 'shortsword' } },
+  { id: 'rdagger', slot: 'shield', off: 1, n: 'Княжий кинджал', tier: 5, mod: 1, main: { atk: [2.8, 2.2] }, look: { type: 'dagger' } },
+  { id: 'gaxe', slot: 'shield', off: 1, n: 'Золотий топірець', tier: 5, mod: 1, main: { atk: [3.0, 2.3] }, look: { type: 'handaxe' } }
+);
 const BASE = {}; BASES.forEach(b => BASE[b.id] = b);
 
 /* основні характеристики за слотом: (a + b*ilvl) * mod * рідкість */
@@ -79,13 +169,21 @@ const AFFIXES = [
   { k: 'critDmg', s: 'weapon,amulet', lo: .08, hi: .16, god: 'Перуна', w: 5 },
   { k: 'luck', s: 'boots,amulet,helm,body,shield', lo: .05, hi: .12, god: 'Велеса', w: 5 },
   { k: 'lifesteal', s: 'weapon,amulet', lo: .01, hi: .025, god: 'Мокоші', w: 3 },
-  { k: 'regen', s: 'body,shield,amulet,boots', v: n => .25 + .1 * n, god: 'Мокоші', w: 4 }
+  { k: 'regen', s: 'body,shield,amulet,boots', v: n => .25 + .1 * n, god: 'Мокоші', w: 4 },
+  { k: 'dodge', s: 'boots,amulet,helm,body', lo: .02, hi: .05, god: 'Стрибога', w: 4 },
+  { k: 'thorns', s: 'shield,body', lo: .04, hi: .10, god: 'Перуна', w: 4 },
+  { k: 'goldPct', s: 'amulet,boots,helm', lo: .08, hi: .18, god: 'Велеса', w: 4 },
+  { k: 'xpPct', s: 'amulet,helm,body', lo: .06, hi: .14, god: 'Велеса', w: 3 },
+  { k: 'move', s: 'boots,amulet', lo: .05, hi: .12, god: 'Стрибога', w: 3 },
+  { k: 'dmgRed', s: 'body,shield', lo: .02, hi: .05, god: 'Дажбога', w: 3 },
+  { k: 'drop', s: 'amulet,helm,boots', lo: .06, hi: .14, god: 'Велеса', w: 3 }
 ];
 const AFFIX = {}; AFFIXES.forEach(a => AFFIX[a.k] = a);
 const STAT_LABEL = {
   atk: 'Атака', def: 'Захист', hp: 'Здоров\'я', atkPct: 'Атака', defPct: 'Захист', hpPct: 'Здоров\'я',
   spd: 'Швидкість атаки', crit: 'Шанс крит. удару', critDmg: 'Крит. шкода', luck: 'Удача',
-  lifesteal: 'Життєкрадіжка', regen: 'Відновлення здоров\'я'
+  lifesteal: 'Життєкрадіжка', regen: 'Відновлення здоров\'я',
+  dodge: 'Ухилення', thorns: 'Шипи', goldPct: 'Золото', xpPct: 'Досвід', move: 'Швидкість ходьби', dmgRed: 'Зменшення шкоди', drop: 'Шанс здобичі'
 };
 
 const LEGEND_NAMES = {
@@ -155,6 +253,22 @@ const ENEMIES = {
     look: { body: 'chain', helm: 'nasal', boots: 'boots', wType: 'axe', wTier: 3, shield: 'rimmed', skin: '#e8c4a0', hair: '#c9a43c', beard: 1 } },
   rebel: { n: 'Бунтівник', kind: 'human', hp: 1.4, atk: 1.3, spd: 30, rng: 18, cd: 1.1,
     look: { body: 'chain', bodyMain: '#8e5a5a', helm: 'aventail', boots: 'iron', wType: 'sword', wTier: 3, shield: 'kite', skin: '#e3b48e', hair: '#4a3020' } },
+  lynx: { n: 'Рись', kind: 'wolf', pal: 'lynx', hp: .7, atk: 1.15, spd: 58, rng: 11, cd: .85 },
+  direboar: { n: 'Лютий вепр', kind: 'boar', pal: 'direboar', hp: 1.9, atk: 1.25, spd: 36, rng: 13, cd: 1.3 },
+  archer: { n: 'Лучник', kind: 'human', hp: .75, atk: .95, spd: 30, rng: 92, cd: 1.5, ranged: 1,
+    look: { body: 'leather', bodyMain: '#4d6a3a', helm: 'cap', boots: 'shoes', wType: 'bow', wTier: 1, skin: '#e0b088', hair: '#5a3a1a' } },
+  shieldman: { n: 'Щитоносець', kind: 'human', hp: 1.7, atk: .85, spd: 26, rng: 17, cd: 1.3, armor: .45,
+    look: { body: 'chain', helm: 'nasal', boots: 'boots', wType: 'spear', wTier: 2, shield: 'rimmed', skin: '#e3b48e', hair: '#4a3020' } },
+  shaman: { n: 'Знахар', kind: 'human', hp: .95, atk: .55, spd: 28, rng: 18, cd: 1.4, heal: 1,
+    look: { body: 'shirt', bodyMain: '#d8d4c4', boots: 'lapti', wType: 'club', wTier: 1, skin: '#d9a98a', hair: '#e8e8e8', beard: 1 } },
+  berserk: { n: 'Берсерк', kind: 'human', hp: 1.3, atk: 1.3, spd: 36, rng: 17, cd: 1.0, enrage: 1,
+    look: { body: 'rags', bodyMain: '#7a2a2a', boots: 'lapti', wType: 'axe', wTier: 3, skin: '#e8c4a0', hair: '#c9a43c', beard: 1 } },
+  leshy: { n: 'Лісовик', kind: 'human', hp: 1.8, atk: 1.1, spd: 24, rng: 16, cd: 1.3, regen: .03,
+    look: { body: 'rags', bodyMain: '#3f6a38', boots: 'lapti', wType: 'club', wTier: 2, skin: '#7aa05a', hair: '#4f8a3a', beard: 1 } },
+  rusalka: { n: 'Русалка', kind: 'human', hp: .9, atk: 1.0, spd: 30, rng: 72, cd: 1.6, ranged: 1, poison: 1,
+    look: { body: 'shirt', bodyMain: '#7fc9b8', boots: null, skin: '#bfe0d8', hair: '#3f9a8a' } },
+  tat: { n: 'Тать', kind: 'human', hp: .8, atk: 1.5, spd: 54, rng: 14, cd: .8, dodge: .3,
+    look: { body: 'leather', bodyMain: '#2f2a36', helm: 'fur', boots: 'shoes', wType: 'sword', wTier: 2, skin: '#c99a68', hair: '#111' } },
   upyr: { n: 'Упир', kind: 'human', hp: 1.0, atk: 1.4, spd: 42, rng: 14, cd: .9,
     look: { body: 'shirt', bodyMain: '#4a4350', boots: 'lapti', skin: '#b9c9c2', hair: '#1a1a22', claws: 1 } }
 };
@@ -168,7 +282,7 @@ const ACTS = [
   { rank: 'Князь', tier: 5, title: 'Князь', story: 'Бояри й дружина кличуть тебе на золотий стіл. Лишилося здолати суперників і чудовисько, що тримає Київ у страху.' }
 ];
 
-const STAGES = [
+const STAGES_A = [
   { n: 'Рідне село', biome: 'village', pool: { wolf: 3, boar: 2 }, boss: { n: 'Вожак вовків', kind: 'wolf', big: 2, pal: 'darkwolf' } },
   { n: 'Дрімучий ліс', biome: 'forest', pool: { wolf: 3, boar: 2, bandit: 2 }, boss: { n: 'Ведмідь-шатун', kind: 'bear', big: 1 } },
   { n: 'Болото', biome: 'swamp', pool: { bog: 3, bandit: 2, wolf: 1 }, boss: { n: 'Болотяник-старійшина', kind: 'bog', big: 2 } },
@@ -190,6 +304,54 @@ const STAGES = [
   { n: 'Київ', biome: 'city', pool: { rebel: 2, varyag: 2, polovets: 2, upyr: 1 }, boss: { n: 'Змій Горинич', kind: 'dragon', big: 1 } }
 ];
 
+
+const STAGES_B = [
+  { n: 'Лісове урочище', biome: 'forest', pool: { wolf: 3, lynx: 2, leshy: 2 }, boss: { n: 'Лісовик-господар', kind: 'human', big: 2, e: 'leshy', look: { body: 'rags', bodyMain: '#2f5a2f', boots: 'lapti', wType: 'club', wTier: 2, skin: '#6a9a4a', hair: '#3f7a2f', beard: 1 } } },
+  { n: 'Заплавні луки', biome: 'river', pool: { boar: 3, wolf: 2, direboar: 1 }, boss: { n: 'Вепр-велетень', kind: 'boar', big: 2, pal: 'direboar' } },
+  { n: 'Вовче лігво', biome: 'forest', pool: { wolf: 3, lynx: 2, bandit: 1 }, boss: { n: 'Біла вовчиця', kind: 'wolf', big: 2, pal: 'whitewolf' } },
+
+  { n: 'Зимовий шлях', biome: 'winter', pool: { wolf: 3, bandit: 2, archer: 1 }, boss: { n: 'Морозний ватажок', kind: 'human', big: 2, e: 'shieldman', look: { body: 'chain', bodyMain: '#8aa4c4', helm: 'nasal', boots: 'iron', wType: 'axe', wTier: 3, shield: 'round', skin: '#e8c4a0', hair: '#dfe8f0', beard: 1 } } },
+  { n: 'Мавчин гай', biome: 'swamp', pool: { rusalka: 3, bog: 2, leshy: 1 }, boss: { n: 'Водяник', kind: 'bog', big: 2 } },
+  { n: 'Лісова застава', biome: 'road', pool: { bandit: 2, archer: 2, shieldman: 1 }, boss: { n: 'Отаман лучників', kind: 'human', big: 2, e: 'archer', look: { body: 'leather', bodyMain: '#4a3a24', helm: 'fur', boots: 'boots', wType: 'bow', wTier: 3, skin: '#d6a07a', hair: '#2f2418', beard: 1 } } },
+
+  { n: 'Рубіж на Росі', biome: 'river', pool: { pecheneg: 2, archer: 2, shieldman: 1 }, boss: { n: 'Печенізький хан', kind: 'human', big: 2, e: 'pecheneg', look: { body: 'lamellar', helm: 'fur', boots: 'boots', wType: 'saber', wTier: 3, shield: 'round', skin: '#c99a68', hair: '#111' } } },
+  { n: 'Спалене селище', biome: 'ruins', pool: { polovets: 2, berserk: 2, tat: 1 }, boss: { n: 'Лютий берсерк', kind: 'human', big: 2, e: 'berserk', look: { body: 'rags', bodyMain: '#8a2a2a', boots: 'lapti', wType: 'axe', wTier: 4, skin: '#e8c4a0', hair: '#c9701c', beard: 1 } } },
+  { n: 'Сторожова вежа', biome: 'mountain', pool: { shieldman: 2, archer: 2, varyag: 1 }, boss: { n: 'Воєвода-зрадник', kind: 'human', big: 2, e: 'rebel', look: { body: 'lamellar', bodyMain: '#6a3a3a', helm: 'aventail', boots: 'iron', wType: 'varsword', wTier: 4, shield: 'kite', skin: '#e3b48e', hair: '#2f2418' } } },
+
+  { n: 'Зимова облога', biome: 'winter', pool: { varyag: 2, shieldman: 2, archer: 2, shaman: 1 }, boss: { n: 'Північний ярл', kind: 'human', big: 2, e: 'varyag', look: { body: 'chain', bodyMain: '#7a8aa4', helm: 'aventail', boots: 'iron', wType: 'axe', wTier: 4, shield: 'rimmed', skin: '#e8c4a0', hair: '#c9a43c', beard: 1 } } },
+  { n: 'Руїни Вишгорода', biome: 'ruins', pool: { rebel: 2, berserk: 2, shaman: 2, tat: 1 }, boss: { n: 'Баба Яга', kind: 'human', big: 2, e: 'shaman', look: { body: 'rags', bodyMain: '#3a2a4a', boots: 'lapti', wType: 'club', wTier: 2, skin: '#a8b890', hair: '#dcdcdc', beard: 0 } } },
+  { n: 'Дике поле', biome: 'steppe', pool: { polovets: 3, archer: 2, tat: 2 }, boss: { n: 'Кочовий беклярибек', kind: 'human', big: 2, e: 'polovets', look: { body: 'lamellar', bodyMain: '#6a4a2a', helm: 'cone', boots: 'boots', wType: 'saber', wTier: 4, shield: 'round', skin: '#c99a68', hair: '#111' } } },
+
+  { n: 'Золоті ворота', biome: 'city', pool: { rebel: 2, shieldman: 3, archer: 2 }, boss: { n: 'Страж воріт', kind: 'human', big: 2, e: 'shieldman', look: { body: 'lamellar', bodyMain: '#a8a4b0', helm: 'aventail', boots: 'iron', wType: 'spear', wTier: 4, shield: 'kite', skin: '#e3b48e', hair: '#2f2418' } } },
+  { n: 'Чорний ліс', biome: 'forest', pool: { upyr: 3, leshy: 2, rusalka: 2, shaman: 1 }, boss: { n: 'Тугарин Змій', kind: 'dragon', big: 1 } },
+  { n: 'Тронна зала', biome: 'ruins', pool: { rebel: 2, berserk: 2, shaman: 2, archer: 2 }, boss: { n: 'Зрадник-воєвода', kind: 'human', big: 2, e: 'rebel', look: { body: 'royal', bodyMain: '#6a2a3a', helm: 'royal', boots: 'royal', wType: 'royal', wTier: 5, shield: 'royal', skin: '#e3b48e', hair: '#2f2418', beard: 1 } } }
+];
+/* порядок рівнів: по 6 на кожен акт; фінал — «Київ» */
+const STAGES = [];
+for (let a = 0; a < 5; a++) {
+  const A = STAGES_A.slice(a * 3, a * 3 + 3), B = STAGES_B.slice(a * 3, a * 3 + 3);
+  STAGES.push(...(a < 4 ? [A[0], B[0], A[1], B[1], B[2], A[2]] : [B[0], A[0], B[1], A[1], B[2], A[2]]));
+}
+const PER_ACT = STAGES.length / 5;
+
+/* ===== Прикмети дня: випадковий модифікатор рівня ===== */
+const OMENS = [
+  { id: 'moon', n: 'Повний місяць', d: 'Вороги сильніші, але золота більше', m: { ehp: 1.25, eatk: 1.15, gold: 1.45 } },
+  { id: 'fog', n: 'Густий туман', d: 'Більше ворогів і частіший лут', m: { enemy: 1.3, drop: 1.35 } },
+  { id: 'bless', n: 'Благодатний день', d: 'Більше золота, лут і досвід', m: { gold: 1.4, drop: 1.4, xp: 1.3 } },
+  { id: 'bad', n: 'Недобра прикмета', d: 'Вороги міцніші, але здобич рідкісніша', m: { ehp: 1.45, boost: 1, drop: 1.5 } },
+  { id: 'kupala', n: 'Ніч на Купала', d: 'Досвіду вдвічі більше', m: { xp: 2 } },
+  { id: 'hunt', n: 'Вдале полювання', d: 'Багато слабших ворогів — швидкі удари', m: { enemy: 1.6, ehp: .75, gold: 1.1 } }
+];
+/* ===== Вожаки (елітні вороги) ===== */
+const ELITES = [
+  { n: 'Міцний', hp: 2.4, atk: 1.1, c: '#8fd0ff' },
+  { n: 'Лютий', hp: 1.6, atk: 1.7, c: '#ff7a5a' },
+  { n: 'Прудкий', hp: 1.5, atk: 1.2, spd: 1.5, cd: .65, c: '#ffe27a' },
+  { n: 'Кривавий', hp: 1.8, atk: 1.3, vamp: .25, c: '#e84a7a' },
+  { n: 'Золотий', hp: 2.0, atk: 1.2, gold: 4, c: '#ffd24a' }
+];
+
 const FINAL_TEXT = 'Київ перепочиває. Бояри склали присягу, на лобі князя — шапка Мономаха, а під ногами — золотий стіл. Руська земля згадуватиме твоє ім\'я. Та вороги не сплять: Русь потребує тебе знову — сильніші вороги, краща здобич.';
 
 const BIOMES = {
@@ -200,6 +362,8 @@ const BIOMES = {
   river: { sky: ['#7ec8f0', '#e3f4ff'], far: '#79a58a', mid: '#5d9a5d', ground: '#5e9d4a', ground2: '#4a8a3a', path: '#b8935c', obj: 'oak', tree: 'oak', river: 1 },
   steppe: { sky: ['#e8c27a', '#fff0c8'], far: '#d6b36a', mid: '#c9a45a', ground: '#c8a95a', ground2: '#b3944a', path: '#a98a4e', obj: 'kurgan', tree: 'kurgan' },
   mountain: { sky: ['#6b88b0', '#d2deee'], far: '#8da2bf', mid: '#5a7a60', ground: '#4e6b4a', ground2: '#3d5a3c', path: '#7a6a55', obj: 'pine', tree: 'pine', peaks: 1 },
+  winter: { sky: ['#8aa4c4', '#e8f0f8'], far: '#b6c6da', mid: '#8da2b8', ground: '#e6edf4', ground2: '#cdd8e4', path: '#a9b1bc', obj: 'pine', tree: 'pine', snow: 1, peaks: 1 },
+  ruins: { sky: ['#4a2a2e', '#d98a52'], far: '#4e3c3e', mid: '#3c3032', ground: '#40363a', ground2: '#2f2729', path: '#5e4c46', obj: 'wall', tree: 'wall', dark: .1, fog: 1 },
   city: { sky: ['#f2a65a', '#ffe3ae'], far: '#c79868', mid: '#a67c52', ground: '#8a7a62', ground2: '#75664f', path: '#9b8a70', obj: 'wall', tree: 'wall' }
 };
 
@@ -252,7 +416,22 @@ const SETS = [
     bonus: { 2: { m: { xp: .15 }, d: '+15% досвіду' }, 4: { m: { hpPct: .10, luck: .08 }, d: '+10% здоров\'я, +8% удачі' }, 6: { m: { xp: .2, atkPct: .12, regenPct: .006 }, d: '+20% досвіду, +12% атаки, відновлення' } } },
   { id: 'knyaz', n: 'Регалії князя', color: '#e04848', act: 3,
     pieces: { weapon: 'Меч князя', shield: 'Княжий щит', helm: 'Княжа шапка', body: 'Княжа броня', boots: 'Княжі чоботи', amulet: 'Княжа гривна' },
-    bonus: { 2: { m: { atkPct: .06, defPct: .06 }, d: '+6% атаки й захисту' }, 4: { m: { hpPct: .12, goldPct: .12 }, d: '+12% здоров\'я, +12% золота' }, 6: { m: { atkPct: .12, dmgRed: .08, goldPct: .2, xp: .15 }, d: '+12% атаки, −8% шкоди, +20% золота, +15% досвіду' } } }
+    bonus: { 2: { m: { atkPct: .06, defPct: .06 }, d: '+6% атаки й захисту' }, 4: { m: { hpPct: .12, goldPct: .12 }, d: '+12% здоров\'я, +12% золота' }, 6: { m: { atkPct: .12, dmgRed: .08, goldPct: .2, xp: .15 }, d: '+12% атаки, −8% шкоди, +20% золота, +15% досвіду' } } },
+  { id: 'lisova', n: 'Лісова варта', color: '#6ad06a', act: 0,
+    pieces: { weapon: 'Лук лісничого', shield: 'Щит лісничого', helm: 'Капюшон лісничого', body: 'Куртка лісничого', boots: 'Постоли лісничого', amulet: 'Жолудь-оберіг' },
+    bonus: { 2: { m: { dodge: .05 }, d: '+5% ухилення' }, 4: { m: { move: .12, hpPct: .08 }, d: '+12% швидкості ходьби, +8% здоров\'я' }, 6: { m: { dodge: .08, crit: .06, regenPct: .004 }, d: '+8% ухилення, +6% крит. шансу, відновлення' } } },
+  { id: 'steppe', n: 'Степовий вершник', color: '#e0a050', act: 1,
+    pieces: { weapon: 'Шабля вершника', shield: 'Щит вершника', helm: 'Малахай', body: 'Степовий каптан', boots: 'Чоботи вершника', amulet: 'Тавро степу' },
+    bonus: { 2: { m: { spd: .07 }, d: '+7% швидкості атаки' }, 4: { m: { crit: .07, dodge: .05 }, d: '+7% крит. шансу, +5% ухилення' }, 6: { m: { spd: .1, critDmg: .4, move: .15 }, d: '+10% швидкості атаки, +40% крит. шкоди, +15% ходьби' } } },
+  { id: 'varyag', n: 'Північна варта', color: '#8ab4e8', act: 2,
+    pieces: { weapon: 'Секира варяга', shield: 'Щит варяга', helm: 'Шолом варяга', body: 'Кольчуга варяга', boots: 'Чоботи варяга', amulet: 'Молот Тора' },
+    bonus: { 2: { m: { thorns: .12 }, d: 'Шипи: 12% шкоди назад' }, 4: { m: { defPct: .12, hpPct: .08 }, d: '+12% захисту, +8% здоров\'я' }, 6: { m: { thorns: .2, dmgRed: .1, atkPct: .12 }, d: 'Шипи 20%, −10% шкоди, +12% атаки' } } },
+  { id: 'cargrad', n: 'Скарби Царгорода', color: '#e8d070', act: 3,
+    pieces: { weapon: 'Візантійський меч', shield: 'Візантійський щит', helm: 'Діадема', body: 'Парчевий каптан', boots: 'Сап\'янці', amulet: 'Золотий хрест' },
+    bonus: { 2: { m: { goldPct: .2, xp: .1 }, d: '+20% золота, +10% досвіду' }, 4: { m: { drop: .2, luck: .12 }, d: '+20% здобичі, +12% удачі' }, 6: { m: { goldPct: .35, xp: .25, luck: .2 }, d: '+35% золота, +25% досвіду, +20% удачі' } } },
+  { id: 'bohatyr', n: 'Богатирська міць', color: '#f08040', act: 4,
+    pieces: { weapon: 'Кладенець богатиря', shield: 'Щит богатиря', helm: 'Шолом богатиря', body: 'Лати богатиря', boots: 'Чоботи богатиря', amulet: 'Ілліна гривна' },
+    bonus: { 2: { m: { hpPct: .12 }, d: '+12% здоров\'я' }, 4: { m: { atkPct: .15, lifesteal: .03 }, d: '+15% атаки, +3% життєкрадіжки' }, 6: { m: { atkPct: .2, hpPct: .2, dmgRed: .12, critDmg: .4 }, d: '+20% атаки, +20% здоров\'я, −12% шкоди, +40% крит. шкоди' } } }
 ];
 const SETBY = {}; SETS.forEach(s => SETBY[s.id] = s);
 
