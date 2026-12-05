@@ -79,6 +79,8 @@ const SPR2 = (() => {
       rect(x, -2, -50, 4, 58, WOOD[0]); rect(x, 0.5, -50, 1.5, 58, WOOD[1]);
       path(x, [[2, -48], [14, -52], [20, -42], [14, -32], [2, -34]], lg(x, 2, -52, 20, -32, m[0], m[1]));
       line(x, [4, -46], [16, -46], '#ffffff', .9);
+    } else if (type === 'bow') {
+      limb(x, [[2, 8], [10, -10], [2, -28]], lg(x, 0, -28, 10, 8, WOOD[0], WOOD[1]), 2.4); line(x, [2, 8], [2, -28], 'rgba(235,235,225,.9)', .6); line(x, [2, -10], [14, -10], '#cfd2d8', .8);
     } else if (type === 'spear') {
       rect(x, -1.8, -70, 3.6, 84, WOOD[0]); rect(x, .4, -70, 1.4, 84, WOOD[1]);
       poly(x, [[-4.5, -70], [0, -90], [4.5, -70], [0, -66]], lg(x, -4, -90, 4, -66, m[0], m[1])); line(x, [0, -86], [0, -70], '#fff', .8);
@@ -136,7 +138,7 @@ const SPR2 = (() => {
     } else if (st === 'fur') {
       path(x, [[hx - 14, hy - 1], [hx - 15, hy - 10], [hx - 6, hy - 18], [hx + 4, hy - 20], [hx + 14, hy - 12], [hx + 14, hy - 1], [hx + 8, hy + 1], [hx - 8, hy + 1]], lg(x, hx - 14, hy - 20, hx + 14, hy, '#8a7058', '#4a3828'));
       for (let i = 0; i < 9; i++) line(x, [hx - 13 + i * 3.2, hy - 1], [hx - 14 + i * 3.2, hy - 7 - (i % 3)], '#b09a80', .9);
-      path(x, [[hx - 10, hy - 2], [hx + 12, hy - 2], [hx + 12, hy + 2], [hx - 10, hy + 2]], '#2e2218');
+      path(x, [[hx - 12, hy - 7], [hx + 12, hy - 7], [hx + 12, hy - 4], [hx - 12, hy - 4]], '#2e2218');
     } else {
       const royal = st === 'royal', col = royal ? GOLD : ['#e8ecf1', '#7b838f'];
       if (st === 'cone') {
@@ -266,6 +268,9 @@ const SPR2 = (() => {
     boar: { fur: '#7a5538', dark: '#3e2616', belly: '#a8805e', snout: '#d89a98', eye: '#ffffff' },
     bear: { fur: '#7a5638', dark: '#3a271a', belly: '#9a7a58', snout: '#b08a68', eye: '#f5d76e' },
     werebear: { fur: '#4d4856', dark: '#1e1a24', belly: '#6a6472', snout: '#7a7080', eye: '#ff4a4a' },
+    lynx: { fur: '#c9a36a', dark: '#4a3322', belly: '#efe0c4', eye: '#9be04a' },
+    direboar: { fur: '#4a3a34', dark: '#1e1612', belly: '#7a6258', snout: '#c08080', eye: '#ff5a3a' },
+    whitewolf: { fur: '#eef2f6', dark: '#9aa6b6', belly: '#ffffff', eye: '#5ac8ff' },
     bog: { fur: '#5f9058', dark: '#2f4f32', belly: '#8cb86a', eye: '#ffe14a' }
   };
   function legsSwing(f) { return [[5, -5], [0, 0], [-5, 5], [0, 0]][f.leg | 0]; }
