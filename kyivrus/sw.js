@@ -1,6 +1,6 @@
 /* Службовий скрипт гри «Золотий стіл»: мережа в пріоритеті (завжди свіжа версія), офлайн — з кешу. */
-var CACHE = "zolotyi-stil-v2";
-var SHELL = ["./", "./index.html", "./data.js", "./audio.js", "./sprites.js", "./game.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
+var CACHE = "zolotyi-stil-v3";
+var SHELL = ["./", "./index.html", "./data.js", "./audio.js", "./sprites.js", "./sprites2.js", "./game.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
