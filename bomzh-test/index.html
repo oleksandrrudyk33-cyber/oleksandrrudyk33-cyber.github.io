@@ -168,9 +168,9 @@ body[data-tab="game"] .nav [data-t="game"]{background:var(--sun)}
 .down{color:#c0245c;font-size:12px}
 .kindtag{padding:2px 10px;border-radius:999px;border:3px solid var(--ink);font-family:var(--font-d);font-weight:800;font-size:12px;background:#fff}
 .kindtag.boss{background:var(--pink);color:#fff}.kindtag.ice{background:#bfeaff}.kindtag.score{background:var(--sun)}
-.ice{position:absolute;width:calc(100%/7);height:calc(100%/7);z-index:3;pointer-events:none;border:3px solid rgba(255,255,255,.95);border-radius:8px;background:linear-gradient(135deg,rgba(190,235,255,.62),rgba(120,200,240,.45));box-shadow:inset 0 0 0 2px #4fb4e6,0 0 6px rgba(79,180,230,.6)}
-.ice::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.7) 42%,transparent 46%)}
-.ice.crack{animation:crack .38s forwards}
+.ice-cell{position:absolute;width:calc(100%/7);height:calc(100%/7);z-index:3;pointer-events:none;border:3px solid rgba(255,255,255,.95);border-radius:8px;background:linear-gradient(135deg,rgba(190,235,255,.62),rgba(120,200,240,.45));box-shadow:inset 0 0 0 2px #4fb4e6,0 0 6px rgba(79,180,230,.6)}
+.ice-cell::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.7) 42%,transparent 46%)}
+.ice-cell.crack{animation:crack .38s forwards}
 @keyframes crack{50%{transform:scale(1.12)}100%{transform:scale(1.4);opacity:0}}
 .tile.rainbow::after{content:"";position:absolute;inset:2%;border-radius:50%;background:conic-gradient(#e8336d,#ffc21a,#7acb3f,#4fd1ff,#6b4de0,#e8336d);z-index:-1;animation:spin 2s linear infinite;opacity:.85}
 .boosters{display:flex;gap:10px;justify-content:center;margin-top:14px}
@@ -316,7 +316,7 @@ button:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 @keyframes city-sparks { from { opacity: 1; transform: scale(.65) rotate(0); } to { opacity: 0; transform: scale(2.5) rotate(30deg); } }
 .tile.rainbow .in { background: linear-gradient(135deg,#f0c7f1,#c6e9fc,#bbeeda); }
 .tile .bombbadge { z-index: 2; }
-.ice { border-width: 2px; background: linear-gradient(135deg,#b8edff24,#408ed845); }
+.ice-cell { border-width: 2px; background: linear-gradient(135deg,#b8edff24,#408ed845); }
 .combo { color: var(--amber); -webkit-text-stroke: 4px #152131; animation: city-combo 1s ease-out forwards; }
 @keyframes city-combo { 0% { transform: translate(-50%,-26%) scale(.79); opacity: 0; } 23%,65% { transform: translate(-50%,-50%) scale(1); opacity: 1; } 100% { transform: translate(-50%,-85%) scale(1.04); opacity: 0; } }
 
@@ -331,6 +331,12 @@ button:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
 .boosters { gap: clamp(8px, 2vw, 14px); }
 .tierh::after { background: var(--line); height: 1px; }
 .tierh .lock { color: #8b3553; }
+#life-passed-title { margin: 8px 0 0; font-size: 16px; }
+.life-passed { border: 1px solid var(--line); border-radius: 9px; background: #f2f6f8; }
+.life-passed summary { padding: 9px 10px; cursor: pointer; font-weight: 800; }
+.life-passed summary:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.life-passed .tier { padding: 0 9px 9px; }
+.life-count { display: inline-block; margin-left: 5px; color: var(--muted); font-size: 13px; }
 .item,.ach,.contract { border: 1px solid var(--line); background: #fcfdfe; }
 .item.owned,.ach.got { background: #e1f3eb; border-color: #9dc9b9; }
 .item.locked { background: #eef3f6; opacity: 1; }
@@ -755,22 +761,36 @@ function costChips(c){
 function renderLife(){
   const el=$('#p-life');
   const owned=ITEMS.filter(i=>S.owned[i.id]).length;
+  const expanded=new Set([...el.querySelectorAll('details[data-life-tier][open]')].map(stage=>Number(stage.dataset.lifeTier)));
   let h=`<h2>Життя</h2><p class="sub">Куплено ${owned} з ${ITEMS.length}. Ресурси добувай у грі, гроші капають самі.</p>`;
+  const passed=[];
   for(let t=1;t<=6;t++){
     const open=tierOpen(t);
-    h+=`<div class="tier"><div class="tierh">Етап ${t}: ${TIERS[t]}${open?'':' <span class="lock">заблоковано</span>'}</div>`;
-    for(const i of ITEMS.filter(x=>x.tier===t)){
+    const items=ITEMS.filter(i=>i.tier===t);
+    const bought=items.filter(i=>S.owned[i.id]).length;
+    const complete=open&&(t<6?tierOpen(t+1):bought===items.length);
+    const title=`Етап ${t}: ${TIERS[t]}`;
+    let cards='';
+    for(const i of items){
       const has=!!S.owned[i.id];
-      h+=`<div class="item ${has?'owned':''} ${open?'':'locked'}" data-item="${i.id}">
+      cards+=`<div class="item ${has?'owned':''} ${open?'':'locked'}" data-item="${i.id}">
         <div class="irow"><div><span class="icat ${i.c}">${i.cat}</span><div class="iname">${i.name}</div></div><div class="iinc">+${fmt(i.inc)} ₴/с</div></div>
         <p class="idesc">${i.desc}</p>`;
-      if(has) h+=`<div class="stamp">Є в тебе</div>`;
-      else if(open) h+=`<div class="costs">${costChips(i.cost)}</div><button class="btn" data-buy-item="${i.id}">Купити</button>`;
-      else h+=`<div class="idesc">Візьми 2 пункти з етапу ${t-1}, щоб відкрити.</div>`;
-      h+=`</div>`;
+      if(has) cards+=`<div class="stamp">Є в тебе</div>`;
+      else if(open) cards+=`<div class="costs">${costChips(i.cost)}</div><button class="btn" data-buy-item="${i.id}">Купити</button>`;
+      else cards+=`<div class="idesc">Візьми 2 пункти з етапу ${t-1}, щоб відкрити.</div>`;
+      cards+=`</div>`;
     }
-    h+=`</div>`;
+    if(complete){
+      passed.unshift(`<details class="life-passed" data-life-tier="${t}"${expanded.has(t)?' open':''}>
+        <summary>${title} <span class="life-count">${bought}/${items.length}</span></summary>
+        <div class="tier">${cards}</div>
+      </details>`);
+    }else{
+      h+=`<div class="tier"><div class="tierh">${title}${open?'':' <span class="lock">заблоковано</span>'}</div>${cards}</div>`;
+    }
   }
+  if(passed.length)h+=`<section class="tier" aria-labelledby="life-passed-title"><h3 id="life-passed-title">Пройдені етапи</h3>${passed.join('')}</section>`;
   el.innerHTML=h;updateAfford();
 }
 const boostCost=b=>Math.round(b.base+incomeBase()*b.k);
@@ -960,7 +980,7 @@ function newLevel(){
   const cells=[];for(let i=0;i<N*N;i++)cells.push(i);cells.sort(()=>Math.random()-.5);
   for(let i=0;i<lv.ice;i++){
     const r=Math.floor(cells[i]/N),c=cells[i]%N;G.ice[r][c]=true;
-    const el=document.createElement('div');el.className='ice';el.style.left=(c*100/N)+'%';el.style.top=(r*100/N)+'%';boardEl.appendChild(el);G.iceEl[r][c]=el;
+    const el=document.createElement('div');el.className='ice-cell';el.style.left=(c*100/N)+'%';el.style.top=(r*100/N)+'%';boardEl.appendChild(el);G.iceEl[r][c]=el;
   }
   G.kind=lv.kind;G.boss=lv.boss;G.goals=lv.goals;G.moves=lv.moves;G.score=0;G.maxCombo=0;
   G.got={cash:0,str:0,know:0,net:0};G.busy=false;G.sel=null;G.armed=null;G.active=true;
