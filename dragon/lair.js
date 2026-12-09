@@ -16,6 +16,8 @@ const SYMBOLS = {
 const symbol = name => `<svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${SYMBOLS[name]}"/></svg>`;
 
 const assets = name => `./assets/${name}.webp`;
+const artImage = (name, css, size) => `<img src="${assets(name)}" class="${css}" width="${size}" height="${size}" alt="" draggable="false">`;
+const sceneImage = name => `<div class="scene-image">${artImage(name, '', 560)}</div>`;
 const stageArt = (stage, small = false) => assets(`stage-${small ? 'thumb-' : ''}${stage}`);
 const STAGE_COPY = [
   'Перша іскра вже жевріє. Зігрій яйце, щоб із нього вилупився дракон.',
@@ -183,6 +185,17 @@ function previewOutfit(key) {
   document.querySelector(`[data-preview="${key}"]`)?.focus();
 }
 
+function dragonModel(stage, look, label) {
+  const body = 'model-body-' + stage;
+  return `<div class="live-model" data-form="${stage}" data-color="${look.col}" role="img" aria-label="${label}">
+    ${artImage('model-wing-' + look.wing, 'model-layer model-wings', 500)}
+    ${artImage('model-horn-' + look.horn, 'model-layer model-horns', 360)}
+    ${artImage(body, 'model-layer model-body', 480)}
+    ${look.col === 'rainbow' ? `<div class="model-layer model-body model-rainbow" style="--body-art:url('${assets(body)}')"></div>` : ''}
+    ${look.out === 'none' ? '' : artImage('model-out-' + look.out, 'model-layer model-outfit outfit-' + look.out, 360)}
+  </div>`;
+}
+
 function renderLook() {
   const slot = SLOTS.find(item => item.id === wardrobeCategory);
   const [previewSlot, previewId] = lookPreview ? lookPreview.split(':') : [];
@@ -195,7 +208,7 @@ function renderLook() {
       <aside class="model-panel card">
         <div class="model-image">
           <img src="${stageArt(form)}" alt="" width="720" height="720">
-          <div class="live-model" role="img" aria-label="${previewName || 'Поточний образ дракона'}">${dragonSVG(form, look, HATCH, false)}</div>
+          ${dragonModel(form, look, previewName || 'Поточний образ дракона')}
         </div>
         <div class="model-caption"><small>${lookPreview || S.stage === 0 ? 'Примірка' : 'Поточний образ'}</small><strong>${previewName || STAGES[form]}</strong></div>
       </aside>

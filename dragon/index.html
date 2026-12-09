@@ -41,7 +41,6 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 /* top */
 .top{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;padding:12px}
 .scene{position:relative;border:4px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;aspect-ratio:200/230;align-self:start}
-.scene svg{display:block;width:100%;height:100%}
 .char-wrap{width:100%;height:100%;animation:bob 2.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-3px)}}
 .logo{font-family:var(--font-d);font-style:italic;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--pink)}
@@ -56,7 +55,6 @@ button:focus-visible{outline:4px solid var(--teal);outline-offset:2px}
 .chip .ico{flex:none}
 .chip span{overflow:hidden;text-overflow:ellipsis}
 .ico{width:22px;height:22px;display:inline-block}
-.ico svg{width:100%;height:100%;display:block}
 .bar{position:relative;height:24px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
 .bar i{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(45deg,var(--pink) 0 10px,#ff9a4d 10px 20px);transition:width .4s}
 .bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-weight:800;font-size:12px;letter-spacing:.03em;text-shadow:0 0 3px #fff,0 0 3px #fff}
@@ -101,7 +99,6 @@ body[data-screen="lair"] .top{grid-template-columns:150px minmax(0,1fr)}
 .enemy{display:none;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 12px;margin-top:12px}
 .enemy.on{display:grid}
 .eport{width:64px;height:64px;border:3px solid var(--ink);border-radius:12px;background:#fff;overflow:hidden}
-.eport svg{width:100%;height:100%;display:block}
 .enemy.hit .eport{animation:shake .3s}
 .ename{font-family:var(--font-d);font-weight:900;font-size:16px;margin-bottom:4px}
 .ebar{position:relative;height:22px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
@@ -115,7 +112,6 @@ body[data-screen="lair"] .top{grid-template-columns:150px minmax(0,1fr)}
 .board.bite{animation:shake .35s}
 .tile{position:absolute;left:0;top:0;width:calc(100%/7);height:calc(100%/7);transition:transform .26s cubic-bezier(.35,1.25,.55,1);cursor:pointer}
 .tile .in{position:absolute;inset:5%;transition:transform .15s}
-.tile .in svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 0 rgba(20,8,30,.5))}
 .tile.sel .in{transform:scale(1.14) rotate(-6deg)}
 .tile.sel::before{content:"";position:absolute;inset:4%;border:4px dashed var(--sun);border-radius:50%;animation:spin 2s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -170,7 +166,6 @@ body[data-screen="lair"] .top{grid-template-columns:150px minmax(0,1fr)}
 .xpbar span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-d);font-weight:800;font-size:12px;text-shadow:0 0 3px #fff,0 0 3px #fff}
 .swatch{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink);flex:none}
 .bico{display:block;width:100%;height:100%}
-.bico svg{width:100%;height:100%;display:block}
 .item .bico{width:46px;height:46px;flex:none}
 .bmid{flex:1;min-width:0}
 .boosters{display:flex;gap:10px;justify-content:center;margin-top:14px}
@@ -184,9 +179,7 @@ body[data-screen="lair"] .top{grid-template-columns:150px minmax(0,1fr)}
 @keyframes in{from{transform:scale(.85);opacity:0}}
 .modal h2{font-size:28px;line-height:1.05;color:var(--pink);text-shadow:2px 2px 0 var(--ink)}
 .modal p{margin:0}
-.eart{width:100%;display:block;border:4px solid var(--ink);border-radius:12px;background:#fff}
 .dscene{width:min(230px,70%);margin:0 auto;border:4px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;aspect-ratio:200/230}
-.dscene svg{width:100%;height:100%;display:block}
 .mini{padding:5px 10px;border:3px solid var(--ink);border-radius:10px;background:#fff;font-size:13px;box-shadow:3px 3px 0 var(--ink)}
 .mini[aria-pressed="false"]{background:#d8d2e2;color:#7a6c91;box-shadow:none}
 .mchips{display:flex;gap:6px;flex-wrap:wrap}
@@ -206,13 +199,6 @@ body[data-screen="lair"] .top{grid-template-columns:150px minmax(0,1fr)}
 @keyframes shock{50%{transform:translateX(3px)}}
 .char-wrap.think{animation:think 1.2s}
 @keyframes think{50%{transform:rotate(3deg)}}
-.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
-@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
-.egg{transform-origin:100px 200px;animation:wobble 3s ease-in-out infinite}
-.egg.hot{animation-duration:.7s}
-@keyframes wobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
-.ember{animation:float 2.2s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-8px);opacity:.4}}
 .kindtag{padding:2px 10px;border-radius:999px;border:3px solid var(--ink);font-family:var(--font-d);font-weight:800;font-size:12px;background:#fff}
 .kindtag.boss{background:var(--pink);color:#fff}.kindtag.ice{background:#bfeaff}.kindtag.hunt{background:#ffd0a8}.kindtag.collect{background:var(--sun)}
 .ice{position:absolute;width:calc(100%/7);height:calc(100%/7);z-index:3;pointer-events:none;border:3px solid rgba(255,255,255,.95);border-radius:8px;background:linear-gradient(135deg,rgba(190,235,255,.62),rgba(120,200,240,.45));box-shadow:inset 0 0 0 2px #4fb4e6,0 0 6px rgba(79,180,230,.6)}
@@ -325,157 +311,34 @@ body[data-screen="lair"] .top{grid-template-columns:150px minmax(0,1fr)}
 
 <script src="./lair.js"></script>
 <script>
-const INK='#2b1233';
 const N=7;
 const $=s=>document.querySelector(s);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=n=>Math.floor(Math.random()*n);
-const OL=`stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
-const OL4=`stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
-const OL3=`stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 
 /* ---------- tile art ---------- */
-const TILE_ART=[
-  ...['gold','meat','fire','gems'].map(k=>`<img src="${assets('tile-'+k)}" alt="" width="144" height="144" draggable="false">`),
-  `<svg viewBox="0 0 100 100"><path d="M50 10 Q86 14 86 46 Q86 78 50 92 Q14 78 14 46 Q14 14 50 10Z" fill="#3fbf7a" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M50 22 Q74 26 74 46 Q74 68 50 80 Q26 68 26 46 Q26 26 50 22Z" fill="#6fe0a0" stroke="#1f8a52" stroke-width="3"/><path d="M50 30 V74 M36 44 Q50 54 64 44 M34 58 Q50 68 66 58" stroke="#1f8a52" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M28 28 Q34 20 44 18" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`
-];
-const BOMB_SVG=`<svg class="bombbadge" viewBox="0 0 100 100"><circle cx="72" cy="72" r="20" fill="${INK}" stroke="#fff" stroke-width="4"/><path d="M72 52 Q76 42 84 42" stroke="#ffc21a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="86" cy="40" r="5" fill="#ff5a1f"/><circle cx="65" cy="65" r="5" fill="#fff" opacity=".6"/></svg>`;
+const TILE_ART=['gold','meat','fire','gems','shield'].map(k=>artImage('tile-'+k,'',144));
+const BOMB_ART=artImage('tile-bomb','bombbadge',144);
 const RES=[{k:'gold',n:'Золото',t:0},{k:'meat',n:"М'ясо",t:1},{k:'fire',n:'Жар',t:2},{k:'gems',n:'Самоцвіти',t:3}];
 const ico=k=>`<span class="ico">${TILE_ART[RES.find(r=>r.k===k).t]}</span>`;
 
 /* ---------- dragon art ---------- */
 const PAL={
- green:{n:'Лісовий зелений',body:'#4cc36b',belly:'#ffe9a8',dark:'#2e8f4a',mem:'#8be39b',spike:'#ffc21a',eye:'#ffb300',sw:'#4cc36b'},
- red:{n:'Вогняний червоний',body:'#e8453c',belly:'#ffd6a0',dark:'#a62a24',mem:'#ff8a5c',spike:'#ffe27a',eye:'#ffe14a',sw:'#e8453c'},
- blue:{n:'Морський синій',body:'#3f8cff',belly:'#d8f1ff',dark:'#2358b8',mem:'#8fc2ff',spike:'#ffffff',eye:'#ffe14a',sw:'#3f8cff'},
- purple:{n:'Чарівний фіолетовий',body:'#8b5cf6',belly:'#f0d9ff',dark:'#5b36c2',mem:'#b69cf5',spike:'#ffc21a',eye:'#ffe14a',sw:'#8b5cf6'},
- pink:{n:'Цукерково-рожевий',body:'#ff6fa8',belly:'#ffe3ef',dark:'#c43d77',mem:'#ffa6c9',spike:'#ffffff',eye:'#7a2cff',sw:'#ff6fa8'},
- gold:{n:'Золотий',body:'#ffc21a',belly:'#fff3b8',dark:'#c98a00',mem:'#ffe27a',spike:'#e8336d',eye:'#e8336d',sw:'#ffc21a'},
- black:{n:'Нічний чорний',body:'#454560',belly:'#a0a6c4',dark:'#1d1d2b',mem:'#7a7ab0',spike:'#ff5a1f',eye:'#ff5a1f',sw:'#454560'},
- white:{n:'Крижаний білий',body:'#e8f4ff',belly:'#ffffff',dark:'#8fb7d8',mem:'#bfe6ff',spike:'#4fd1ff',eye:'#2f9be0',sw:'#e8f4ff'},
- rainbow:{n:'Райдужний',body:'#ff9a4d',belly:'#fff3d0',dark:'#b05a1a',mem:'#b69cf5',spike:'#ffffff',eye:'#7a2cff',sw:'linear-gradient(135deg,#ff5a5a,#ffc21a,#7acb3f,#4fd1ff,#b69cf5)'}
+ green:{n:'Лісовий зелений',sw:'#4cc36b'},
+ red:{n:'Вогняний червоний',sw:'#e8453c'},
+ blue:{n:'Морський синій',sw:'#3f8cff'},
+ purple:{n:'Чарівний фіолетовий',sw:'#8b5cf6'},
+ pink:{n:'Цукерково-рожевий',sw:'#ff6fa8'},
+ gold:{n:'Золотий',sw:'#ffc21a'},
+ black:{n:'Нічний чорний',sw:'#454560'},
+ white:{n:'Крижаний білий',sw:'#e8f4ff'},
+ rainbow:{n:'Райдужний',sw:'linear-gradient(135deg,#ff5a5a,#ffc21a,#7acb3f,#4fd1ff,#b69cf5)'}
 };
-const bricks=(w,h,c)=>{let s='';for(let y=0;y<h;y+=18)for(let x=(y/18%2)*14-14;x<w;x+=28)s+=`<rect x="${x}" y="${y}" width="26" height="16" rx="2" fill="${c}"/>`;return s;};
-const BG=[
- /* 0 warm cave with the nest */
- `<rect width="200" height="230" fill="#2f1d46"/>${bricks(200,196,'#3a2556')}<circle cx="40" cy="60" r="46" fill="#ff8a3a" opacity=".22"/><rect x="14" y="40" width="8" height="30" fill="#6b4a2a" stroke="${INK}" stroke-width="3"/><path d="M18 40 Q10 26 18 14 Q28 28 18 40Z" fill="#ffb02a" stroke="${INK}" stroke-width="3"/><rect y="206" width="200" height="24" fill="#1c1030"/>`,
- /* 1 dawn hill */
- `<rect width="200" height="230" fill="#ffd9a0"/><circle cx="150" cy="70" r="26" fill="#fff2b0"/><ellipse cx="46" cy="44" rx="30" ry="11" fill="#fff"/><ellipse cx="68" cy="50" rx="20" ry="9" fill="#fff"/><path d="M0 170 Q50 130 110 160 T200 150 V230 H0Z" fill="#8fd16a" stroke="${INK}" stroke-width="4"/><rect y="208" width="200" height="22" fill="#5da24a"/>`,
- /* 2 forest */
- `<rect width="200" height="230" fill="#9be7ff"/><ellipse cx="150" cy="40" rx="28" ry="10" fill="#fff"/>${[10,48,150,184].map((x,i)=>`<path d="M${x} ${210} L${x+20} ${70+i*10} L${x+40} 210Z" fill="${i%2?'#2f8f4a':'#3aa85a'}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`).join('')}<rect y="208" width="200" height="22" fill="#4a8a3a"/>`,
- /* 3 mountains */
- `<rect width="200" height="230" fill="#b8c6ff"/><path d="M-10 210 L50 70 L110 210Z" fill="#8892a8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M40 98 L50 70 L60 98 L50 92Z" fill="#fff"/><path d="M80 210 L150 50 L220 210Z" fill="#6f7a92" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M136 88 L150 50 L164 88 L150 80Z" fill="#fff"/><ellipse cx="100" cy="40" rx="24" ry="9" fill="#fff"/><rect y="208" width="200" height="22" fill="#5a6378"/>`,
- /* 4 volcano */
- `<rect width="200" height="230" fill="#ff9a6a"/><circle cx="40" cy="48" r="22" fill="#ffe27a"/><path d="M20 210 L78 80 L122 80 L186 210Z" fill="#5a3a3a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M78 80 L122 80 L112 70 L88 70Z" fill="#ff5a1f" stroke="${INK}" stroke-width="4"/><path d="M100 80 Q96 120 110 150 Q104 180 112 210" stroke="#ff5a1f" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="96" cy="48" r="8" fill="#6b4a4a"/><circle cx="110" cy="34" r="11" fill="#7a5a5a"/><rect y="208" width="200" height="22" fill="#3a2424"/>`,
- /* 5 stormy night sky */
- `<rect width="200" height="230" fill="#1a1646"/>${Array.from({length:18},(_,i)=>`<circle cx="${(i*47)%190+6}" cy="${(i*31)%150+6}" r="${i%3?1.2:2}" fill="#fff6b0"/>`).join('')}<circle cx="150" cy="60" r="30" fill="#fff6c8"/><circle cx="140" cy="52" r="6" fill="#e8dca0"/><circle cx="162" cy="70" r="8" fill="#e8dca0"/><ellipse cx="40" cy="190" rx="60" ry="22" fill="#3a3478"/><ellipse cx="170" cy="204" rx="70" ry="24" fill="#2e2a68"/><path d="M60 20 L50 46 L60 46 L52 72" stroke="#ffe27a" stroke-width="3" fill="none" stroke-linejoin="round"/>`
-];
 const STAGES=['Яйце','Дракошка','Дракончик','Молодий дракон','Дорослий дракон','Могутній дракон'];
 const STAGE_LV=[0,1,5,10,17,26];
 const EVO=[null,null,{gold:300,fire:60,gems:8},{gold:3000,fire:220,gems:40},{gold:40000,fire:900,gems:150},{gold:600000,fire:4000,gems:600}];
 const HATCH=12;
-const BS=[0,.52,.65,.78,.92,1.04], HS=[0,1.4,1.26,1.12,1.03,1], WS=[0,.5,.66,.82,1,1.16];
-const mirror=g=>`<g transform="translate(200 0) scale(-1 1)">${g}</g>`;
-function wingL(st,P){
-  if(st==='feather'){
-    let g='';[64,46,28,10,-8].forEach((a,i)=>{g+=`<ellipse cx="${34+i}" cy="132" rx="${40-i*1.5}" ry="10" transform="rotate(${a} 72 132)" fill="${i%2?P.mem:'#fff'}" ${OL4}/>`;});
-    return g;
-  }
-  if(st==='flame'){
-    return `<path d="M74 134 C34 124 18 88 26 46 C38 74 46 72 52 62 C54 88 66 96 80 110Z" fill="#ff6a1a" ${OL4}/><path d="M74 140 C40 146 10 130 2 96 C20 110 30 106 38 96 C40 118 56 126 78 128Z" fill="#ff8a2a" ${OL4}/><path d="M74 134 C50 126 38 100 40 80 C48 96 54 96 58 90 C58 106 66 114 76 122Z" fill="#ffd23a"/>`;
-  }
-  if(st==='crystal'){
-    return `<path d="M74 138 L10 118 L50 140Z" fill="#7fe0ff" ${OL4}/><path d="M74 134 L22 80 L58 122Z" fill="#b69cf5" ${OL4}/><path d="M74 130 L46 54 L64 108Z" fill="#7fe0ff" ${OL4}/><path d="M76 144 L24 162 L60 148Z" fill="#a6ecff" ${OL4}/><path d="M46 58 L52 80 M24 84 L40 102" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
-  }
-  return `<path d="M72 132 L36 84 L8 48 Q22 80 6 96 Q26 100 22 128 Q38 124 44 148 Q64 140 76 152Z" fill="${P.mem}" ${OL4}/><path d="M36 84 L6 96 M36 84 L22 128 M36 84 L44 148" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="36" cy="84" r="4" fill="${P.spike}" ${OL3}/>`;
-}
-function hornL(st,P){
-  if(st==='curved') return `<path d="M74 76 Q52 62 58 32 Q60 28 64 32 Q76 50 92 68Z" fill="#fff3d0" ${OL4}/>`;
-  if(st==='tri') return `<path d="M74 76 Q52 62 58 32 Q76 50 92 68Z" fill="#fff3d0" ${OL4}/><path d="M64 92 L44 84 L62 102Z" fill="#fff3d0" ${OL4}/><path d="M70 82 L52 66 L72 88Z" fill="#fff3d0" ${OL4}/>`;
-  return `<path d="M76 72 Q68 54 76 44 Q86 58 90 70Z" fill="#fff3d0" ${OL4}/>`;
-}
-function dragonSVG(stage,look,heat,background=true){
-  const P=PAL[look.col]||PAL.green, body=look.col==='rainbow'?'url(#rbw)':P.body;
-  let s=`<svg viewBox="0 0 200 230" aria-hidden="true"><defs><linearGradient id="rbw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".3" stop-color="#ffc21a"/><stop offset=".55" stop-color="#7acb3f"/><stop offset=".8" stop-color="#4fd1ff"/><stop offset="1" stop-color="#b69cf5"/></linearGradient><radialGradient id="aura"><stop offset="0" stop-color="#ffd86b" stop-opacity=".95"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs>${background?BG[stage]:''}`;
-  if(stage===0){
-    const p=Math.min(1,(heat||0)/HATCH);
-    s+=`<circle cx="100" cy="150" r="${44+p*44}" fill="url(#aura)" opacity="${.15+p*.85}"/>`;
-    s+=`<ellipse cx="100" cy="204" rx="66" ry="17" fill="#8a5a3b" ${OL}/><path d="M42 200 Q60 188 80 200 M120 198 Q140 188 160 198" fill="none" stroke="#c9a36b" stroke-width="5" stroke-linecap="round"/>`;
-    s+=`<g class="egg${p>.4?' hot':''}"><path d="M100 86 C132 86 150 140 144 178 C141 202 59 202 56 178 C50 140 68 86 100 86Z" fill="${body}" ${OL}/>`;
-    [[84,128,7],[116,120,6],[100,160,8],[76,168,5],[124,166,6]].forEach(([x,y,r])=>{s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${P.dark}" opacity=".55"/>`;});
-    s+=`<path d="M76 112 Q82 100 94 98" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/>`;
-    if(p>.25)s+=`<path d="M84 118 L92 132 L84 144 L94 158" fill="none" ${OL3}/>`;
-    if(p>.55)s+=`<path d="M120 110 L110 126 L120 140 L112 156" fill="none" ${OL3}/>`;
-    if(p>.8)s+=`<path d="M62 150 L76 142 L86 156 L100 144 L112 158 L126 146 L138 156" fill="none" ${OL3}/><path d="M100 90 L98 106" fill="none" ${OL3}/>`;
-    s+=`</g><path d="M40 194 Q100 224 160 194 L160 206 Q100 236 40 206Z" fill="#a8733f" ${OL}/>`;
-    return s+`</svg>`;
-  }
-  const bs=BS[stage],hs=HS[stage],ws=WS[stage];
-  s+=`<g transform="translate(100 212) scale(${bs}) translate(-100 -212)">`;
-  if(stage>=5){
-    s+=`<circle cx="100" cy="140" r="104" fill="url(#aura)" opacity=".55"/>`;
-    [[30,70],[170,60],[22,150],[178,140]].forEach(([x,y],i)=>{s+=`<circle class="ember" style="animation-delay:${i*.5}s" cx="${x}" cy="${y}" r="4" fill="#ffb02a"/>`;});
-  }
-  /* wings */
-  const wg=`<g transform="translate(70 130) scale(${ws}) translate(-70 -130)">${wingL(look.wing,P)}</g>`;
-  s+=wg+mirror(wg);
-  /* tail */
-  s+=`<path d="M118 192 Q168 214 174 176 Q176 156 192 150" fill="none" stroke="${INK}" stroke-width="22" stroke-linecap="round"/><path d="M118 192 Q168 214 174 176 Q176 156 192 150" fill="none" stroke="${body}" stroke-width="14" stroke-linecap="round"/><path d="M184 158 L202 138 L198 164Z" fill="${P.spike}" ${OL4}/>`;
-  /* cape behind the body */
-  if(look.out==='cape'||look.out==='royal'){
-    const c=look.out==='royal'?'#7b3fd1':'#e8336d';
-    s+=`<path d="M68 128 Q34 190 50 216 L150 216 Q166 190 132 128Z" fill="${c}" ${OL}/>`;
-    if(look.out==='royal')s+=`<path d="M50 216 L150 216" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`;
-  }
-  /* body */
-  s+=`<ellipse cx="100" cy="164" rx="46" ry="44" fill="${body}" ${OL}/><ellipse cx="100" cy="172" rx="27" ry="34" fill="${P.belly}" ${OL3}/><path d="M80 160 Q100 168 120 160 M78 174 Q100 182 122 174 M82 188 Q100 196 118 188" fill="none" stroke="${P.dark}" stroke-width="3" stroke-linecap="round"/>`;
-  /* arms and feet */
-  const arm=`<path d="M64 150 Q48 170 58 188" fill="none" stroke="${INK}" stroke-width="18" stroke-linecap="round"/><path d="M64 150 Q48 170 58 188" fill="none" stroke="${body}" stroke-width="10" stroke-linecap="round"/><circle cx="58" cy="190" r="8" fill="${body}" ${OL4}/><path d="M52 196 l2 6 l4 -6 M60 197 l2 6 l3 -6" fill="#fff" ${OL3}/>`;
-  s+=arm+mirror(arm);
-  s+=`<ellipse cx="76" cy="208" rx="19" ry="9" fill="${body}" ${OL}/><ellipse cx="124" cy="208" rx="19" ry="9" fill="${body}" ${OL}/><path d="M64 212 l2 6 l5 -6 M76 213 l2 6 l4 -6 M118 213 l2 6 l4 -6 M130 212 l2 6 l5 -6" fill="#fff" ${OL3}/>`;
-  /* clothes in front of the body */
-  if(look.out==='scarf')s+=`<path d="M62 122 Q100 146 138 122 L134 136 Q100 160 66 136Z" fill="#e8336d" ${OL4}/><path d="M118 144 L128 176 L112 168Z" fill="#e8336d" ${OL4}/>`;
-  if(look.out==='armor')s+=`<path d="M72 140 Q100 130 128 140 L122 192 Q100 202 78 192Z" fill="#cfd6e4" ${OL4}/><path d="M100 134 V198" stroke="#ffc21a" stroke-width="5"/><circle cx="66" cy="138" r="11" fill="#cfd6e4" ${OL4}/><circle cx="134" cy="138" r="11" fill="#cfd6e4" ${OL4}/><circle cx="88" cy="160" r="3" fill="#ffc21a"/><circle cx="112" cy="160" r="3" fill="#ffc21a"/>`;
-  if(look.out==='cape')s+=`<circle cx="100" cy="134" r="6" fill="#ffc21a" ${OL3}/>`;
-  if(look.out==='royal')s+=`<path d="M70 128 Q100 150 130 128 L130 138 Q100 160 70 138Z" fill="#fff" ${OL4}/><circle cx="100" cy="142" r="6" fill="#e8336d" ${OL3}/>`;
-  /* back spikes */
-  if(stage>=2){
-    const n=stage>=4?4:2, xs=n===4?[70,86,114,130]:[88,112];
-    xs.forEach((x,i)=>{const h=n===4&&(i===1||i===2)?24:16;s+=`<path d="M${x-6} 124 L${x} ${124-h} L${x+6} 124Z" fill="${P.spike}" ${OL4}/>`;});
-  }
-  /* head */
-  let h=`<g transform="translate(100 124) scale(${hs}) translate(-100 -124)">`;
-  const fr=`<path d="M66 88 L42 68 L48 98 L42 110 L68 108Z" fill="${P.mem}" ${OL4}/>`;
-  h+=fr+mirror(fr);
-  if(look.horn==='crown'){
-    h+=`<path d="M68 74 L72 50 L82 66 L90 42 L98 64 L100 38 L102 64 L110 42 L118 66 L128 50 L132 74Z" fill="${P.spike}" ${OL4}/>`;
-  }else{
-    const hl=hornL(look.horn,P);h+=hl+mirror(hl);
-  }
-  h+=`<ellipse cx="100" cy="94" rx="38" ry="32" fill="${body}" ${OL}/>`;
-  if(stage>=3&&look.horn!=='crown')h+=`<path d="M92 64 L100 48 L108 64Z" fill="${P.spike}" ${OL4}/>`;
-  h+=`<ellipse cx="100" cy="108" rx="24" ry="16" fill="${P.belly}" ${OL3}/><circle cx="92" cy="104" r="2.5" fill="${INK}"/><circle cx="108" cy="104" r="2.5" fill="${INK}"/><path d="M90 114 Q100 121 110 114" fill="none" ${OL3}/><path d="M94 116 l2 5 l3 -4Z" fill="#fff" ${OL3}/>`;
-  h+=`<path d="M72 78 Q84 70 95 77 M105 77 Q116 70 128 78" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
-  [[84,88],[116,88]].forEach(([x,y])=>{h+=`<ellipse class="eye" cx="${x}" cy="${y}" rx="10" ry="11" fill="#fff" ${OL3}/><ellipse class="eye" cx="${x}" cy="${y+1}" rx="6.5" ry="8" fill="${P.eye}"/><ellipse class="eye" cx="${x}" cy="${y+1}" rx="2.8" ry="7" fill="${INK}"/><circle cx="${x-2.5}" cy="${y-3}" r="2.2" fill="#fff"/>`;});
-  h+=`<circle cx="68" cy="106" r="6" fill="#ff7a9a" opacity=".45"/><circle cx="132" cy="106" r="6" fill="#ff7a9a" opacity=".45"/>`;
-  if(look.out==='royal')h+=`<path d="M82 62 L86 46 L93 58 L100 42 L107 58 L114 46 L118 62Z" fill="#ffc21a" ${OL4}/><circle cx="100" cy="56" r="3" fill="#e8336d"/>`;
-  h+=`</g>`;
-  s+=h+`</g>`;
-  return s+`</svg>`;
-}
-
-/* ---------- enemy art ---------- */
-const E_ART={
- rat:()=>`<path d="M20 70 Q4 62 10 46" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M20 70 Q4 62 10 46" fill="none" stroke="#e79c9c" stroke-width="4" stroke-linecap="round"/><ellipse cx="46" cy="68" rx="28" ry="20" fill="#9aa0ab" ${OL4}/><circle cx="70" cy="56" r="17" fill="#aab0bb" ${OL4}/><circle cx="62" cy="40" r="9" fill="#e79c9c" ${OL4}/><circle cx="78" cy="40" r="9" fill="#e79c9c" ${OL4}/><circle cx="76" cy="54" r="3.2" fill="${INK}"/><circle cx="86" cy="61" r="4" fill="#ff7a9a" ${OL3}/><rect x="74" y="66" width="7" height="8" rx="2" fill="#fff" ${OL3}/><path d="M86 62 L98 56 M86 65 L98 68" stroke="${INK}" stroke-width="2"/><ellipse cx="34" cy="86" rx="7" ry="4" fill="#e79c9c" ${OL3}/><ellipse cx="58" cy="87" rx="7" ry="4" fill="#e79c9c" ${OL3}/>`,
- snake:()=>`<path d="M16 86 Q50 98 80 82 Q96 68 74 60 Q40 54 34 44" fill="none" stroke="${INK}" stroke-width="22" stroke-linecap="round"/><path d="M16 86 Q50 98 80 82 Q96 68 74 60 Q40 54 34 44" fill="none" stroke="#5fcf5f" stroke-width="14" stroke-linecap="round"/><circle cx="34" cy="90" r="3" fill="#2e8f4a"/><circle cx="58" cy="92" r="3" fill="#2e8f4a"/><circle cx="82" cy="80" r="3" fill="#2e8f4a"/><ellipse cx="38" cy="32" rx="17" ry="14" fill="#5fcf5f" ${OL4}/><circle cx="31" cy="27" r="5" fill="#ffe14a" ${OL3}/><circle cx="46" cy="27" r="5" fill="#ffe14a" ${OL3}/><ellipse cx="31" cy="27" rx="1.6" ry="4" fill="${INK}"/><ellipse cx="46" cy="27" rx="1.6" ry="4" fill="${INK}"/><path d="M38 44 L38 54 M38 54 L32 60 M38 54 L44 60" stroke="#e8336d" stroke-width="3" fill="none" stroke-linecap="round"/>`,
- spider:()=>{const L=`M40 54 Q14 40 6 62 M40 58 Q8 58 8 82 M42 62 Q16 76 18 94 M44 50 Q22 28 12 38`;return `<path d="${L}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><g transform="translate(100 0) scale(-1 1)"><path d="${L}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></g><ellipse cx="50" cy="64" rx="22" ry="20" fill="#2b2b3d" ${OL4}/><circle cx="50" cy="38" r="14" fill="#3a3a52" ${OL4}/><path d="M46 58 L54 58 L46 72 L54 72Z" fill="#e8336d"/><circle cx="44" cy="35" r="3.2" fill="#ff4d4d"/><circle cx="56" cy="35" r="3.2" fill="#ff4d4d"/><circle cx="48" cy="42" r="2" fill="#ff4d4d"/><circle cx="52" cy="42" r="2" fill="#ff4d4d"/><path d="M45 48 L47 56 L49 48Z M51 48 L53 56 L55 48Z" fill="#fff" ${OL3}/>`;},
- goblin:()=>`<rect x="78" y="34" width="11" height="54" rx="4" transform="rotate(18 83 60)" fill="#8a5a3b" ${OL4}/><path d="M26 52 L4 40 L24 68Z" fill="#7acb3f" ${OL4}/><path d="M74 52 L96 40 L76 68Z" fill="#7acb3f" ${OL4}/><ellipse cx="50" cy="58" rx="26" ry="24" fill="#7acb3f" ${OL4}/><path d="M24 46 Q50 22 76 46 Q50 38 24 46Z" fill="#e8336d" ${OL4}/><ellipse cx="40" cy="54" rx="6" ry="5" fill="#ffe14a" ${OL3}/><ellipse cx="60" cy="54" rx="6" ry="5" fill="#ffe14a" ${OL3}/><circle cx="41" cy="55" r="2" fill="${INK}"/><circle cx="59" cy="55" r="2" fill="${INK}"/><path d="M32 46 L46 52 M68 46 L54 52" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><path d="M50 58 L45 68 L55 68Z" fill="#5fa82e" ${OL3}/><path d="M36 74 Q50 84 64 74" fill="none" ${OL3}/><path d="M42 76 L45 82 L48 77 M52 77 L55 82 L58 76" fill="#fff" ${OL3}/>`,
- knight:()=>`<path d="M88 6 L58 58" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M88 6 L58 58" stroke="#e6eef3" stroke-width="5" stroke-linecap="round"/><path d="M48 52 L68 64" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M48 52 L68 64" stroke="#ffc21a" stroke-width="4" stroke-linecap="round"/><rect x="24" y="56" width="44" height="36" rx="8" fill="#9aa5b1" ${OL4}/><path d="M24 58 Q24 18 46 18 Q68 18 68 58Z" fill="#b8c2cd" ${OL4}/><rect x="28" y="38" width="36" height="8" rx="2" fill="${INK}"/><path d="M46 18 Q36 4 58 2 Q52 12 54 20Z" fill="#e8336d" ${OL3}/><path d="M6 58 H30 V78 Q18 92 6 78Z" fill="#2f6fe0" ${OL4}/><path d="M18 62 V84 M10 70 H26" stroke="#fff" stroke-width="3.5"/>`,
- troll:()=>`<rect x="74" y="8" width="16" height="72" rx="7" transform="rotate(16 82 44)" fill="#8a5a3b" ${OL4}/><circle cx="78" cy="14" r="3" fill="#cfd6e4"/><circle cx="90" cy="30" r="3" fill="#cfd6e4"/><ellipse cx="46" cy="74" rx="34" ry="24" fill="#8fa36a" ${OL4}/><circle cx="46" cy="40" r="22" fill="#9fb27a" ${OL4}/><circle cx="24" cy="40" r="7" fill="#9fb27a" ${OL3}/><circle cx="68" cy="40" r="7" fill="#9fb27a" ${OL3}/><circle cx="38" cy="36" r="4" fill="#ffe14a" ${OL3}/><circle cx="54" cy="36" r="4" fill="#ffe14a" ${OL3}/><circle cx="39" cy="37" r="1.6" fill="${INK}"/><circle cx="53" cy="37" r="1.6" fill="${INK}"/><circle cx="46" cy="46" r="6" fill="#7a8c58" ${OL3}/><path d="M34 56 Q46 62 58 56" fill="none" ${OL3}/><path d="M38 56 L36 48 L42 56Z M54 56 L56 48 L50 56Z" fill="#fff" ${OL3}/>`,
- hydra:()=>`${[[24,28,'M38 86 Q10 62 24 34'],[50,18,'M50 86 Q50 58 50 24'],[76,28,'M62 86 Q90 62 76 34']].map(([x,y,d])=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#7b5ac8" stroke-width="9" stroke-linecap="round"/><ellipse cx="${x}" cy="${y}" rx="13" ry="10" fill="#7b5ac8" ${OL4}/><circle cx="${x-4}" cy="${y-2}" r="3" fill="#ffe14a"/><circle cx="${x+5}" cy="${y-2}" r="3" fill="#ffe14a"/><path d="M${x-5} ${y+5} L${x-3} ${y+9} L${x-1} ${y+5}Z" fill="#fff"/>`).join('')}<ellipse cx="50" cy="88" rx="34" ry="13" fill="#5a3fa8" ${OL4}/>`
-};
-const CROWN=`<path d="M32 6 L38 20 L50 8 L62 20 L68 6 L70 24 H30Z" fill="#ffc21a" ${OL4}/>`;
-const enemySVG=(k,boss)=>`<svg viewBox="0 0 100 100" aria-hidden="true">${E_ART[k]()}${boss?CROWN:''}</svg>`;
+/* ---------- encounters ---------- */
 const ENEMIES=[
  {k:'rat',n:'Щур-переросток',say:'Це мій сир, ящіре!'},
  {k:'snake',n:'Отруйна гадюка',say:'Сссмачний ти дракончик...'},
@@ -485,17 +348,16 @@ const ENEMIES=[
  {k:'troll',n:'Троль-людожер',say:'Грррр! Їсти!'}
 ];
 const BOSSES=[
- {k:'rat',n:'Щур-король',say:'Моя армія нескінченна!',bg:'#c9b6e8'},
- {k:'spider',n:'Павучиха-цариця',say:'Заходь до мене в гості.',bg:'#b8e0ff'},
- {k:'goblin',n:'Король гоблінів',say:'Цей скарб мій! МІЙ!',bg:'#a5e58a'},
- {k:'hydra',n:'Змій Горинич',say:'Три голови краще за одну!',bg:'#ffb3c8'},
- {k:'knight',n:'Лицар-драконоборець',say:'Я вбив уже сорок ящірок.',bg:'#9be7ff'},
- {k:'troll',n:'Троль-велетень',say:'ХРУМ. ХРУМ. ХРУМ.',bg:'#ffd27a'}
+ {k:'rat',n:'Щур-король',say:'Моя армія нескінченна!'},
+ {k:'spider',n:'Павучиха-цариця',say:'Заходь до мене в гості.'},
+ {k:'goblin',n:'Король гоблінів',say:'Цей скарб мій! МІЙ!'},
+ {k:'hydra',n:'Змій Горинич',say:'Три голови краще за одну!'},
+ {k:'knight',n:'Лицар-драконоборець',say:'Я вбив уже сорок ящірок.'},
+ {k:'troll',n:'Троль-велетень',say:'ХРУМ. ХРУМ. ХРУМ.'}
 ];
 const enemyFor=L=>ENEMIES[Math.floor(L/2)%ENEMIES.length];
 const bossFor=L=>BOSSES[(L/5-1)%BOSSES.length];
-const eart=(bg,inner)=>`<svg class="eart" viewBox="0 0 400 170" aria-hidden="true"><rect width="400" height="170" fill="${bg}"/>${inner}</svg>`;
-const escene=(bg,k,boss,tag,flip)=>eart(bg,`<rect y="150" width="400" height="20" fill="rgba(43,18,51,.28)"/><g transform="translate(${flip?280:120} 6) scale(1.5)">${flip?`<g transform="translate(100 0) scale(-1 1)">`:''}${E_ART[k]()}${boss?CROWN:''}${flip?'</g>':''}</g>${tag?`<rect x="14" y="12" width="96" height="30" rx="6" fill="${tag[1]}" stroke="${INK}" stroke-width="4"/><text x="62" y="34" text-anchor="middle" font-family="Rubik,Arial" font-weight="900" font-size="${tag[0].length>5?14:20}" fill="#fff">${tag[0]}</text>`:''}`);
+const enemyAsset=(key,boss)=> (boss?'boss-':'enemy-')+key;
 
 /* ---------- data ---------- */
 const DISHES=[
@@ -578,19 +440,14 @@ function rates(){const m=prodMul();return {gold:crew('treasurer')*m,meat:crew('h
 const feedMul=()=>1+bsum('feed')+.1*crew('chef');
 const slotOpt=(slot,id)=>SLOTS.find(s=>s.id===slot).opts.find(o=>o.id===id);
 const optName=(slot,o)=>slot==='col'?PAL[o.id].n:o.n;
-const BOOST_ICO={
- hammer:`<svg viewBox="0 0 100 100"><path d="M20 20 Q40 38 36 60 L28 56 L22 74 L14 52 Q10 34 20 20Z" fill="#fff3d0" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M52 14 Q72 34 68 56 L60 52 L54 70 L46 48 Q42 30 52 14Z" fill="#fff3d0" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M82 30 Q94 46 90 62 L84 58 L80 72 L74 54 Q72 42 82 30Z" fill="#fff3d0" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/></svg>`,
- rocket:`<svg viewBox="0 0 100 100"><path d="M50 6 C58 26 84 34 84 62 C84 82 68 94 50 94 C32 94 16 82 16 62 C16 46 24 40 28 30 C36 38 40 42 44 42 C42 28 44 18 50 6Z" fill="#ff6a1a" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M50 42 C58 58 70 62 70 74 C70 84 60 90 50 90 C40 90 30 84 30 74 C30 62 42 58 50 42Z" fill="#ffc21a"/></svg>`,
- shuffle:`<svg viewBox="0 0 100 100"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 32 H38 Q54 32 60 56 Q66 70 78 70" stroke="${INK}" stroke-width="13"/><path d="M14 32 H38 Q54 32 60 56 Q66 70 78 70" stroke="#4fd1ff" stroke-width="6"/><path d="M14 70 H38 Q54 70 60 46 Q66 32 78 32" stroke="${INK}" stroke-width="13"/><path d="M14 70 H38 Q54 70 60 46 Q66 32 78 32" stroke="#ffc21a" stroke-width="6"/></g><path d="M78 20 L94 32 L78 44Z M78 58 L94 70 L78 82Z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg>`,
- moves:`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#f0541e" stroke="${INK}" stroke-width="6"/><text x="50" y="62" text-anchor="middle" font-family="Rubik,Arial" font-weight="900" font-size="34" fill="#fff">+3</text></svg>`
-};
 const BOOSTS=[
  {id:'hammer',name:'Кіготь',desc:'Розбиває одну плитку. Хід не витрачається.',base:120,k:20},
  {id:'rocket',name:'Вогняний вибух',desc:'Знищує ряд і стовпчик обраної плитки.',base:260,k:45},
  {id:'shuffle',name:'Вихор крил',desc:'Нове поле, ходи не витрачаються.',base:80,k:10},
  {id:'moves',name:'Ковток сили',desc:'Три додаткові ходи на цьому рівні.',base:300,k:60}
 ];
-const ICE_ICO=`<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="12" fill="#bfeaff" stroke="${INK}" stroke-width="6"/><path d="M30 32 L52 24 M26 72 L44 58 L58 72" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M52 16 L44 48 L58 56 L50 84" stroke="#4fb4e6" stroke-width="4" fill="none"/></svg>`;
+const BOOST_ART=Object.fromEntries(BOOSTS.map(b=>[b.id,artImage('boost-'+b.id,'',144)]));
+const ICE_ART=artImage('tile-ice','',144);
 
 /* ---------- state ---------- */
 const KEY='dragon_v1';
@@ -671,6 +528,23 @@ const Snd={ctx:null,on:true,running:false,timer:null,step:0,next:0,
     g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
     s.connect(f);f.connect(g);g.connect(bus||this.mus);s.start(t);s.stop(t+d+.02);
   },
+  flame(t){
+    const c=this.ctx, source=c.createBufferSource(), filter=c.createBiquadFilter(), gain=c.createGain();
+    source.buffer=this.noiseBuf;
+    filter.type='bandpass';filter.Q.value=.45;
+    filter.frequency.setValueAtTime(300,t);
+    filter.frequency.exponentialRampToValueAtTime(1500,t+.15);
+    filter.frequency.exponentialRampToValueAtTime(320,t+.85);
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.exponentialRampToValueAtTime(.85,t+.13);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.94);
+    source.connect(filter);filter.connect(gain);gain.connect(this.fx);
+    source.start(t);source.stop(t+.96);
+    this.tone(84,t+.035,.62,'sine',.24,32,this.fx);
+    [[.09,.12],[.17,.21],[.28,.15],[.38,.10],[.49,.075],[.64,.06]].forEach(([delay,volume])=>{
+      this.noise(t+delay,.025,volume,1900,this.fx);
+    });
+  },
   sched(step,t){
     const roots=[55,43.65,65.41,49,55,43.65,36.71,41.2];
     const chords=[[57,60,64],[53,57,60],[55,60,64],[55,59,62],[57,60,64],[53,57,60],[52,55,59],[52,56,59]];
@@ -722,6 +596,7 @@ const Snd={ctx:null,on:true,running:false,timer:null,step:0,next:0,
     else if(n==='swap')this.tone(260,t,.06,'sine',.2,undefined,f);
     else if(n==='bad')this.tone(180,t,.15,'sawtooth',.15,110,f);
     else if(n==='buy'){this.tone(880,t,.1,'square',.12,undefined,f);this.tone(1320,t+.09,.2,'square',.12,undefined,f);}
+    else if(n==='flame')this.flame(t);
     else if(n==='win')[523,659,784,1047,1319].forEach((q,i)=>this.tone(q,t+i*.09,.22,'square',.14,undefined,f));
     else if(n==='boom'){this.tone(120,t,.3,'sawtooth',.25,40,f);this.noise(t,.25,.5,300,f);}
     else if(n==='roar'){this.tone(180,t,.7,'sawtooth',.28,50,f);this.tone(120,t+.05,.7,'sawtooth',.22,38,f);this.noise(t,.6,.5,200,f);}
@@ -747,11 +622,11 @@ function mood(kind){
 }
 
 /* ---------- growth: xp, levels, hatching, evolution ---------- */
-function addXp(x){
+function addXp(x,quiet=false){
   if(S.stage<1)return;
   S.xp+=x;let up_=0;
   while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;up_++;}
-  if(up_){toast('Рівень дракона: '+S.lvl+'! Сила '+fmt(pw())+' на плитку');Snd.sfx('win');mood('happy');}
+  if(up_){toast('Рівень дракона: '+S.lvl+'! Сила '+fmt(pw())+' на плитку');if(!quiet)Snd.sfx('win');mood('happy');}
 }
 const nextEvoReady=()=>S.stage>=1&&S.stage<5&&S.lvl>=STAGE_LV[S.stage+1];
 function hatch(){
@@ -851,7 +726,7 @@ function renderSkills(){
   }
   h+=`<h2>Бустери</h2><p class="sub">Одноразові помічники для рівня. Ціна росте разом зі скарбницею.</p>`;
   for(const b of BOOSTS){
-    h+=`<div class="item"><div class="irow"><div class="bico">${BOOST_ICO[b.id]}</div><div class="bmid"><div class="iname">${b.name}</div><p class="idesc">${b.desc}</p></div><div class="ilvl">є: <span data-bcount="${b.id}">${S.boost[b.id]}</span></div></div>
+    h+=`<div class="item"><div class="irow"><div class="bico">${BOOST_ART[b.id]}</div><div class="bmid"><div class="iname">${b.name}</div><p class="idesc">${b.desc}</p></div><div class="ilvl">є: <span data-bcount="${b.id}">${S.boost[b.id]}</span></div></div>
       <div class="costs"><span class="cost" data-k="gold" data-v="${boostCost(b)}">${ico('gold')}${fmt(boostCost(b))}</span></div><button class="btn" data-buy-boost="${b.id}">Купити</button></div>`;
   }
   el.innerHTML=h;updateAfford();
@@ -909,7 +784,7 @@ function updateAfford(){
 }
 function updateBoosters(){
   const el=$('#boosters');if(!el)return;
-  el.innerHTML=BOOSTS.map(b=>`<button class="bst ${G.armed===b.id?'on':''}" data-boost="${b.id}" aria-label="${b.name}"><span class="bico">${BOOST_ICO[b.id]}</span><b>${S.boost[b.id]}</b></button>`).join('');
+  el.innerHTML=BOOSTS.map(b=>`<button class="bst ${G.armed===b.id?'on':''}" data-boost="${b.id}" aria-label="${b.name}"><span class="bico">${BOOST_ART[b.id]}</span><b>${S.boost[b.id]}</b></button>`).join('');
 }
 document.addEventListener('click',e=>{
   const bf=e.target.closest('[data-feed],[data-feedmax]');
@@ -958,7 +833,7 @@ function place(tl){tl.el.style.transform=`translate(${tl.c*100}%,${tl.r*100}%)`;
 function mkTile(t,r,c){const el=mkEl(t);const tl={t,r,c,el,sp:null};el._tile=tl;place(tl);boardEl.appendChild(el);return tl;}
 function setSpecial(tl,kind){
   tl.sp=kind;tl.el.classList.add(kind);
-  if(kind==='bomb')tl.el.querySelector('.in').insertAdjacentHTML('beforeend',BOMB_SVG);
+  if(kind==='bomb')tl.el.querySelector('.in').insertAdjacentHTML('beforeend',BOMB_ART);
 }
 const mat=()=>G.board.map(row=>row.map(x=>x?x.t:-1));
 function findRuns(M){
@@ -1026,7 +901,7 @@ function newLevel(){
   buildEnemy();updateGame();updateBoosters();
   if(lv.boss){
     G.active=false;mood('shock');
-    modal({title:'Бос: '+lv.boss.n,img:escene(lv.boss.bg,lv.boss.k,true,['БОС','#f0541e']),body:'«'+lv.boss.say+'» Розтопи лід і здолай його.',buttons:[{label:'Вперед!',fn:()=>{G.active=true;}}]});
+    modal({title:'Бос: '+lv.boss.n,img:sceneImage(enemyAsset(lv.boss.k,true)),body:'«'+lv.boss.say+'» Розтопи лід і здолай його.',buttons:[{label:'Вперед!',fn:()=>{G.active=true;}}]});
   }
 }
 function syncGoals(){G.goals.forEach(g=>{if(g.kind==='enemy'&&G.enemy)g.have=G.enemy.max-Math.max(0,G.enemy.hp);});}
@@ -1035,7 +910,7 @@ function buildEnemy(){
   const el=$('#enemy'),e=G.enemy;
   if(!e){el.className='card enemy';el.innerHTML='';return;}
   lastHp=e.hp;el.className='card enemy on';
-  el.innerHTML=`<div class="eport">${enemySVG(e.k,e.boss)}</div><div><div class="ename">${e.n}</div><div class="ebar"><i id="ehp"></i><span id="ehpt"></span></div><div class="eatk" id="eatk"></div></div>`;
+  el.innerHTML=`<div class="eport">${artImage(enemyAsset(e.k,e.boss),'',560)}</div><div><div class="ename">${e.n}</div><div class="ebar"><i id="ehp"></i><span id="ehpt"></span></div><div class="eatk" id="eatk"></div></div>`;
   updateEnemy();
 }
 function updateEnemy(){
@@ -1054,7 +929,7 @@ function updateGame(){
   const m=$('#moves');m.textContent=G.moves;m.classList.toggle('low',G.moves<=3&&G.active);
   $('#goals').innerHTML=G.goals.filter(g=>g.kind!=='enemy').map(g=>{
     const done=g.have>=g.need,cur=Math.min(g.have,g.need);
-    const icon=g.kind==='tile'?TILE_ART[g.t]:ICE_ICO;
+    const icon=g.kind==='tile'?TILE_ART[g.t]:ICE_ART;
     return `<div class="goal ${done?'done':''}"><span class="ico">${icon}</span>${Math.floor(cur)} / ${g.need}</div>`;
   }).join('');
   $('#hint').textContent=S.stage===0?'Збирай плитки жару (полум’я): вони зігрівають яйце.':G.enemy?'Тапни плитку й сусідню, або свайпни. Жар б’є гадів сильніше за решту.':'Тапни плитку й сусідню, або свайпни. Монети приносять ще й частку скарбниці.';
@@ -1229,7 +1104,7 @@ async function useBooster(tl){
 const gotChips=()=>RES.map(r=>G.got[r.k]>=.5?`<span class="chip">${ico(r.k)}+${fmt(G.got[r.k])}</span>`:'').join('');
 const BK=['hammer','rocket','shuffle','moves'];
 function winLevel(){
-  G.active=false;Snd.sfx('win');mood('happy');
+  G.active=false;Snd.sfx('flame');mood('happy');
   const L=S.level,boss=G.boss,e=G.enemy;
   let goldB=(40+25*L+G.moves*12)*Math.pow(2,Math.min(up('bonus'),3))*fat()+income()*(10+G.moves*2)*(1+.4*up('bonus'));
   let rb=Math.round((4+L*1.5)*fat());
@@ -1239,18 +1114,19 @@ function winLevel(){
   let gift=null;
   if(boss||(S.wins+1)%2===0){gift=BK[rnd(4)];S.boost[gift]++;}
   if(boss&&Math.random()<.7){const g2=BK[rnd(4)];S.boost[g2]++;}
-  if(S.stage>=1)addXp(Math.round(xpNeed(S.lvl)*(boss?.25:.08)));
+  if(S.stage>=1)addXp(Math.round(xpNeed(S.lvl)*(boss?.25:.08)),true);
   S.level++;S.wins++;save();updateTop();renderAll();updateBoosters();
   let chips=`<span class="chip">${ico('gold')}+${fmt(goldB)}</span><span class="chip">${ico('meat')}+${fmt(rb)}</span><span class="chip">${ico('fire')}+${fmt(rb)}</span><span class="chip">${ico('gems')}+${fmt(Math.round(rb*(boss?1:.5)))}</span>`;
-  if(gift)chips+=`<span class="chip"><span class="ico">${BOOST_ICO[gift]}</span>+1 ${BOOSTS.find(b=>b.id===gift).name}</span>`;
+  if(gift)chips+=`<span class="chip"><span class="ico">${BOOST_ART[gift]}</span>+1 ${BOOSTS.find(b=>b.id===gift).name}</span>`;
   const title=boss?'Боса повалено!':e?'Гада здолано!':'Рівень пройдено!';
-  const img=boss?escene(boss.bg,boss.k,true,['ПЕРЕМОГА','#2bb673']):e?escene('#ffd9a0',e.k,false,['ПЕРЕМОГА','#2bb673']):null;
+  const illustration=boss?'result-battle':e?enemyAsset(e.k,false):G.kind==='ice'?'result-ice':'result-loot';
+  const img=sceneImage(illustration);
   modal({title,img,body:(boss?'«'+boss.n+'» відступає. ':e?'Трофей: смачна здобич. ':'')+'Нагорода'+(G.moves?' і премія за ходи, що лишились':'')+':',chips,buttons:[{label:'Далі',fn:()=>{ if(S.stage>=1&&S.wins%3===0&&S.level>3)showEvent(); else newLevel(); }}]});
   if(nextEvoReady()&&!S.seen.includes('evo'+S.stage)){S.seen.push('evo'+S.stage);setTimeout(()=>toast('Дракон готовий до еволюції! Глянь у розділ «Дракон».'),800);}
 }
 function loseLevel(){
   G.active=false;Snd.sfx('lose');mood('sad');
-  modal({title:'Ходи закінчились',body:G.enemy?'Гад вижив. Але ресурси, які ти назбирав, лишаються в тебе. Нагодуй дракона й повертайся сильнішим:':'Ресурси, які ти назбирав, лишаються в тебе:',chips:gotChips()||'<span class="chip">нічого</span>',buttons:[{label:'Ще раз',fn:newLevel}]});
+  modal({title:'Ходи закінчились',img:sceneImage('result-retreat'),body:G.enemy?'Гад вижив. Але ресурси, які ти назбирав, лишаються в тебе. Нагодуй дракона й повертайся сильнішим:':'Ресурси, які ти назбирав, лишаються в тебе:',chips:gotChips()||'<span class="chip">нічого</span>',buttons:[{label:'Ще раз',fn:newLevel}]});
 }
 
 /* input */
@@ -1283,19 +1159,17 @@ boardEl.addEventListener('pointerleave',()=>{G.swipe=null;});
 /* ---------- events between levels ---------- */
 const pct=p=>Math.floor(S.gold*p);
 const scale=()=>(1+S.level*.2)*fat();
-const dragonScene=(bg,st)=>eart(bg,`<rect y="150" width="400" height="20" fill="rgba(43,18,51,.28)"/><g transform="translate(150 -30) scale(.75)"><svg x="0" y="0" width="200" height="230" viewBox="0 0 200 230">${dragonSVG(st,S.look,HATCH).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</svg></g>`);
-const chestScene=bg=>eart(bg,`<rect y="150" width="400" height="20" fill="rgba(43,18,51,.28)"/><rect x="140" y="80" width="120" height="70" rx="8" fill="#8a5a3b" ${OL}/><path d="M140 100 Q200 50 260 100Z" fill="#a8733f" ${OL}/><rect x="188" y="92" width="24" height="24" rx="4" fill="#ffc21a" ${OL4}/><path d="M160 76 L150 54 M200 66 L200 40 M240 76 L250 54" stroke="#ffc21a" stroke-width="6" stroke-linecap="round"/>`);
 const EVENTS=[
- {id:'hunters',title:'Мисливці на драконів',art:()=>escene('#9be7ff','knight',false,null,true),text:'Загін мисливців з мотузками й сітками вистежив твоє лігво.',choices:[
+ {id:'hunters',title:'Мисливці на драконів',text:'Загін мисливців з мотузками й сітками вистежив твоє лігво.',choices:[
   {label:'Спалити сітки (30 жару)',run:()=>{if(S.fire<30){const a=pct(.08);S.gold-=a;return 'Жару не вистачило, довелося тікати. −'+fmt(a)+' золота.';}S.fire-=30;const a=Math.round(300+pct(.08));S.gold+=a;return 'Мисливці втекли, залишивши гаманці. +'+fmt(a)+' золота.';}},
   {label:'Втекти',run:()=>{const a=pct(.05);S.gold-=a;return 'Втік, але вхопився за сітку й дещо загубив. −'+fmt(a)+' золота.';}}]},
- {id:'chest',title:'Скриня в печері',art:()=>chestScene('#c9b6e8'),text:'У глибині печери стоїть скриня. Вона або повна золота, або повна капканів.',choices:[
+ {id:'chest',title:'Скриня в печері',text:'У глибині печери стоїть скриня. Вона або повна золота, або повна капканів.',choices:[
   {label:'Відкрити',run:()=>{if(Math.random()<.65){const a=Math.round(400*scale()+pct(.1)),g=Math.round(5*scale());S.gold+=a;S.gems+=g;return 'Скарб! +'+fmt(a)+' золота й +'+g+' самоцвітів.';}const a=pct(.1);S.gold-=a;return 'Пастка! Втратив частину золота. −'+fmt(a);}},
   {label:'Обійти стороною',run:()=>{const m=Math.round(15*scale());S.meat+=m;return 'У темряві попався ситний щур. +'+m+' мʼяса.';}}]},
- {id:'goblin',title:'Мандрівний гоблін-торговець',art:()=>escene('#a5e58a','goblin',false),text:'Гоблін махає тобі з візка, повного вʼялених кабанів і блискучих камінців.',choices:[
+ {id:'goblin',title:'Мандрівний гоблін-торговець',text:'Гоблін махає тобі з візка, повного вʼялених кабанів і блискучих камінців.',choices:[
   {label:'Купити мʼясо (25% золота)',run:()=>{const a=pct(.25);if(a<20)return 'Грошей нема, і гоблін пішов ображений.';S.gold-=a;const m=Math.round(a*.6);S.meat+=m;return 'Угода! −'+fmt(a)+' золота, +'+fmt(m)+' мʼяса.';}},
   {label:'Продати самоцвіт (10 шт.)',run:()=>{if(S.gems<10)return 'Самоцвітів менше десяти, гоблін розчарований.';S.gems-=10;const a=Math.round(200*scale()+pct(.1));S.gold+=a;return 'Продав. +'+fmt(a)+' золота.';}}]},
- {id:'elder',title:'Старий дракон-мудрець',art:()=>dragonScene('#ffd27a',4),text:'Стародавній дракон дрімає на скелі й бурчить: «Ей, малий, хочеш пораду?»',choices:[
+ {id:'elder',title:'Старий дракон-мудрець',text:'Стародавній дракон дрімає на скелі й бурчить: «Ей, малий, хочеш пораду?»',choices:[
   {label:'Вчитися',run:()=>{const x=Math.round(xpNeed(S.lvl)*.35);addXp(x);return 'Лекція була довга, але корисна. +'+fmt(x)+' досвіду.';}},
   {label:'Пригостити (50 мʼяса)',run:()=>{if(S.meat<50)return 'Мʼяса не вистачило. Мудрець хропе далі.';S.meat-=50;const g=Math.round(6*scale());S.gems+=g;return 'Мудрець задоволений і дарує камінці. +'+g+' самоцвітів.';}}]}
 ];
@@ -1306,9 +1180,10 @@ function pickEvent(){
 }
 function showEvent(){
   const ev=pickEvent();S.seen.push(ev.id);mood('think');
-  modal({title:ev.title,img:ev.art(),body:ev.text,buttons:ev.choices.map(ch=>({label:ch.label,cls:'ghost',fn:()=>{
+  const img=sceneImage('event-'+ev.id);
+  modal({title:ev.title,img,body:ev.text,buttons:ev.choices.map(ch=>({label:ch.label,cls:'ghost',fn:()=>{
     const msg=ch.run();save();updateTop();renderAll();
-    modal({title:'Результат',img:ev.art(),body:msg,buttons:[{label:'Грати далі',fn:newLevel}]});
+    modal({title:'Результат',img,body:msg,buttons:[{label:'Грати далі',fn:newLevel}]});
   }}))});
 }
 
