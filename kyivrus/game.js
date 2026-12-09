@@ -236,7 +236,7 @@ function calcStats(equip, m) {
 }
 function rating(equip) {
   const s = calcStats(equip, {});
-  const dps = s.atk * (1 + s.crit * (s.critDmg - 1)) * s.aps;
+  const dps = s.atk * (1 + s.crit * (s.critDmg - 1)) * s.aps * (s.dual ? 1.45 : 1) * (s.ranged ? 1.12 : 1) * (1 + .18 * (s.fx.burn || 0) + .3 * s.crit * (s.fx.thunder || 0));
   const ehp = s.hp * (1 + s.def / (20 + 10 * P.stage)) * (1 + s.lifesteal * 4);
   const nfx = Object.keys(s.fx).length;
   return Math.sqrt(dps * ehp) * (1 + .12 * (s.goldPct + s.xpPct + (s.dropMul - 1) + s.luck * .5) + .04 * nfx + .3 * (s.dodge + (s.fx.block || 0)));
@@ -496,7 +496,7 @@ function step(dt) {
   let target = null;
   for (const e of r.en) if (e.x - h.x <= S.reach + e.hw && (!target || e.x < target.x)) target = e;
   const front = r.en.length ? Math.min.apply(null, r.en.map(e => e.x)) : 1e9;
-  const blockX = (() => { const ev = r.ev[r.ei]; return ev && ev.t !== 'pack' && ev.t !== 'boss' && !ev.done ? ev.x - evOff(ev) : (r.bossSpawned ? r.L : 1e9); })();
+  const blockX = (() => { const ev = r.ev[r.ei]; return ev && ev.t !== 'pack' && ev.t !== 'boss' && !ev.done && !r.en.length ? ev.x - evOff(ev) : (r.bossSpawned ? r.L : 1e9); })();
   if (h.state === 'open') {
     h.open += dt;
     if (h.open > .7) { const ev = h.openEv; ev.opened = true; ev.done = true; openChest(ev); h.state = 'walk'; r.ei++; }
@@ -1121,7 +1121,7 @@ window.__G = {
     return { won, t: R.t - t0, kills: R.kills, gold: R.gold, lv: P.lv, perks: R.perks.length, hpLeft: R.hero.hp / R.hero.max };
   },
   setSpeed(s) { ui.speed = s; }, BAL, encodeSave, decodeSave, normalizeSave, freePts, spentPts, SKILL,
-  setP(p) { P = p; }, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
+  setP(p) { P = p; }, spawnEnemy, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
   botTurn() {
     P.auto = true; P.autoSell = 0; autoEquipBest();
     const pr = ['str', 'skin', 'vital', 'aim', 'fury', 'haste', 'recover', 'iron', 'blood', 'thorns', 'gold', 'wrath', 'phoenix', 'learn', 'lucky'];
