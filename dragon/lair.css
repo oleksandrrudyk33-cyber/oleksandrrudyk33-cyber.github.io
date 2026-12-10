@@ -264,6 +264,7 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
 }
 .gear-shortcut:hover { border-color: #a7674c; background: #2b2224; }
 .gear-shortcut img { width: 57px; height: 57px; border-radius: 5px; object-fit: cover; }
+.gear-shortcut .skin-thumb { width: 57px; height: 57px; border-radius: 5px; }
 .gear-shortcut small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; font-weight: 530; overflow-wrap: anywhere; }
 
 #p-dragon { margin-top: 17px; }
@@ -317,6 +318,8 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
   --horn-width: 35%;
   --outfit-top: 49%;
   --outfit-width: 42%;
+  --scarf-top: 51%;
+  --scarf-width: 34%;
 }
 .live-model[data-form="1"] {
   width: min(91cqw, 90cqh);
@@ -325,11 +328,14 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
   --horn-width: 33%;
   --outfit-top: 53%;
   --outfit-width: 42%;
+  --scarf-top: 62%;
+  --scarf-width: 36%;
 }
 .live-model[data-form="2"] {
   --body-height: 67%;
   --horn-bottom: 66%;
   --outfit-top: 51%;
+  --scarf-top: 54%;
 }
 .live-model[data-form="4"], .live-model[data-form="5"] {
   --body-height: 75%;
@@ -350,21 +356,38 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
 .model-horns { width: var(--horn-width); height: 26%; bottom: var(--horn-bottom); object-position: center bottom; }
 .model-body { width: 72%; height: var(--body-height); bottom: 5%; object-position: center bottom; }
 .model-outfit { width: var(--outfit-width); height: 36%; top: var(--outfit-top); object-position: center top; }
-.outfit-scarf { height: 23%; }
+.outfit-scarf { top: var(--scarf-top); width: var(--scarf-width); height: 21%; }
 .outfit-armor { height: 32%; }
 .outfit-royal, .outfit-cape { height: 38%; }
-[data-color="green"] .model-body { filter: sepia(.85) hue-rotate(61deg) saturate(1.7); }
-[data-color="red"] .model-body { filter: sepia(.85) hue-rotate(326deg) saturate(3); }
-[data-color="blue"] .model-body { filter: sepia(.85) hue-rotate(157deg) saturate(2.4); }
-[data-color="purple"] .model-body { filter: sepia(.85) hue-rotate(228deg) saturate(2); }
-[data-color="pink"] .model-body { filter: sepia(.8) hue-rotate(270deg) saturate(2.4) brightness(1.1); }
-[data-color="gold"] .model-body { filter: sepia(.9) saturate(2.3) brightness(1.23); }
-[data-color="white"] .model-body { filter: grayscale(.86) brightness(1.8) contrast(.79); }
+[data-color="green"] .skin-tone { filter: sepia(.85) hue-rotate(61deg) saturate(1.7); }
+[data-color="red"] .skin-tone { filter: sepia(.85) hue-rotate(326deg) saturate(3); }
+[data-color="blue"] .skin-tone { filter: sepia(.85) hue-rotate(157deg) saturate(2.4); }
+[data-color="purple"] .skin-tone { filter: sepia(.85) hue-rotate(228deg) saturate(2); }
+[data-color="pink"] .skin-tone { filter: sepia(.8) hue-rotate(270deg) saturate(2.4) brightness(1.1); }
+[data-color="gold"] .skin-tone { filter: sepia(.9) saturate(2.3) brightness(1.23); }
+[data-color="white"] .skin-tone { filter: grayscale(.86) brightness(1.8) contrast(.79); }
 .model-rainbow {
   background: linear-gradient(150deg, #ff7254 12%, #f3c343 30%, #51d78f 48%, #50b8f0 68%, #b387ed 86%);
   mask: var(--body-art) center bottom / contain no-repeat;
   mix-blend-mode: color;
   opacity: .83;
+}
+.skin-thumb {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  aspect-ratio: 1.24;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 70%, #493138, #21191f 64%, #151315);
+}
+.skin-thumb .skin-thumb-layer {
+  position: absolute;
+  display: block;
+  inset: 6% 7%;
+  width: 86%;
+  height: 88%;
+  object-fit: contain;
+  object-position: center bottom;
 }
 .model-caption { display: grid; gap: 4px; padding: 13px; }
 .model-caption small { color: var(--sun); }
@@ -407,6 +430,7 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
 .achievement.owned .achievement-state { color: var(--teal); }
 
 .game-grid { display: grid; grid-template-columns: minmax(0, 580px) minmax(220px, 1fr); gap: 16px; align-items: start; }
+.game-grid > * { min-width: 0; }
 .game-side { display: grid; gap: 12px; }
 .boardbox { margin: 0; padding: 12px; background: #1c181b; }
 .board {
@@ -432,12 +456,12 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
 }
 .kindtag.ice { background: #27303b; color: #b0defd; border-color: #43566a; }
 .goal { border: 1px solid #47383b; border-radius: 6px; background: #241e22; color: var(--text); font-size: 12px; }
+.goal strong { color: #f8dcc8; white-space: nowrap; }
 .goal.done { background: #263024; color: #c2e1ad; }
 .enemy { margin: 0; }
 @media (min-width: 621px) {
   .enemy.on { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; overflow: hidden; }
-  .enemy .eport { width: 100%; height: auto; aspect-ratio: 2.3; border: 0; border-radius: 0; }
-  .enemy .eport img { object-position: center 43%; }
+  .enemy .eport { width: 100%; height: auto; aspect-ratio: 1.95; border: 0; border-radius: 0; }
   .enemy .eport + div { padding: 11px; }
 }
 .eport { border: 1px solid #75514a; background: #3b2729; }
@@ -448,6 +472,7 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
 .game-dragon span { padding: 10px; color: var(--sun); }
 .boosters { gap: 12px; }
 .bst { border: 1px solid #60453e; border-radius: 8px; background: #2b2224; box-shadow: none; }
+.boosters .bst { min-width: 0; }
 .bst.on { background: #6f4130; }
 .bst b { border: 1px solid #b57353; background: #51302b; }
 .hint { font-size: 12px; }
@@ -491,6 +516,7 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
 }
 .scene-image img, .eport img, .bico img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .scene-image img { object-position: center 42%; }
+.scene-image.encounter-portrait img, .eport img { object-position: center top; }
 .tile img.bombbadge {
   inset: auto 0 0 auto;
   width: 45%;
@@ -550,7 +576,7 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
   .lair-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .gear-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .gear-shortcut { grid-template-rows: 44px 1fr; font-size: 10px; }
-  .gear-shortcut img { width: 44px; height: 44px; }
+  .gear-shortcut img, .gear-shortcut .skin-thumb { width: 44px; height: 44px; }
   .section-top > small { display: none; }
   .evolution-track { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
   .sect { padding: 12px; }
