@@ -313,21 +313,31 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
   width: min(100cqw, 100cqh);
   aspect-ratio: 1;
   filter: drop-shadow(0 7px 10px #09070c);
+  /* The body sprite includes an off-center tail. Align the head and chest
+     with the center of the wings and equipment. */
+  --body-center: 55%;
   --body-height: 72%;
   --horn-bottom: 72%;
   --horn-width: 35%;
   --outfit-top: 49%;
   --outfit-width: 42%;
+  --cloak-top: 49%;
+  --cloak-width: 38%;
+  --cloak-height: 33%;
   --scarf-top: 51%;
   --scarf-width: 34%;
 }
 .live-model[data-form="1"] {
   width: min(91cqw, 90cqh);
+  --body-center: 54%;
   --body-height: 64%;
   --horn-bottom: 63%;
   --horn-width: 33%;
   --outfit-top: 53%;
   --outfit-width: 42%;
+  --cloak-top: 60%;
+  --cloak-width: 35%;
+  --cloak-height: 29%;
   --scarf-top: 62%;
   --scarf-width: 36%;
 }
@@ -335,6 +345,8 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
   --body-height: 67%;
   --horn-bottom: 66%;
   --outfit-top: 51%;
+  --cloak-top: 53%;
+  --cloak-width: 36%;
   --scarf-top: 54%;
 }
 .live-model[data-form="4"], .live-model[data-form="5"] {
@@ -342,6 +354,7 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
   --horn-bottom: 76%;
   --horn-width: 35%;
   --outfit-width: 46%;
+  --cloak-width: 42%;
 }
 .model-layer {
   position: absolute;
@@ -354,11 +367,18 @@ body[data-sub="achievements"] #p-achievements { display: grid; }
 }
 .model-wings { width: 108%; height: 72%; top: 12%; object-position: center; }
 .model-horns { width: var(--horn-width); height: 26%; bottom: var(--horn-bottom); object-position: center bottom; }
-.model-body { width: 72%; height: var(--body-height); bottom: 5%; object-position: center bottom; }
+.horn-small { width: calc(var(--horn-width) * .72); }
+.horn-crown { bottom: calc(var(--horn-bottom) - 4%); z-index: 1; }
+.model-body { left: var(--body-center); width: 72%; height: var(--body-height); bottom: 5%; object-position: center bottom; }
 .model-outfit { width: var(--outfit-width); height: 36%; top: var(--outfit-top); object-position: center top; }
 .outfit-scarf { top: var(--scarf-top); width: var(--scarf-width); height: 21%; }
 .outfit-armor { height: 32%; }
-.outfit-royal, .outfit-cape { height: 38%; }
+.outfit-royal, .outfit-cape {
+  top: var(--cloak-top);
+  width: var(--cloak-width);
+  height: var(--cloak-height);
+  filter: drop-shadow(0 3px 3px #10080d99);
+}
 [data-color="green"] .skin-tone { filter: sepia(.85) hue-rotate(61deg) saturate(1.7); }
 [data-color="red"] .skin-tone { filter: sepia(.85) hue-rotate(326deg) saturate(3); }
 [data-color="blue"] .skin-tone { filter: sepia(.85) hue-rotate(157deg) saturate(2.4); }
