@@ -31,7 +31,7 @@ const STAGE_COPY = [
 const GEAR_ART = {
   wing: { bat: 'wing-bat', feather: 'wing-feather', flame: 'wing-flame', crystal: 'wing-crystal' },
   horn: { small: 'horn-small', curved: 'horn-curved', tri: 'horn-tri', crown: 'horn-crown' },
-  out: { none: 'armor', scarf: 'scarf', cape: 'cape', armor: 'armor', royal: 'royal' }
+  out: { scarf: 'scarf', cape: 'cape', armor: 'armor', royal: 'royal' }
 };
 
 const GEAR_LABEL = { col: 'Облік', wing: 'Крила', horn: 'Роги', out: 'Спорядження' };
@@ -144,7 +144,8 @@ function renderLairPortrait() {
   $('#battle-portrait').src = stageArt(stage, true);
   $('#battle-form').textContent = rank;
   $('#gear-shortcuts').innerHTML = GEAR_ORDER.map(slot => `<button class="gear-shortcut" data-wardrobe="${slot}" data-shortcut>
-    ${slot === 'col' ? skinThumbnail(Math.max(stage, 1), look.col) : `<img src="${gearArt(slot, look[slot])}" alt="" width="64" height="64">`}
+    ${slot === 'col' || (slot === 'out' && look.out === 'none') ?
+      skinThumbnail(Math.max(stage, 1), look.col) : `<img src="${gearArt(slot, look[slot])}" alt="" width="64" height="64">`}
     <span>${GEAR_LABEL[slot]}<small>${stage === 0 ? 'Після вилуплення' : optName(slot, slotOpt(slot, look[slot]))}</small></span>
   </button>`).join('');
 }
@@ -193,10 +194,16 @@ function skinThumbnail(stage, color) {
   return `<span class="skin-thumb" data-color="${color}">${skinLayers(stage, color, 'skin-thumb-layer')}</span>`;
 }
 
+function wardrobeThumbnail(slot, id, stage) {
+  if (slot === 'col') return `${skinThumbnail(stage, id)}<span class="swatch" style="--swatch:${PAL[id].sw}"></span>`;
+  if (slot === 'out' && id === 'none') return skinThumbnail(stage, S.look.col);
+  return `<span class="skin-thumb">${artImage('model-' + slot + '-' + id, 'skin-thumb-layer', 360)}</span>`;
+}
+
 function dragonModel(stage, look, label) {
   return `<div class="live-model" data-form="${stage}" data-color="${look.col}" role="img" aria-label="${label}">
     ${artImage('model-wing-' + look.wing, 'model-layer model-wings', 500)}
-    ${artImage('model-horn-' + look.horn, 'model-layer model-horns', 360)}
+    ${artImage('model-horn-' + look.horn, 'model-layer model-horns horn-' + look.horn, 360)}
     ${skinLayers(stage, look.col, 'model-layer model-body')}
     ${look.out === 'none' ? '' : artImage('model-out-' + look.out, 'model-layer model-outfit outfit-' + look.out, 360)}
   </div>`;
@@ -227,8 +234,7 @@ function renderLook() {
           const on = open && S.look[slot.id] === o.id;
           return `<article class="item wardrobe-card ${on || lookPreview === key ? 'on' : ''}">
             <button class="preview-choice" data-preview="${key}" aria-pressed="${lookPreview === key}" aria-label="Приміряти: ${optName(slot.id, o)}">
-              ${slot.id === 'col' ? `${skinThumbnail(form, o.id)}<span class="swatch" style="--swatch:${PAL[o.id].sw}"></span>` :
-                `<img src="${gearArt(slot.id, o.id)}" alt="" loading="lazy" width="300" height="300">`}
+              ${wardrobeThumbnail(slot.id, o.id, form)}
               <span>Приміряти</span>
             </button>
             <div class="wardrobe-copy">
