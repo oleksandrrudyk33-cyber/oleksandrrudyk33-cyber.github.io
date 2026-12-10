@@ -901,7 +901,7 @@ function newLevel(){
   buildEnemy();updateGame();updateBoosters();
   if(lv.boss){
     G.active=false;mood('shock');
-    modal({title:'Бос: '+lv.boss.n,img:sceneImage(enemyAsset(lv.boss.k,true)),body:'«'+lv.boss.say+'» Розтопи лід і здолай його.',buttons:[{label:'Вперед!',fn:()=>{G.active=true;}}]});
+    modal({title:'Бос: '+lv.boss.n,img:sceneImage(enemyAsset(lv.boss.k,true),true),body:'«'+lv.boss.say+'» Розтопи лід і здолай його.',buttons:[{label:'Вперед!',fn:()=>{G.active=true;}}]});
   }
 }
 function syncGoals(){G.goals.forEach(g=>{if(g.kind==='enemy'&&G.enemy)g.have=G.enemy.max-Math.max(0,G.enemy.hp);});}
@@ -929,10 +929,17 @@ function updateGame(){
   const m=$('#moves');m.textContent=G.moves;m.classList.toggle('low',G.moves<=3&&G.active);
   $('#goals').innerHTML=G.goals.filter(g=>g.kind!=='enemy').map(g=>{
     const done=g.have>=g.need,cur=Math.min(g.have,g.need);
-    const icon=g.kind==='tile'?TILE_ART[g.t]:ICE_ART;
-    return `<div class="goal ${done?'done':''}"><span class="ico">${icon}</span>${Math.floor(cur)} / ${g.need}</div>`;
+    const isIce=g.kind==='ice';
+    const icon=isIce?ICE_ART:TILE_ART[g.t];
+    const label=isIce?'Розбий лід':RES.find(r=>r.t===g.t).n;
+    return `<div class="goal ${done?'done':''}"><span class="ico">${icon}</span><strong>${label}</strong> <span>${Math.floor(cur)} / ${g.need}</span></div>`;
   }).join('');
-  $('#hint').textContent=S.stage===0?'Збирай плитки жару (полум’я): вони зігрівають яйце.':G.enemy?'Тапни плитку й сусідню, або свайпни. Жар б’є гадів сильніше за решту.':'Тапни плитку й сусідню, або свайпни. Монети приносять ще й частку скарбниці.';
+  $('#hint').textContent={
+    boss:'Роби збіги на замерзлих клітинках, щоб розбити лід. Жар завдає босу більше шкоди.',
+    ice:'Роби збіги на замерзлих клітинках, щоб розбити лід.',
+    hunt:'Торкнися плитки й сусідньої або проведи пальцем. Жар завдає ворогам більше шкоди.',
+    collect:S.stage===0?'Збирай плитки жару: вони зігрівають яйце.':'Торкнися плитки й сусідньої або проведи пальцем. Монети приносять ще й частку скарбниці.'
+  }[G.kind];
   updateEnemy();
 }
 function clearSel(){if(G.sel){G.sel.el.classList.remove('sel');G.sel=null;}}
@@ -1120,7 +1127,7 @@ function winLevel(){
   if(gift)chips+=`<span class="chip"><span class="ico">${BOOST_ART[gift]}</span>+1 ${BOOSTS.find(b=>b.id===gift).name}</span>`;
   const title=boss?'Боса повалено!':e?'Гада здолано!':'Рівень пройдено!';
   const illustration=boss?'result-battle':e?enemyAsset(e.k,false):G.kind==='ice'?'result-ice':'result-loot';
-  const img=sceneImage(illustration);
+  const img=sceneImage(illustration,!!e&&!boss);
   modal({title,img,body:(boss?'«'+boss.n+'» відступає. ':e?'Трофей: смачна здобич. ':'')+'Нагорода'+(G.moves?' і премія за ходи, що лишились':'')+':',chips,buttons:[{label:'Далі',fn:()=>{ if(S.stage>=1&&S.wins%3===0&&S.level>3)showEvent(); else newLevel(); }}]});
   if(nextEvoReady()&&!S.seen.includes('evo'+S.stage)){S.seen.push('evo'+S.stage);setTimeout(()=>toast('Дракон готовий до еволюції! Глянь у розділ «Дракон».'),800);}
 }

@@ -17,7 +17,7 @@ const symbol = name => `<svg class="symbol" aria-hidden="true" viewBox="0 0 24 2
 
 const assets = name => `./assets/${name}.webp`;
 const artImage = (name, css, size) => `<img src="${assets(name)}" class="${css}" width="${size}" height="${size}" alt="" draggable="false">`;
-const sceneImage = name => `<div class="scene-image">${artImage(name, '', 560)}</div>`;
+const sceneImage = (name, portrait = false) => `<div class="scene-image${portrait ? ' encounter-portrait' : ''}">${artImage(name, '', 560)}</div>`;
 const stageArt = (stage, small = false) => assets(`stage-${small ? 'thumb-' : ''}${stage}`);
 const STAGE_COPY = [
   'Перша іскра вже жевріє. Зігрій яйце, щоб із нього вилупився дракон.',
@@ -29,7 +29,6 @@ const STAGE_COPY = [
 ];
 
 const GEAR_ART = {
-  col: { green: 'skin-black', black: 'skin-black', white: 'skin-white', blue: 'skin-white', purple: 'skin-purple', pink: 'skin-purple' },
   wing: { bat: 'wing-bat', feather: 'wing-feather', flame: 'wing-flame', crystal: 'wing-crystal' },
   horn: { small: 'horn-small', curved: 'horn-curved', tri: 'horn-tri', crown: 'horn-crown' },
   out: { none: 'armor', scarf: 'scarf', cape: 'cape', armor: 'armor', royal: 'royal' }
@@ -37,8 +36,7 @@ const GEAR_ART = {
 
 const GEAR_LABEL = { col: 'Облік', wing: 'Крила', horn: 'Роги', out: 'Спорядження' };
 const GEAR_ORDER = ['wing', 'out', 'col', 'horn'];
-const gearArt = (slot, id) => assets(GEAR_ART[slot][id] || 'skin-black');
-const colorStyle = (slot, id) => slot === 'col' ? ` style="--swatch:${PAL[id].sw}"` : '';
+const gearArt = (slot, id) => assets(GEAR_ART[slot][id]);
 
 const ACHIEVEMENTS = [
   { id: 'hatch', name: 'Перша іскра', text: 'Вилупити дракона', target: 1, count: s => s.stage, art: 'egg' },
@@ -146,7 +144,7 @@ function renderLairPortrait() {
   $('#battle-portrait').src = stageArt(stage, true);
   $('#battle-form').textContent = rank;
   $('#gear-shortcuts').innerHTML = GEAR_ORDER.map(slot => `<button class="gear-shortcut" data-wardrobe="${slot}" data-shortcut>
-    <img src="${gearArt(slot, look[slot])}" alt="" width="64" height="64">
+    ${slot === 'col' ? skinThumbnail(Math.max(stage, 1), look.col) : `<img src="${gearArt(slot, look[slot])}" alt="" width="64" height="64">`}
     <span>${GEAR_LABEL[slot]}<small>${stage === 0 ? 'Після вилуплення' : optName(slot, slotOpt(slot, look[slot]))}</small></span>
   </button>`).join('');
 }
@@ -185,13 +183,21 @@ function previewOutfit(key) {
   document.querySelector(`[data-preview="${key}"]`)?.focus();
 }
 
-function dragonModel(stage, look, label) {
+function skinLayers(stage, color, layerClass) {
   const body = 'model-body-' + stage;
+  return artImage(body, layerClass + ' skin-tone', 480) +
+    (color === 'rainbow' ? `<span class="${layerClass} model-rainbow" style="--body-art:url('${assets(body)}')"></span>` : '');
+}
+
+function skinThumbnail(stage, color) {
+  return `<span class="skin-thumb" data-color="${color}">${skinLayers(stage, color, 'skin-thumb-layer')}</span>`;
+}
+
+function dragonModel(stage, look, label) {
   return `<div class="live-model" data-form="${stage}" data-color="${look.col}" role="img" aria-label="${label}">
     ${artImage('model-wing-' + look.wing, 'model-layer model-wings', 500)}
     ${artImage('model-horn-' + look.horn, 'model-layer model-horns', 360)}
-    ${artImage(body, 'model-layer model-body', 480)}
-    ${look.col === 'rainbow' ? `<div class="model-layer model-body model-rainbow" style="--body-art:url('${assets(body)}')"></div>` : ''}
+    ${skinLayers(stage, look.col, 'model-layer model-body')}
     ${look.out === 'none' ? '' : artImage('model-out-' + look.out, 'model-layer model-outfit outfit-' + look.out, 360)}
   </div>`;
 }
@@ -221,8 +227,8 @@ function renderLook() {
           const on = open && S.look[slot.id] === o.id;
           return `<article class="item wardrobe-card ${on || lookPreview === key ? 'on' : ''}">
             <button class="preview-choice" data-preview="${key}" aria-pressed="${lookPreview === key}" aria-label="Приміряти: ${optName(slot.id, o)}">
-              <img src="${gearArt(slot.id, o.id)}" alt="" loading="lazy" width="300" height="300">
-              ${slot.id === 'col' ? `<span class="swatch"${colorStyle(slot.id, o.id)}></span>` : ''}
+              ${slot.id === 'col' ? `${skinThumbnail(form, o.id)}<span class="swatch" style="--swatch:${PAL[o.id].sw}"></span>` :
+                `<img src="${gearArt(slot.id, o.id)}" alt="" loading="lazy" width="300" height="300">`}
               <span>Приміряти</span>
             </button>
             <div class="wardrobe-copy">
