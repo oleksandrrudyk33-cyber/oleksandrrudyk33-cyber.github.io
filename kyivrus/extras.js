@@ -26,7 +26,7 @@ const EXT = (() => {
   const weekKey = () => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + 'W' + Math.ceil(((t - y0) / 864e5 + 1) / 7); };
   function ensure() {
     if (!P.x || typeof P.x !== 'object') P.x = {};
-    const x = P.x;
+    const x = P.x; if (!Array.isArray(x.sc) || x.sc.length < 6) x.sc = [-1, -1, -1, -1, -1, -1];
     x.rate = +x.rate || 0; x.last = +x.last || 0; x.fort = typeof x.fort === 'string' ? x.fort : '';
     x.tries = x.tries && typeof x.tries === 'object' ? x.tries : {};
     x.stat = x.stat && typeof x.stat === 'object' ? x.stat : {};
@@ -35,12 +35,13 @@ const EXT = (() => {
     return x;
   }
   function cleanX(s) {
-    const o = {}; if (s && typeof s === 'object') {
+    const o = { sc: [-1, -1, -1, -1, -1, -1] }; if (s && typeof s === 'object') {
       for (const k of ['rate', 'last']) o[k] = typeof s[k] === 'number' && isFinite(s[k]) ? Math.max(0, s[k]) : 0;
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
       o.tries = {}; for (const k of ['dice', 'arch', 'fort']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.sc = []; for (let i = 0; i < 6; i++) o.sc.push(s.sc && (s.sc[i] === 0 || s.sc[i] === 1) ? s.sc[i] : -1);
       o.stat = {}; if (s.stat && typeof s.stat === 'object') for (const k in s.stat) if (/^[a-z_]+$/.test(k)) o.stat[k] = Math.max(0, Math.min(1e9, Math.round(+s.stat[k] || 0)));
     } return o;
   }
@@ -256,9 +257,83 @@ const EXT = (() => {
     } else { if (m) m.textContent = 'Постріл ' + (arch.shot + 1) + ' з 5 · очок: ' + arch.score + (pts ? ' (+' + pts + ')' : ' (мимо)'); arch.sp += .25; }
   }
 
+
+  /* ---------- сюжетні сцени ---------- */
+  const NPC = {
+    elder: { body: 'shirt', bodyMain: '#6b5a44', boots: 'lapti', skin: '#d6a07a', hair: '#cfcfcf', beard: 1 },
+    militia: { body: 'leather', bodyMain: '#4a5a3a', helm: 'cap', boots: 'boots', wType: 'spear', wTier: 2, skin: '#d6a07a', hair: '#3a2a1a' },
+    druz: { body: 'chain', helm: 'aventail', boots: 'iron', wType: 'sword', wTier: 3, shield: 'kite', skin: '#e3b48e', hair: '#4a3020', beard: 1 },
+    prince: { body: 'lamellar', bodyMain: '#8e3030', helm: 'royal', boots: 'royal', wType: 'sword', wTier: 5, skin: '#e3b48e', hair: '#5a3a20', beard: 1 },
+    boyar: { body: 'shirt', bodyMain: '#2f3f7a', helm: 'fur', boots: 'boots', skin: '#e3b48e', hair: '#3a2a1a', beard: 1 }
+  };
+  const SCENES = [
+    { t: 'Ніч над селом', b: 'village', cast: [['elder', 150], ['wolf', 262], ['wolf', 292]], x: 'Сутінки. З лісу долинає виття, а в хатах гаснуть вогні. Старий дід Мирон хапає тебе за рукав: «Хлопче, вовки зачастили до загону. Чоловіки пішли на сінокіс, а нас — купка».',
+      c: ['Взяти дрючок і піти першим', 'Підняти сусідів із вилами'], r: ['Старий дає тобі дідівську кисету: ', 'Сусіди вдячні й несуть обід: '] },
+    { t: 'Ополчення', b: 'road', cast: [['militia', 140], ['militia', 190], ['druz', 236]], x: 'Звістка про твою відвагу докотилась до сусідніх сіл. На шляху тебе зустрів десяцький з ополчення: «Біля Києва неспокійно. Печеніги кочують біля Дніпра. Підеш із нами — чи так і гоніш вовків?»',
+      c: ['Піду з ополченням', 'Піду, але з умовою: плата наперед'], r: ['Десяцький клав тобі в долоню на щастя: ', 'Десяцький сміється й дає завдаток: '] },
+    { t: 'Княжий двір', b: 'city', cast: [['prince', 220], ['druz', 150], ['druz', 270]], x: 'Дружинники розступаються. Князь оглядає тебе з голови до ніг: «Чув про тебе. Кажуть, не відступаєш. У степу — половці, на шляху до Царгорода — варяги. Мені потрібні руки, що не тремтять».',
+      c: ['«Служитиму вірно, княже»', '«Служитиму, якщо буде слава й золото»'], r: ['Князь дарує тобі з руки: ', 'Князь усміхається та кидає мішечок: '] },
+    { t: 'Полки в твоїх руках', b: 'steppe', cast: [['druz', 140], ['druz', 180], ['boyar', 230]], x: 'Ввечері в таборі палають вогні. Дружинники чекають наказу: ти — воєвода. Бояр тривожить облога, воїни — довгі переходи. Ти вирішуєш, чим розпочати: ',
+      c: ['Спершу — пайок для воїнів', 'Спершу — військова рада'], r: ['Воїни вдячно дякують, у казні знаходиться: ', 'Бояри кивають і дають на воєнні потреби: '] },
+    { t: 'Золотий стіл', b: 'city', cast: [['boyar', 130], ['boyar', 170], ['prince', 260]], x: 'Бояри схиляють голови. Старий князь підупав, а ворогів довкола лише побільшало. Поклик лунає з усіх кінців: «Хто, як не ти, тримає Руську землю?» Лишилося здолати суперників і чудовисько, що тримає Київ у страху.',
+      c: ['Присягнути перед людьми', 'Присягнути перед Богом'], r: ['Люд виносить вінок і дарунки: ', 'Священик благословляє й дає у дорогу: '] },
+    { t: 'Київ перепочиває', b: 'city', cast: [['boyar', 140], ['druz', 190], ['prince', 240]], x: FINAL_TEXT,
+      c: ['Пити мед з дружиною', 'Помолитись у Софії'], r: ['Дружина підносить тобі: ', 'Після служби вручають: '] }
+  ];
+  const sceneIdx = n => n === NS ? 5 : n % PER_ACT === 0 && n < NS ? actIdx(n + 1) : -1;
+  function sceneSeen(i) { ensure(); return P.x.sc[i] !== undefined && P.x.sc[i] !== null && P.x.sc[i] >= 0; }
+  let sceneTimer = 0;
+  function drawScene(sc) {
+    const cv_ = $('sceneCv'); if (!cv_) return; const g = cv_.getContext('2d'); g.imageSmoothingEnabled = false;
+    const cast = sc.cast.map(([k, x]) => {
+      if (k === 'wolf') return { s: SPR.beast('wolf', 'wolf', { leg: 1, lunge: 0 }), x, f: 1 };
+      return { s: SPR.humanoid(NPC[k], { idle: 0 }), x, f: 1 };
+    });
+    const hs = SPR.humanoid(heroLook(), { idle: 0 }), t0 = performance.now();
+    const draw = () => {
+      const t = (performance.now() - t0) / 1000;
+      g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, 320, 120);
+      g.save(); g.translate(0, -60); SPR.drawBg(g, BIOMES[sc.b], 40 + t * 3, t);
+      const one = (s, x, flip) => { g.save(); g.translate(x, GY + Math.sin(t * 2 + x) * 0); const q = 1 / (s.sc || 1); g.scale(flip ? -q : q, q); g.drawImage(s.c, -s.ax * (s.sc || 1), -s.ay * (s.sc || 1)); g.restore(); };
+      g.fillStyle = 'rgba(0,0,0,.25)'; for (const x of [90].concat(cast.map(c => c.x))) { g.beginPath(); g.ellipse(x, GY + 1, 11, 2.4, 0, 0, 6.3); g.fill(); }
+      one(hs, 90, false); for (const c of cast) one(c.s, c.x, true);
+      g.restore();
+      g.fillStyle = 'rgba(10,6,16,.18)'; g.fillRect(0, 0, 320, 120);
+    };
+    draw(); clearInterval(sceneTimer); sceneTimer = setInterval(() => { if (!document.body.contains(cv_)) { clearInterval(sceneTimer); return; } draw(); }, 120);
+  }
+  function showScene(i, replay) {
+    ensure(); const sc = SCENES[i]; if (!sc) return;
+    const seen = sceneSeen(i), pick_ = P.x.sc[i];
+    let html = '<h2>' + sc.t + '</h2><div class="scene"><canvas id="sceneCv" width="' + (320 * K) + '" height="' + (120 * K) + '"></canvas></div><p class="story">' + sc.x + '</p>';
+    if (!seen && !replay) html += '<div class="btns col">' + sc.c.map((c, j) => '<button class="btn big" data-a="scn" data-i="' + i + '" data-c="' + j + '">' + c + '</button>').join('') + '</div>';
+    else html += '<p class="hint">Твій вибір: <b>' + (sc.c[pick_] || sc.c[0]) + '</b></p><div class="btns"><button class="btn big" data-a="scnx">Далі</button></div>';
+    openModal(html, 'scenebox'); drawScene(sc);
+  }
+  function sceneChoose(i, c) {
+    ensure(); const sc = SCENES[i]; if (!sc || sceneSeen(i)) return scenePost();
+    P.x.sc[i] = c === 1 ? 1 : 0;
+    const g = Math.round((40 + 60 * i * i + 12 * i) * (c === 1 ? 1.15 : 1)); P.gold += g; save(); snd('coin');
+    openModal('<h2>' + sc.t + '</h2><div class="scene"><canvas id="sceneCv" width="' + (320 * K) + '" height="' + (120 * K) + '"></canvas></div><p class="story">' + sc.r[c === 1 ? 1 : 0] + '<b>' + fmt(g) + ' золота</b>.</p><div class="btns"><button class="btn big" data-a="scnx">Далі</button></div>', 'scenebox');
+    drawScene(sc);
+  }
+  let scenePostFn = null;
+  function scenePost() { clearInterval(sceneTimer); const f = scenePostFn; scenePostFn = null; if (f) f(); else closeModal(); }
+  /* показує сцену, якщо вона на цьому переході ще не бачена; інакше одразу виконує after */
+  function sceneFor(n, after) {
+    const i = n === 0 ? 0 : sceneIdx(n);
+    if (i < 0 || sceneSeen(i)) { after(); return; }
+    scenePostFn = () => { closeModal(); after(); }; showScene(i);
+  }
+  function sceneMenu() {
+    ensure(); const on = SCENES.map((s, i) => sceneSeen(i) ? '<button class="btn" data-a="scnr" data-i="' + i + '">' + s.t + '</button>' : '').join('');
+    return on ? '<h3>Історія</h3><div class="btns" style="margin-top:0">' + on + '</div>' : '';
+  }
+
   /* ---------- обробники дій ---------- */
   function install(actions) {
     Object.assign(actions, {
+      scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
       fqu() { showQuests(); }, fdice() { showDice(); }, farch() { showArch(true); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
@@ -276,5 +351,5 @@ const EXT = (() => {
       }
     });
   }
-  return { hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT };
+  return { hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
 })();
