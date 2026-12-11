@@ -95,7 +95,7 @@ select{font:inherit;background:#150f19;color:#eadfc8;border:1px solid #5a4630;bo
 .stats{font-size:.88em}.stats div{display:flex;justify-content:space-between;border-bottom:1px solid #2f2438;padding:2px 0}.stats span{color:#a99a80}.stats b{color:#ffe9a8}
 .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.tools .btn{padding:6px 10px;font-size:.88em}.tools .dim{margin-left:auto}
 .bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;max-height:190px;overflow:auto;padding:2px;margin-bottom:10px;min-height:56px}
-.forgep{display:flex;flex-wrap:wrap;gap:5px;order:4}.forgep .dim{width:100%;font-size:.8em}.forgep .btn{padding:5px 8px;font-size:.78em}
+\.forgep{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;order:4}.forgep .dim{grid-column:1/-1;font-size:.8em}.forgep .btn{padding:4px 3px;font-size:.74em;line-height:1.2;white-space:nowrap}
 .detail .btns{margin-top:8px}.detail .btn{padding:7px 11px;font-size:.9em}
 .ic{border:2px solid;border-radius:9px;padding:8px 10px;background:#150f19}
 .in{font-weight:800;font-size:1.05em}.up{color:#ffe9a8}.im{color:#a99a80;font-size:.82em;margin-bottom:5px}
@@ -181,7 +181,14 @@ label.btn{display:inline-block}
 .ac .at{display:flex;justify-content:space-between;gap:6px;font-size:.9em}.ac .ad{font-size:.78em;color:#a99a80;margin:1px 0 4px}
 .pb{height:6px;background:#2a2030;border-radius:3px;overflow:hidden}.pb i{display:block;height:100%;background:#7ac16a}.ac.done .pb i{background:#e0b93b}
 .an{font-size:.72em;color:#8a7a62;text-align:right;margin-top:2px}
-.fxl{color:#ffcf6a;font-size:.84em;margin:3px 0}</style>
+.fxl{color:#ffcf6a;font-size:.84em;margin:3px 0}
+.fun{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.fun .btn{flex:1 1 150px;position:relative}.fun small{opacity:.75}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5fe05f;margin-left:4px}
+.qrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#1c1424;border:1px solid #3d2f4a;border-radius:8px;padding:8px 10px;margin:6px 0}.qrow.dn{opacity:.55}.qn{font-weight:700}.qp{grid-column:1;display:flex;align-items:center;gap:8px}.qp .pb{flex:1}.qp span{font-size:.8em;opacity:.8}.qr{color:#ffd84a;font-size:.9em;text-align:right}.qrow .btn{grid-row:1/3;grid-column:2;padding:6px 10px}
+.riddle{font-size:1.15em;font-style:italic;text-align:center;margin:10px 0;color:#ffe9a8}.btns.col{flex-direction:column;align-items:stretch}
+.dice{display:flex;justify-content:space-around;margin:14px 0;font-size:2.2em;text-align:center}.dice small{display:block;font-size:.4em;opacity:.7}.dice b{letter-spacing:.1em}
+.arch{position:relative;height:34px;border:2px solid #6b4a2a;border-radius:6px;background:linear-gradient(90deg,#5a3a20 0 8%,#8a6a3a 8% 24%,#c9a24a 24% 38%,#ffd84a 38% 45%,#e23b2e 45% 55%,#ffd84a 55% 62%,#c9a24a 62% 76%,#8a6a3a 76% 92%,#5a3a20 92%);margin:16px 0}.arch b{position:absolute;top:-8px;bottom:-8px;width:6px;margin-left:-3px;background:#fff;border:1px solid #000;border-radius:3px;left:0}
+.offl{background:#1d3220;border:1px solid #3f7a46;border-radius:8px;padding:8px 10px;margin:10px 0}.offl h2{font-size:1.05em;margin:0 0 4px}
+</style>
 </head>
 <body>
 <div id="app">
@@ -206,11 +213,12 @@ label.btn{display:inline-block}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=12"></script>
-<script src="audio.js?v=12"></script>
-<script src="sprites.js?v=12"></script>
-<script src="sprites2.js?v=12"></script>
-<script src="game.js?v=12"></script>
+<script src="data.js?v=15"></script>
+<script src="audio.js?v=15"></script>
+<script src="sprites.js?v=15"></script>
+<script src="sprites2.js?v=15"></script>
+<script src="extras.js?v=15"></script>
+<script src="game.js?v=15"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
