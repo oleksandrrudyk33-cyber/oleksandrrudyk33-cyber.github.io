@@ -161,13 +161,19 @@ const EXT = (() => {
     if (ev.t === 'trader') showTrader(); else if (ev.t === 'riddle') showRiddle(); else showRest();
     return true;
   }
-  function autoPick(ev) { const r = R; if (ev.t === 'rest') { choosePerk(pick(['whet', 'meal']), true); } else if (ev.t === 'riddle') { const q = pick(RIDDLES); if (Math.random() < .5) rewardRiddle(true); } r.state = 'run'; }
+  function autoPick(ev) {
+    const r = R;
+    if (ev.t === 'rest') choosePerk(r.hero.hp < r.hero.max * .6 ? 'meal' : 'whet', true);
+    else if (ev.t === 'riddle') { if (Math.random() < .5) rewardRiddle(true); }
+    else if (ev.t === 'trader') { for (let i = 0; i < 3; i++) { const it = genItem(r.n, { min: i === 2 ? 2 : 1, boost: i === 2 ? 1.2 : .5 }), price = Math.round(sellPrice(it) * 3.2 + 20 * r.n); if (betterThanEquipped(it) && P.gold > price * 2.5) { P.gold -= price; giveItem(it, r.hero.x + 12); break; } } }
+    r.state = 'run';
+  }
   /* --- торговець --- */
-  function showTrader() {
-    const r = R, n = r.n, offers = []; r.trade = offers;
-    for (let i = 0; i < 3; i++) { const it = genItem(n, { min: i === 2 ? 2 : 1, boost: i === 2 ? 1.2 : .5 }); offers.push({ it, price: Math.round(sellPrice(it) * 3.2 + 20 * n) }); }
+  function showTrader(keep) {
+    const r = R, n = r.n; let offers = keep && r.trade;
+    if (!offers) { offers = []; r.trade = offers; for (let i = 0; i < 3; i++) { const it = genItem(n, { min: i === 2 ? 2 : 1, boost: i === 2 ? 1.2 : .5 }); offers.push({ it, price: Math.round(sellPrice(it) * 3.2 + 20 * n) }); } }
     const heal = Math.round(30 + 9 * n);
-    const cards = offers.map((o, i) => '<button class="card r' + Math.min(2, o.it.rar - 1) + '" data-a="tbuy" data-i="' + i + '"' + (P.gold < o.price ? ' disabled' : '') + '><img src="' + itemURL(o.it) + '"><b style="color:' + RARITY[o.it.rar].color + '">' + o.it.name + '</b><span>' + RARITY[o.it.rar].name + ' · рів. ' + o.it.ilvl + '</span><em style="color:#ffd84a">' + fmt(o.price) + ' з.</em></button>').join('');
+    const cards = offers.map((o, i) => '<button class="card r' + Math.min(2, o.it.rar - 1) + '" data-a="tbuy" data-i="' + i + '"' + (o.sold || P.gold < o.price ? ' disabled' : '') + '><img src="' + itemURL(o.it) + '"><b style="color:' + RARITY[o.it.rar].color + '">' + o.it.name + '</b><span>' + RARITY[o.it.rar].name + ' · рів. ' + o.it.ilvl + '</span><em style="color:#ffd84a">' + fmt(o.price) + ' з.</em></button>').join('');
     openModal('<h2>' + EVT.trader.t + '</h2><p class="flavor">' + EVT.trader.d + '</p><div class="cards">' + cards + '</div><div class="btns"><button class="btn" data-a="theal"' + (P.gold < heal ? ' disabled' : '') + '>Цілюща настоянка · ' + fmt(heal) + ' з.</button><button class="btn" data-a="tleave">Піти далі</button></div><p class="hint">Золото: ' + fmt(P.gold) + '</p>', 'wide');
   }
   /* --- загадка --- */
@@ -256,7 +262,7 @@ const EXT = (() => {
       fqu() { showQuests(); }, fdice() { showDice(); }, farch() { showArch(true); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
-      tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(); R.trade.forEach((q, i) => { q.sold = q.sold || 0; }); },
+      tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
       theal() { const heal = Math.round(30 + 9 * R.n); if (P.gold < heal) return; P.gold -= heal; R.hero.hp = R.hero.max; snd('revive'); closeModal(); R.state = 'run'; fx(R.hero.x, GY - 44, 'text', 'Сили відновлено!', '#9ff5a0'); },
       tleave() { closeModal(); R.state = 'run'; },
       rans(d) {
