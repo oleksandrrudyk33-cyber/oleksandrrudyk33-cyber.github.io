@@ -190,6 +190,23 @@ label.btn{display:inline-block}
 .dice{display:flex;justify-content:space-around;margin:14px 0;font-size:2.2em;text-align:center}.dice small{display:block;font-size:.4em;opacity:.7}.dice b{letter-spacing:.1em}
 .arch{position:relative;height:34px;border:2px solid #6b4a2a;border-radius:6px;background:linear-gradient(90deg,#5a3a20 0 8%,#8a6a3a 8% 24%,#c9a24a 24% 38%,#ffd84a 38% 45%,#e23b2e 45% 55%,#ffd84a 55% 62%,#c9a24a 62% 76%,#8a6a3a 76% 92%,#5a3a20 92%);margin:16px 0}.arch b{position:absolute;top:-8px;bottom:-8px;width:6px;margin-left:-3px;background:#fff;border:1px solid #000;border-radius:3px;left:0}
 .offl{background:#1d3220;border:1px solid #3f7a46;border-radius:8px;padding:8px 10px;margin:10px 0}.offl h2{font-size:1.05em;margin:0 0 4px}
+/* --- UI skin: шкіра, дерево, кована бронза --- */
+.btn{background:linear-gradient(#e9cf8a 0,#c79a48 48%,#a97a30 52%,#b98b3e 100%);border:1px solid #3a240c;border-radius:6px;color:#2a1707;text-shadow:0 1px 0 rgba(255,236,170,.55);box-shadow:inset 0 1px 0 rgba(255,246,200,.7),inset 0 -2px 3px rgba(70,40,8,.35),0 2px 0 #3a240c,0 4px 7px rgba(0,0,0,.45);letter-spacing:.02em;transition:filter .12s,transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(60,30,4,.5),0 0 0 #3a240c}
+.btn.big{background:linear-gradient(#fff0a8 0,#e8b23c 48%,#c98a1c 52%,#d89b28 100%)}
+.btn.danger{background:linear-gradient(#e9907f 0,#c0452f 48%,#8e2b1c 52%,#a43620 100%);text-shadow:0 1px 0 rgba(60,10,4,.6);box-shadow:inset 0 1px 0 rgba(255,200,190,.5),inset 0 -2px 3px rgba(50,6,2,.4),0 2px 0 #3a0e06,0 4px 7px rgba(0,0,0,.45)}
+#bar{background:linear-gradient(#2a1d12,#150e08);border-top:2px solid #6a4a22;box-shadow:inset 0 2px 0 #3a2812,0 -4px 12px rgba(0,0,0,.4)}
+.bar{border-radius:4px;border:1px solid #0a0604;box-shadow:inset 0 0 0 1px #6a5232,inset 0 2px 3px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.5);background:linear-gradient(#0e0a0c,#1f161c)}
+.bar>div{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 2px rgba(0,0,0,.25)}
+.toast{background:linear-gradient(#2a1f2cef,#140e18ef);border:1px solid #7a5e34;border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,230,160,.12),0 3px 8px rgba(0,0,0,.5);backdrop-filter:blur(2px)}
+.pk{background:linear-gradient(#34273a,#1a1220);border:1px solid #8a6a3a;box-shadow:inset 0 1px 0 rgba(255,230,160,.15),0 2px 4px rgba(0,0,0,.5)}
+#btnSnd{box-shadow:0 3px 8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,230,160,.25)}
+.qrow,.branch,.jset{box-shadow:inset 0 1px 0 rgba(255,230,160,.08),0 2px 6px rgba(0,0,0,.35)}
+.box{background:radial-gradient(120% 80% at 50% 0,#3a2c3c,#1c1522 70%);border:2px solid #8a6a36;box-shadow:0 0 0 2px #0a0608,inset 0 0 0 3px #2a1c10,inset 0 0 0 4px #6a4e28,0 18px 60px #000d}
+#modal{background:radial-gradient(circle,#000a,#000d);backdrop-filter:blur(2px)}
+h2{text-shadow:0 2px 0 #000,0 0 12px rgba(255,200,90,.3)}
+h2:after{content:"";display:block;height:2px;margin:6px auto 0;width:40%;background:linear-gradient(90deg,transparent,#c9a04a,transparent)}
+.card{box-shadow:inset 0 1px 0 rgba(255,230,160,.1),0 3px 8px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -215,12 +232,12 @@ label.btn{display:inline-block}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=28"></script>
-<script src="audio.js?v=28"></script>
-<script src="sprites.js?v=28"></script>
-<script src="sprites2.js?v=28"></script>
-<script src="extras.js?v=28"></script>
-<script src="game.js?v=28"></script>
+<script src="data.js?v=29"></script>
+<script src="audio.js?v=29"></script>
+<script src="sprites.js?v=29"></script>
+<script src="sprites2.js?v=29"></script>
+<script src="extras.js?v=29"></script>
+<script src="game.js?v=29"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
