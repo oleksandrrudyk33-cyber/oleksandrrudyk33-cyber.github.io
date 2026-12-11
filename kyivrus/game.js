@@ -744,11 +744,17 @@ function drawAtmos(bk, B, t) {
     else { ctx.fillStyle = 'rgba(230,200,140,.28)'; ctx.fillRect(px, y0 + hh * .55 + (i * 13) % (hh * .4), 3, 1); }
   }
 }
+let gfxGrain = null;
 function postFx() {
   const W = cv.width, H = cv.height; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (R && R.L) {   // вечоріє до кінця рівня
     const p = Math.max(0, Math.min(1, (R.hero.x - 100) / (R.L - 100))), a = p * p;
     if (a > .02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(' + Math.round(255 - 18 * a) + ',' + Math.round(255 - 55 * a) + ',' + Math.round(255 - 95 * a) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  if (REALG) {   // кінематографічний градинг: тепле світло зверху, холодні тіні знизу
+    ctx.globalCompositeOperation = 'soft-light'; const cg = ctx.createLinearGradient(0, 0, 0, H); cg.addColorStop(0, 'rgba(255,214,160,.42)'); cg.addColorStop(.55, 'rgba(128,128,128,.0)'); cg.addColorStop(1, 'rgba(40,56,110,.45)'); ctx.fillStyle = cg; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    if (P.gfx > 1) { if (!gfxGrain) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); gfxGrain = c; } ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = .16; ctx.fillStyle = ctx.createPattern(gfxGrain, 'repeat'); ctx.translate(Math.random() * 128 | 0, Math.random() * 128 | 0); ctx.fillRect(-128, -128, W + 256, H + 256); ctx.translate(0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(1, 0, 0, 1, 0, 0); }
   }
   const gr = ctx.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .35, W / 2, H * .55, Math.max(W, H) * .75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(10,6,16,.38)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   ctx.restore();
