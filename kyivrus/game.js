@@ -426,7 +426,7 @@ function addXp(x) {
   while (P.xp >= xpNeed(P.lv) && P.lv < 99) {
     P.xp -= xpNeed(P.lv); P.lv++; R.lvUps++;
     const oldMax = R.hero.max; refreshStats(); R.hero.hp = Math.min(R.hero.max, R.hero.hp + R.hero.max * .35 + (R.hero.max - oldMax));
-    fx(R.hero.x, GY - 40, 'text', 'Рівень ' + P.lv + '!', '#ffe27a');
+    fx(R.hero.x, GY - 40, 'text', 'Рівень ' + P.lv + '!', '#ffe27a'); ringFx(R.hero.x, GY - 20, '#ffe27a', 30);
     toast('Новий рівень героя: <b>' + P.lv + '</b> · +1 очко навички', 'big'); snd('level'); updateSp();
   }
 }
@@ -439,7 +439,7 @@ function onKill(e) {
   if (R.stats.fx.vamp) { const hh = R.hero; hh.hp = Math.min(hh.max, hh.hp + hh.max * R.stats.fx.vamp); }
   addXp((BAL.xp0 + 1.2 * n) * (ENEMIES[e.id] ? (ENEMIES[e.id].hp || 1) : 1.5) * (e.boss ? 8 : 1) * (e.elite ? 3 : 1));
   if (e.elite) { giveItem(genItem(n, { min: 1, boost: .8 }), e.x); if (Math.random() < .3) giveItem(genItem(n, { min: 1, boost: .5 }), e.x + 10); P.st.elites = (P.st.elites | 0) + 1; }
-  fx(e.x, GY - 22 * e.sc, 'gold', '+' + gv, '#ffd84a'); snd('coin');
+  fx(e.x, GY - 22 * e.sc, 'gold', '+' + gv, '#ffd84a'); snd('coin'); smokeFx(e.x, GY - 10, e.boss ? 10 : 4); if (e.boss) shake(3);
   for (let i = 0; i < 8; i++) R.fx.push({ k: 'p', x: e.x, y: GY - 8, vx: rnd(-40, 40), vy: rnd(-70, -10), c: e.kind === 'bog' ? '#6fb35a' : '#b02a2a', t: 0, life: .5 });
   if (e.boss) {
     const cnt = 3, bst = R.flagsOn.rarBoost && R.boostN < R.flagsOn.rarBoost;
@@ -554,6 +554,7 @@ function heroHit(t, mult) {
   const rage = S.fx.rage && r.hero.hp < r.hero.max * .5 ? 1 + S.fx.rage : 1;
   const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1);
   t.hp -= dmg;
+  if (!S.ranged) slashFx(t.x - 5, GY - 26 * t.sc, crit ? '#ffe27a' : '#ffffff', crit); if (crit) { ringFx(t.x, GY - 24 * t.sc, '#ffd84a', 16); shake(1.1); }
   if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
   if (S.fx.burn && Math.random() < .18) { const b = S.atk * S.fx.burn; t.hp -= b; fx(t.x, GY - 34 * t.sc, 'dmg', fmt(b), '#ff8a3a'); for (let i = 0; i < 4; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 14 * t.sc, vx: rnd(-20, 20), vy: rnd(-70, -20), c: '#ff8a3a', t: 0, life: .4 }); }
   if (crit && S.fx.thunder) { const o = r.en.find(e => e !== t && e.hp > 0); if (o) { const b = S.atk * S.fx.thunder; o.hp -= b; o.flash = .1; fx(o.x, GY - 30 * o.sc, 'dmg', fmt(b), '#9ad8ff'); if (o.hp <= 0) onKill(o); } } t.flash = .1; snd(crit ? 'crit' : 'hit');
@@ -564,7 +565,7 @@ function heroHit(t, mult) {
 }
 function heroTake(dmg) {
   const r = R, h = r.hero;
-  h.hp -= dmg;
+  h.hp -= dmg; if (dmg > 0) { ringFx(h.x, GY - 24, '#ff5a4a', 12); shake(Math.min(1.6, .3 + dmg / h.max * 6)); }
   if (h.hp <= 0 && r.state === 'run') {
     if (r.flagsOn.revive && !r.revived) { r.revived = true; snd('revive'); h.hp = h.max * .4; h.poison = null; fx(h.x, GY - 44, 'text', 'Друге дихання!', '#9ff5a0'); toast('Друге дихання: ти встав!', 'big'); }
     else { h.hp = 0; r.state = 'dead'; r.endT = 0; P.deaths++; }
@@ -585,8 +586,13 @@ function enemyHit(e) {
   if (S.thorns) { e.hp -= dmg * S.thorns; if (e.hp <= 0) onKill(e); }
   heroTake(dmg);
 }
+function slashFx(x, y, c, big) { R.fx.push({ k: 's', x, y, c, big, t: 0, life: .2 }); }
+function ringFx(x, y, c, r) { R.fx.push({ k: 'r', x, y, c, r: r || 14, t: 0, life: .32 }); }
+function smokeFx(x, y, n) { for (let i = 0; i < n; i++) R.fx.push({ k: 'sm', x: x + rnd(-6, 6), y: y + rnd(-4, 3), vx: rnd(-10, 10), vy: rnd(-26, -8), r: rnd(3, 6), t: 0, life: rnd(.5, .95) }); }
+function shake(a) { R.shake = Math.max(R.shake || 0, a); }
 function tickFx(dt) {
-  for (const f of R.fx) { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; } else if (f.k === 'a') f.x += f.vx * dt; else f.y += f.vy * dt; }
+  if (R.shake > 0) R.shake = Math.max(0, R.shake - dt * 3.2);
+  for (const f of R.fx) { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; } else if (f.k === 'a') f.x += f.vx * dt; else if (f.k === 'sm') { f.x += f.vx * dt; f.y += f.vy * dt; } else if (f.k === 'text' || f.k === 'dmg' || f.k === 'gold') f.y += f.vy * dt; }
   R.fx = R.fx.filter(f => f.t < f.life);
 }
 function tickDrops(dt) {
@@ -662,7 +668,8 @@ function drawExtra(B, t, cam) {
     if (HI) {
       SPR2.bands(ctx, x0, -view.top, w, view.top + .3, SPR.shade(B.sky[0], -38), B.sky[0], 6);
       if (B.dark) { ctx.fillStyle = 'rgba(240,245,255,.8)'; for (let i = 0; i < 26; i++) if ((i * 5 + Math.floor(t * 1.5)) % 7) ctx.fillRect(x0 + (i * 53) % w, -view.top + (i * 29) % view.top, 1, 1); }
-      ctx.globalAlpha = .62; for (let i = 0; i < 3; i++) { const c = SPR2.cloudSpr(i), lw = 420, px = (((i * 150 - (cam * .03 + t * 6) * (1 + i % 2 * .4)) % lw) + lw) % lw - 60; ctx.drawImage(c, px, -view.top + 2 + (i * 7) % Math.max(2, view.top - 18), c.width / 4, c.height / 4); } ctx.globalAlpha = 1;
+      const gl = ctx.createRadialGradient(x0 + w * .75, -view.top * .45, 2, x0 + w * .75, -view.top * .45, w * .8); gl.addColorStop(0, 'rgba(255,240,200,.32)'); gl.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = gl; ctx.fillRect(x0, -view.top, w, view.top + 20);
+      for (let i = 0; i < 7; i++) { const c = SPR2.cloudSpr(i), lw = 420, far = i % 3, px = (((i * 83 - (cam * .02 * (1 + far) + t * (3 + far * 2.5))) % lw) + lw) % lw - 60, sc = (.8 + far * .2) / 4; ctx.globalAlpha = .38 + .16 * far; ctx.drawImage(c, px, -view.top + 4 + (i * 23) % Math.max(2, view.top - 10), c.width * sc, c.height * sc); } ctx.globalAlpha = 1;
     } else {
     const gr = ctx.createLinearGradient(0, -view.top, 0, 0); gr.addColorStop(0, SPR.shade(B.sky[0], -38)); gr.addColorStop(1, B.sky[0]);
     ctx.fillStyle = gr; ctx.fillRect(x0, -view.top, w, view.top);
@@ -683,14 +690,46 @@ function drawSpr(s, wx, wy, flip, sc, flash) {
   const q = sc / (s.sc || 1); ctx.save(); ctx.translate(x, Math.round(wy)); ctx.scale(flip ? -q : q, q);
   const m = s.sc || 1; ctx.drawImage(flash ? SPR.flashOf(s.c) : s.c, -s.ax * m, -s.ay * m); ctx.restore();
 }
-function shadow(wx, w) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(Math.round(wx - R.cam - w / 2), GY - 1, w, 3); }
-function shadow0(x) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x - 8, GY - 1, 16, 3); }
+function softShadow(x, w) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, GY + 1, w * .62, 2.6, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, GY + 1, w * .4, 1.8, 0, 0, 6.3); ctx.fill(); }
+function shadow(wx, w) { softShadow(Math.round(wx - R.cam), w); }
+function shadow0(x) { softShadow(x, 16); }
 function render() {
   ctx.setTransform(K, 0, 0, K, 0, 0);
   const B = BIOMES[R ? R.def.biome : 'village'], t = R ? R.t : performance.now() / 1000;
-  ctx.save(); ctx.translate(-view.x, view.top);
+  ctx.save(); const sh = R && R.shake > 0 ? R.shake : 0; ctx.translate(-view.x + (sh ? (Math.random() - .5) * sh * 2 : 0), view.top + (sh ? (Math.random() - .5) * sh * 2 : 0));
   if (view.top || view.bot) drawExtra(B, t, R ? R.cam || 0 : t * 38);
   renderScene();
+  drawAtmos(R ? R.def.biome : 'village', B, t);
+  ctx.restore();
+  postFx();
+}
+const WEATHER = { forest: 'leaf', winter: 'snow', ruins: 'ember', steppe: 'dust', swamp: 'mist', mountain: 'snow' };
+function drawAtmos(bk, B, t) {
+  const x0 = view.x, w = view.w, y0 = -view.top, hh = view.h, cam = R ? R.cam || 0 : t * 38, wt = WEATHER[bk];
+  if (!B.dark && bk !== 'ruins') {   // птахи
+    ctx.strokeStyle = 'rgba(35,35,50,.75)'; ctx.lineWidth = .8; ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { const sp = 7 + i * 2.2, bx = x0 + ((((i * 97 + t * sp - cam * .05) % (w + 60)) + w + 60) % (w + 60)) - 30, by = y0 + 14 + (i * 31) % Math.max(20, Math.min(110, hh * .35)) + Math.sin(t * .8 + i) * 4, fl = Math.sin(t * 9 + i * 2) * 2.4; ctx.beginPath(); ctx.moveTo(bx - 4, by - fl); ctx.quadraticCurveTo(bx - 2, by - 1.5, bx, by); ctx.quadraticCurveTo(bx + 2, by - 1.5, bx + 4, by - fl); ctx.stroke(); }
+  }
+  if (!wt) return;
+  const n = wt === 'mist' ? 5 : 46;
+  for (let i = 0; i < n; i++) {
+    if (wt === 'mist') { ctx.globalAlpha = .1; ctx.fillStyle = '#dfe9df'; const mx = x0 + ((((i * 71 - t * (4 + i) - cam * .4) % (w + 160)) + w + 160) % (w + 160)) - 80; ctx.beginPath(); ctx.ellipse(mx, GY - 6 - (i % 3) * 7, 70, 9, 0, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; continue; }
+    const sx = wt === 'snow' ? 9 : wt === 'leaf' ? 16 : wt === 'dust' ? 34 : 3, sy = wt === 'snow' ? 22 : wt === 'leaf' ? 14 : wt === 'dust' ? 2 : -20;
+    const px = x0 + ((((i * 53.7 + t * sx - cam * .35) % w) + w) % w) + Math.sin(t * 1.3 + i) * (wt === 'leaf' ? 5 : 2);
+    const py = y0 + ((((i * 37.3 + t * sy) % hh) + hh) % hh);
+    if (wt === 'snow') { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(px, py, 1 + (i % 3 === 0), 1 + (i % 3 === 0)); }
+    else if (wt === 'leaf') { ctx.fillStyle = i % 2 ? 'rgba(214,150,60,.9)' : 'rgba(120,170,70,.9)'; ctx.fillRect(px, py, 2, 1); }
+    else if (wt === 'ember') { ctx.globalAlpha = .55 + .4 * Math.sin(t * 5 + i); ctx.fillStyle = i % 2 ? '#ffb347' : '#ff6a3a'; ctx.fillRect(px, py, 1, 1); ctx.globalAlpha = 1; }
+    else { ctx.fillStyle = 'rgba(230,200,140,.28)'; ctx.fillRect(px, y0 + hh * .55 + (i * 13) % (hh * .4), 3, 1); }
+  }
+}
+function postFx() {
+  const W = cv.width, H = cv.height; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (R && R.L) {   // вечоріє до кінця рівня
+    const p = Math.max(0, Math.min(1, (R.hero.x - 100) / (R.L - 100))), a = p * p;
+    if (a > .02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(' + Math.round(255 - 18 * a) + ',' + Math.round(255 - 55 * a) + ',' + Math.round(255 - 95 * a) + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  const gr = ctx.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .35, W / 2, H * .55, Math.max(W, H) * .75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(10,6,16,.38)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   ctx.restore();
 }
 function renderScene() {
@@ -744,7 +783,10 @@ function renderScene() {
   ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
   for (const f of r.fx) {
     const x = Math.round(f.x - r.cam), a = Math.min(1, (f.life - f.t) * 3);
-    if (f.k === 'a') { ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 7, 1); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, Math.round(f.y), 2, 1); }
+    if (f.k === 's') { const u = f.t / f.life; ctx.globalAlpha = 1 - u; ctx.strokeStyle = f.c; ctx.lineCap = 'round'; ctx.lineWidth = (f.big ? 3.4 : 2.4) * (1 - u * .6); ctx.beginPath(); ctx.arc(x - 8, f.y, 13 + u * 6, -1.0, 1.0); ctx.stroke(); ctx.lineWidth = .8; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 8, f.y, 12 + u * 6, -.8, .8); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (f.k === 'r') { const u = f.t / f.life; ctx.globalAlpha = (1 - u) * .8; ctx.strokeStyle = f.c; ctx.lineWidth = 1.6 * (1 - u * .5); ctx.beginPath(); ctx.arc(x, f.y, 2 + f.r * u, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (f.k === 'sm') { const u = f.t / f.life; ctx.globalAlpha = (1 - u) * .45; ctx.fillStyle = '#c9c4bc'; ctx.beginPath(); ctx.arc(x, f.y, f.r * (1 + u * .8), 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
+    else if (f.k === 'a') { ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 7, 1); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, Math.round(f.y), 2, 1); }
     else if (f.k === 'p') { ctx.globalAlpha = Math.min(1, (f.life - f.t) * 4); ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 2, 2); ctx.globalAlpha = 1; }
     else { ctx.globalAlpha = a; const y = Math.round(f.y); ctx.fillStyle = '#000'; ctx.fillText(f.text, x + 1, y + 1); ctx.fillStyle = f.c; ctx.fillText(f.text, x, y); ctx.globalAlpha = 1; }
   }
