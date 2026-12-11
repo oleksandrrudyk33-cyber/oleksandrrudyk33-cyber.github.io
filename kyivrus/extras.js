@@ -100,6 +100,18 @@ const EXT = (() => {
     P.gold += g; save();
     return '<h2>З поверненням!</h2><p class="flavor">Поки тебе не було (' + (sec >= 3600 ? Math.floor(sec / 3600) + ' год ' : '') + Math.floor(sec % 3600 / 60) + ' хв), дружина стерегла рубежі й принесла здобич: <b class="gold">+' + fmt(g) + ' з.</b></p><p class="hint">Нараховується за час відсутності, але не більше ніж за 2 години.</p>';
   }
+  /* підказки новачкові: кожна показується один раз */
+  const HINTS = {
+    item: 'Це перша здобич! Відкрий «Спорядження» й натисни «Одягнути найкраще» — герой стане сильнішим.',
+    perk: 'Підсилення діють до кінця рівня. Дивись на колір: золотий — найсильніший.',
+    camp: 'У таборі за золото будуються споруди, там же — завдання князя й розваги з нагородами.',
+    forge: 'У «Спорядженні» можна прокачувати цілі слоти: бонус лишається, навіть коли міняєш предмет.',
+    type: 'Тип зброї важливий: дробильна — проти броні, колюча — проти звірів, рубальна — проти легких ворогів.'
+  };
+  function hint(id) {
+    if (window.__TEST || !P.x || !HINTS[id]) return; const k = 'h_' + id; if (P.x.stat[k]) return; P.x.stat[k] = 1;
+    setTimeout(() => { if (typeof toast === 'function') toast('<b>Порада:</b> ' + HINTS[id], 'big'); }, 700);
+  }
   function tick() { if (P && P.x) P.x.last = Date.now(); }
 
   /* ---------- гадання (щоденна прикмета на наступний рівень) ---------- */
@@ -258,5 +270,5 @@ const EXT = (() => {
       }
     });
   }
-  return { mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT };
+  return { hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT };
 })();

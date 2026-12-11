@@ -95,7 +95,7 @@ select{font:inherit;background:#150f19;color:#eadfc8;border:1px solid #5a4630;bo
 .stats{font-size:.88em}.stats div{display:flex;justify-content:space-between;border-bottom:1px solid #2f2438;padding:2px 0}.stats span{color:#a99a80}.stats b{color:#ffe9a8}
 .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.tools .btn{padding:6px 10px;font-size:.88em}.tools .dim{margin-left:auto}
 .bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;max-height:190px;overflow:auto;padding:2px;margin-bottom:10px;min-height:56px}
-.forgep{display:flex;flex-wrap:wrap;gap:5px;order:4}.forgep .dim{width:100%;font-size:.8em}.forgep .btn{padding:5px 8px;font-size:.78em}
+\.forgep{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;order:4}.forgep .dim{grid-column:1/-1;font-size:.8em}.forgep .btn{padding:4px 3px;font-size:.74em;line-height:1.2;white-space:nowrap}
 .detail .btns{margin-top:8px}.detail .btn{padding:7px 11px;font-size:.9em}
 .ic{border:2px solid;border-radius:9px;padding:8px 10px;background:#150f19}
 .in{font-weight:800;font-size:1.05em}.up{color:#ffe9a8}.im{color:#a99a80;font-size:.82em;margin-bottom:5px}
@@ -213,12 +213,12 @@ label.btn{display:inline-block}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=14"></script>
-<script src="audio.js?v=14"></script>
-<script src="sprites.js?v=14"></script>
-<script src="sprites2.js?v=14"></script>
-<script src="extras.js?v=14"></script>
-<script src="game.js?v=14"></script>
+<script src="data.js?v=15"></script>
+<script src="audio.js?v=15"></script>
+<script src="sprites.js?v=15"></script>
+<script src="sprites2.js?v=15"></script>
+<script src="extras.js?v=15"></script>
+<script src="game.js?v=15"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });

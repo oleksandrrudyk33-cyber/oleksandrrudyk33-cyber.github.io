@@ -10,7 +10,7 @@ const fmt = v => Math.round(v).toLocaleString('uk-UA');
 const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
 
 const GY = 160, HERO_X = 92, TICK = .05, MAXBAG = 100, MAXUP = 20;
-const BAL = { hp0: 24, hpg: .85, atk0: 5.5, atkg: .85, gold0: 2, xp0: 3, rampFrom: 12, ramp: .05, rampPow: 1.3 };
+const BAL = { hp0: 24, hpg: .85, atk0: 5.5, atkg: .85, gold0: 2, xp0: 3, rampFrom: 6, ramp: .105, rampPow: 1.3 };
 const SAVE_KEY = 'zolotyi_stil_v1';
 
 /* ---------- допоміжні для рівнів ---------- */
@@ -416,7 +416,7 @@ function giveItem(it, x) {
 }
 function noteItem(it) { P.codex[it.base] = (P.codex[it.base] || 0) | (1 << it.rar); P.st.items = (P.st.items || 0) + 1; if (it.rar === 4) P.st.legend = (P.st.legend || 0) + 1; if (it.set) P.sets[it.set + ':' + slotOf(it)] = 1; }
 function pickupItem(it) {
-  R.loot.push(it); snd('loot', it.rar); noteItem(it); EXT.qEv('loot'); if (it.rar >= 2) EXT.qEv('rare');
+  R.loot.push(it); snd('loot', it.rar); noteItem(it); EXT.qEv('loot'); if (it.rar >= 2) EXT.qEv('rare'); EXT.hint('item');
   const col = RARITY[it.rar].color;
   toast('<b style="color:' + col + '">' + it.name + '</b> <span class="dim">' + RARITY[it.rar].name + '</span>', it.rar >= 3 ? 'big' : '');
   if (P.autoSell >= it.rar) { P.gold += sellPrice(it); R.gold += sellPrice(it); return; }
@@ -644,7 +644,7 @@ function offerPerks() {
 }
 function choosePerk(id, silent) {
   const p = PERKS.find(x => x.id === id), r = R;
-  r.perks.push(id); snd('perk'); P.st.perks = (P.st.perks || 0) + 1; if (!silent) EXT.qEv('perk');
+  r.perks.push(id); snd('perk'); P.st.perks = (P.st.perks || 0) + 1; if (!silent) { EXT.qEv('perk'); EXT.hint('perk'); }
   refreshStats(false);
   if (p.heal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + r.hero.max * p.heal);
   if (p.gold) { const g = addGold((25 + 10 * r.n) * rnd(.9, 1.2)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); }
@@ -853,7 +853,7 @@ function showFork() {
   openModal('<h2>Розвилка на шляху</h2><p class="flavor">Дорога ділиться надвоє. Куди підеш, воїне?</p><div class="cards">' + cards + '</div>', 'wide');
 }
 function showVictory() {
-  save(); snd('victory'); EXT.qEv('stage'); EXT.noteRun(R.gold, R.t);
+  save(); snd('victory'); EXT.qEv('stage'); EXT.hint(R.n >= 2 ? 'forge' : 'camp'); if (R.n >= 3) EXT.hint('type'); EXT.noteRun(R.gold, R.t);
   const n = R.n, items = R.loot.slice().sort((a, b) => b.rar - a.rar).slice(0, 8);
   const first = n === P.maxStage;
   if (first) P.maxStage = n + 1;
@@ -1071,7 +1071,7 @@ function renderInv() {
       (isEq ? '<button class="btn" data-a="unequip" data-u="' + sel.uid + '">Зняти</button>' : '<button class="btn big" data-a="equip" data-u="' + sel.uid + '">Одягнути</button>') +
       (isEq ? '' : '<button class="btn" data-a="sell" data-u="' + sel.uid + '">Продати · ' + fmt(sellPrice(sel)) + ' з.</button>') + '</div>';
   } else ui.sel = null;
-  const forge = '<div class="forgep"><div class="dim">Кузня слотів (рівень діє на будь-яку річ у слоті) · ліміт +' + slotCap() + '</div>' + SLOTS.map(sl => { const lv = slotLv(sl), full = lv >= slotCap(), c = upCost(sl); return '<button class="btn" data-a="upg" data-s="' + sl + '"' + (full || P.gold < c ? ' disabled' : '') + '>' + SLOT_NAME[sl] + ' +' + lv + (full ? (lv >= MAXUP ? ' · макс.' : ' · ліміт акту') : ' → +' + (lv + 1) + ' · ' + fmt(c) + ' з.') + '</button>'; }).join('') + '</div>';
+  const forge = '<div class="forgep"><div class="dim">Кузня слотів (рівень діє на будь-яку річ у слоті) · ліміт +' + slotCap() + '</div>' + SLOTS.map(sl => { const lv = slotLv(sl), full = lv >= slotCap(), c = upCost(sl); return '<button class="btn" data-a="upg" data-s="' + sl + '"' + (full || P.gold < c ? ' disabled' : '') + '>' + '<b>' + SLOT_NAME[sl] + ' +' + lv + '</b><br>' + (full ? (lv >= MAXUP ? 'макс.' : 'ліміт акту') : '→ +' + (lv + 1) + ' · ' + fmt(c) + ' з.') + '</button>'; }).join('') + '</div>';
   const html = '<div class="invhead"><h2>Спорядження</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
     '<div class="inv"><div class="inv-l"><div class="eq"><canvas id="prev" width="112" height="112"></canvas><div class="slots">' + slots + '</div></div>' +
     forge + '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div>' + setPanel() + '</div>' +
