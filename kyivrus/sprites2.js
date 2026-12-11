@@ -655,16 +655,29 @@ const SPR2 = (() => {
   const logical = (key, W, H, OX, OY, q, fn) => cached(key, () => { const k = mk(W * SC, H * SC), x = k.getContext('2d'); x.scale(SC, SC); x.translate(OX, OY); fn(x); return { c: post(k, q, OLC), ax: OX, ay: OY, sc: SC }; });
   function chestSprite(tier, open) {
     return logical('C' + tier + open, 30, 30, 15, 27, 16, x => {
-      const body = ['#7a4a22', '#6d5a46', '#a8841f'][tier], lid = ['#8d5a2b', '#85715c', '#e0b93b'][tier], band = ['#3f2a1a', '#a7aeb7', '#fff0a0'][tier];
-      path(x, [[-8, 0], [-8.4, -10], [8.4, -10], [8, 0]], lg(x, -8, -10, 8, 0, shade(body, 24), shade(body, -34)));
-      for (let i = 0; i < 3; i++) line(x, [-7, -7.5 + i * 3], [7, -7.5 + i * 3], 'rgba(0,0,0,.22)', .6);
+      const wood = ['#7d5028', '#6b5b4a', '#8a6a2a'][tier], iron = ['#3a3a42', '#9aa3ae', '#e8c456'][tier], ironD = ['#1e1e24', '#4f5762', '#8a6a1c'][tier];
+      // корпус із дощок із волокнами
+      path(x, [[-9, 0], [-9.3, -11], [9.3, -11], [9, 0]], lg(x, -9, -11, 9, 0, shade(wood, 22), shade(wood, -36)));
+      x.save(); path(x, [[-9, 0], [-9.3, -11], [9.3, -11], [9, 0]], null); x.clip();
+      for (let i = 0; i < 6; i++) line(x, [-9 + i * 3.6, 0], [-9 + i * 3.6, -11], 'rgba(15,8,2,.55)', .5);
+      for (let i = 0; i < 26; i++) { const px = -9 + hs(i, 4) * 18, py = -hs(i, 6) * 11; line(x, [px, py], [px + 2 + hs(i, 8) * 3, py + (hs(i, 9) - .5) * .8], hs(i, 3) > .5 ? 'rgba(255,220,160,.16)' : 'rgba(10,5,0,.3)', .35); }
+      x.restore();
+      rect(x, -9, -1.6, 18, 1.6, 'rgba(0,0,0,.35)');
       if (open) {
-        ell(x, 0, -12, 7, 3, lg(x, 0, -16, 0, -8, '#fff8d0', '#ffd24a'));
-        path(x, [[-8.4, -10], [-9, -17], [-6, -22], [6, -22], [9, -17], [8.4, -10], [6, -12], [-6, -12]], lg(x, 0, -22, 0, -10, shade(lid, 28), shade(lid, -26)));
-        for (let i = 0; i < 4; i++) line(x, [-3 + i * 2, -14], [-2.4 + i * 2, -18], 'rgba(255,240,150,.8)', .7);
-      } else path(x, [[-8.6, -10], [-8.6, -15], [-5, -19.5], [5, -19.5], [8.6, -15], [8.6, -10]], lg(x, 0, -19.5, 0, -10, shade(lid, 30), shade(lid, -28)));
-      rect(x, -8, -10, 2.2, 10, band); rect(x, 5.8, -10, 2.2, 10, band); if (!open) { rect(x, -8.6, -16, 2.4, 6, band); rect(x, 6.2, -16, 2.4, 6, band); }
-      path(x, [[-2, -9], [2, -9], [2, -4.5], [0, -3], [-2, -4.5]], lg(x, -2, -9, 2, -3, '#ffe27a', '#a9822a')); ell(x, 0, -6.4, .7, .7, '#3a2a10');
+        ell(x, 0, -11.4, 8, 2.8, '#1a0f06'); ell(x, 0, -12, 7, 2.6, lg(x, 0, -15, 0, -9, '#fff4c0', '#e0a830'));
+        for (let i = 0; i < 9; i++) ell(x, -5.5 + i * 1.4, -12.2 - hs(i, 2) * 1.6, 1.1, .8, hs(i, 5) > .4 ? '#ffd24a' : '#c9962a');
+        path(x, [[-9.5, -11], [-10, -19], [-7, -24], [7, -24], [10, -19], [9.5, -11], [7, -13], [-7, -13]], lg(x, 0, -24, 0, -11, shade(wood, 30), shade(wood, -30)));
+        for (let i = 0; i < 4; i++) line(x, [-6 + i * 4, -13.5], [-5 + i * 3.4, -23], 'rgba(15,8,2,.45)', .5);
+      } else {
+        path(x, [[-9.6, -11], [-9.6, -16], [-5, -21.4], [5, -21.4], [9.6, -16], [9.6, -11]], lg(x, 0, -21.4, 0, -11, shade(wood, 34), shade(wood, -24)));
+        x.save(); path(x, [[-9.6, -11], [-9.6, -16], [-5, -21.4], [5, -21.4], [9.6, -16], [9.6, -11]], null); x.clip();
+        for (let i = 0; i < 5; i++) line(x, [-9 + i * 4.5, -11], [-8 + i * 4.2, -22], 'rgba(15,8,2,.5)', .5);
+        for (let i = 0; i < 18; i++) { const px = -9 + hs(i, 14) * 18, py = -11 - hs(i, 16) * 10; line(x, [px, py], [px + .4, py - 2.4 - hs(i, 18) * 2], 'rgba(255,220,160,.15)', .35); }
+        x.restore(); path(x, [[-8, -20], [-4, -21.2], [4, -21.2], [8, -20], [4, -19.4], [-4, -19.4]], 'rgba(255,240,200,.22)');
+      }
+      for (const px of [-8.6, 6.4]) { rect(x, px, -11, 2.2, 11, lg(x, px, 0, px + 2.2, 0, iron, ironD)); if (!open) rect(x, px - .3, -16.4, 2.8, 5.8, lg(x, px, 0, px + 2.2, 0, iron, ironD)); for (const ry of [-2.4, -6, -9.6]) { ell(x, px + 1.1, ry, .55, .55, shade(iron, 40)); } if (!open) ell(x, px + 1.1, -14, .55, .55, shade(iron, 40)); }
+      rect(x, -9.2, -9.2, 18.4, 1.3, lg(x, 0, -9.2, 0, -7.9, iron, ironD)); rect(x, -9.1, -2.2, 18.2, 1.1, lg(x, 0, -2.2, 0, -1.1, iron, ironD));
+      path(x, [[-2.4, -10], [2.4, -10], [2.4, -5.2], [0, -3.4], [-2.4, -5.2]], lg(x, -2, -10, 2, -3, shade(iron, 36), ironD)); ell(x, 0, -7.2, .75, .75, '#0e0e12'); rect(x, -.3, -7, .6, 2, '#0e0e12');
     });
   }
   function propSprite(kind) {
