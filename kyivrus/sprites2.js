@@ -292,8 +292,10 @@ const SPR2 = (() => {
       leg(-2, -3 - swing * 1.3, lift === 1 ? -5 : 0, true);
       // задня рука (під щитом)
       const free2 = look.off || look.twoH || rg, SHX = 3 + lean, SHYb = SHY + bob;
-      if (!free2) { limb(x, [[SHX - 5, SHYb], [SHX - 11, SHYb + 19], [SHX - 6, SHYb + 33]], shade(mainC, -45), 8.4); ell(x, SHX - 6, SHYb + 34, 3.2, 3.4, shade(sk, -22)); }
-      x.save(); x.translate(-.5, -13.1); x.scale(1.3, 1.3); torso(x, look.body || 'shirt', look.bodyMain, lean, bob, acc.body); x.restore();
+      if (!free2) { limb(x, [[SHX - 5, SHYb + 1], [SHX - 10, SHYb + 21], [SHX - 5, SHYb + 41]], shade(mainC, -34), 8); ell(x, SHX - 5, SHYb + 42, 3.1, 3.4, shade(sk, -26)); }
+      x.save(); smPath(x, [[-11 + lean * .5, -92 + bob], [-7 + lean, -101 + bob], [3 + lean, -103 + bob], [11 + lean, -98 + bob], [15 + lean, -88 + bob], [13, -74], [11, -62], [14, -56], [-12, -56], [-10, -64], [-10, -78]]); x.clip();
+      x.translate(-.5, -13.1); x.scale(1.3, 1.3); torso(x, look.body || 'shirt', look.bodyMain, lean, bob, acc.body); x.restore();
+      x.save(); smPath(x, [[-11 + lean * .5, -92 + bob], [-7 + lean, -101 + bob], [3 + lean, -103 + bob], [11 + lean, -98 + bob], [15 + lean, -88 + bob], [13, -74], [11, -62], [14, -56], [-12, -56], [-10, -64], [-10, -78]]); x.clip(); x.fillStyle = lg(x, -12, 0, 15, 0, 'rgba(0,0,0,.28)', 'rgba(255,240,210,.10)'); x.fillRect(-20, -110 + bob, 40, 60); x.restore();
       if (look.amulet) { const col = ['', '#c9b58a', '#f0e6c8', '#c98a43', '#d6dde4', '#f6d96a'][look.amulet]; line(x, [-2 + lean, SHYb - 2], [6 + lean, SHYb + 18], 'rgba(60,40,20,.8)', .9); ell(x, 6 + lean, SHYb + 20, 2.6, 3, lg(x, 3, SHYb + 17, 8, SHYb + 23, col, shade(col, -50))); if (acc.amulet) ell(x, 6 + lean, SHYb + 20, 1.2, 1.2, acc.amulet); }
       leg(5, 7 + swing * 1.3, lift === -1 ? -5 : 0, false);
       { // поділ сорочки / каптана / кольчуги до середини стегон
