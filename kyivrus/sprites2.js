@@ -16,7 +16,24 @@ const SPR2 = (() => {
     return '#' + ((1 << 24) | (cl((n >> 16) + amt) << 16) | (cl(((n >> 8) & 255) + amt) << 8) | cl((n & 255) + amt)).toString(16).slice(1);
   }
   // перетворення на піксель-арт: поріг прозорості, постеризація, контур
+  let GRAIN = null;
+  function grainPat(x) {   // дрібне зерно: фактура тканини, шкіри, дерева, каменю
+    if (!GRAIN) { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), d = g.createImageData(96, 96); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() < .5 ? 0 : 255, a = Math.random() * 26; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = a; } g.putImageData(d, 0, 0); GRAIN = c; }
+    return x.createPattern(GRAIN, 'repeat');
+  }
+  const REAL = typeof location === 'undefined' || !/pix=1/.test(location.search);   // реалістичний рендер (без постеризації)
   function post(k, q, outline) {
+    if (REAL) {   // згладжені краї, без обмеженої палітри; замість жорсткого контуру — м'яка контактна тінь по краю
+      const x0 = k.getContext('2d'); x0.setTransform(1, 0, 0, 1, 0, 0);
+      x0.globalCompositeOperation = 'source-atop';
+      if (outline) { const gr = x0.createLinearGradient(0, 0, k.width * .55, k.height); gr.addColorStop(0, 'rgba(255,240,205,.16)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(8,6,24,.24)'); x0.fillStyle = gr; x0.fillRect(0, 0, k.width, k.height); }
+      x0.fillStyle = grainPat(x0); x0.globalAlpha = outline ? .55 : .4; x0.fillRect(0, 0, k.width, k.height); x0.globalAlpha = 1; x0.globalCompositeOperation = 'source-over';
+      if (!outline) return k;
+      const x = k.getContext('2d'), o = mk(k.width, k.height), g = o.getContext('2d'), b = Math.max(1, k.width / 200);
+      g.shadowColor = 'rgba(14,8,12,.9)'; g.shadowBlur = b * 1.6; g.drawImage(k, 0, 0);
+      g.shadowBlur = b * .6; g.drawImage(k, 0, 0); g.shadowColor = 'transparent'; g.drawImage(k, 0, 0);
+      x.clearRect(0, 0, k.width, k.height); x.drawImage(o, 0, 0); return k;
+    }
     const x = k.getContext('2d'), w = k.width, h = k.height, d = x.getImageData(0, 0, w, h), a = d.data, lv = q - 1;
     for (let i = 0; i < a.length; i += 4) {
       if (a[i + 3] < 120) { a[i + 3] = 0; continue; }
@@ -226,8 +243,8 @@ const SPR2 = (() => {
   function humanoid(look, pose) {
     const key = 'H' + JSON.stringify(look) + JSON.stringify(pose);
     return cached(key, () => {
-      const OX = 80, OY = 140, Wu = 210, Hu = 150;
-      const k = mk(Wu * U, Hu * U), x = k.getContext('2d'); x.scale(U, U); x.translate(OX, OY);
+      const OX = 90, OY = 175, Wu = 290, Hu = 290, HU = .9;
+      const k = mk(Wu * U * HU, Hu * U * HU), x = k.getContext('2d'); x.scale(U * HU, U * HU); x.translate(OX, OY);
       const walk = pose.walk | 0, atkT = pose.atk;
       let bob = 0, swing = 0, lift = 0;
       if (pose.moving) { swing = [10, 0, -10, 0][walk]; bob = [0, -2, 0, -2][walk]; lift = walk === 1 ? 1 : walk === 3 ? -1 : 0; }
@@ -251,69 +268,85 @@ const SPR2 = (() => {
       const B = BODYP[look.body || 'shirt'] || BODYP.shirt, acc = look.acc || {};
       const mainC = look.bodyMain || B.a;
       // тінь не малюємо (гра малює свою)
+      // ===== реалістичні пропорції: ≈7 голів, довгі ноги, вузькі плечі =====
+      const HIP = -58, SHY = -98, FY = (y) => 1.3 * y - 13.1;
       // плащ
-      if (B.cloak) path(x, [[-8 + lean, -62 + bob], [-22 + lean, -52 + bob], [-30, -26], [-34, -4], [-22, -9], [-14, -2], [-8, -12], [-2, -36]], lg(x, -34, -62, 0, -2, B.cloak, shade(B.cloak, -60)));
-      // ноги
+      if (B.cloak) { x.save(); x.translate(0, -13.1); x.scale(1.06, 1.3); path(x, [[-8 + lean, -62 + bob], [-22 + lean, -52 + bob], [-30, -26], [-34, -4], [-22, -9], [-14, -2], [-8, -12], [-2, -36]], lg(x, -34, -62, 0, -2, B.cloak, shade(B.cloak, -60))); x.restore(); }
+      // ноги: стегно + гомілка з коліном
       const bp = BOOTP[look.boots || 'lapti'] || BOOTP.lapti, pants = look.pants || B.pants;
       const leg = (hx, fx, fy, back) => {
-        const pc = back ? shade(pants, -30) : pants, hy = -34 + bob;
-        limb(x, [[hx, hy], [(hx + fx) / 2 + 3, (hy + fy - bp.h) / 2], [fx, fy - bp.h]], pc, 9.5);
+        const pc = back ? shade(pants, -30) : pants, hy = HIP + bob * .6, ay = fy - bp.h, mx = (hx + fx) / 2 + 4.5, my = (hy + ay) / 2 + 1;
+        limb(x, [[hx, hy], [mx, my]], lg(x, hx, hy, mx, my, shade(pc, 8), shade(pc, -14)), 13.5);
+        limb(x, [[mx, my], [fx, ay]], lg(x, mx, my, fx, ay, pc, shade(pc, -22)), 9.4);
+        ell(x, mx, my, 4.6, 4.8, shade(pc, -4));
         const bc = back ? [shade(bp.a, -28), shade(bp.b, -18)] : [bp.a, bp.b];
-        path(x, [[fx - 6, fy - bp.h], [fx + 5.5, fy - bp.h], [fx + 5.5, fy - 7], [fx + 14, fy - 5], [fx + 14, fy], [fx - 7, fy]], lg(x, fx - 6, fy - bp.h, fx + 8, fy, bc[0], bc[1]));
-        if (bp.gold) rect(x, fx - 6, fy - bp.h, 11.5, 2.6, GOLD[0]);
-        if (look.boots === 'lapti') { for (let i = 0; i < 3; i++) line(x, [fx - 5, fy - 9 + i * 2.6], [fx + 5, fy - 7 + i * 2.6], '#8f7a4e', .9); }
-        if (look.boots === 'boots' || look.boots === 'shoes') rect(x, fx - 6, fy - 2.6, 20, 2.6, '#21140a');
-        if (look.boots === 'iron') { line(x, [fx - 5, fy - bp.h + 6], [fx + 5, fy - bp.h + 6], '#e8edf2', 1); for (const yy of [-bp.h + 3, -bp.h + 9]) ell(x, fx + 4, fy + yy, .9, .9, '#fff'); }
+        path(x, [[fx - 6, ay], [fx + 5.5, ay], [fx + 5.5, fy - 7], [fx + 15, fy - 5], [fx + 15, fy], [fx - 7, fy]], lg(x, fx - 6, ay, fx + 8, fy, bc[0], bc[1]));
+        if (bp.gold) rect(x, fx - 6, ay, 11.5, 2.6, GOLD[0]);
+        if (look.boots === 'lapti') { for (let i = 0; i < 3; i++) line(x, [fx - 5, fy - 9 + i * 2.6], [fx + 5, fy - 7 + i * 2.6], '#8f7a4e', .9); for (let i = 0; i < 5; i++) line(x, [fx - 4 + i * 2, ay + 1], [fx - 3 + i * 2, ay + 9], '#8f7a4e', .7); }
+        if (look.boots === 'boots' || look.boots === 'shoes') { rect(x, fx - 6, fy - 2.6, 21, 2.6, '#21140a'); line(x, [fx - 5, ay + 3], [fx + 5, ay + 3], 'rgba(0,0,0,.35)', 1); }
+        if (look.boots === 'iron') { line(x, [fx - 5, ay + 6], [fx + 5, ay + 6], '#e8edf2', 1); for (const yy of [-bp.h + 3, -bp.h + 9]) ell(x, fx + 4, fy + yy, .9, .9, '#fff'); }
       };
-      leg(-2, -3 - swing, lift === 1 ? -5 : 0, true);
+      leg(-2, -3 - swing * 1.3, lift === 1 ? -5 : 0, true);
       // задня рука (під щитом)
-      const free2 = look.off || look.twoH || rg;
-      if (!free2) { limb(x, [[-3 + lean, -62 + bob], [-10 + lean, -50 + bob], [-6 + lean, -42 + bob]], shade(mainC, -45), 7); ell(x, -6 + lean, -41 + bob, 3.3, 3.3, shade(sk, -22)); }
-      torso(x, look.body || 'shirt', look.bodyMain, lean, bob, acc.body);
-      if (look.amulet) { const col = ['', '#c9b58a', '#f0e6c8', '#c98a43', '#d6dde4', '#f6d96a'][look.amulet]; line(x, [-3 + lean, -66 + bob], [5 + lean, -52 + bob], 'rgba(60,40,20,.8)', .9); ell(x, 5 + lean, -50 + bob, 2.6, 3, lg(x, 3, -53, 8, -47, col, shade(col, -50))); if (acc.amulet) ell(x, 5 + lean, -50 + bob, 1.2, 1.2, acc.amulet); }
-      leg(5, 6 + swing, lift === -1 ? -5 : 0, false);
-      // голова
-      const hx = 1 + lean, hy = -78 + bob;
-      x.save(); x.translate(hx, hy + 16); x.scale(1.38, 1.38); x.translate(-hx, -(hy + 16));
+      const free2 = look.off || look.twoH || rg, SHX = 3 + lean, SHYb = SHY + bob;
+      if (!free2) { limb(x, [[SHX - 5, SHYb], [SHX - 11, SHYb + 19], [SHX - 6, SHYb + 33]], shade(mainC, -45), 8.4); ell(x, SHX - 6, SHYb + 34, 3.2, 3.4, shade(sk, -22)); }
+      x.save(); x.translate(-.5, -13.1); x.scale(1.3, 1.3); torso(x, look.body || 'shirt', look.bodyMain, lean, bob, acc.body); x.restore();
+      if (look.amulet) { const col = ['', '#c9b58a', '#f0e6c8', '#c98a43', '#d6dde4', '#f6d96a'][look.amulet]; line(x, [-2 + lean, SHYb - 2], [6 + lean, SHYb + 18], 'rgba(60,40,20,.8)', .9); ell(x, 6 + lean, SHYb + 20, 2.6, 3, lg(x, 3, SHYb + 17, 8, SHYb + 23, col, shade(col, -50))); if (acc.amulet) ell(x, 6 + lean, SHYb + 20, 1.2, 1.2, acc.amulet); }
+      leg(5, 7 + swing * 1.3, lift === -1 ? -5 : 0, false);
+      { // поділ сорочки / каптана / кольчуги до середини стегон
+        const st = look.body || 'shirt', hem = { shirt: -33, rags: -44, leather: -36, chain: -28, lamellar: -30, royal: -22 }[st] || -36, sw = swing * .35, a = mainC, b = look.bodyMain ? shade(look.bodyMain, -55) : B.b;
+        const top = -62 + bob * .5; x.save(); path(x, [[-9.5, top], [13, top], [15.5 + sw, hem], [-12 + sw * .6, hem + 1.5]], lg(x, -10, top, 15, hem, a, b)); x.clip();
+        if (st === 'chain') { x.strokeStyle = 'rgba(255,255,255,.38)'; x.lineWidth = .8; for (let yy = top; yy < hem + 2; yy += 3) for (let xx = -13 + ((yy | 0) % 2) * 1.6; xx < 17; xx += 3.2) { x.beginPath(); x.arc(xx + sw * (yy - top) / 30, yy, 1.25, Math.PI, 0); x.stroke(); } }
+        else if (st === 'lamellar') { for (let yy = top; yy < hem + 2; yy += 4.2) rect(x, -13, yy, 32, 1.1, 'rgba(0,0,0,.33)'); }
+        else { for (let i = 0; i < 5; i++) line(x, [-6 + i * 5, top + 6], [-7 + i * 5 + sw * .5, hem], 'rgba(0,0,0,.10)', 1.1); }
+        x.restore(); rect(x, -12 + sw * .6, hem - 1.4, 27.5, 2.6, st === 'shirt' || st === 'rags' ? shade(a, -22) : B.trim);
+      }
+      // шия та голова (масштаб ≈0,76 від «ігрового» ескізу)
+      const hx = 0, hy = 0;
+      path(x, [[SHX - 5, SHYb - 6], [SHX + 3, SHYb - 6], [SHX + 4, SHYb + 4], [SHX - 5, SHYb + 4]], skd);
+      x.save(); x.translate(2 + lean, -113 + bob); x.scale(.78, .78);
       path(x, [[hx - 11, hy - 6], [hx - 13, hy + 6], [hx - 6, hy + 14], [hx - 4, hy + 4]], hair); // волосся ззаду
-      path(x, [[hx - 3, hy + 10], [hx + 5, hy + 10], [hx + 5, hy + 18], [hx - 3, hy + 18]], skd); // шия
       ell(x, hx, hy, 11, 11.5, lg(x, hx - 9, hy - 10, hx + 9, hy + 11, shade(sk, 14), shade(sk, -32)));
+      path(x, [[hx - 2, hy + 4], [hx + 9, hy + 3], [hx + 8, hy + 12], [hx + 2, hy + 14]], 'rgba(0,0,0,.10)');   // щелепа
       ell(x, hx - 9, hy + 1, 2.2, 3.2, skd); // вухо
-      poly(x, [[hx + 9, hy], [hx + 13, hy + 4], [hx + 9, hy + 5]], shade(sk, -10)); // ніс
-      ell(x, hx + 5, hy - 1.5, 1.7, 1.9, '#241812'); ell(x, hx + 5.6, hy - 2.2, .6, .6, '#fff');
-      line(x, [hx + 2, hy - 5.5], [hx + 8, hy - 5], shade(hair, -20), 1.5); line(x, [hx + 4, hy + 6.5], [hx + 8, hy + 6.8], '#8a4a40', 1);
+      poly(x, [[hx + 9, hy], [hx + 12.5, hy + 4.5], [hx + 8.6, hy + 5.4]], shade(sk, -12)); // ніс
+      path(x, [[hx + 2.6, hy - 2.6], [hx + 6, hy - 3.2], [hx + 8, hy - 1.8], [hx + 6, hy - .8], [hx + 3, hy - 1]], '#f3ece0'); ell(x, hx + 6.1, hy - 2, 1.3, 1.3, '#2a1c14'); ell(x, hx + 6.5, hy - 2.4, .45, .45, '#fff');
+      line(x, [hx + 2, hy - 5.8], [hx + 8.4, hy - 5], shade(hair, -22), 1.4); line(x, [hx + 4.2, hy + 6.8], [hx + 8, hy + 7], '#8a4a40', 1);
+      ell(x, hx + 4, hy + 3, 3.6, 2.4, 'rgba(210,120,100,.13)');
       if (look.beard) path(x, [[hx - 9, hy + 2], [hx - 5, hy + 12], [hx + 4, hy + 18], [hx + 10, hy + 9], [hx + 8, hy + 4], [hx + 4, hy + 8], [hx - 4, hy + 6]], lg(x, hx - 9, hy, hx + 10, hy + 18, shade(hair, 12), shade(hair, -30)));
       if (look.helm) helm(x, look.helm, hx, hy + 1, hair, acc.helm);
       else path(x, [[hx - 12, hy + 2], [hx - 12, hy - 8], [hx - 4, hy - 14], [hx + 6, hy - 13], [hx + 11, hy - 6], [hx + 6, hy - 8], [hx - 2, hy - 8]], lg(x, hx - 12, hy - 14, hx + 11, hy, shade(hair, 18), shade(hair, -25)));
       x.restore();
       // щит
-      if (look.shield) shield(x, look.shield, -4 + lean, -46 + bob, acc.shield);
-      const bsx = -3 + lean, bsy = -62 + bob, backArm = (tx, ty, col) => { const mx = (bsx + tx) / 2 - 2, my = (bsy + ty) / 2 + 5; limb(x, [[bsx, bsy], [mx, my], [tx, ty]], col || shade(mainC, -30), 6.6); };
+      if (look.shield) { x.save(); x.translate(-3 + lean, SHYb + 24); x.scale(1.18, 1.18); shield(x, look.shield, 0, 0, acc.shield); x.restore(); }
+      const bsx = SHX - 5, bsy = SHYb, backArm = (tx, ty, col) => { const mx = (bsx + tx) / 2 - 3, my = (bsy + ty) / 2 + 5; limb(x, [[bsx, bsy], [mx, my], [tx, ty]], col || shade(mainC, -30), 8); };
+      const AL = 42;
       if (look.off) {
         const t0 = atkT == null ? 0 : Math.min(1, Math.max(0, (atkT - .15) / .85));
         const KO = [[0, 150, -25], [.3, 62, -50], [.55, 105, 100], [.8, 125, 60], [1, 150, -25]]; let oa = 150, ow = -25;
         for (let i = 0; i < KO.length - 1; i++) if (t0 >= KO[i][0] && t0 <= KO[i + 1][0]) { const u = (t0 - KO[i][0]) / (KO[i + 1][0] - KO[i][0]); oa = KO[i][1] + (KO[i + 1][1] - KO[i][1]) * u; ow = KO[i][2] + (KO[i + 1][2] - KO[i][2]) * u; break; }
-        const oar = oa * Math.PI / 180, ohx = bsx + Math.sin(oar) * 19, ohy = bsy - Math.cos(oar) * 19;
-        backArm(ohx, ohy); x.save(); x.translate(ohx, ohy); x.rotate(ow * Math.PI / 180); weapon(x, look.off.type, look.off.tier || 1, acc.off); x.restore(); ell(x, ohx, ohy, 3.4, 3.4, shade(sk, -10));
+        const oar = oa * Math.PI / 180, ohx = bsx + Math.sin(oar) * AL, ohy = bsy - Math.cos(oar) * AL;
+        backArm(ohx, ohy); x.save(); x.translate(ohx, ohy); x.rotate(ow * Math.PI / 180); x.scale(1.2, 1.2); weapon(x, look.off.type, look.off.tier || 1, acc.off); x.restore(); ell(x, ohx, ohy, 3.3, 3.3, shade(sk, -10));
       }
       // передня рука та зброя
-      const sx = 5 + lean, sy = -62 + bob, ar = armA * Math.PI / 180, L = 21;
-      const hxp = sx + Math.sin(ar) * L, hyp = sy - Math.cos(ar) * L, ex = sx + Math.sin(ar) * L * .5 - Math.cos(ar) * 2.5, ey = sy - Math.cos(ar) * L * .5 - Math.sin(ar) * 2.5;
-      limb(x, [[sx, sy], [ex, ey], [hxp, hyp]], shade(mainC, -12), 7.4);
-      if (look.body === 'chain' || look.body === 'lamellar') { limb(x, [[sx, sy], [(sx + ex) / 2, (sy + ey) / 2]], B.trim, 7.8); }
-      if (look.wType) { x.save(); x.translate(hxp, hyp); x.rotate(wpA * Math.PI / 180); weapon(x, look.wType, look.wTier || 1, acc.weapon); x.restore(); }
+      const sx = SHX + 2, sy = SHYb, ar = armA * Math.PI / 180, L = AL;
+      const hxp = sx + Math.sin(ar) * L, hyp = sy - Math.cos(ar) * L, ex = sx + Math.sin(ar) * L * .5 - Math.cos(ar) * 4.5, ey = sy - Math.cos(ar) * L * .5 - Math.sin(ar) * 4.5;
+      const sl = shade(mainC, -12);
+      ell(x, sx, sy + 1, 6, 6.4, lg(x, sx - 5, sy - 5, sx + 5, sy + 6, shade(sl, 12), shade(sl, -14))); limb(x, [[sx, sy], [ex, ey]], sl, 9.4); limb(x, [[ex, ey], [hxp, hyp]], shade(sl, -8), 7.2); ell(x, ex, ey, 3.6, 3.6, shade(sl, -6));
+      if (look.body === 'chain' || look.body === 'lamellar') { limb(x, [[sx, sy], [ex, ey]], B.trim, 9.8); limb(x, [[ex, ey], [(ex + hxp) / 2, (ey + hyp) / 2]], B.trim, 7.6); }
+      if (look.wType) { x.save(); x.translate(hxp, hyp); x.rotate(wpA * Math.PI / 180); x.scale(1.2, 1.2); weapon(x, look.wType, look.wTier || 1, acc.weapon); x.restore(); }
       const pullV = BOWP; BOWP = 0;
       if (rg || look.twoH) {
         const w = wpA * Math.PI / 180; let tx, ty;
-        if (rg && atkT == null) { tx = -6 + lean; ty = -42 + bob; }
-        else if (look.wType === 'bow') { tx = hxp + 2 - 18 * Math.max(0, pullV); ty = hyp - 10; }
-        else if (look.wType === 'crossbow') { tx = hxp + 18 * Math.sin(w); ty = hyp - 18 * Math.cos(w); }
-        else { tx = hxp - 9 * Math.sin(w); ty = hyp + 9 * Math.cos(w); }
-        backArm(tx, ty); ell(x, tx, ty, 3.4, 3.4, shade(sk, -12));
+        if (rg && atkT == null) { tx = SHX - 2; ty = SHYb + 40; }
+        else if (look.wType === 'bow') { tx = hxp + 2.4 - 21.6 * Math.max(0, pullV); ty = hyp - 12; }
+        else if (look.wType === 'crossbow') { tx = hxp + 21 * Math.sin(w); ty = hyp - 21 * Math.cos(w); }
+        else { tx = hxp - 11 * Math.sin(w); ty = hyp + 11 * Math.cos(w); }
+        backArm(tx, ty); ell(x, tx, ty, 3.3, 3.3, shade(sk, -12));
       }
-      ell(x, hxp, hyp, 3.7, 3.7, lg(x, hxp - 3, hyp - 3, hxp + 3, hyp + 3, shade(sk, 10), shade(sk, -26)));
+      ell(x, hxp, hyp, 3.5, 3.5, lg(x, hxp - 3, hyp - 3, hxp + 3, hyp + 3, shade(sk, 10), shade(sk, -26)));
       if (look.claws) for (let i = -1; i <= 1; i++) line(x, [hxp + i * 2, hyp], [hxp + i * 2.4 + Math.sin(ar) * 7, hyp - Math.cos(ar) * 7], '#e8f0ea', 1.4);
-      return { c: post(k, 9, OLC), ax: OX * U / SC, ay: OY * U / SC, sc: SC };
+      return { c: post(k, 9, OLC), ax: OX * U * HU / SC, ay: OY * U * HU / SC, sc: SC };
     });
   }
 
@@ -422,18 +455,44 @@ const SPR2 = (() => {
   /* ================= ФОНИ ================= */
   const hs = (i, sd) => { const x = Math.sin(i * 127.1 + sd * 311.7) * 43758.5453; return x - Math.floor(x); };
   const strip = (key, lw, h, q, fn) => cached(key, () => { const k = mk(lw * SC, h * SC), x = k.getContext('2d'); x.scale(SC, SC); fn(x, lw, h); return post(k, q, null); });
+  function foliage(x, cx, cy, rx, ry, leaf, seed, n) {   // крона з багатьох шарів листя: темна основа → світлі верхи
+    for (let L = 0; L < 4; L++) {
+      const m = Math.round(n * (1 - L * .12));
+      for (let i = 0; i < m; i++) {
+        let a = hs(i + L * 31, seed + 3) * 6.283, d = Math.sqrt(hs(i + L * 17, seed + 5)) * (1 - L * .1);
+        const px = cx + Math.cos(a) * rx * d - L * 1.1, py = cy + Math.sin(a) * ry * d - L * 1.6 + (L === 0 ? 1.4 : 0), r = 2.6 + hs(i, seed + 7 + L) * 2.4 - L * .25;
+        const c = shade(leaf, -52 + L * 25 + Math.round((hs(i + L, seed + 9) - .5) * 16));
+        const g = x.createRadialGradient(px - r * .35, py - r * .4, .2, px, py, r); g.addColorStop(0, shade(c, 16)); g.addColorStop(1, c);
+        x.beginPath(); x.ellipse(px, py, r, r * .86, 0, 0, 7); x.fillStyle = g; x.fill();
+      }
+    }
+    for (let i = 0; i < n * .6; i++) { const a = hs(i, seed + 21) * 6.283, d = Math.sqrt(hs(i, seed + 22)) * .8, px = cx + Math.cos(a) * rx * d - 2, py = cy + Math.sin(a) * ry * d - 3; ell(x, px, py, .7 + hs(i, seed + 23) * .8, .5, 'rgba(255,250,190,.28)'); }
+  }
+  function trunk(x, cx, by, h, w, c) {
+    path(x, [[cx - w * 1.5, by + 1], [cx - w * .55, by - h * .3], [cx - w * .5, by - h], [cx + w * .5, by - h], [cx + w * .65, by - h * .3], [cx + w * 1.5, by + 1]], lg(x, cx - w * 1.5, 0, cx + w * 1.5, 0, shade(c, 16), shade(c, -34)));
+    for (let i = 0; i < 6; i++) { const px = cx - w * .8 + hs(i, cx) * w * 1.6; line(x, [px, by - 1], [px + (hs(i, 4) - .5) * 1.5, by - h * (.35 + hs(i, 5) * .6)], 'rgba(20,12,6,.35)', .5); }
+  }
   function pineV(x, cx, by, h, c1) {
-    rect(x, cx - 1.2, by - 6, 2.6, 6, '#4a3322');
-    for (let t = 0; t < 4; t++) { const w = 15 - t * 3, y1 = by - 4 - h * t / 4.2, y0 = y1 - h * .42; poly(x, [[cx, y0], [cx + w / 2, y1], [cx - w / 2, y1]], lg(x, cx - w / 2, y0, cx + w / 2, y1, shade(c1, 22), shade(c1, -22))); }
+    trunk(x, cx, by, 9, 1.2, '#4a3322');
+    const T = 7;
+    for (let t = 0; t < T; t++) {
+      const w = (19 - t * 2.3) * (.9 + hs(t, cx) * .2), y1 = by - 5 - h * t / (T + .6), y0 = y1 - h * .34, pts = [[cx, y0]];
+      for (let k = 0; k <= 6; k++) { const u = k / 6; pts.push([cx + w / 2 - w * u, y1 + (k % 2 ? 2.2 : -.6) + (hs(k, t + cx) - .5)]); }
+      path(x, pts, lg(x, cx - w / 2, 0, cx + w / 2, 0, shade(c1, 26), shade(c1, -38)));
+      for (let k = 0; k < 6; k++) { const bx = cx - w / 2 + hs(k, t) * w; line(x, [bx, y1 - hs(k, t + 5) * 5], [bx - 1, y1 + 1.6], shade(c1, 36 - (t % 2) * 10), .6); }
+      path(x, [[cx - w / 2, y1 + 1], [cx + w / 2, y1 + 1], [cx + w / 2 - 2, y1 + 3], [cx - w / 2 + 2, y1 + 3]], 'rgba(0,0,0,.22)');
+    }
   }
   function birchV(x, cx, by, h, leaf) {
-    limb(x, [[cx, by], [cx + .6, by - h]], '#ece8dc', 2.4); for (let i = 3; i < h; i += 5) rect(x, cx - 1, by - i, 1.6, .9, '#222');
-    for (const [dx, dy, r] of [[-4, -5, 5], [3, -7, 5.5], [0, -11, 5.8], [-5, -11, 4], [5, -12, 4]]) ell(x, cx + dx, by - h + dy, r, r * .85, lg(x, cx + dx - r, by - h + dy - r, cx + dx + r, by - h + dy + r, shade(leaf, 24), shade(leaf, -28)));
+    limb(x, [[cx, by], [cx + .6, by - h]], lg(x, cx - 1.4, 0, cx + 1.4, 0, '#f4f0e4', '#bdb8a8'), 2.6);
+    for (let i = 3; i < h; i += 4) rect(x, cx - 1.1, by - i, 1.5 + hs(i, cx), .8, '#1e1c1a');
+    limb(x, [[cx + .5, by - h * .55], [cx + 6, by - h * .8]], '#d8d2c0', 1.1); limb(x, [[cx + .4, by - h * .45], [cx - 6, by - h * .75]], '#d8d2c0', 1);
+    foliage(x, cx, by - h + 2, 9, 9, leaf, Math.round(cx), 22);
   }
   function oakV(x, cx, by, h, leaf) {
-    path(x, [[cx - 2.4, by], [cx - 1.4, by - h * .6], [cx - 2.6, by - h], [cx + 2.8, by - h], [cx + 1.6, by - h * .6], [cx + 2.4, by]], lg(x, cx - 3, 0, cx + 3, 0, '#6a4a2a', '#3e2a16'));
-    for (const [dx, dy, r] of [[-7, -3, 7], [7, -4, 7], [0, -9, 8.5], [-3, -1, 7.5], [4, -1, 7]]) ell(x, cx + dx, by - h + dy, r, r * .82, lg(x, cx + dx - r, by - h + dy - r, cx + dx + r, by - h + dy + r, shade(leaf, 26), shade(leaf, -34)));
-    for (let i = 0; i < 6; i++) ell(x, cx - 8 + hs(i, cx) * 16, by - h - 6 + hs(i, 3) * 9, 1.3, 1, shade(leaf, 38));
+    trunk(x, cx, by, h, 2.1, '#6a4a2a');
+    limb(x, [[cx, by - h * .55], [cx - 7, by - h - 2]], '#4a3320', 1.8); limb(x, [[cx, by - h * .6], [cx + 7, by - h - 1]], '#4a3320', 1.8);
+    foliage(x, cx, by - h - 3, 15, 11.5, leaf, Math.round(cx * 3), 34);
   }
   function deadV(x, cx, by, h) {
     limb(x, [[cx, by], [cx + 1, by - h * .5], [cx - 1, by - h]], '#2a2218', 3.4);
@@ -442,22 +501,44 @@ const SPR2 = (() => {
   }
   function reedsV(x, cx, by) { for (let i = 0; i < 7; i++) { const hh = 9 + hs(i, cx) * 8; limb(x, [[cx + i * 1.6, by + 4], [cx + i * 1.6 + (i % 2 ? 1.2 : -1.2), by - hh]], '#5a7a3a', 1.1); ell(x, cx + i * 1.6 + (i % 2 ? 1.2 : -1.2), by - hh - 1.6, .9, 2.4, '#7a5a2a'); } }
   function kurganV(x, cx, by, r) { path(x, [[cx - r * 1.8, by], [cx - r * 1.3, by - r * .8], [cx, by - r * 1.15], [cx + r * 1.3, by - r * .8], [cx + r * 1.8, by]], lg(x, cx, by - r, cx, by, '#e2c882', '#a8884a')); for (let i = 0; i < 5; i++) line(x, [cx - r + i * r * .5, by - r * .5], [cx - r + i * r * .5 + 1, by - r * .75], '#8fa24a', .8); }
+  function logWallV(x, a, b, w, h, c) {   // зруб: колоди з виступами по кутах
+    rect(x, a, b, w, h, lg(x, 0, b, 0, b + h, shade(c, 10), shade(c, -30)));
+    const n = Math.round(h / 3.1);
+    for (let i = 0; i < n; i++) {
+      const y = b + i * h / n, hh = h / n; const col = shade(c, Math.round((hs(i, a) - .5) * 22));
+      path(x, [[a - 1.2, y + .3], [a + w + 1.2, y + .3], [a + w + 1.2, y + hh - .3], [a - 1.2, y + hh - .3]], lg(x, 0, y, 0, y + hh, shade(col, 16), shade(col, -22)));
+      ell(x, a - 1.2, y + hh / 2, .9, hh / 2 - .2, shade(col, 30)); ell(x, a + w + 1.2, y + hh / 2, .9, hh / 2 - .2, shade(col, 24));
+      for (let k = 0; k < 3; k++) line(x, [a + hs(k, i) * w, y + hh * .5], [a + hs(k, i) * w + 3 + hs(k, 4) * 5, y + hh * .5 + .2], 'rgba(30,18,8,.4)', .35);
+    }
+  }
+  function thatch(x, cx, y0, w, h, c) {
+    const lw = w / 2;
+    path(x, [[cx - lw, y0 + h], [cx - lw * .08, y0], [cx + lw * .08, y0], [cx + lw, y0 + h], [cx + lw - 1, y0 + h + 3], [cx - lw + 1, y0 + h + 3]], lg(x, cx, y0, cx, y0 + h, shade(c, 18), shade(c, -22)));
+    x.save(); path(x, [[cx - lw, y0 + h], [cx, y0], [cx + lw, y0 + h]], null); x.clip();
+    for (let i = 0; i < 70; i++) { const px = cx - lw + hs(i, 2) * w, py = y0 + hs(i, 3) * (h + 3); line(x, [px, py], [px + (px < cx ? -2.4 : 2.4) * .8, py + 4 + hs(i, 4) * 3], shade(c, (hs(i, 5) > .5 ? 24 : -36)), .45); }
+    x.restore(); for (let k = 0; k < 8; k++) line(x, [cx - lw + 1 + k * w / 8, y0 + h + 2.4], [cx - lw + 1.6 + k * w / 8, y0 + h + 3.6], shade(c, -44), .6);
+    line(x, [cx - lw * .08, y0], [cx + lw * .08, y0], shade(c, -50), 1.4);
+  }
   function hutV(x, cx, by) {
-    const w = 26, h = 15; rect(x, cx - w / 2, by - h, w, h, lg(x, 0, by - h, 0, by, '#9a7650', '#6e4e2e')); for (let i = 2; i < h; i += 3) rect(x, cx - w / 2, by - h + i, w, .8, 'rgba(0,0,0,.28)');
-    poly(x, [[cx - w / 2 - 4, by - h + 1], [cx, by - h - 12], [cx + w / 2 + 4, by - h + 1]], lg(x, cx, by - h - 12, cx, by - h, '#e0bc62', '#a98238'));
-    for (let i = 0; i < 6; i++) line(x, [cx - 11 + i * 4.4, by - h - 1], [cx - 11 + i * 4.4 - 3, by - h + 1], 'rgba(100,70,20,.55)', .9);
-    path(x, [[cx - 8, by], [cx - 8, by - 8], [cx - 5, by - 10], [cx - 2, by - 8], [cx - 2, by]], '#3b2a1a'); rect(x, cx + 3, by - 11, 6, 5.5, '#f6dc8c'); rect(x, cx + 5.8, by - 11, .8, 5.5, '#6b4e30'); rect(x, cx + 3, by - 8.4, 6, .8, '#6b4e30');
+    const w = 26, h = 14; logWallV(x, cx - w / 2, by - h, w, h, '#8a6a42');
+    thatch(x, cx, by - h - 14, w + 10, 14, '#c6a560');
+    path(x, [[cx - 7.5, by], [cx - 7.5, by - 8.4], [cx - 5, by - 10], [cx - 2.5, by - 8.4], [cx - 2.5, by]], '#2a1c10'); line(x, [cx - 5, by - 10], [cx - 5, by], 'rgba(255,255,255,.08)', .5);
+    rect(x, cx + 3, by - 10.5, 6.6, 5.6, '#3a2a18'); rect(x, cx + 3.7, by - 9.8, 5.2, 4.2, lg(x, 0, by - 10, 0, by - 5, '#f2d488', '#c4964a')); rect(x, cx + 6.1, by - 9.8, .6, 4.2, '#3a2a18');
+    rect(x, cx - w / 2 - 1, by - 1.4, w + 2, 1.6, 'rgba(0,0,0,.28)');
   }
-  function wallV(x, cx, by, h) {
-    const w = 34; rect(x, cx - w / 2, by - h, w, h, lg(x, 0, by - h, 0, by, '#b69a74', '#7a6140'));
-    for (let i = 0; i < w; i += 6) rect(x, cx - w / 2 + i, by - h - 3.5, 3.6, 3.6, '#b69a74');
-    for (let j = 4; j < h; j += 5) { rect(x, cx - w / 2, by - h + j, w, .7, 'rgba(0,0,0,.3)'); for (let i = (j / 5 % 2) * 4; i < w; i += 8) rect(x, cx - w / 2 + i, by - h + j - 5, .7, 5, 'rgba(0,0,0,.2)'); }
-    path(x, [[cx - 3.5, by], [cx - 3.5, by - 8], [cx, by - 11], [cx + 3.5, by - 8], [cx + 3.5, by]], '#3b2a1a');
+  function wallV(x, cx, by, h) {   // дерев'яний частокіл і сторожова вежа
+    const w = 40, n = 16;
+    for (let i = 0; i < n; i++) { const px = cx - w / 2 + i * w / n, hh = h * (.88 + hs(i, cx) * .2); path(x, [[px, by], [px, by - hh + 3], [px + w / n / 2, by - hh - 1.5], [px + w / n, by - hh + 3], [px + w / n, by]], lg(x, px, 0, px + w / n, 0, shade('#8a6a42', Math.round(hs(i, 3) * 18)), shade('#8a6a42', -34))); line(x, [px + w / n * .55, by], [px + w / n * .55, by - hh + 4], 'rgba(20,10,4,.35)', .4); }
+    rect(x, cx - w / 2, by - h * .62, w, 2, '#4a3220'); rect(x, cx - w / 2, by - h * .25, w, 2, '#4a3220');
+    const tx = cx + w * .28; logWallV(x, tx - 6, by - h - 10, 12, h + 10, '#7a5a38'); path(x, [[tx - 9, by - h - 9], [tx, by - h - 20], [tx + 9, by - h - 9], [tx + 7, by - h - 6], [tx - 7, by - h - 6]], lg(x, tx, by - h - 20, tx, by - h - 6, '#6a4a2c', '#33200e')); rect(x, tx - 2, by - h - 4, 4, 5, '#1c1208');
   }
-  function churchV(x, cx, by) {
-    rect(x, cx - 8, by - 22, 16, 22, lg(x, cx - 8, 0, cx + 8, 0, '#fbf3df', '#cfc4a8')); rect(x, cx - 2.2, by - 15, 4.4, 8, '#6f98c8');
-    path(x, [[cx - 7, by - 24], [cx - 7, by - 31], [cx - 3, by - 40], [cx, by - 46], [cx + 3, by - 40], [cx + 7, by - 31], [cx + 7, by - 24]], lg(x, cx - 7, by - 46, cx + 7, by - 24, '#f6d96a', '#a9822a'));
-    rect(x, cx - .5, by - 54, 1, 9, '#f0cc55'); rect(x, cx - 3, by - 51.5, 6, 1, '#f0cc55');
+  function churchV(x, cx, by) {   // білокам'яна церква з банями та аркатурою
+    const wall = lg(x, cx - 12, 0, cx + 12, 0, '#f6efe0', '#c9bda2');
+    rect(x, cx - 12, by - 14, 24, 14, wall); rect(x, cx - 7, by - 27, 14, 14, wall);
+    for (const dx of [-8, -3, 2, 7]) { path(x, [[cx + dx - 1.4, by], [cx + dx - 1.4, by - 7], [cx + dx, by - 8.6], [cx + dx + 1.4, by - 7], [cx + dx + 1.4, by]], '#4a5c74'); }
+    path(x, [[cx - 2, by - 17], [cx - 2, by - 22], [cx, by - 24], [cx + 2, by - 22], [cx + 2, by - 17]], '#566a86');
+    const dome = (px, py, r) => { path(x, [[px - r, py], [px - r * 1.05, py - r * .6], [px - r * .45, py - r * 1.5], [px, py - r * 2.1], [px + r * .45, py - r * 1.5], [px + r * 1.05, py - r * .6], [px + r, py]], lg(x, px - r, 0, px + r, 0, '#f6df80', '#8a6a1c')); line(x, [px - r * .3, py - r * .4], [px - r * .1, py - r * 1.6], 'rgba(255,255,255,.55)', .6); rect(x, px - .35, py - r * 2.1 - 4.5, .7, 4.5, '#e9c24a'); rect(x, px - 1.5, py - r * 2.1 - 3.2, 3, .6, '#e9c24a'); };
+    rect(x, cx - 2.6, by - 33, 5.2, 6.5, wall); dome(cx, by - 33, 4.4); rect(x, cx - 11, by - 17, 5, 4, wall); dome(cx - 8.5, by - 17, 2.6); rect(x, cx + 6, by - 17, 5, 4, wall); dome(cx + 8.5, by - 17, 2.6);
   }
   function fgFor(B) { return B.obj; }
   function drawObj(x, B, kind, cx, by, a, b) {
