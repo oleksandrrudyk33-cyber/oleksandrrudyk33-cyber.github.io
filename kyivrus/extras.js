@@ -7,7 +7,14 @@ const EXT = (() => {
     spear: 'pierce', halberd: 'pierce', pitchfork: 'pierce', bow: 'pierce', crossbow: 'pierce', dagger: 'pierce',
     sword: 'slash', saber: 'slash', royal: 'slash', axe: 'slash', axe2: 'slash', handaxe: 'slash', shortsword: 'slash', claymore: 'slash' };
   const TNAME = { blunt: 'дробильна', pierce: 'колюча', slash: 'рубальна' };
-  const TDESC = { blunt: 'добре б\'є броньованих', pierce: 'добре проти звірів', slash: 'добре проти легкоброньованих' };
+  const TDESC = { blunt: 'сильна проти броні, може оглушити', pierce: 'сильна проти звірів, пробиває половину броні', slash: 'сильна проти легкоброньованих, спричиняє кровотечу' };
+  /* майстерність: убивства зброєю певного типу відкривають бонус до атаки */
+  const mastLv = t => Math.min(25, Math.floor(Math.sqrt(((P.x && P.x.stat && P.x.stat['m_' + t]) || 0) / 10)));
+  const mastBonus = t => mastLv(t) * .008;
+  function mastKill(t) {
+    if (!P.x || !t) return; const s = P.x.stat, k = 'm_' + t, a = mastLv(t); s[k] = (s[k] || 0) + 1;
+    if (mastLv(t) > a && typeof toast === 'function') toast('Майстерність (' + TNAME[t] + ') зросла до <b>' + mastLv(t) + '</b>', 'big');
+  }
   const typeOf = b => (b && b.look && WTYPE[b.look.type]) || 'slash';
   // клас ворога: armored / beast / light
   const enemyClass = e => (e.armor > 0 || e.armored) ? 'armored' : (e.kind && e.kind !== 'human') ? 'beast' : 'light';
@@ -34,7 +41,7 @@ const EXT = (() => {
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
       o.tries = {}; for (const k of ['dice', 'arch', 'fort']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
-      o.stat = {}; if (s.stat && typeof s.stat === 'object') for (const k in s.stat) if (/^[a-z]+$/.test(k)) o.stat[k] = Math.max(0, Math.min(1e9, Math.round(+s.stat[k] || 0)));
+      o.stat = {}; if (s.stat && typeof s.stat === 'object') for (const k in s.stat) if (/^[a-z_]+$/.test(k)) o.stat[k] = Math.max(0, Math.min(1e9, Math.round(+s.stat[k] || 0)));
     } return o;
   }
 
@@ -88,10 +95,10 @@ const EXT = (() => {
   function noteRun(gold, t) { if (t > 20 && gold > 0) { const x = ensure(); const r = gold / t; x.rate = x.rate ? x.rate * .7 + r * .3 : r; } }
   function offline() {
     const x = ensure(), now = Date.now(); const prev = x.last; x.last = now; if (!prev || !x.rate) { save(); return; }
-    const sec = Math.min(4 * 3600, (now - prev) / 1000); if (sec < 600) { save(); return; }
-    const g = Math.round(sec * x.rate * .3); if (g < 10) { save(); return; }
+    const sec = Math.min(2 * 3600, (now - prev) / 1000); if (sec < 600) { save(); return; }
+    const g = Math.round(sec * x.rate * .04); if (g < 10) { save(); return; }
     P.gold += g; save();
-    return '<h2>З поверненням!</h2><p class="flavor">Поки тебе не було (' + (sec >= 3600 ? Math.floor(sec / 3600) + ' год ' : '') + Math.floor(sec % 3600 / 60) + ' хв), дружина стерегла рубежі й принесла здобич.</p><div class="sum"><div><b>' + fmt(g) + '</b>золота</div></div><p class="hint">Відпочила не більше 4 годин, виручка — третина від звичної.</p><div class="btns"><button class="btn big" data-a="close">Дякую!</button></div>';
+    return '<h2>З поверненням!</h2><p class="flavor">Поки тебе не було (' + (sec >= 3600 ? Math.floor(sec / 3600) + ' год ' : '') + Math.floor(sec % 3600 / 60) + ' хв), дружина стерегла рубежі й принесла здобич: <b class="gold">+' + fmt(g) + ' з.</b></p><p class="hint">Нараховується за час відсутності, але не більше ніж за 2 години.</p>';
   }
   function tick() { if (P && P.x) P.x.last = Date.now(); }
 
@@ -251,5 +258,5 @@ const EXT = (() => {
       }
     });
   }
-  return { typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT };
+  return { mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT };
 })();

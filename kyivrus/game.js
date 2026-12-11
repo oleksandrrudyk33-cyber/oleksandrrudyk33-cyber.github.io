@@ -30,6 +30,13 @@ function itemName(it) {
   const g1 = AFFIX[it.aff[0].k].god, g2 = it.aff[1] && AFFIX[it.aff[1].k].god;
   return b.n + ' ' + g1 + (it.rar === 3 && g2 && g2 !== g1 ? ' і ' + g2 : '');
 }
+function rollAff(slot, ilvl, rar, have) {
+  const cand = AFFIXES.filter(a => a.s.split(',').includes(slot) && !have.includes(a.k));
+  const a = wpick(cand.map(c => [c, c.w]));
+  let v = a.v ? a.v(ilvl) * rnd(.75, 1.25) : rnd(a.lo, a.hi); v *= 1 + .08 * rar;
+  return { k: a.k, v: a.v ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000 };
+}
+const rrCost = it => Math.round(30 * (it.ilvl + 6) * (1 + it.rar * .6) * (1 + (it.rr | 0) * .4) * (1 - Math.min(.5, skillMods().forge || 0)));
 function mkItem(baseId, rar, ilvl, setId) {
   const b = BASE[baseId], R = RARITY[rar];
   const main = {};
@@ -82,6 +89,7 @@ function cleanItem(it, slot) {
   if (it.set && SETBY[it.set]) o.set = it.set;
   if (it.fx && FXBY[it.fx.k] && typeof it.fx.v === 'number' && isFinite(it.fx.v)) o.fx = { k: it.fx.k, v: Math.max(0, Math.min(2, it.fx.v)) };
   if (Number.isInteger(it.tint) && it.tint > 0 && it.tint < TINTS.length) o.tint = it.tint;
+  if (it.rr > 0) o.rr = Math.min(30, Math.round(num(it.rr, 0, 30, 0)));
   o.name = itemName(o); return o;
 }
 function normalizeSave(s) {
@@ -222,7 +230,7 @@ function calcStats(equip, m) {
     if (it.fx) fxs[it.fx.k] = (fxs[it.fx.k] || 0) + it.fx.v;
     if (s === 'weapon') { cd = BASE[it.base].cd; reach = BASE[it.base].reach; }
   }
-  const atk = f.atk * (1 + pct.atkPct + (m.atkPct || 0));
+  const atk = f.atk * (1 + pct.atkPct + (m.atkPct || 0)) * (1 + EXT.mastBonus(EXT.typeOf(wb)));
   const def = f.def * (1 + pct.defPct + (m.defPct || 0));
   const hp = f.hp * (1 + pct.hpPct + (m.hpPct || 0));
   const spd = pct.spd + (m.spd || 0) + (dual ? .08 : 0);
@@ -433,6 +441,7 @@ function addXp(x) {
 }
 function onKill(e) {
   R.kills++; P.kills++; snd('kill'); R.streak++; R.streakT = 5;
+  if (e.dead) return; e.dead = true; EXT.mastKill(R.stats.wtype);
   EXT.qEv('kill'); if (e.kind && e.kind !== 'human') EXT.qEv('beast'); if (e.elite) EXT.qEv('elite'); if (e.boss) EXT.qEv('boss');
   const bk = e.boss ? 'b' + ((R.n - 1) % STAGES.length) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.n;
@@ -533,6 +542,7 @@ function step(dt) {
     e.cdT -= dt; if (e.flash > 0) e.flash -= dt;
     if (e.ranged && e.rng > 18) e.rng = Math.max(18, e.rng - 16 * dt);   // стрільці поступово зближуються
     if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
+    if (e.bleed) { e.bleed.t -= dt; e.hp -= e.bleed.dps * dt; e.flash = Math.max(e.flash || 0, .02); if (Math.random() < dt * 6) R.fx.push({ k: 'p', x: e.x, y: GY - 14 * e.sc, vx: rnd(-8, 8), vy: rnd(-10, 10), c: '#b02a2a', t: 0, life: .35 }); if (e.bleed.t <= 0) e.bleed = null; if (e.hp <= 0) { onKill(e); continue; } }
     if (e.heal) { e.healT = (e.healT == null ? 2 : e.healT) - dt; if (e.healT <= 0) { e.healT = 3; let tt = null; for (const a of r.en) if (a.hp > 0 && a.hp < a.max * .85 && (!tt || a.hp / a.max < tt.hp / tt.max)) tt = a; if (tt) { const v = tt.max * .12; tt.hp = Math.min(tt.max, tt.hp + v); fx(tt.x, GY - 26 * tt.sc, 'text', '+' + fmt(v), '#7fe38a'); } } }
     if (e.enrage && !e.enr && e.hp > 0 && e.hp < e.max * .5) { e.enr = true; e.atk *= 1.5; e.spd *= 1.4; e.cd *= .75; fx(e.x, GY - 34 * e.sc, 'text', 'Лють!', '#ff6a4a'); }
     if (e.boss && !e.phase2 && e.hp > 0 && e.hp < e.max * .5) {
@@ -556,10 +566,14 @@ function heroHit(t, mult) {
   const rage = S.fx.rage && r.hero.hp < r.hero.max * .5 ? 1 + S.fx.rage : 1;
   const tmul = EXT.typeMul(S.wtype, t.def || t); if (!mult && tmul >= 1.15 && Math.random() < .5) fx(t.x, GY - 40 * t.sc, 'text', 'Слабке місце!', '#ffb36a'); else if (!mult && tmul <= .88 && Math.random() < .3) fx(t.x, GY - 40 * t.sc, 'text', 'Міцна броня', '#9aa8c0');
   if (crit) EXT.qEv('crit');
-  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1) * tmul;
+  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0) * (S.wtype === 'pierce' ? .5 : 1)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1) * tmul;
   t.hp -= dmg;
   if (!S.ranged) slashFx(t.x - 5, GY - 26 * t.sc, crit ? '#ffe27a' : '#ffffff', crit); if (crit) { ringFx(t.x, GY - 24 * t.sc, '#ffd84a', 16); shake(1.1); }
   if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
+  if (!mult || mult < 1) {
+    if (S.wtype === 'slash' && !t.bleed && Math.random() < (crit ? .5 : .2)) { t.bleed = { t: 3, dps: S.atk * .1 }; fx(t.x, GY - 36 * t.sc, 'text', 'Кровотеча', '#e05a4a'); }
+    else if (S.wtype === 'blunt' && !t.boss && Math.random() < (crit ? .45 : .14)) { t.cdT = Math.max(t.cdT || 0, 1.0); t.atkT = -1; fx(t.x, GY - 36 * t.sc, 'text', 'Оглушено', '#ffe27a'); ringFx(t.x, GY - 30 * t.sc, '#ffe27a', 10); }
+  }
   if (S.fx.burn && Math.random() < .18) { const b = S.atk * S.fx.burn; t.hp -= b; fx(t.x, GY - 34 * t.sc, 'dmg', fmt(b), '#ff8a3a'); for (let i = 0; i < 4; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 14 * t.sc, vx: rnd(-20, 20), vy: rnd(-70, -20), c: '#ff8a3a', t: 0, life: .4 }); }
   if (crit && S.fx.thunder) { const o = r.en.find(e => e !== t && e.hp > 0); if (o) { const b = S.atk * S.fx.thunder; o.hp -= b; o.flash = .1; fx(o.x, GY - 30 * o.sc, 'dmg', fmt(b), '#9ad8ff'); if (o.hp <= 0) onKill(o); } } t.flash = .1; snd(crit ? 'crit' : 'hit');
   fx(t.x, GY - 24 * t.sc, 'dmg', fmt(dmg) + (crit ? '!' : ''), crit ? '#ffd84a' : '#fff');
@@ -1004,7 +1018,7 @@ function showSkills() {
 }
 /* --- інвентар --- */
 function statLines(s) {
-  return [['Атака', fmt(s.atk)], ['Захист', fmt(s.def)], ['Здоров\'я', fmt(s.hp)], ['Атак за секунду', s.aps.toFixed(2)], ['Шанс крит. удару', pc(s.crit)], ['Крит. шкода', pc(s.critDmg)], ['Ухилення', pc(s.dodge)], ['Удача', pc(s.luck)], ['Життєкрадіжка', pc(s.lifesteal, 1)], ['Відновлення/с', s.regen.toFixed(1)]];
+  return [['Майстерність: ' + EXT.TNAME[s.wtype], 'рів. ' + EXT.mastLv(s.wtype) + ' (+' + Math.round(EXT.mastBonus(s.wtype) * 100) + '% атаки)'], ['Атака', fmt(s.atk)], ['Захист', fmt(s.def)], ['Здоров\'я', fmt(s.hp)], ['Атак за секунду', s.aps.toFixed(2)], ['Шанс крит. удару', pc(s.crit)], ['Крит. шкода', pc(s.critDmg)], ['Ухилення', pc(s.dodge)], ['Удача', pc(s.luck)], ['Життєкрадіжка', pc(s.lifesteal, 1)], ['Відновлення/с', s.regen.toFixed(1)]];
 }
 function affLine(k, v) {
   const flat = !!AFFIX[k].v;
@@ -1021,7 +1035,7 @@ function itemCard(it, equipped) {
   if (b.slot === 'shield' && P.equip.weapon && BASE[P.equip.weapon.base].hands === 2) h += '<div class="ml dim" style="color:#e0907a">Не діє, поки в руках дворучна зброя</div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">Швидкість: ' + (1 / b.cd).toFixed(2) + ' уд./с · досяжність ' + b.reach + '</div>';
   if (it.fx) h += '<div class="fxl"><b>' + FXBY[it.fx.k].n + ':</b> ' + FXBY[it.fx.k].d(it.fx.v) + '</div>';
-  for (const a of it.aff) h += '<div class="al">' + affLine(a.k, a.v * (AFFIX[a.k].v ? 1 + .03 * sUp(it) : 1)) + '</div>';
+  it.aff.forEach((a, ai) => { h += '<div class="al">' + affLine(a.k, a.v * (AFFIX[a.k].v ? 1 + .03 * sUp(it) : 1)) + '<button class="rr" data-a="reroll" data-u="' + it.uid + '" data-i="' + ai + '" title="Перековати властивість за ' + fmt(rrCost(it)) + ' з."' + (P.gold < rrCost(it) ? ' disabled' : '') + '>↻ ' + fmt(rrCost(it)) + '</button></div>'; });
   if (it.set && SETBY[it.set]) {
     const S_ = SETBY[it.set], have = setCounts(P.equip)[it.set] || 0;
     h += '<div class="sethd" style="color:' + S_.color + '">Комплект «' + S_.n + '» · одягнено ' + have + '/6</div>';
@@ -1099,6 +1113,7 @@ const actions = {
   equip(d) { equipItem(d.u); renderInv(); },
   unequip(d) { const [it] = findItem(d.u); if (!it) return; const s = slotOf(it); P.equip[s] = null; P.bag.push(it); afterGear(); renderInv(); },
   sell(d) { const [it] = findItem(d.u); if (!it) return; P.bag.splice(P.bag.indexOf(it), 1); P.gold += sellPrice(it); ui.sel = null; snd('coin'); save(); renderInv(); },
+  reroll(d) { const [it] = findItem(d.u); if (!it) return; const i = +d.i, c = rrCost(it); if (!it.aff[i] || P.gold < c) return; P.gold -= c; it.aff[i] = rollAff(slotOf(it), it.ilvl, it.rar, it.aff.map(a => a.k)); it.rr = (it.rr | 0) + 1; it.name = itemName(it); snd('anvil'); afterGear(); renderInv(); },
   upg(d) { const sl = d.s; if (!SLOTS.includes(sl) || slotLv(sl) >= slotCap()) return; const c = upCost(sl); if (P.gold < c) return; P.gold -= c; P.slotUp[sl] = slotLv(sl) + 1; EXT.qEv('forge'); P.st.forges = (P.st.forges || 0) + 1; P.st.maxUp = Math.max(P.st.maxUp | 0, P.slotUp[sl]); snd('anvil'); afterGear(); renderInv(); },
   best() { const ch = autoEquipBest(), s = setSummary(); renderInv(); toast(ch ? 'Одягнено найкраще' + (s ? ' · комплект: ' + s : '') : 'Це вже найкраще з того, що є', 'dim'); snd(ch ? 'equip' : 'click'); },
   junk() {
@@ -1120,7 +1135,7 @@ const actions = {
   install() { if (installEv) { installEv.prompt(); installEv = null; closeModal(); } },
   reset() { if (confirm('Видалити весь прогрес і почати спочатку?')) { localStorage.removeItem(SAVE_KEY); P = newGame(); closeModal(); R = null; showTitle(); } }
 };
-$('modalBox').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.tagName === 'SELECT' || el.tagName === 'INPUT') return; const a = actions[el.dataset.a]; if (a) { if (!['sell', 'upg', 'equip', 'perk', 'fork'].includes(el.dataset.a)) snd('click'); a(el.dataset); } });
+$('modalBox').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.tagName === 'SELECT' || el.tagName === 'INPUT') return; const a = actions[el.dataset.a]; if (a) { if (!['sell', 'upg', 'equip', 'perk', 'fork', 'reroll'].includes(el.dataset.a)) snd('click'); a(el.dataset); } });
 $('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
 $('btnInv').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'inv' ? closeModal() : renderInv(); };
 $('btnSkills').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'skills' ? closeModal() : showSkills(); };
