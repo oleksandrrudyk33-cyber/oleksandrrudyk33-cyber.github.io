@@ -10,7 +10,7 @@ const fmt = v => Math.round(v).toLocaleString('uk-UA');
 const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
 
 const GY = 160, HERO_X = 92, TICK = .05, MAXBAG = 100, MAXUP = 20;
-const BAL = { hp0: 24, hpg: .85, atk0: 5.5, atkg: .85, gold0: 2, xp0: 3, rampFrom: 6, ramp: .105, rampPow: 1.3 };
+const BAL = { hp0: 24, hpg: .85, atk0: 5.5, atkg: .85, gold0: 2, xp0: 3, rampFrom: 6, ramp: .15, rampPow: 1.3 };
 const SAVE_KEY = 'zolotyi_stil_v1';
 
 /* ---------- допоміжні для рівнів ---------- */
@@ -441,7 +441,7 @@ function addXp(x) {
 }
 function onKill(e) {
   R.kills++; P.kills++; snd('kill'); R.streak++; R.streakT = 5;
-  if (e.dead) return; e.dead = true; EXT.mastKill(R.stats.wtype);
+  if (e.dead) return; e.dead = true; (R.corp = R.corp || []).push({ e, t: 0 }); EXT.mastKill(R.stats.wtype);
   EXT.qEv('kill'); if (e.kind && e.kind !== 'human') EXT.qEv('beast'); if (e.elite) EXT.qEv('elite'); if (e.boss) EXT.qEv('boss');
   const bk = e.boss ? 'b' + ((R.n - 1) % STAGES.length) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.n;
@@ -610,6 +610,7 @@ function smokeFx(x, y, n) { for (let i = 0; i < n; i++) R.fx.push({ k: 'sm', x: 
 function shake(a) { R.shake = Math.max(R.shake || 0, a); }
 function tickFx(dt) {
   if (R.shake > 0) R.shake = Math.max(0, R.shake - dt * 3.2);
+  if (R.corp) { for (const c of R.corp) c.t += dt; R.corp = R.corp.filter(c => c.t < .5); }
   for (const f of R.fx) { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; } else if (f.k === 'a') f.x += f.vx * dt; else if (f.k === 'sm') { f.x += f.vx * dt; f.y += f.vy * dt; } else if (f.k === 'text' || f.k === 'dmg' || f.k === 'gold') f.y += f.vy * dt; }
   R.fx = R.fx.filter(f => f.t < f.life);
 }
@@ -628,8 +629,8 @@ function startEvent(ev) {
   if (EXT.startEvent(ev)) return;
   const r = R, h = r.hero;
   if (ev.t === 'chest') { h.state = 'open'; h.open = 0; h.openEv = ev; return; }
-  if (ev.t === 'perk') { r.state = 'event'; ev.done = true; r.ei++; if (r.auto) { choosePerk(offerPerks()[ri(0, 2)].id, true); return; } showPerkEvent(ev); return; }
-  if (ev.t === 'fork') { r.state = 'event'; ev.done = true; r.ei++; if (r.auto) { applyFork(ri(0, 2)); r.state = 'run'; return; } showFork(); return; }
+  if (ev.t === 'perk') { r.state = 'event'; ev.done = true; r.ei++; if (r.auto) { choosePerk(offerPerks().sort((x, y) => y.rar - x.rar)[0].id, true); return; } showPerkEvent(ev); return; }
+  if (ev.t === 'fork') { r.state = 'event'; ev.done = true; r.ei++; if (r.auto) { applyFork(r.hero.hp > r.hero.max * .6 ? 1 : 0); r.state = 'run'; return; } showFork(); return; }
 }
 function offerPerks() {
   const have = R.perks, out = [];
@@ -768,6 +769,8 @@ function renderScene() {
     else if (ev.t === 'fork') { drawSpr(SPR.propSprite('sign'), ev.x, GY, false, 1); }
     else if (ev.ev) { if (ev.ev.prop === 'volkhv') { shadow(ev.x, 14); drawSpr(SPR.humanoid({ body: 'shirt', bodyMain: '#e8e4d8', boots: 'lapti', wType: 'club', wTier: 1, hair: '#f0f0f0', skin: '#d9a98a', beard: 1, helm: null }, { idle: Math.floor(r.t * 2) % 2 }), ev.x, GY, true, 1); } else drawSpr(SPR.propSprite(ev.ev.prop), ev.x, GY, false, 1); }
   }
+  // зникаючі переможені вороги
+  for (const c of r.corp || []) { const e = c.e, u = c.t / .5; ctx.globalAlpha = Math.max(0, 1 - u); const s = e.kind === 'human' ? SPR.humanoid(e.look, { idle: 0 }) : SPR.beast(e.kind, e.pal, { leg: 1, lunge: 0 }); drawSpr(s, e.x + u * 10, GY + u * 2, true, e.sc, c.t < .09); ctx.globalAlpha = 1; }
   // вороги
   for (let i = r.en.length - 1; i >= 0; i--) {
     const e = r.en[i];
