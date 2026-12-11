@@ -476,7 +476,7 @@ function toast(html, cls) {
   if (R && R.auto) return;
   const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.innerHTML = html;
   const box = $('toasts'); box.appendChild(d);
-  while (box.children.length > 5) box.removeChild(box.firstChild);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
   setTimeout(() => d.remove(), 3800);
 }
 
