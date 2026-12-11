@@ -705,9 +705,16 @@ function drawExtra(B, t, cam) {
     for (let i = 0; i < 40; i++) { const px = (((i * 37 - cam * 1.2) % 360) + 360) % 360, py = 182 + (i * 17) % Math.max(2, view.bot - 3); ctx.fillRect(px, py, 1, 3); ctx.fillRect(px + 2, py + 1, 1, 2); }
   }
 }
+const silCache = new WeakMap();
+function silhouette(c) { let s = silCache.get(c); if (!s) { s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const g = s.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0812'; g.fillRect(0, 0, s.width, s.height); silCache.set(c, s); } return s; }
 function drawSpr(s, wx, wy, flip, sc, flash) {
   const cam = R.cam, x = Math.round(wx - cam);
   if (x < -90 || x > 410) return;
+  if (REALG && P.gfx > 0 && !flash && s.c.width > 24 && s.sc > 1) {   // довга тінь від сонця зліва: силует лягає на землю вправо
+    const q0 = sc / (s.sc || 1), m0 = s.sc || 1, dk = R && BIOMES[R.def.biome].dark;
+    ctx.save(); ctx.globalAlpha *= dk ? .16 : .26; ctx.translate(x, Math.round(wy)); ctx.transform(0, .32, -.9, -.05, 0, 0); ctx.scale(flip ? -q0 : q0, q0);
+    ctx.drawImage(silhouette(s.c), -s.ax * m0, -s.ay * m0); ctx.restore();
+  }
   const q = sc / (s.sc || 1); ctx.save(); ctx.translate(x, Math.round(wy)); ctx.scale(flip ? -q : q, q);
   const m = s.sc || 1; ctx.drawImage(flash ? SPR.flashOf(s.c) : s.c, -s.ax * m, -s.ay * m); ctx.restore();
 }
@@ -738,9 +745,9 @@ function drawAtmos(bk, B, t) {
     const sx = wt === 'snow' ? 9 : wt === 'leaf' ? 16 : wt === 'dust' ? 34 : 3, sy = wt === 'snow' ? 22 : wt === 'leaf' ? 14 : wt === 'dust' ? 2 : -20;
     const px = x0 + ((((i * 53.7 + t * sx - cam * .35) % w) + w) % w) + Math.sin(t * 1.3 + i) * (wt === 'leaf' ? 5 : 2);
     const py = y0 + ((((i * 37.3 + t * sy) % hh) + hh) % hh);
-    if (wt === 'snow') { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(px, py, 1 + (i % 3 === 0), 1 + (i % 3 === 0)); }
-    else if (wt === 'leaf') { ctx.fillStyle = i % 2 ? 'rgba(214,150,60,.9)' : 'rgba(120,170,70,.9)'; ctx.fillRect(px, py, 2, 1); }
-    else if (wt === 'ember') { ctx.globalAlpha = .55 + .4 * Math.sin(t * 5 + i); ctx.fillStyle = i % 2 ? '#ffb347' : '#ff6a3a'; ctx.fillRect(px, py, 1, 1); ctx.globalAlpha = 1; }
+    if (wt === 'snow') { ctx.fillStyle = 'rgba(255,255,255,' + (.55 + (i % 3) * .15) + ')'; ctx.beginPath(); ctx.arc(px, py, .45 + (i % 3) * .3, 0, 6.3); ctx.fill(); }
+    else if (wt === 'leaf') { ctx.fillStyle = i % 2 ? 'rgba(200,138,52,.85)' : 'rgba(110,150,60,.85)'; ctx.beginPath(); ctx.ellipse(px, py, 1.5, .7, t * 2 + i, 0, 6.3); ctx.fill(); }
+    else if (wt === 'ember') { ctx.globalAlpha = .55 + .4 * Math.sin(t * 5 + i); ctx.fillStyle = i % 2 ? '#ffb347' : '#ff6a3a'; ctx.beginPath(); ctx.arc(px, py, .55, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
     else { ctx.fillStyle = 'rgba(230,200,140,.28)'; ctx.fillRect(px, y0 + hh * .55 + (i * 13) % (hh * .4), 3, 1); }
   }
 }

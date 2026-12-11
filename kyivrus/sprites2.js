@@ -544,7 +544,13 @@ const SPR2 = (() => {
     limb(x, [[cx - 1, by - h * .9], [cx + 3, by - h * 1.05]], '#2a2218', 1.4);
   }
   function reedsV(x, cx, by) { for (let i = 0; i < 7; i++) { const hh = 9 + hs(i, cx) * 8; limb(x, [[cx + i * 1.6, by + 4], [cx + i * 1.6 + (i % 2 ? 1.2 : -1.2), by - hh]], '#5a7a3a', 1.1); ell(x, cx + i * 1.6 + (i % 2 ? 1.2 : -1.2), by - hh - 1.6, .9, 2.4, '#7a5a2a'); } }
-  function kurganV(x, cx, by, r) { path(x, [[cx - r * 1.8, by], [cx - r * 1.3, by - r * .8], [cx, by - r * 1.15], [cx + r * 1.3, by - r * .8], [cx + r * 1.8, by]], lg(x, cx, by - r, cx, by, '#e2c882', '#a8884a')); for (let i = 0; i < 5; i++) line(x, [cx - r + i * r * .5, by - r * .5], [cx - r + i * r * .5 + 1, by - r * .75], '#8fa24a', .8); }
+  function kurganV(x, cx, by, r) {   // курган, порослий ковилою
+    smPath(x, [[cx - r * 1.9, by], [cx - r * 1.2, by - r * .7], [cx, by - r * 1.1], [cx + r * 1.2, by - r * .7], [cx + r * 1.9, by]]); x.fillStyle = lg(x, cx, by - r * 1.1, cx, by, '#c9b46a', '#8a7a44'); x.fill();
+    x.save(); smPath(x, [[cx - r * 1.9, by], [cx - r * 1.2, by - r * .7], [cx, by - r * 1.1], [cx + r * 1.2, by - r * .7], [cx + r * 1.9, by]]); x.clip();
+    for (let i = 0; i < 46; i++) { const px = cx + (hs(i, cx) - .5) * r * 3.6, py = by - hs(i, 5) * r * 1.0; line(x, [px, py], [px + (hs(i, 7) - .5) * 2.4, py - 2.4 - hs(i, 8) * 2.4], hs(i, 9) > .5 ? '#e8dca0' : '#7f8f3c', .55); }
+    x.restore();
+    for (let i = 0; i < 9; i++) { const px = cx - r * 2.2 + i * r * .55 + hs(i, 3) * 3; for (let k = 0; k < 5; k++) line(x, [px, by + 1], [px + (k - 2) * 1.1, by - 5 - hs(k, i) * 3], '#efe4b4', .5); }
+  }
   function logWallV(x, a, b, w, h, c) {   // зруб: колоди з виступами по кутах
     rect(x, a, b, w, h, lg(x, 0, b, 0, b + h, shade(c, 10), shade(c, -30)));
     const n = Math.round(h / 3.1);
