@@ -689,7 +689,12 @@ function dayHooks(){ const day=Math.floor(S.t/86400), h=(S.t/3600)%24, lv=S.leve
   if(S.auto&&S.autoDay!==day&&h>=22){ S.autoDay=day; autoRun(day,S.auto); }
   if(lv.accidents&&S.accDay!==day&&h>=5){ S.accDay=day; makeAccident(day); }
   if(lv.days&&!S.won&&S.evalDay!==day&&h>=21){ S.evalDay=day; evalDay(day); } }
-function finishRun(html,onRetry){ S.won=true; save(); openModal(html); sfx(/Не вийшло|не вдався/.test(html)?'lose':'win'); }
+const REC_KEY='vinnytsia-traffic-rec';
+const getRec=()=>{ try{return JSON.parse(localStorage.getItem(REC_KEY)||'{}');}catch(e){return {};} };
+const recTxt=id=>{ const r=getRec()[id]; return r?`🏆 Спроб: ${r.runs}, виграно: ${r.wins}`+(r.best!=null?`, найкращий результат: ${fmtS(r.best)} затриманих`:''):''; };
+function recordRun(win){ const lv=S.level; if(!lv||!S.hist||!S.hist.length) return; const all=getRec(), r=all[lv.id]||{runs:0,wins:0,best:null};
+  r.runs++; if(win){ r.wins++; const avg=S.hist.reduce((a,b)=>a+b,0)/S.hist.length; if(r.best==null||avg<r.best) r.best=avg; } all[lv.id]=r; try{localStorage.setItem(REC_KEY,JSON.stringify(all));}catch(e){} }
+function finishRun(html,onRetry){ try{ recordRun(!/Не вийшло|не вдався/.test(html)); }catch(e){} S.won=true; save(); openModal(html); sfx(/Не вийшло|не вдався/.test(html)?'lose':'win'); }
 function evalDay(day){ const lv=S.level, sc=dayScore()??0, tg=tgtOf(lv), ok=sc<=tg; S.hist.push(sc);
   if(lv.mode==='career'){
     if(ok) S.good++;
@@ -725,7 +730,7 @@ function openMissions(first){
   openModal(`<h2>${first?'Вінниця: Traffic Jam':'Місії'}</h2><p style="color:var(--mut);margin-top:0">${first?'Ви — головний інженер руху Вінниці. Розвантажуйте реальні вулиці міста, поки воно росте: дивіться прогноз, розширюйте дороги в межах наявних вулиць, налаштовуйте перехрестя й розподіляйте бюджет. Місто реальне, тому нових доріг немає, а кільця й додаткові смуги можливі лише там, де вистачає місця.':'Нова місія скидає місто та апґрейди.'}</p>
    <div class="hdr">Складність</div><div class="seg" id="sgd">${DIFFS.map(d=>`<button data-d="${d.id}" class="${choice.diff===d.id?'on':''}">${d.name}</button>`).join('')}</div><div id="dd" style="color:var(--mut);font-size:12px;margin:-4px 0 6px"></div>
    <div class="hdr">Сценарій бюджету</div><div class="seg" id="sgc">${SCENS.map(c=>`<button data-c="${c.id}" class="${choice.scen===c.id?'on':''}">${c.name}</button>`).join('')}</div><div id="cd" style="color:var(--mut);font-size:12px;margin:-4px 0 6px"></div>`+
-   LEVELS.map(l=>`<div class="lv"><div><b>${l.name}</b><small>${l.desc}</small>${l.days?`<small>Бюджет ${FMT(l.budget)} · ${l.days} ${l.unit||'дн.'} · ціль ≤ ${fmtS(tgtOf(l))} затриманих поїздок</small>`:''}</div><div class="stars">${l.days?starStr(st[l.id]||0):''}</div><button data-id="${l.id}" class="on">Почати</button></div>`).join('')+
+   LEVELS.map(l=>`<div class="lv"><div><b>${l.name}</b><small>${l.desc}</small>${recTxt(l.id)?`<small style="color:#e8c25a">${recTxt(l.id)}</small>`:''}${l.days?`<small>Бюджет ${FMT(l.budget)} · ${l.days} ${l.unit||'дн.'} · ціль ≤ ${fmtS(tgtOf(l))} затриманих поїздок</small>`:''}</div><div class="stars">${l.days?starStr(st[l.id]||0):''}</div><button data-id="${l.id}" class="on">Почати</button></div>`).join('')+
    (first?'':'<button id="mclose">Закрити</button>'));
   const m=$('modal'), refresh=()=>{ $('dd').textContent=(DIFFS.find(d=>d.id===choice.diff)||DIFFS[0]).desc; $('cd').textContent=(SCENS.find(c=>c.id===choice.scen)||SCENS[0]).desc; };
   const persist=()=>{ try{localStorage.setItem(PICK_KEY,JSON.stringify(choice));}catch(e){} applyPick(); };
@@ -821,7 +826,7 @@ function init(){
   cam.x=(x0+x1)/2; cam.y=(y0+y1)/2; cam.k=Math.min(W/(x1-x0),H/(y1-y0))*.95;
   $('load').style.display='none';
   if(!loaded){ S.level=LEVELS[0]; setLevelFlags(S.level); resolveEvents(S.level); openMissions(true); }
-  window.__game={laneMax,roundaboutOk,undoLast,autoRun,setAuto,DIFFS,SCENS,choice,applyPick,transfer,effScale,LEVELS,startLevel,evalDay,S,E,N,FC,cam,step,forecastHour,ZONES,runForecast,setNode,upLanes,setPeak:v=>{PEAK_RATE=v;}};
+  window.__game={laneMax,roundaboutOk,undoLast,autoRun,setAuto,DIFFS,SCENS,choice,applyPick,transfer,effScale,LEVELS,startLevel,evalDay,S,E,N,FC,cam,step,forecastHour,ZONES,runForecast,setNode,upLanes,openMissions,recordRun,setPeak:v=>{PEAK_RATE=v;}};
   requestAnimationFrame(frame);
 }
 setTimeout(init,30);
