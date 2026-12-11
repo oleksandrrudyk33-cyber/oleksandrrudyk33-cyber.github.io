@@ -12,7 +12,7 @@ const EXT = (() => {
   const mastLv = t => Math.min(25, Math.floor(Math.sqrt(((P.x && P.x.stat && P.x.stat['m_' + t]) || 0) / 10)));
   const mastBonus = t => mastLv(t) * .008;
   function mastKill(t) {
-    if (!P.x || !t) return; const s = P.x.stat, k = 'm_' + t, a = mastLv(t); s[k] = (s[k] || 0) + 1;
+    if (!t) return; ensure(); const s = P.x.stat, k = 'm_' + t, a = mastLv(t); s[k] = (s[k] || 0) + 1;
     if (mastLv(t) > a && typeof toast === 'function') toast('Майстерність (' + TNAME[t] + ') зросла до <b>' + mastLv(t) + '</b>', 'big');
   }
   const typeOf = b => (b && b.look && WTYPE[b.look.type]) || 'slash';
@@ -73,11 +73,11 @@ const EXT = (() => {
     return out;
   }
   function qEv(type, amt) {
-    if (!P || !P.x) return; amt = amt || 1; let hit = false;
+    if (!P) return; ensure(); amt = amt || 1; let hit = false;
     for (const l of [P.x.q, P.x.wq]) for (const q of l) if (q.t === type && !q.done) { q.have = Math.min(q.need, q.have + amt); if (q.have >= q.need) { q.done = 1; hit = true; } }
     if (hit && typeof toast === 'function') { toast('<b style="color:#ffd84a">Завдання виконано!</b> <span class="dim">Забери нагороду в таборі</span>', 'big'); snd('perk'); }
   }
-  function claimable() { return !!P.x && [P.x.q, P.x.wq].some(l => l.some(q => q.done === 1)); }
+  function claimable() { ensure(); return [P.x.q, P.x.wq].some(l => l.some(q => q.done === 1)); }
   function claim(i, weekly) {
     const q = (weekly ? P.x.wq : P.x.q)[i]; if (!q || q.done !== 1) return; q.done = 2; P.gold += q.rw;
     let tx = '+' + fmt(q.rw) + ' з.';
@@ -109,7 +109,7 @@ const EXT = (() => {
     type: 'Тип зброї важливий: дробильна — проти броні, колюча — проти звірів, рубальна — проти легких ворогів.'
   };
   function hint(id) {
-    if (window.__TEST || !P.x || !HINTS[id]) return; const k = 'h_' + id; if (P.x.stat[k]) return; P.x.stat[k] = 1;
+    if (window.__TEST || !HINTS[id]) return; ensure(); const k = 'h_' + id; if (P.x.stat[k]) return; P.x.stat[k] = 1;
     setTimeout(() => { if (typeof toast === 'function') toast('<b>Порада:</b> ' + HINTS[id], 'big'); }, 700);
   }
   function tick() { if (P && P.x) P.x.last = Date.now(); }
