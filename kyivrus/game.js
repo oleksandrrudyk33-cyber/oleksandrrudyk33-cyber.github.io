@@ -72,7 +72,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 
 /* ---------- збереження ---------- */
 function newGame() {
-  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
 }
@@ -98,7 +98,7 @@ function normalizeSave(s) {
   n.lv = Math.round(num(s.lv, 1, 99, 1)); n.xp = num(s.xp, 0, 1e12, 0); n.gold = Math.round(num(s.gold, 0, 1e12, 0));
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
-  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen;
+  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1));
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false) };
   n.equip = {}; for (const sl of SLOTS) { const it = s.equip && cleanItem(s.equip[sl], sl); if (it) n.equip[sl] = it; }
   n.bag = (Array.isArray(s.bag) ? s.bag : []).slice(0, MAXBAG).map(i => cleanItem(i)).filter(Boolean);
@@ -719,9 +719,9 @@ function render() {
   ctx.save(); const sh = R && R.shake > 0 ? R.shake : 0; ctx.translate(-view.x + (sh ? (Math.random() - .5) * sh * 2 : 0), view.top + (sh ? (Math.random() - .5) * sh * 2 : 0));
   if (view.top || view.bot) drawExtra(B, t, R ? R.cam || 0 : t * 38);
   renderScene();
-  drawAtmos(R ? R.def.biome : 'village', B, t);
+  if (P.gfx > 0) drawAtmos(R ? R.def.biome : 'village', B, t);
   ctx.restore();
-  postFx();
+  if (P.gfx > 0) postFx();
 }
 const WEATHER = { forest: 'leaf', winter: 'snow', ruins: 'ember', steppe: 'dust', swamp: 'mist', mountain: 'snow' };
 function drawAtmos(bk, B, t) {
@@ -731,7 +731,7 @@ function drawAtmos(bk, B, t) {
     for (let i = 0; i < 4; i++) { const sp = 7 + i * 2.2, bx = x0 + ((((i * 97 + t * sp - cam * .05) % (w + 60)) + w + 60) % (w + 60)) - 30, by = y0 + 14 + (i * 31) % Math.max(20, Math.min(110, hh * .35)) + Math.sin(t * .8 + i) * 4, fl = Math.sin(t * 9 + i * 2) * 2.4; ctx.beginPath(); ctx.moveTo(bx - 4, by - fl); ctx.quadraticCurveTo(bx - 2, by - 1.5, bx, by); ctx.quadraticCurveTo(bx + 2, by - 1.5, bx + 4, by - fl); ctx.stroke(); }
   }
   if (!wt) return;
-  const n = wt === 'mist' ? 5 : 46;
+  const n = wt === 'mist' ? (P.gfx > 1 ? 9 : 5) : (P.gfx > 1 ? 90 : 46);
   for (let i = 0; i < n; i++) {
     if (wt === 'mist') { ctx.globalAlpha = .1; ctx.fillStyle = '#dfe9df'; const mx = x0 + ((((i * 71 - t * (4 + i) - cam * .4) % (w + 160)) + w + 160) % (w + 160)) - 80; ctx.beginPath(); ctx.ellipse(mx, GY - 6 - (i % 3) * 7, 70, 9, 0, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; continue; }
     const sx = wt === 'snow' ? 9 : wt === 'leaf' ? 16 : wt === 'dust' ? 34 : 3, sy = wt === 'snow' ? 22 : wt === 'leaf' ? 14 : wt === 'dust' ? 2 : -20;
@@ -902,8 +902,8 @@ function showMenu() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
   openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
-    '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label></div>' +
-    '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
+    '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
+    EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
     '<textarea id="impBox" rows="3" placeholder="Вставте сюди код збереження (починається з ZS1.)" spellcheck="false"></textarea>' +
     '<div class="btns" style="margin-top:6px"><button class="btn" data-a="importCode">Завантажити з коду</button><label class="btn">З файлу<input type="file" id="impFile" data-a="importFile" accept=".txt,.json,text/plain" hidden></label></div>' +
@@ -1100,7 +1100,7 @@ function afterGear() { if (R) refreshStats(true); save(); }
 const actions = {
   perk(d) { choosePerk(R.offers[+d.i].id); },
   fork(d) { applyFork(+d.i); closeModal(); R.state = 'run'; toast('Обрано: <b>' + FORK_OPTIONS[+d.i].n + '</b>', 'big'); },
-  next() { closeModal(); P.stage = R.n + 1; startRun(P.stage); },
+  next() { const n = R.n; EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
   again(d) { closeModal(); P.stage = +d.n; startRun(P.stage); },
   inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, map() { showMap(); },
   build(d) { if (tryBuild(d.id)) showCamp(); },
@@ -1111,7 +1111,7 @@ const actions = {
     P.skills[s.id] = r + 1; snd('select'); if (R) refreshStats(false); save(); showSkills();
   },
   respec() { const c = 30 * P.lv; if (!spentPts() || P.gold < c) return; P.gold -= c; P.skills = {}; if (R) refreshStats(true); save(); snd('anvil'); showSkills(); },
-  play() { SND.unlock(); P.seen = true; closeModal(); startRun(P.stage); save(); },
+  play() { SND.unlock(); P.seen = true; const go = () => { closeModal(); startRun(P.stage); save(); }; if (P.stage === 1 && P.maxStage === 1) EXT.sceneFor(0, go); else go(); },
   sel(d) { ui.sel = d.u; renderInv(); const dt = document.querySelector('.detail'); if (dt && matchMedia('(orientation:portrait)').matches) dt.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
   equip(d) { equipItem(d.u); renderInv(); },
   unequip(d) { const [it] = findItem(d.u); if (!it) return; const s = slotOf(it); P.equip[s] = null; P.bag.push(it); afterGear(); renderInv(); },
@@ -1139,7 +1139,7 @@ const actions = {
   reset() { if (confirm('Видалити весь прогрес і почати спочатку?')) { localStorage.removeItem(SAVE_KEY); P = newGame(); closeModal(); R = null; showTitle(); } }
 };
 $('modalBox').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.tagName === 'SELECT' || el.tagName === 'INPUT') return; const a = actions[el.dataset.a]; if (a) { if (!['sell', 'upg', 'equip', 'perk', 'fork', 'reroll'].includes(el.dataset.a)) snd('click'); a(el.dataset); } });
-$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
+$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'gfxQ') { P.gfx = +el.value; save(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
 $('btnInv').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'inv' ? closeModal() : renderInv(); };
 $('btnSkills').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'skills' ? closeModal() : showSkills(); };
 $('btnCamp').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'camp' ? closeModal() : showCamp(); };
@@ -1189,7 +1189,7 @@ window.__G = {
     return { won, t: R.t - t0, kills: R.kills, gold: R.gold, lv: P.lv, perks: R.perks.length, hpLeft: R.hero.hp / R.hero.max };
   },
   setSpeed(s) { ui.speed = s; }, BAL, encodeSave, decodeSave, normalizeSave, freePts, spentPts, SKILL,
-  setP(p) { P = p; }, spawnEnemy, itemCard, compareHtml, itemURL, heroLook, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
+  setP(p) { P = p; }, showTitle, showVictory, showMenu, spawnEnemy, itemCard, compareHtml, itemURL, heroLook, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
   botTurn() {
     P.auto = true; P.autoSell = 0; autoEquipBest();
     const pr = ['str', 'skin', 'vital', 'aim', 'fury', 'haste', 'recover', 'iron', 'blood', 'thorns', 'gold', 'wrath', 'phoenix', 'learn', 'lucky'];
