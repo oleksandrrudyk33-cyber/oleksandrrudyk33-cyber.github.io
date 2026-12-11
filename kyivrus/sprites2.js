@@ -364,49 +364,90 @@ const SPR2 = (() => {
     bog: { fur: '#5f9058', dark: '#2f4f32', belly: '#8cb86a', eye: '#ffe14a' }
   };
   function legsSwing(f) { return [[5, -5], [0, 0], [-5, 5], [0, 0]][f.leg | 0]; }
+  /* ---- органічні форми та хутро ---- */
+  const smPath = (x, pts) => { const n = pts.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = m(pts[n - 1], pts[0]); x.beginPath(); x.moveTo(s[0], s[1]); for (let i = 0; i < n; i++) { const c = pts[i], e = m(pts[i], pts[(i + 1) % n]); x.quadraticCurveTo(c[0], c[1], e[0], e[1]); } x.closePath(); };
+  const sm = (x, pts, fill) => { smPath(x, pts); x.fillStyle = fill; x.fill(); };
+  function furTex(x, pts, c1, c2, n, seed, dx, dy, len) {
+    x.save(); smPath(x, pts); x.clip();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    x.lineCap = 'round';
+    for (let i = 0; i < n; i++) { const px = x0 + hs(i, seed) * (x1 - x0), py = y0 + hs(i, seed + 1) * (y1 - y0), l = len * (.6 + hs(i, seed + 2) * .8); x.strokeStyle = hs(i, seed + 3) > .45 ? c1 : c2; x.lineWidth = .5 + hs(i, seed + 4) * .5; x.beginPath(); x.moveTo(px, py); x.lineTo(px + dx * l, py + dy * l); x.stroke(); }
+    x.restore();
+  }
+  function legV(x, pts, w0, w1, c, cd) {   // нога з двома суглобами: стегно → гомілка → лапа
+    limb(x, [pts[0], pts[1]], lg(x, pts[0][0], pts[0][1], pts[1][0], pts[1][1], c, cd), w0);
+    limb(x, [pts[1], pts[2]], lg(x, pts[1][0], pts[1][1], pts[2][0], pts[2][1], cd, shade(cd, -12)), w1);
+    if (pts[3]) limb(x, [pts[2], pts[3]], shade(cd, -18), w1 * .85);
+  }
   function drawWolf(x, p, f) {
-    const [a, b] = legsSwing(f), L = (f.lunge | 0) * 4;
-    path(x, [[-28, -38], [-46, -48], [-58, -38], [-50, -29], [-32, -26]], lg(x, -58, -48, -28, -26, p.fur, p.dark));
-    for (const [lx, sw, back] of [[-26, a, 1], [-13, b, 0], [14, b, 1], [27, a, 0]]) {
-      const c0 = back ? p.dark : p.fur;
-      limb(x, [[lx, -28], [lx + sw * .5, -14], [lx + sw, -2]], lg(x, lx, -28, lx, 0, c0, p.dark), 9); rect(x, lx + sw - 5, -3, 11, 3, back ? shade(p.belly, -40) : p.belly);
-    }
-    path(x, [[-36, -40], [-26, -54], [0, -57], [24, -52], [36, -42], [32, -26], [0, -22], [-32, -24]], lg(x, 0, -57, 0, -22, p.fur, shade(p.fur, -45)));
-    path(x, [[-28, -28], [0, -23], [28, -28], [20, -21], [-16, -20]], 'rgba(255,255,255,.35)');
-    for (let i = 0; i < 8; i++) line(x, [-22 + i * 7, -54], [-25 + i * 7, -45], p.belly, .9);
-    path(x, [[22 + L, -54], [34 + L, -60], [44 + L, -52], [46 + L, -36], [34 + L, -32]], lg(x, 22, -60, 46, -32, p.fur, shade(p.fur, -30)));
-    path(x, [[34 + L, -54], [46 + L, -58], [58 + L, -48], [72 + L, -38], [75 + L, -33], [64 + L, -28], [46 + L, -28], [36 + L, -33]], lg(x, 34, -58, 75, -28, p.fur, shade(p.fur, -35)));
-    poly(x, [[36 + L, -55], [38 + L, -72], [48 + L, -56]], p.dark); poly(x, [[46 + L, -56], [54 + L, -70], [58 + L, -52]], shade(p.dark, -20)); poly(x, [[39 + L, -57], [40 + L, -67], [45 + L, -57]], '#c88a8a');
-    ell(x, 52 + L, -45, 2.4, 1.9, p.eye, -.2); rect(x, 52 + L, -46, 1.4, 1.8, '#111'); ell(x, 74 + L, -36, 2.8, 2.2, '#14141a');
-    line(x, [50 + L, -31], [68 + L, -31], '#2a1a1a', 1.2);
-    for (const tx of [55, 60, 65]) poly(x, [[tx + L, -31], [tx + 2 + L, -31], [tx + 1 + L, f.lunge ? -24 : -27]], '#f6f6f6');
-    line(x, [46 + L, -49], [56 + L, -51], p.dark, 1.2);
+    const [a, b] = legsSwing(f), L = (f.lunge | 0) * 4, sw = a * .9, sw2 = b * .9;
+    // хвіст
+    sm(x, [[-30, -46], [-44, -46], [-58, -38], [-62, -27], [-54, -30], [-42, -36], [-30, -38]], lg(x, -60, -45, -30, -36, shade(p.fur, -30), p.fur)); furTex(x, [[-30, -46], [-44, -46], [-58, -38], [-62, -27], [-54, -30], [-42, -36], [-30, -38]], p.dark, p.belly, 26, 3, -1, .35, 6);
+    // дальні ноги
+    legV(x, [[-22, -36], [-14, -24], [-22 + sw2, -12], [-21 + sw2, -2]], 9, 4.6, shade(p.fur, -40), shade(p.dark, -6));
+    legV(x, [[22, -34], [22 + sw2 * .4, -18], [22 + sw2, -2]], 8, 4.4, shade(p.fur, -40), shade(p.dark, -6));
+    // тулуб
+    const body = [[-32, -43], [-24, -53], [-6, -55], [12, -55], [26, -52], [34, -42], [31, -31], [20, -26], [0, -27], [-17, -29], [-29, -33]];
+    sm(x, body, lg(x, 0, -56, 0, -26, shade(p.fur, -14), p.fur)); furTex(x, body, p.belly, p.dark, 150, 5, -1, .45, 6);
+    sm(x, [[-26, -33], [-8, -29], [14, -28], [26, -31], [18, -26], [-2, -25], [-18, -27]], p.belly);     // світліше черево
+    sm(x, [[-30, -45], [-18, -54], [4, -57], [22, -55], [10, -51], [-14, -49]], 'rgba(20,16,12,.38)');   // темна «сідлова» смуга
+    // шия й загривок
+    const neck = [[18, -56], [30, -60], [44, -54], [46, -40], [36, -30], [24, -31]];
+    sm(x, neck, lg(x, 20, -60, 46, -34, p.fur, shade(p.fur, -26))); furTex(x, neck, p.belly, p.dark, 50, 9, 1, .5, 5);
+    // голова
+    const head = [[42, -58], [53, -60], [61, -53], [75, -43], [77, -38], [72, -34], [60, -33], [49, -33], [42, -41]];
+    sm(x, head.map(q => [q[0] + L, q[1]]), lg(x, 42, -60, 77, -33, p.fur, shade(p.fur, -28)));
+    sm(x, [[58 + L, -40], [74 + L, -41], [74 + L, -34], [62 + L, -33], [52 + L, -35]], p.belly);              // морда світліша
+    // вуха
+    poly(x, [[44 + L, -57], [46 + L, -74], [55 + L, -59]], p.dark); poly(x, [[47 + L, -59], [48 + L, -68], [52 + L, -59]], '#b78a86');
+    poly(x, [[54 + L, -59], [60 + L, -72], [62 + L, -55]], shade(p.dark, -18));
+    // око, ніс, пащека
+    ell(x, 58 + L, -47, 2.3, 1.7, p.eye, -.25); ell(x, 58.6 + L, -47, .8, 1.4, '#0c0c0c'); line(x, [54 + L, -50.5], [62 + L, -48.6], shade(p.dark, -30), 1.3);
+    ell(x, 76.5 + L, -39.5, 2.6, 2.1, '#101014'); ell(x, 75.8 + L, -40.4, .7, .5, 'rgba(255,255,255,.5)');
+    if (f.lunge) { sm(x, [[60 + L, -33], [74 + L, -33], [72 + L, -26], [60 + L, -26]], '#6a2a2a'); poly(x, [[64 + L, -33], [66 + L, -33], [65 + L, -28.5]], '#fff'); poly(x, [[70 + L, -33], [72 + L, -33], [71 + L, -28.5]], '#fff'); poly(x, [[62 + L, -26], [64 + L, -26], [63 + L, -30]], '#f4f0e6'); }
+    else line(x, [58 + L, -35.4], [74 + L, -37.4], '#1c1212', .9);
+    // ближні ноги
+    legV(x, [[-20, -36], [-10, -24], [-20 + sw, -12], [-19 + sw, -2]], 10, 5, p.fur, shade(p.fur, -22));
+    legV(x, [[26, -34], [27 + sw * .4, -18], [27 + sw, -2]], 9, 5, p.fur, shade(p.fur, -22));
+    for (const lx of [-19 + sw, 27 + sw]) { ell(x, lx + 3, -1.6, 5.4, 2.4, shade(p.belly, -28)); for (const c of [0, 2.4, 4.8]) line(x, [lx + 4 + c, -.4], [lx + 4.6 + c, .8], '#1a1410', .7); }
   }
   function drawBoar(x, p, f) {
-    const [a, b] = legsSwing(f), L = (f.lunge | 0) * 4;
-    for (const [lx, sw, back] of [[-22, a, 1], [-10, b, 0], [16, b, 1], [28, a, 0]]) { limb(x, [[lx, -22], [lx + sw * .4, -10], [lx + sw, -2]], back ? p.dark : p.fur, 10); rect(x, lx + sw - 5, -4, 10, 4, '#2a1a10'); }
-    path(x, [[-34, -26], [-30, -46], [-12, -58], [14, -58], [32, -46], [34, -26], [24, -16], [-4, -14], [-26, -16]], lg(x, 0, -58, 0, -14, p.fur, shade(p.fur, -48)));
-    path(x, [[-32, -48], [-20, -64], [-4, -62], [10, -66], [24, -58], [32, -48], [10, -54], [-12, -54]], lg(x, 0, -66, 0, -48, p.dark, shade(p.dark, -20)));
-    for (let i = 0; i < 9; i++) poly(x, [[-28 + i * 6.6, -56], [-26 + i * 6.6, -66 - (i % 2) * 4], [-23 + i * 6.6, -56]], p.dark);
-    path(x, [[-24, -26], [0, -20], [26, -26], [16, -18], [-14, -16]], 'rgba(255,255,255,.28)');
-    path(x, [[28 + L, -52], [42 + L, -56], [54 + L, -42], [52 + L, -26], [38 + L, -22], [28 + L, -30]], lg(x, 28, -56, 54, -22, p.fur, shade(p.fur, -38)));
-    path(x, [[50 + L, -42], [62 + L, -40], [64 + L, -28], [52 + L, -26]], lg(x, 50, -42, 64, -26, p.snout, shade(p.snout, -50)));
-    ell(x, 61 + L, -34, 1.5, 2.2, '#2a1a1a'); poly(x, [[51 + L, -26], [54 + L, -26], [58 + L, -40 + (f.lunge ? -6 : 0) + 6], [54 + L, -20]], '#f4eed8');
-    poly(x, [[34 + L, -52], [38 + L, -64], [44 + L, -52]], p.dark); ell(x, 44 + L, -45, 2.3, 2.3, '#fff'); ell(x, 44.8 + L, -45, 1.2, 1.2, '#000');
-    path(x, [[-36, -34], [-46, -38], [-44, -30]], p.dark);
+    const [a, b] = legsSwing(f), L = (f.lunge | 0) * 4, sw = a * .7, sw2 = b * .7;
+    legV(x, [[-22, -26], [-20 + sw2 * .4, -13], [-22 + sw2, -3]], 10, 6.4, shade(p.fur, -45), shade(p.dark, -8));
+    legV(x, [[22, -26], [24 + sw2 * .4, -13], [24 + sw2, -3]], 10, 6.4, shade(p.fur, -45), shade(p.dark, -8));
+    const body = [[-36, -36], [-32, -52], [-16, -63], [6, -65], [26, -58], [38, -46], [38, -30], [26, -20], [4, -17], [-20, -19], [-34, -26]];
+    sm(x, body, lg(x, 0, -66, 0, -17, shade(p.fur, 8), shade(p.fur, -40))); furTex(x, body, shade(p.fur, 26), p.dark, 190, 21, -1, .5, 6);
+    sm(x, [[-30, -54], [-12, -68], [8, -70], [26, -62], [34, -54], [14, -58], [-10, -58]], p.dark);           // горб і щетина
+    for (let i = 0; i < 14; i++) { const px = -28 + i * 4.6, py = -60 - Math.sin(i / 13 * 3.14) * 9; line(x, [px, py + 2], [px - 2.5, py - 5 - (i % 3)], shade(p.dark, -10), 1); }
+    sm(x, [[-28, -26], [0, -20], [28, -24], [14, -18], [-10, -18]], 'rgba(230,200,170,.22)');
+    const head = [[30, -56], [44, -60], [56, -50], [66, -41], [66, -31], [56, -26], [42, -24], [32, -32]];
+    sm(x, head.map(q => [q[0] + L, q[1]]), lg(x, 30, -60, 66, -24, p.fur, shade(p.fur, -40))); furTex(x, head.map(q => [q[0] + L, q[1]]), p.belly, p.dark, 40, 33, 1, .3, 4);
+    sm(x, [[56 + L, -40], [69 + L, -38], [70 + L, -28], [58 + L, -25]], lg(x, 56, -40, 70, -25, p.snout, shade(p.snout, -55)));
+    ell(x, 66.5 + L, -33, 1.4, 2.3, '#241414'); ell(x, 69 + L, -30, 1.1, 1.8, '#241414');
+    poly(x, [[56 + L, -28], [60 + L, -27], [63 + L, -40 + (f.lunge ? -6 : 0)], [60 + L, -37]], '#efe8cc');   // ікло
+    poly(x, [[36 + L, -56], [40 + L, -69], [47 + L, -57]], p.dark);
+    ell(x, 48 + L, -46, 1.9, 1.7, '#f0e8d8'); ell(x, 48.6 + L, -46, 1.1, 1.1, '#0a0a0a');
+    sm(x, [[-36, -40], [-48, -42], [-46, -34], [-36, -33]], shade(p.fur, -34));
+    legV(x, [[-18, -24], [-16 + sw * .4, -12], [-18 + sw, -3]], 11, 7, p.fur, shade(p.fur, -26)); legV(x, [[26, -24], [28 + sw * .4, -12], [28 + sw, -3]], 11, 7, p.fur, shade(p.fur, -26));
+    for (const lx of [-18 + sw, 28 + sw]) { sm(x, [[lx - 4, -4], [lx + 4, -4], [lx + 5, 0], [lx - 5, 0]], '#1a120c'); }
   }
   function drawBear(x, p, f) {
-    const [a, b] = legsSwing(f), L = (f.lunge | 0) * 5;
-    for (const [lx, sw, back] of [[-28, a, 1], [-12, b, 0], [14, b, 1], [30, a, 0]]) { limb(x, [[lx, -34], [lx + sw * .4, -16], [lx + sw, -3]], back ? p.dark : p.fur, 16); for (const c of [-4, 0, 4]) line(x, [lx + sw + c, -2], [lx + sw + c + 3, 1], '#eee', 1.3); }
-    path(x, [[-44, -34], [-40, -62], [-20, -82], [8, -84], [34, -70], [44, -44], [38, -26], [0, -20], [-34, -24]], lg(x, 0, -84, 0, -20, p.fur, shade(p.fur, -52)));
-    path(x, [[-34, -70], [-14, -90], [10, -92], [26, -78], [8, -80], [-14, -78]], lg(x, 0, -92, 0, -76, shade(p.fur, 22), p.fur));
-    for (let i = 0; i < 12; i++) line(x, [-36 + i * 7, -78 + (i % 3) * 5], [-39 + i * 7, -62 + (i % 3) * 6], shade(p.fur, 28), 1.1);
-    path(x, [[-34, -38], [0, -30], [36, -38], [24, -26], [-18, -24]], 'rgba(255,255,255,.18)');
-    path(x, [[30 + L, -82], [46 + L, -90], [60 + L, -78], [62 + L, -58], [48 + L, -50], [34 + L, -60]], lg(x, 30, -90, 62, -50, p.fur, shade(p.fur, -38)));
-    path(x, [[56 + L, -68], [72 + L, -64], [72 + L, -52], [56 + L, -52]], lg(x, 56, -68, 72, -52, p.snout, shade(p.snout, -45)));
-    ell(x, 71 + L, -63, 3, 2.4, '#111'); ell(x, 38 + L, -92, 5, 5, p.dark); ell(x, 54 + L, -91, 5, 5, shade(p.dark, -20)); ell(x, 38 + L, -92, 2.4, 2.4, shade(p.fur, 10));
-    ell(x, 52 + L, -75, 2.4, 2, p.eye); rect(x, 52 + L, -76, 1.3, 1.8, '#111');
-    if (f.lunge) { line(x, [58 + L, -53], [72 + L, -53], '#2a1010', 1.6); for (const tx of [61, 66, 70]) poly(x, [[tx + L, -53], [tx + 2 + L, -53], [tx + 1 + L, -48]], '#fff'); }
+    const [a, b] = legsSwing(f), L = (f.lunge | 0) * 5, sw = a * .8, sw2 = b * .8;
+    legV(x, [[-26, -40], [-24 + sw2 * .4, -20], [-26 + sw2, -3]], 17, 11, shade(p.fur, -44), shade(p.dark, -4));
+    legV(x, [[26, -40], [28 + sw2 * .4, -20], [28 + sw2, -3]], 17, 11, shade(p.fur, -44), shade(p.dark, -4));
+    const body = [[-46, -36], [-42, -62], [-26, -82], [0, -90], [26, -84], [42, -66], [46, -42], [36, -26], [8, -20], [-22, -22], [-40, -26]];
+    sm(x, body, lg(x, 0, -92, 0, -20, shade(p.fur, 6), shade(p.fur, -50))); furTex(x, body, shade(p.fur, 30), p.dark, 260, 41, -1, .5, 8);
+    sm(x, [[-40, -74], [-22, -92], [4, -96], [24, -86], [6, -84], [-20, -80]], 'rgba(255,240,210,.14)');      // світло на горбі
+    const neck = [[22, -86], [38, -90], [54, -78], [52, -58], [38, -52]];
+    sm(x, neck, lg(x, 22, -90, 54, -52, p.fur, shade(p.fur, -34))); furTex(x, neck, shade(p.fur, 26), p.dark, 60, 47, 1, .5, 5);
+    const head = [[40, -92], [52, -97], [62, -88], [76, -74], [76, -66], [68, -60], [54, -58], [44, -64]];
+    sm(x, head.map(q => [q[0] + L, q[1]]), lg(x, 40, -96, 76, -58, p.fur, shade(p.fur, -36)));
+    sm(x, [[60 + L, -76], [78 + L, -72], [78 + L, -63], [66 + L, -60], [58 + L, -66]], lg(x, 60, -76, 78, -60, p.snout, shade(p.snout, -50)));
+    ell(x, 77.4 + L, -71, 3.2, 2.5, '#0e0e10'); ell(x, 44 + L, -96, 4.2, 4.2, p.dark); ell(x, 44 + L, -96, 2, 2, shade(p.fur, 6)); ell(x, 53 + L, -97, 4, 4, shade(p.dark, -20));
+    ell(x, 58 + L, -80, 1.8, 1.5, p.eye); ell(x, 58 + L, -80, .8, .8, '#080808'); line(x, [54 + L, -83], [61 + L, -81.4], shade(p.dark, -30), 1.2);
+    if (f.lunge) { sm(x, [[62 + L, -64], [78 + L, -63], [74 + L, -55], [62 + L, -56]], '#5a2424'); for (const tx of [65, 70, 75]) poly(x, [[tx + L, -63.4], [tx + 2 + L, -63.4], [tx + 1 + L, -59]], '#f8f4e8'); }
+    legV(x, [[-24, -40], [-20 + sw * .4, -20], [-24 + sw, -3]], 18, 12, p.fur, shade(p.fur, -26)); legV(x, [[30, -40], [32 + sw * .4, -20], [30 + sw, -3]], 18, 12, p.fur, shade(p.fur, -26));
+    for (const lx of [-24 + sw, 30 + sw]) { ell(x, lx + 3, -2.2, 9, 3.4, shade(p.fur, -40)); for (const c of [-3, 1, 5, 9]) line(x, [lx + 4 + c, -1], [lx + 7 + c, 1.4], '#ece6d6', 1.1); }
   }
   function drawBog(x, p, f) {
     const b = [0, -2, 0, 2][f.leg | 0], L = (f.lunge | 0) * 4;
@@ -580,7 +621,7 @@ const SPR2 = (() => {
   }
   const hex2 = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const mix = (a, b, t) => { const p = hex2(a), q = hex2(b); return 'rgb(' + p.map((v, i) => Math.round(v + (q[i] - v) * t)).join(',') + ')'; };
-  function bands(g, x0, y0, w, h, c0, c1, n) { for (let i = 0; i < n; i++) { g.fillStyle = mix(c0, c1, i / (n - 1)); const ya = y0 + h * i / n, yb = y0 + h * (i + 1) / n; g.fillRect(x0, ya, w, yb - ya + .3); } }
+  function bands(g, x0, y0, w, h, c0, c1, n) { if (REAL) { const q = g.createLinearGradient(0, y0, 0, y0 + h); q.addColorStop(0, c0); q.addColorStop(.55, mix(c0, c1, .6)); q.addColorStop(1, c1); g.fillStyle = q; g.fillRect(x0, y0, w, h + .3); return; } for (let i = 0; i < n; i++) { g.fillStyle = mix(c0, c1, i / (n - 1)); const ya = y0 + h * i / n, yb = y0 + h * (i + 1) / n; g.fillRect(x0, ya, w, yb - ya + .3); } }
   function cloudSpr(i) { return cached('cloud' + i, () => { const k = mk(70 * SC, 26 * SC), x = k.getContext('2d'); x.scale(SC, SC); const P = [[[12, 17, 8, 6], [26, 12, 9, 9], [41, 14, 9, 8], [54, 18, 7, 5], [34, 18, 12, 6]], [[10, 18, 7, 5], [22, 13, 8, 8], [38, 11, 10, 10], [52, 16, 8, 7], [30, 19, 13, 5]], [[14, 16, 9, 7], [30, 14, 8, 8], [44, 17, 9, 6], [24, 19, 12, 5]]][i % 3]; for (const [cx, cy, rx, ry] of P) ell(x, cx, cy, rx, ry, '#ffffff'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = lg(x, 0, 6, 0, 24, 'rgba(255,255,255,0)', 'rgba(150,170,200,.75)'); x.fillRect(0, 0, 70, 26); x.globalCompositeOperation = 'destination-out'; x.fillRect(0, 22.5, 70, 8); return post(k, 8, null); }); }
   function sunSpr(day) { return cached('sun' + day, () => { const k = mk(44 * SC, 44 * SC), x = k.getContext('2d'); x.scale(SC, SC); ell(x, 22, 22, 20, 20, day ? 'rgba(255,248,200,.35)' : 'rgba(220,240,230,.18)'); ell(x, 22, 22, 11, 11, day ? lg(x, 12, 12, 32, 32, '#fffbe0', '#ffd96a') : lg(x, 12, 12, 32, 32, '#f4f8f4', '#b8c8c0')); return post(k, 8, null); }); }
   function drawBg(g, B, cam, t) {
@@ -758,7 +799,7 @@ const SPR2 = (() => {
     });
   }
   function drawTown(g, L, t, T) {
-    g.setTransform(SC, 0, 0, SC, 0, 0); g.imageSmoothingEnabled = false;
+    g.setTransform(SC, 0, 0, SC, 0, 0); g.imageSmoothingEnabled = REAL;
     const W = TW, H = TH, GY = TGY, q = c => c.width / SC;
     // небо / пагорби / земля — статичний шар
     const back = cached('Tback' + (T >= 8) + (T >= 20) + (T >= 32), () => {
@@ -794,5 +835,5 @@ const SPR2 = (() => {
     if (T >= 32) for (const tx of [4, 308]) { stoneWall(g, tx, GY - 30, 10, 30, '#8d8a96'); rect(g, tx - 1, GY - 33, 12, 3, '#a5a2ae'); for (let k = 0; k < 12; k += 4) rect(g, tx - 1 + k, GY - 36, 3, 3, '#a5a2ae'); rect(g, tx + 4, GY - 22, 2, 4, '#1a1018'); rect(g, tx + 5, GY - 46, 1, 10, '#3a2a1a'); poly(g, [[tx + 6, GY - 46], [tx + 13, GY - 44.5 + Math.sin(t * 5) * .6], [tx + 6, GY - 42]], '#e0b93b'); }
     return g;
   }
-  return { drawTown, iconCanvas, itemIcon, dropIcon, setScale, bands, cloudSpr, drawBg, chestSprite, propSprite, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, on: false };
+  return { drawTown, iconCanvas, itemIcon, dropIcon, setScale, bands, cloudSpr, drawBg, chestSprite, propSprite, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, REAL, on: false };
 })();

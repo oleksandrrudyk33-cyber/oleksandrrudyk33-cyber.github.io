@@ -284,7 +284,7 @@ const EXT = (() => {
   function sceneSeen(i) { ensure(); return P.x.sc[i] !== undefined && P.x.sc[i] !== null && P.x.sc[i] >= 0; }
   let sceneTimer = 0;
   function drawScene(sc) {
-    const cv_ = $('sceneCv'); if (!cv_) return; const g = cv_.getContext('2d'); g.imageSmoothingEnabled = false;
+    const cv_ = $('sceneCv'); if (!cv_) return; const g = cv_.getContext('2d'); g.imageSmoothingEnabled = REALG;
     const cast = sc.cast.map(([k, x]) => {
       if (k === 'wolf') return { s: SPR.beast('wolf', 'wolf', { leg: 1, lunge: 0 }), x, f: 1 };
       return { s: SPR.humanoid(NPC[k], { idle: 0 }), x, f: 1 };
