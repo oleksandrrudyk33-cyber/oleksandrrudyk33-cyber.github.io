@@ -1,6 +1,5 @@
 'use strict';
 /* ===== «Золотий стіл»: логіка гри ===== */
-(() => {
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(rnd(a, b + 1));
@@ -66,7 +65,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 
 /* ---------- збереження ---------- */
 function newGame() {
-  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
 }
@@ -107,6 +106,7 @@ function normalizeSave(s) {
   n.sets = cnt(s.sets, k => /^[a-z]+:[a-z]+$/.test(k), 1);
   n.st = cnt(s.st, k => /^[a-zA-Z]+$/.test(k), 1e12);
   n.ach = cnt(s.ach, k => ACH_BY[k], 1);
+  n.x = EXT.cleanX(s.x);
   return n;
 }
 function decodeSave(text) {
@@ -147,7 +147,7 @@ const freePts = () => Math.max(0, P.lv - 1 - spentPts());
 const branchPts = b => b.skills.reduce((a, s) => a + skillRank(s.id), 0);
 function migrateUp(p) { if (p && !p.slotUp) { p.slotUp = {}; for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it && it.up) p.slotUp[sl] = Math.min(MAXUP, it.up | 0); } } if (p) { for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it) delete it.up; } (p.bag || []).forEach(i => delete i.up); } return p; }
 function load() { try { const s = localStorage.getItem(SAVE_KEY); return s ? migrateUp(JSON.parse(s)) : null; } catch (e) { return null; } }
-let P = load() || newGame();
+let P = load() || newGame(); EXT.registerPerks(); EXT.ensure();
 P.skills = P.skills || {};
 for (const k in P.skills) if (!SKILL[k]) delete P.skills[k];
 P.snd = P.snd || { sfx: true, music: true };
@@ -155,7 +155,7 @@ for (const k of ['camp', 'codex', 'bestiary', 'st', 'ach', 'sets']) if (!P[k] ||
 for (const it of Object.values(P.equip).concat(P.bag)) if (it && BASE[it.base]) { P.codex[it.base] = (P.codex[it.base] || 0) | (1 << it.rar); if (it.set) P.sets[it.set + ':' + BASE[it.base].slot] = 1; }
 const snd = (n, a) => SND.play(n, a);
 function applySnd() { SND.set(P.snd.sfx, P.snd.music); $('btnSnd').classList.toggle('off', !P.snd.sfx && !P.snd.music); }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { } }
+function save() { try { EXT.tick(); localStorage.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { } }
 
 /* ---------- досягнення ---------- */
 const setPiecesFound = () => Object.keys(P.sets).length;
@@ -230,7 +230,7 @@ function calcStats(equip, m) {
     atk, def, hp, cd: cd / (1 + spd), aps: (1 + spd) / cd, spd, reach,
     crit: Math.min(.85, pct.crit + (m.crit || 0)), critDmg: pct.critDmg + (m.critDmg || 0),
     luck: pct.luck + (m.luck || 0), lifesteal: pct.lifesteal + (m.lifesteal || 0),
-    regen: f.regen + (m.regenPct || 0) * hp, move: 52 * (1 + (m.move || 0) + pct.move), fx: fxs, ranged, twoH, dual,
+    wtype: EXT.typeOf(wb), regen: f.regen + (m.regenPct || 0) * hp, move: 52 * (1 + (m.move || 0) + pct.move), fx: fxs, ranged, twoH, dual,
     goldPct: pct.goldPct + (m.goldPct || 0), xpPct: pct.xpPct + (m.xp || 0), thorns: pct.thorns + (m.thorns || 0), dodge: Math.min(.5, pct.dodge + (m.dodge || 0)), dmgRed: Math.min(.5, (m.dmgRed || 0) + pct.dmgRed), dropMul: 1 + (m.drop || 0) + pct.drop
   };
 }
@@ -327,6 +327,7 @@ function buildLevel(n) {
     if (!ev.some(e => e.t !== 'pack' && Math.abs(e.x - x) < 60)) ev.push({ t: 'pack', x, big: x > L * .6 });
     x += rnd(100, 150);
   }
+  EXT.addEvents(ev, L, n);
   ev.push({ t: 'boss', x: L });
   ev.sort((a, b) => a.x - b.x);
   return { L, def, ev };
@@ -342,7 +343,7 @@ function startRun(n, opts) {
     streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0
   };
   if (n >= 3 && !opts.noOmen && Math.random() < .4) { R.omen = pick(OMENS); R.om = R.omen.m; R.mod.enemy = R.om.enemy || 1; R.mod.gold = R.om.gold || 1; R.mod.drop = R.om.drop || 1; R.mod.boost = R.om.boost || 0; }
-  refreshStats(); R.hero.hp = R.hero.max;
+  EXT.onRunStart(); refreshStats(); R.hero.hp = R.hero.max;
   updateHud(true);
   if (R.omen && !window.__TEST) setTimeout(() => R === R && toast('Прикмета дня — <b>' + R.omen.n + '</b>: ' + R.omen.d, 'big'), 400);
 }
@@ -407,7 +408,7 @@ function giveItem(it, x) {
 }
 function noteItem(it) { P.codex[it.base] = (P.codex[it.base] || 0) | (1 << it.rar); P.st.items = (P.st.items || 0) + 1; if (it.rar === 4) P.st.legend = (P.st.legend || 0) + 1; if (it.set) P.sets[it.set + ':' + slotOf(it)] = 1; }
 function pickupItem(it) {
-  R.loot.push(it); snd('loot', it.rar); noteItem(it);
+  R.loot.push(it); snd('loot', it.rar); noteItem(it); EXT.qEv('loot'); if (it.rar >= 2) EXT.qEv('rare');
   const col = RARITY[it.rar].color;
   toast('<b style="color:' + col + '">' + it.name + '</b> <span class="dim">' + RARITY[it.rar].name + '</span>', it.rar >= 3 ? 'big' : '');
   if (P.autoSell >= it.rar) { P.gold += sellPrice(it); R.gold += sellPrice(it); return; }
@@ -420,7 +421,7 @@ function pickupItem(it) {
     toast('Сумка повна: продано «' + w.name + '»', 'dim');
   }
 }
-function addGold(g, x) { const v = Math.round(g * (1 + R.stats.goldPct)); P.gold += v; R.gold += v; P.st.gold = (P.st.gold || 0) + v; return v; }
+function addGold(g, x) { const v = Math.round(g * (1 + R.stats.goldPct)); P.gold += v; R.gold += v; EXT.qEv('gold', v); P.st.gold = (P.st.gold || 0) + v; return v; }
 function addXp(x) {
   const v = Math.round(x * (1 + R.stats.xpPct) * ((R.om && R.om.xp) || 1)); P.xp += v; R.xp += v;
   while (P.xp >= xpNeed(P.lv) && P.lv < 99) {
@@ -432,6 +433,7 @@ function addXp(x) {
 }
 function onKill(e) {
   R.kills++; P.kills++; snd('kill'); R.streak++; R.streakT = 5;
+  EXT.qEv('kill'); if (e.kind && e.kind !== 'human') EXT.qEv('beast'); if (e.elite) EXT.qEv('elite'); if (e.boss) EXT.qEv('boss');
   const bk = e.boss ? 'b' + ((R.n - 1) % STAGES.length) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.n;
   const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * R.mod.gold * (e.boss ? 10 : 1) * (e.elite ? (e.elite.gold || 3) : 1);
@@ -449,7 +451,7 @@ function onKill(e) {
   } else if (Math.random() < .12 * (1 + R.stats.luck * .6) * R.mod.drop * R.stats.dropMul) giveItem(genItem(n), e.x);
 }
 function openChest(ev) {
-  snd('chest'); P.st.chests = (P.st.chests || 0) + 1;
+  snd('chest'); P.st.chests = (P.st.chests || 0) + 1; EXT.qEv('chest');
   const bst = R.flagsOn.rarBoost && R.boostN < R.flagsOn.rarBoost;
   if (bst) R.boostN++;
   const cnt = ri(1, 2) + (ev.tier === 2 ? 1 : 0);
@@ -552,7 +554,9 @@ function heroHit(t, mult) {
   const crit = Math.random() < S.crit;
   if (t.dodge && Math.random() < t.dodge) { fx(t.x, GY - 24 * t.sc, 'text', 'Мимо', '#bbb'); return; }
   const rage = S.fx.rage && r.hero.hp < r.hero.max * .5 ? 1 + S.fx.rage : 1;
-  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1);
+  const tmul = EXT.typeMul(S.wtype, t.def || t); if (!mult && tmul >= 1.15 && Math.random() < .5) fx(t.x, GY - 40 * t.sc, 'text', 'Слабке місце!', '#ffb36a'); else if (!mult && tmul <= .88 && Math.random() < .3) fx(t.x, GY - 40 * t.sc, 'text', 'Міцна броня', '#9aa8c0');
+  if (crit) EXT.qEv('crit');
+  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1) * tmul;
   t.hp -= dmg;
   if (!S.ranged) slashFx(t.x - 5, GY - 26 * t.sc, crit ? '#ffe27a' : '#ffffff', crit); if (crit) { ringFx(t.x, GY - 24 * t.sc, '#ffd84a', 16); shake(1.1); }
   if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
@@ -607,6 +611,7 @@ function tickDrops(dt) {
 
 /* ---------- події в дорозі ---------- */
 function startEvent(ev) {
+  if (EXT.startEvent(ev)) return;
   const r = R, h = r.hero;
   if (ev.t === 'chest') { h.state = 'open'; h.open = 0; h.openEv = ev; return; }
   if (ev.t === 'perk') { r.state = 'event'; ev.done = true; r.ei++; if (r.auto) { choosePerk(offerPerks()[ri(0, 2)].id, true); return; } showPerkEvent(ev); return; }
@@ -614,7 +619,7 @@ function startEvent(ev) {
 }
 function offerPerks() {
   const have = R.perks, out = [];
-  const cand = PERKS.filter(p => !(p.flag === 'revive' && have.includes(p.id)));
+  const cand = PERKS.filter(p => !p.hid && !(p.flag === 'revive' && have.includes(p.id)));
   for (let g = 0; g < 3; g++) {
     const rar = wpick([[0, 60], [1, 30 + R.stats.luck * 20], [2, 10 + R.stats.luck * 15]]);
     let pool = cand.filter(p => p.rar === rar && !out.includes(p));
@@ -625,7 +630,7 @@ function offerPerks() {
 }
 function choosePerk(id, silent) {
   const p = PERKS.find(x => x.id === id), r = R;
-  r.perks.push(id); snd('perk'); P.st.perks = (P.st.perks || 0) + 1;
+  r.perks.push(id); snd('perk'); P.st.perks = (P.st.perks || 0) + 1; if (!silent) EXT.qEv('perk');
   refreshStats(false);
   if (p.heal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + r.hero.max * p.heal);
   if (p.gold) { const g = addGold((25 + 10 * r.n) * rnd(.9, 1.2)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); }
@@ -747,7 +752,7 @@ function renderScene() {
     if (Math.abs(ev.x - h.x) > 260) continue;
     if (ev.t === 'chest') { shadow(ev.x, 16); drawSpr(SPR.chestSprite(ev.tier, !!ev.opened), ev.x, GY, false, 1); }
     else if (ev.t === 'fork') { drawSpr(SPR.propSprite('sign'), ev.x, GY, false, 1); }
-    else if (ev.t === 'perk') { if (ev.ev.prop === 'volkhv') { shadow(ev.x, 14); drawSpr(SPR.humanoid({ body: 'shirt', bodyMain: '#e8e4d8', boots: 'lapti', wType: 'club', wTier: 1, hair: '#f0f0f0', skin: '#d9a98a', beard: 1, helm: null }, { idle: Math.floor(r.t * 2) % 2 }), ev.x, GY, true, 1); } else drawSpr(SPR.propSprite(ev.ev.prop), ev.x, GY, false, 1); }
+    else if (ev.ev) { if (ev.ev.prop === 'volkhv') { shadow(ev.x, 14); drawSpr(SPR.humanoid({ body: 'shirt', bodyMain: '#e8e4d8', boots: 'lapti', wType: 'club', wTier: 1, hair: '#f0f0f0', skin: '#d9a98a', beard: 1, helm: null }, { idle: Math.floor(r.t * 2) % 2 }), ev.x, GY, true, 1); } else drawSpr(SPR.propSprite(ev.ev.prop), ev.x, GY, false, 1); }
   }
   // вороги
   for (let i = r.en.length - 1; i >= 0; i--) {
@@ -813,7 +818,7 @@ function updateHud(force) {
   for (const id in cnt) { const p = PERKS.find(x => x.id === id); ph += '<span class="pk" title="' + p.n + ': ' + p.d + '"><img src="' + iconURL(p.ic) + '">' + (cnt[id] > 1 ? '<i>' + cnt[id] + '</i>' : '') + '</span>'; }
   if ($('perkRow').dataset.k !== ph) { $('perkRow').innerHTML = ph; $('perkRow').dataset.k = ph; }
   $('btnSpeed').textContent = '×' + ui.speed;
-  const cb = $('cpBadge'), af = campAfford(); if (cb.style.display !== (af ? 'flex' : 'none')) cb.style.display = af ? 'flex' : 'none';
+  const cb = $('cpBadge'), af = campAfford() || EXT.claimable(); if (cb.style.display !== (af ? 'flex' : 'none')) cb.style.display = af ? 'flex' : 'none';
 }
 const urlCache = {};
 function iconURL(kind) { return urlCache['i' + kind] || (urlCache['i' + kind] = SPR.iconCanvas(kind).toDataURL()); }
@@ -834,7 +839,7 @@ function showFork() {
   openModal('<h2>Розвилка на шляху</h2><p class="flavor">Дорога ділиться надвоє. Куди підеш, воїне?</p><div class="cards">' + cards + '</div>', 'wide');
 }
 function showVictory() {
-  save(); snd('victory');
+  save(); snd('victory'); EXT.qEv('stage'); EXT.noteRun(R.gold, R.t);
   const n = R.n, items = R.loot.slice().sort((a, b) => b.rar - a.rar).slice(0, 8);
   const first = n === P.maxStage;
   if (first) P.maxStage = n + 1;
@@ -852,7 +857,7 @@ function showVictory() {
   R.endModal = html; openModal(html);
 }
 function showDefeat() {
-  save(); snd('defeat');
+  save(); snd('defeat'); EXT.noteRun(R.gold, R.t);
   const n = R.n;
   const tips = ['Покращуй спорядження: одягай речі з вищою рідкістю та кувай їх у горні.', 'Підсилення в дорозі бувають вирішальними. Обирай те, чого не вистачає: захист або атаку.', 'Повтори раніші рівні, щоб здобути досвід, золото й кращий лут.', 'На розвилці обережний шлях дає менше ворогів, а ризикований — кращу здобич.'];
   R.endModal = ('<h2>Ти поліг…</h2><p class="flavor">' + R.def.n + ' виявилася суворою. Але справжній воїн підводиться.</p><p class="hint">' + pick(tips) + '</p>' +
@@ -889,10 +894,11 @@ function showMenu() {
     '<p class="hint">Герой сам іде, б\'ється й підбирає здобич. Ти вирішуєш: що вдягнути, які навички й підсилення взяти й куди звернути на розвилці.</p>' +
     '<div class="btns"><button class="btn" data-a="close">Закрити</button><button class="btn danger" data-a="reset">Почати все спочатку</button></div>');
 }
+let offlineMsg = '';
 function showTitle() {
   const cont = P.seen;
   openModal('<div class="title"><div class="logo">ЗОЛОТИЙ СТІЛ</div><div class="sub">Шлях від смерда до князя Київського</div></div><p class="story">' + ACTS[actIdx(P.maxStage)].story + '</p>' +
-    '<div class="btns"><button class="btn big" data-a="play">' + (cont ? 'Продовжити шлях' : 'Розпочати шлях') + '</button></div><p class="hint">Герой іде й б\'ється сам. Твій вибір: спорядження, підсилення в дорозі та розвилки.</p>', 'title');
+    (offlineMsg ? '<div class="offl">' + offlineMsg + '</div>' : '') + '<div class="btns"><button class="btn big" data-a="play">' + (cont ? 'Продовжити шлях' : 'Розпочати шлях') + '</button></div><p class="hint">Герой іде й б\'ється сам. Твій вибір: спорядження, підсилення в дорозі та розвилки.</p>', 'title');
 }
 
 
@@ -908,7 +914,7 @@ let campTimer = 0;
 function showCamp() {
   const sc = $('modalBox'), keep = sc.scrollTop, T = campTotal();
   let html = '<div class="invhead"><h2>Табір · ' + townName(T) + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
-    '<div id="townWrap"><canvas id="townCv" width="' + (320 * K) + '" height="' + (112 * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p><div class="bl">';
+    '<div id="townWrap"><canvas id="townCv" width="' + (320 * K) + '" height="' + (112 * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">';
   for (const b of BUILDINGS) {
     const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
     let pips = ''; for (let i = 0; i < CAMP_MAX; i++) pips += '<u class="' + (i < lv ? 'on' : '') + '"></u>';
@@ -1010,6 +1016,7 @@ function itemCard(it, equipped) {
     '<div class="im">' + R_.name + ' · ' + SLOT_NAME[b.slot] + ' · рівень ' + it.ilvl + (equipped ? ' · одягнено' : '') + '</div>';
   for (const k in it.main) h += '<div class="ml">' + (k === 'atk' ? 'Атака' : k === 'def' ? 'Захист' : 'Здоров\'я') + ': <b>' + fmt(e[k] - (it.aff.filter(a => a.k === k).reduce((s, a) => s + a.v, 0))) + '</b></div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">' + (b.ranged ? 'Дальній бій' : b.hands === 2 ? 'Дворучна' : 'Одноручна') + (b.hands === 2 ? ' · друга рука зайнята' : '') + '</div>';
+  if (b.slot === 'weapon' || b.off) { const wt = EXT.typeOf(b); h += '<div class="ml dim">Шкода: ' + EXT.TNAME[wt] + ' — ' + EXT.TDESC[wt] + '</div>'; }
   if (b.off) h += '<div class="ml dim">Клинок у другій руці: з одноручною зброєю б’є другим ударом (45% шкоди) і дає +8% швидкості атаки</div>';
   if (b.slot === 'shield' && P.equip.weapon && BASE[P.equip.weapon.base].hands === 2) h += '<div class="ml dim" style="color:#e0907a">Не діє, поки в руках дворучна зброя</div>';
   if (b.slot === 'weapon') h += '<div class="ml dim">Швидкість: ' + (1 / b.cd).toFixed(2) + ' уд./с · досяжність ' + b.reach + '</div>';
@@ -1092,7 +1099,7 @@ const actions = {
   equip(d) { equipItem(d.u); renderInv(); },
   unequip(d) { const [it] = findItem(d.u); if (!it) return; const s = slotOf(it); P.equip[s] = null; P.bag.push(it); afterGear(); renderInv(); },
   sell(d) { const [it] = findItem(d.u); if (!it) return; P.bag.splice(P.bag.indexOf(it), 1); P.gold += sellPrice(it); ui.sel = null; snd('coin'); save(); renderInv(); },
-  upg(d) { const sl = d.s; if (!SLOTS.includes(sl) || slotLv(sl) >= slotCap()) return; const c = upCost(sl); if (P.gold < c) return; P.gold -= c; P.slotUp[sl] = slotLv(sl) + 1; P.st.forges = (P.st.forges || 0) + 1; P.st.maxUp = Math.max(P.st.maxUp | 0, P.slotUp[sl]); snd('anvil'); afterGear(); renderInv(); },
+  upg(d) { const sl = d.s; if (!SLOTS.includes(sl) || slotLv(sl) >= slotCap()) return; const c = upCost(sl); if (P.gold < c) return; P.gold -= c; P.slotUp[sl] = slotLv(sl) + 1; EXT.qEv('forge'); P.st.forges = (P.st.forges || 0) + 1; P.st.maxUp = Math.max(P.st.maxUp | 0, P.slotUp[sl]); snd('anvil'); afterGear(); renderInv(); },
   best() { const ch = autoEquipBest(), s = setSummary(); renderInv(); toast(ch ? 'Одягнено найкраще' + (s ? ' · комплект: ' + s : '') : 'Це вже найкраще з того, що є', 'dim'); snd(ch ? 'equip' : 'click'); },
   junk() {
     const cfg = bestConfig(), keep = new Set(SLOTS.map(s => cfg[s] && cfg[s].uid));
@@ -1151,7 +1158,8 @@ resizeView(); window.addEventListener('resize', resizeView); window.addEventList
 if (window.ResizeObserver) new ResizeObserver(resizeView).observe($('stage'));
 ui.speed = P.speed || 1; applySnd(); updateSp();
 window.addEventListener('beforeunload', save);
-if (!window.__TEST) { showTitle(); requestAnimationFrame(frame); }
+EXT.install(actions);
+if (!window.__TEST) { offlineMsg = EXT.offline() || ''; showTitle(); requestAnimationFrame(frame); }
 
 /* ---------- сервісне: тест балансу ---------- */
 window.__G = {
@@ -1163,7 +1171,7 @@ window.__G = {
     return { won, t: R.t - t0, kills: R.kills, gold: R.gold, lv: P.lv, perks: R.perks.length, hpLeft: R.hero.hp / R.hero.max };
   },
   setSpeed(s) { ui.speed = s; }, BAL, encodeSave, decodeSave, normalizeSave, freePts, spentPts, SKILL,
-  setP(p) { P = p; }, spawnEnemy, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
+  setP(p) { P = p; }, spawnEnemy, itemCard, compareHtml, itemURL, heroLook, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
   botTurn() {
     P.auto = true; P.autoSell = 0; autoEquipBest();
     const pr = ['str', 'skin', 'vital', 'aim', 'fury', 'haste', 'recover', 'iron', 'blood', 'thorns', 'gold', 'wrath', 'phoenix', 'learn', 'lucky'];
@@ -1177,4 +1185,3 @@ window.__G = {
     }
   },
 };
-})();

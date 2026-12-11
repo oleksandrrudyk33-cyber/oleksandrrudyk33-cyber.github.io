@@ -1,0 +1,255 @@
+/* ===== Золотий стіл: додаткові механіки й заняття =====
+   Завантажується перед game.js. Користується глобальними P, R, actions та ін. з game.js (під час виклику). */
+'use strict';
+const EXT = (() => {
+  /* ---------- типи шкоди: рубальна / колюча / дробильна ---------- */
+  const WTYPE = { club: 'blunt', mace: 'blunt', hammer: 'blunt', flail: 'blunt', hoe: 'blunt', scythe: 'slash', sickle: 'slash',
+    spear: 'pierce', halberd: 'pierce', pitchfork: 'pierce', bow: 'pierce', crossbow: 'pierce', dagger: 'pierce',
+    sword: 'slash', saber: 'slash', royal: 'slash', axe: 'slash', axe2: 'slash', handaxe: 'slash', shortsword: 'slash', claymore: 'slash' };
+  const TNAME = { blunt: 'дробильна', pierce: 'колюча', slash: 'рубальна' };
+  const TDESC = { blunt: 'добре б\'є броньованих', pierce: 'добре проти звірів', slash: 'добре проти легкоброньованих' };
+  const typeOf = b => (b && b.look && WTYPE[b.look.type]) || 'slash';
+  // клас ворога: armored / beast / light
+  const enemyClass = e => (e.armor > 0 || e.armored) ? 'armored' : (e.kind && e.kind !== 'human') ? 'beast' : 'light';
+  const MUL = { armored: { slash: .85, pierce: .9, blunt: 1.28 }, beast: { slash: 1, pierce: 1.22, blunt: .94 }, light: { slash: 1.15, pierce: 1, blunt: .98 } };
+  function typeMul(wt, e) { return (MUL[enemyClass(e)] || MUL.light)[wt] || 1; }
+
+  /* ---------- стан ---------- */
+  const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const weekKey = () => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + 'W' + Math.ceil(((t - y0) / 864e5 + 1) / 7); };
+  function ensure() {
+    if (!P.x || typeof P.x !== 'object') P.x = {};
+    const x = P.x;
+    x.rate = +x.rate || 0; x.last = +x.last || 0; x.fort = typeof x.fort === 'string' ? x.fort : '';
+    x.tries = x.tries && typeof x.tries === 'object' ? x.tries : {};
+    x.stat = x.stat && typeof x.stat === 'object' ? x.stat : {};
+    if (x.day !== dayKey()) { x.day = dayKey(); x.q = genQuests(false); x.tries = { dice: 0, arch: 0, fort: 0 }; }
+    if (x.wk !== weekKey()) { x.wk = weekKey(); x.wq = genQuests(true); }
+    return x;
+  }
+  function cleanX(s) {
+    const o = {}; if (s && typeof s === 'object') {
+      for (const k of ['rate', 'last']) o[k] = typeof s[k] === 'number' && isFinite(s[k]) ? Math.max(0, s[k]) : 0;
+      o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
+      const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
+      o.q = cq(s.q); o.wq = cq(s.wq);
+      o.tries = {}; for (const k of ['dice', 'arch', 'fort']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.stat = {}; if (s.stat && typeof s.stat === 'object') for (const k in s.stat) if (/^[a-z]+$/.test(k)) o.stat[k] = Math.max(0, Math.min(1e9, Math.round(+s.stat[k] || 0)));
+    } return o;
+  }
+
+  /* ---------- завдання князя ---------- */
+  const QT = {
+    kill: { n: n => 'Здолай ворогів: ' + n, base: 45, sc: 1 },
+    beast: { n: n => 'Здолай звірів: ' + n, base: 18, sc: 1 },
+    elite: { n: n => 'Здолай елітних ворогів: ' + n, base: 3, sc: .15 },
+    loot: { n: n => 'Здобудь предметів: ' + n, base: 14, sc: 1 },
+    rare: { n: n => 'Знайди рідкісних речей: ' + n, base: 2, sc: .1 },
+    stage: { n: n => 'Пройди рівнів: ' + n, base: 3, sc: 0 },
+    chest: { n: n => 'Відкрий скринь: ' + n, base: 6, sc: 0 },
+    gold: { n: n => 'Здобудь золота: ' + n, base: 400, sc: 0 },
+    crit: { n: n => 'Завдай критичних ударів: ' + n, base: 25, sc: 1 },
+    forge: { n: n => 'Прокачай слоти в кузні: ' + n, base: 3, sc: 0 },
+    perk: { n: n => 'Обери підсилень у дорозі: ' + n, base: 4, sc: 0 },
+    riddle: { n: n => 'Розгадай загадок: ' + n, base: 2, sc: 0 },
+    boss: { n: n => 'Переможи босів: ' + n, base: 2, sc: 0 }
+  };
+  function genQuests(weekly) {
+    const keys = Object.keys(QT).filter(k => weekly || (k !== 'boss')); const out = [], cnt = weekly ? 3 : 3, ms = Math.max(1, P.maxStage | 0);
+    while (out.length < cnt) {
+      const t = keys.splice(ri(0, keys.length - 1), 1)[0], d = QT[t];
+      let need = Math.round((d.base + d.sc * ms * (t === 'kill' ? 1.2 : 1)) * (weekly ? 4.5 : 1) * (t === 'gold' ? (1 + ms * .35) : 1));
+      if (weekly && t === 'stage') need = 12; if (weekly && t === 'boss') need = 5; if (weekly && (t === 'chest' || t === 'forge' || t === 'perk' || t === 'riddle')) need = Math.round(need * .8);
+      const rw = Math.round((70 + 28 * ms) * (weekly ? 4.5 : 1) * rnd(.9, 1.1));
+      out.push({ t, need, have: 0, rw, item: weekly ? 1 : (Math.random() < .35 ? 1 : 0), done: 0 });
+    }
+    return out;
+  }
+  function qEv(type, amt) {
+    if (!P || !P.x) return; amt = amt || 1; let hit = false;
+    for (const l of [P.x.q, P.x.wq]) for (const q of l) if (q.t === type && !q.done) { q.have = Math.min(q.need, q.have + amt); if (q.have >= q.need) { q.done = 1; hit = true; } }
+    if (hit && typeof toast === 'function') { toast('<b style="color:#ffd84a">Завдання виконано!</b> <span class="dim">Забери нагороду в таборі</span>', 'big'); snd('perk'); }
+  }
+  function claimable() { return !!P.x && [P.x.q, P.x.wq].some(l => l.some(q => q.done === 1)); }
+  function claim(i, weekly) {
+    const q = (weekly ? P.x.wq : P.x.q)[i]; if (!q || q.done !== 1) return; q.done = 2; P.gold += q.rw;
+    let tx = '+' + fmt(q.rw) + ' з.';
+    if (q.item) { const it = genItem(Math.max(1, P.maxStage), { min: weekly ? 2 : 1, boost: weekly ? 1.5 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' + ' + it.name; } else { P.gold += sellPrice(it); tx += ' + ' + fmt(sellPrice(it)) + ' з. (торба повна)'; } }
+    snd('coin'); toast('Нагорода: <b>' + tx + '</b>', 'big'); save();
+  }
+  function questHtml() {
+    const row = (q, i, wk) => '<div class="qrow' + (q.done === 2 ? ' dn' : '') + '"><div class="qn">' + QT[q.t].n(fmt(q.need)) + '</div><div class="qp"><div class="pb"><i style="width:' + Math.round(q.have / q.need * 100) + '%"></i></div><span>' + fmt(q.have) + ' / ' + fmt(q.need) + '</span></div>' +
+      '<div class="qr">' + fmt(q.rw) + ' з.' + (q.item ? ' + річ' : '') + '</div>' + (q.done === 1 ? '<button class="btn" data-a="qclaim" data-i="' + i + '" data-w="' + (wk ? 1 : 0) + '">Забрати</button>' : q.done === 2 ? '<span class="dim">Отримано</span>' : '') + '</div>';
+    const x = ensure();
+    return '<h3>Завдання князя (щодня)</h3>' + x.q.map((q, i) => row(q, i, 0)).join('') + '<h3>Княже веління (тиждень)</h3>' + x.wq.map((q, i) => row(q, i, 1)).join('');
+  }
+
+  /* ---------- повернення після відсутності ---------- */
+  function noteRun(gold, t) { if (t > 20 && gold > 0) { const x = ensure(); const r = gold / t; x.rate = x.rate ? x.rate * .7 + r * .3 : r; } }
+  function offline() {
+    const x = ensure(), now = Date.now(); const prev = x.last; x.last = now; if (!prev || !x.rate) { save(); return; }
+    const sec = Math.min(4 * 3600, (now - prev) / 1000); if (sec < 600) { save(); return; }
+    const g = Math.round(sec * x.rate * .3); if (g < 10) { save(); return; }
+    P.gold += g; save();
+    return '<h2>З поверненням!</h2><p class="flavor">Поки тебе не було (' + (sec >= 3600 ? Math.floor(sec / 3600) + ' год ' : '') + Math.floor(sec % 3600 / 60) + ' хв), дружина стерегла рубежі й принесла здобич.</p><div class="sum"><div><b>' + fmt(g) + '</b>золота</div></div><p class="hint">Відпочила не більше 4 годин, виручка — третина від звичної.</p><div class="btns"><button class="btn big" data-a="close">Дякую!</button></div>';
+  }
+  function tick() { if (P && P.x) P.x.last = Date.now(); }
+
+  /* ---------- гадання (щоденна прикмета на наступний рівень) ---------- */
+  const FORT = [
+    { id: 'f_gold', n: 'Золота доля', d: '+20% золота на наступному рівні', m: { goldPct: .2 } },
+    { id: 'f_xp', n: 'Мудрий день', d: '+25% досвіду на наступному рівні', m: { xp: .25 } },
+    { id: 'f_atk', n: 'Грізна сила', d: '+12% атаки на наступному рівні', m: { atkPct: .12 } },
+    { id: 'f_luck', n: 'Щаслива зірка', d: '+20% удачі на наступному рівні', m: { luck: .2 } },
+    { id: 'f_hp', n: 'Міцне здоров\'я', d: '+15% здоров\'я на наступному рівні', m: { hpPct: .15 } }
+  ];
+  function registerPerks() {
+    for (const f of FORT) if (!PERKS.some(p => p.id === f.id)) PERKS.push({ id: f.id, n: f.n, d: f.d, ic: 'star', rar: 1, m: f.m, hid: 1 });
+    for (const h of [{ id: 'whet', n: 'Нагострена зброя', d: '+14% до атаки', ic: 'sword', m: { atkPct: .14 } }, { id: 'meal', n: 'Ситна вечеря', d: '+18% до здоров\'я', ic: 'heart', m: { hpPct: .18 }, heal: .3 }])
+      if (!PERKS.some(p => p.id === h.id)) PERKS.push(Object.assign({ rar: 0, hid: 1 }, h));
+  }
+  function onRunStart() { ensure(); if (P.x.fort) { R.perks.push(P.x.fort); const f = FORT.find(f => f.id === P.x.fort); P.x.fort = ''; if (f && !window.__TEST) setTimeout(() => toast('Гадання збулося: <b>' + f.n + '</b>', 'big'), 1500); } }
+
+  /* ---------- нові події в дорозі ---------- */
+  const RIDDLES = [
+    { q: 'Без рук, без ніг, а ворота відчиняє.', a: ['Вітер', 'Ключ', 'Сторож'], c: 0 },
+    { q: 'Сидить дід у ста шубах: хто його роздягає, той сльози проливає.', a: ['Капуста', 'Цибуля', 'Сніп'], c: 1 },
+    { q: 'Вдень спить, уночі літає, очима блимає, людей лякає.', a: ['Кажан', 'Сова', 'Куріпка'], c: 1 },
+    { q: 'Сто одежин, і всі без застібок.', a: ['Цибуля', 'Капуста', 'Гриб'], c: 1 },
+    { q: 'Золоте коло по небу котиться, а вночі ховається.', a: ['Сонце', 'Щит', 'Місяць'], c: 0 },
+    { q: 'Без крил, а летить; без ніг, а біжить; без роту, а співає.', a: ['Стріла', 'Вітер', 'Річка'], c: 1 },
+    { q: 'Що від води росте, а в воді гине?', a: ['Лід', 'Мох', 'Сіль'], c: 2 },
+    { q: 'Не вогонь, а пече; не птах, а летить, не ворог, а болить.', a: ['Мороз', 'Куля', 'Жало'], c: 2 },
+    { q: 'Дві сестри біжать і ніколи не наздоженуть одна одну.', a: ['Колеса воза', 'Річки', 'Тіні'], c: 0 },
+    { q: 'Чим більше з нього береш, тим більшим воно стає.', a: ['Яма', 'Курган', 'Вогонь'], c: 0 }
+  ];
+  const EVT = {
+    trader: { prop: 'cart', t: 'Мандрівний торговець', d: 'Купець розстелив крам просто на дорозі: «Для воїна — найкраще, але за золото».' },
+    riddle: { prop: 'volkhv', t: 'Мудрець загадує загадку', d: 'Сивий мудрець сидить на пні: «Відгадаєш — не пошкодуєш. Схибиш — не журись».' },
+    rest: { prop: 'campfire', t: 'Привал біля вогнища', d: 'Дружинники розвели багаття й кличуть до теплого куреня. Чим скористаєшся?' }
+  };
+  function addEvents(ev, L, n) {
+    const kinds = []; if (n >= 2) kinds.push('riddle'); if (n >= 3) kinds.push('trader'); if (n >= 2) kinds.push('rest');
+    if (!kinds.length) return;
+    kinds.sort(() => Math.random() - .5); const spots = [.36, .6, .79].map(f => L * f + rnd(-30, 30));
+    const take = Math.min(kinds.length, n >= 6 ? 3 : 2);
+    for (let i = 0; i < take; i++) { const x = spots[i]; if (ev.some(e => e.t !== 'pack' && Math.abs(e.x - x) < 70)) continue; ev.push({ t: kinds[i], x, ev: EVT[kinds[i]] }); }
+  }
+  function startEvent(ev) {
+    if (!EVT[ev.t]) return false;
+    const r = R; r.state = 'event'; ev.done = true; r.ei++; snd('event');
+    if (r.auto) { autoPick(ev); return true; }
+    if (ev.t === 'trader') showTrader(); else if (ev.t === 'riddle') showRiddle(); else showRest();
+    return true;
+  }
+  function autoPick(ev) { const r = R; if (ev.t === 'rest') { choosePerk(pick(['whet', 'meal']), true); } else if (ev.t === 'riddle') { const q = pick(RIDDLES); if (Math.random() < .5) rewardRiddle(true); } r.state = 'run'; }
+  /* --- торговець --- */
+  function showTrader() {
+    const r = R, n = r.n, offers = []; r.trade = offers;
+    for (let i = 0; i < 3; i++) { const it = genItem(n, { min: i === 2 ? 2 : 1, boost: i === 2 ? 1.2 : .5 }); offers.push({ it, price: Math.round(sellPrice(it) * 3.2 + 20 * n) }); }
+    const heal = Math.round(30 + 9 * n);
+    const cards = offers.map((o, i) => '<button class="card r' + Math.min(2, o.it.rar - 1) + '" data-a="tbuy" data-i="' + i + '"' + (P.gold < o.price ? ' disabled' : '') + '><img src="' + itemURL(o.it) + '"><b style="color:' + RARITY[o.it.rar].color + '">' + o.it.name + '</b><span>' + RARITY[o.it.rar].name + ' · рів. ' + o.it.ilvl + '</span><em style="color:#ffd84a">' + fmt(o.price) + ' з.</em></button>').join('');
+    openModal('<h2>' + EVT.trader.t + '</h2><p class="flavor">' + EVT.trader.d + '</p><div class="cards">' + cards + '</div><div class="btns"><button class="btn" data-a="theal"' + (P.gold < heal ? ' disabled' : '') + '>Цілюща настоянка · ' + fmt(heal) + ' з.</button><button class="btn" data-a="tleave">Піти далі</button></div><p class="hint">Золото: ' + fmt(P.gold) + '</p>', 'wide');
+  }
+  /* --- загадка --- */
+  function showRiddle() {
+    const q = pick(RIDDLES), idx = q.a.map((_, i) => i).sort(() => Math.random() - .5); R.riddle = { q, idx };
+    openModal('<h2>' + EVT.riddle.t + '</h2><p class="flavor">' + EVT.riddle.d + '</p><p class="riddle">«' + q.q + '»</p><div class="btns col">' + idx.map(i => '<button class="btn big" data-a="rans" data-i="' + i + '">' + q.a[i] + '</button>').join('') + '</div>', 'wide');
+  }
+  function rewardRiddle(silent) {
+    const r = R, g = addGold((50 + 20 * r.n) * rnd(1, 1.4)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); qEv('riddle');
+    if (Math.random() < .5) giveItem(genItem(r.n, { min: 1, boost: .7 }), r.hero.x + 8); else { choosePerk(pick(['whet', 'meal']), true); }
+    if (!silent) toast('Вірно! Мудрець дякує: <b>+' + g + ' з.</b>', 'big');
+  }
+  /* --- привал --- */
+  function showRest() {
+    const cards = [['whet', 'Нагострити зброю', '+14% до атаки до кінця рівня', 'sword'], ['meal', 'Ситна вечеря', '+18% до здоров\'я й трохи сил одразу', 'heart'], ['loot', 'Пошукати припаси', 'Золото й досвід одразу', 'coin']]
+      .map((c, i) => '<button class="card" data-a="rest" data-i="' + i + '"><img src="' + iconURL(c[3]) + '"><b>' + c[1] + '</b><span>' + c[2] + '</span><kbd>' + (i + 1) + '</kbd></button>').join('');
+    openModal('<h2>' + EVT.rest.t + '</h2><p class="flavor">' + EVT.rest.d + '</p><div class="cards">' + cards + '</div>', 'wide');
+  }
+
+  /* ---------- розваги в таборі ---------- */
+  const DICE_BETS = [.05, .15, .35];
+  const bet = f => Math.max(10, Math.round(P.gold * f));
+  const triesLeft = (k, max) => Math.max(0, max - (ensure().tries[k] | 0));
+  function funHtml() {
+    const x = ensure(), fortCur = FORT.find(f => f.id === x.fort);
+    return '<h3>Розваги й заняття</h3><div class="fun">' +
+      '<button class="btn" data-a="fqu">Завдання князя' + (claimable() ? ' <i class="dot"></i>' : '') + '</button>' +
+      '<button class="btn" data-a="fdice">Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
+      '<button class="btn" data-a="farch">Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
+      '<button class="btn" data-a="ffort">Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
+  }
+  function frame(title, body) { openModal('<div class="invhead"><h2>' + title + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="camp">✕</button></div>' + body, 'invbox'); ui.inv = true; ui.panel = 'fun'; }
+  function showQuests() { frame('Завдання князя', questHtml()); }
+  function showFort() {
+    const x = ensure(), cur = FORT.find(f => f.id === x.fort);
+    frame('Гадання волхва', '<p class="flavor">Волхв кидає руни на білий рушник: «Скажу, що буде завтра — на наступному рівні».</p>' + (cur ? '<p class="gold">Тебе чекає: <b>' + cur.n + '</b> — ' + cur.d + '</p>' : '') + '<div class="btns">' + (!cur && triesLeft('fort', 1) ? '<button class="btn big" data-a="fort">Кинути руни</button>' : '') + '</div><p class="hint">Раз на день безкоштовно. Прикмета спрацює на наступному рівні.</p>');
+  }
+  function doFort() { const x = ensure(); if (x.fort || triesLeft('fort', 1) < 1) return; x.tries.fort = 1; x.fort = pick(FORT).id; snd('perk'); save(); showFort(); }
+  /* --- кості --- */
+  let diceBusy = 0;
+  function showDice(msg) {
+    ensure(); const left = triesLeft('dice', 8);
+    const bt = DICE_BETS.map((f, i) => '<button class="btn" data-a="droll" data-i="' + i + '"' + (left < 1 || P.gold < bet(f) || diceBusy ? ' disabled' : '') + '>Ставка ' + fmt(bet(f)) + ' з.</button>').join('');
+    frame('Корчма: кості', '<p class="flavor">Корчмар струшує кості в рогу: «Хто більше викине — той і при золоті. Рівно — ставка вертається».</p><div class="dice" id="diceBox"><div><small>Ти</small><b id="dY">⚀ ⚀</b></div><div><small>Корчмар</small><b id="dK">⚀ ⚀</b></div></div><p class="gold" id="diceMsg">' + (msg || '') + '</p><div class="btns">' + bt + '</div><p class="hint">Спроб на сьогодні: ' + left + ' з 8. Удача допомагає: вона трохи тягне кістки на твій бік.</p>');
+  }
+  const FACE = '⚀⚁⚂⚃⚄⚅';
+  function doDice(i) {
+    if (diceBusy) return; const x = ensure(), b = bet(DICE_BETS[i]); if (triesLeft('dice', 8) < 1 || P.gold < b) return;
+    x.tries.dice++; P.gold -= b; diceBusy = 1; snd('click'); let f = 0;
+    const lk = Math.max(0, Math.min(.3, ((typeof calcStats === 'function' ? calcStats(P.equip, {}).luck : 0) || 0) * .15));
+    const rollMine = () => { let a = ri(0, 5), c = ri(0, 5); if (Math.random() < lk) { a = Math.max(a, ri(0, 5)); c = Math.max(c, ri(0, 5)); } return [a, c]; };
+    const my = rollMine(), kp = [ri(0, 5), ri(0, 5)];
+    const tm = setInterval(() => {
+      const yy = $('dY'), kk = $('dK'); if (!yy || !kk) { clearInterval(tm); diceBusy = 0; return; } f++;
+      if (f < 9) { yy.textContent = FACE[ri(0, 5)] + ' ' + FACE[ri(0, 5)]; kk.textContent = FACE[ri(0, 5)] + ' ' + FACE[ri(0, 5)]; snd('click'); return; }
+      clearInterval(tm); diceBusy = 0; yy.textContent = FACE[my[0]] + ' ' + FACE[my[1]]; kk.textContent = FACE[kp[0]] + ' ' + FACE[kp[1]];
+      const sm = my[0] + my[1], sk = kp[0] + kp[1]; let msg;
+      if (sm > sk) { P.gold += b * 2; msg = 'Перемога! +' + fmt(b) + ' з.'; snd('coin'); } else if (sm === sk) { P.gold += b; msg = 'Нічия — ставка вернулась.'; } else { msg = 'Програш: −' + fmt(b) + ' з.'; snd('hurt'); }
+      save(); setTimeout(() => { if (ui.panel === 'fun') showDice(msg); }, 900);
+    }, 90);
+  }
+  /* --- стрільба --- */
+  let arch = null;
+  function showArch(first) {
+    ensure(); const left = triesLeft('arch', 3);
+    if (first && left < 1) { frame('Ярмарок: стрільба', '<p class="flavor">Мішені на сьогодні вже порожні: завтра повертайся.</p>'); return; }
+    arch = { shot: 0, score: 0, pos: 0, dir: 1, sp: 1.5 + Math.random() * .6, run: 1, res: [] };
+    frame('Ярмарок: стрільба', '<p class="flavor">П\'ять пострілів. Тисни «Вогонь!», коли рухомий маркер на золотому колі.</p><div class="arch" id="aBar"><i class="z3"></i><i class="z2"></i><i class="z1"></i><b id="aMk"></b></div><p class="gold" id="aMsg">Постріл 1 з 5</p><div class="btns"><button class="btn big" data-a="ashot">Вогонь!</button></div><p class="hint">Спроб на сьогодні: ' + left + ' з 3. 15+ очок — золото, 40+ — скарб.</p>');
+    clearInterval(arch.tm); arch.tm = setInterval(() => { const mk = $('aMk'); if (!mk || !arch || ui.panel !== 'fun') { if (arch) clearInterval(arch.tm); return; } arch.pos += arch.dir * arch.sp; if (arch.pos > 100) { arch.pos = 100; arch.dir = -1; } if (arch.pos < 0) { arch.pos = 0; arch.dir = 1; } mk.style.left = arch.pos + '%'; }, 16);
+    ensure().tries.arch++; save();
+  }
+  function doShot() {
+    if (!arch || !arch.run) return; const d = Math.abs(arch.pos - 50), pts = d < 5 ? 10 : d < 13 ? 7 : d < 26 ? 4 : d < 42 ? 1 : 0;
+    arch.score += pts; arch.shot++; snd(pts >= 7 ? 'crit' : 'hit'); const m = $('aMsg');
+    if (arch.shot >= 5) {
+      arch.run = 0; clearInterval(arch.tm); const sc = arch.score, ms = Math.max(1, P.maxStage), g = sc >= 15 ? Math.round(sc * (10 + 5 * ms)) : 0; P.gold += g;
+      let tx = 'Підсумок: ' + sc + ' з 50 очок. ' + (g ? 'Приз: +' + fmt(g) + ' з.' : 'Без призу — цілься краще!');
+      if (sc >= 40) { const it = genItem(ms, { min: 2, boost: 1 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' Скарб: ' + it.name + '!'; } else { P.gold += sellPrice(it); } }
+      save(); frame('Ярмарок: стрільба', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('arch', 3) > 0 ? '<button class="btn big" data-a="farch">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
+    } else { if (m) m.textContent = 'Постріл ' + (arch.shot + 1) + ' з 5 · очок: ' + arch.score + (pts ? ' (+' + pts + ')' : ' (мимо)'); arch.sp += .25; }
+  }
+
+  /* ---------- обробники дій ---------- */
+  function install(actions) {
+    Object.assign(actions, {
+      fqu() { showQuests(); }, fdice() { showDice(); }, farch() { showArch(true); }, ffort() { showFort(); }, fort() { doFort(); },
+      qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
+      droll(d) { doDice(+d.i); }, ashot() { doShot(); },
+      tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(); R.trade.forEach((q, i) => { q.sold = q.sold || 0; }); },
+      theal() { const heal = Math.round(30 + 9 * R.n); if (P.gold < heal) return; P.gold -= heal; R.hero.hp = R.hero.max; snd('revive'); closeModal(); R.state = 'run'; fx(R.hero.x, GY - 44, 'text', 'Сили відновлено!', '#9ff5a0'); },
+      tleave() { closeModal(); R.state = 'run'; },
+      rans(d) {
+        const rd = R.riddle; if (!rd) return; const ok = +d.i === rd.q.c; closeModal(); R.state = 'run'; R.riddle = null;
+        if (ok) rewardRiddle(false); else { snd('hurt'); toast('Не вгадав. Мудрець усміхається: «Колись здогадаєшся».', 'dim'); }
+      },
+      rest(d) {
+        const i = +d.i; closeModal(); R.state = 'run';
+        if (i === 0) choosePerk('whet', false); else if (i === 1) choosePerk('meal', false);
+        else { const g = addGold((35 + 14 * R.n) * rnd(.9, 1.3)); addXp((20 + 6 * R.n)); fx(R.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); toast('Припаси знайдено: <b>+' + g + ' з.</b>', 'big'); }
+      }
+    });
+  }
+  return { typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT };
+})();
