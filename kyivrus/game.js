@@ -666,13 +666,14 @@ function applyFork(i) {
 }
 
 /* ================= МАЛЮВАННЯ ================= */
-const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+const REALG = typeof SPR2 !== 'undefined' && SPR2.REAL && !/gfx=old/.test(location.search); if (REALG) document.documentElement.classList.add('real');
+const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = REALG; ctx.imageSmoothingQuality = 'high';
 // вигляд: у вертикальному режимі сцена займає весь екран (зверху додаткове небо, знизу додаткова земля)
 // висока щільність пікселів: логіка світу 320×180, малюємо у K разів щільніше (K=4 → 1280×720)
 const HI = typeof SPR2 !== 'undefined' && !/gfx=old/.test(location.search), K = HI ? 4 : 1;
 if (HI) { SPR2.setScale(K); SPR.humanoid = SPR2.humanoid; SPR.beast = SPR2.beast; SPR.drawBg = SPR2.drawBg; SPR.chestSprite = SPR2.chestSprite; SPR.propSprite = SPR2.propSprite; SPR.drawTown = SPR2.drawTown; SPR.iconCanvas = SPR2.iconCanvas; SPR.itemIcon = SPR2.itemIcon; SPR.dropIcon = SPR2.dropIcon; }
 let view = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
-cv.width = view.w * K; cv.height = view.h * K; ctx.imageSmoothingEnabled = false;
+cv.width = view.w * K; cv.height = view.h * K; ctx.imageSmoothingEnabled = REALG;
 function resizeView() {
   const rc = $('stage').getBoundingClientRect();
   const portrait = matchMedia('(orientation:portrait) and (max-width:900px)').matches;
@@ -680,7 +681,7 @@ function resizeView() {
   if (!portrait || !rc.width || !rc.height) v = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
   else { const w = 138, h = Math.max(180, Math.round(w * rc.height / rc.width)), ex = h - 180, top = Math.round(ex * .55); v = { w, h, x: Math.round(HERO_X - w * .38), top, bot: ex - top }; }
   if (v.w === view.w && v.h === view.h && v.x === view.x) return;
-  view = v; cv.width = v.w * K; cv.height = v.h * K; ctx.imageSmoothingEnabled = false;
+  view = v; cv.width = v.w * K; cv.height = v.h * K; ctx.imageSmoothingEnabled = REALG;
 }
 function drawExtra(B, t, cam) {
   const x0 = view.x, w = view.w;
@@ -942,7 +943,7 @@ function showCamp() {
   }
   html += '</div>';
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'camp'; sc.scrollTop = keep;
-  const cv_ = $('townCv'), g2 = cv_.getContext('2d'); g2.imageSmoothingEnabled = false;
+  const cv_ = $('townCv'), g2 = cv_.getContext('2d'); g2.imageSmoothingEnabled = REALG;
   const lvs = {}; for (const b of BUILDINGS) lvs[b.id] = campLv(b.id);
   const draw = () => SPR.drawTown(g2, lvs, performance.now() / 1000, T);
   draw(); clearInterval(campTimer); campTimer = setInterval(() => { if (ui.panel !== 'camp' || !document.body.contains(cv_)) { clearInterval(campTimer); return; } draw(); }, 160);
@@ -1079,10 +1080,10 @@ function renderInv() {
     '<div class="inv"><div class="inv-l"><div class="eq"><canvas id="prev" width="112" height="112"></canvas><div class="slots">' + slots + '</div></div>' +
     forge + '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div>' + setPanel() + '</div>' +
     '<div class="inv-r"><div class="tools"><button class="btn" data-a="best">Одягнути найкраще</button><button class="btn" data-a="junk">Продати непотріб</button><span class="dim">' + P.bag.length + ' / ' + MAXBAG + '</span></div>' +
-    '<div class="bag">' + (bag || '<p class="hint">Сумка порожня. Бий ворогів і відкривай скрині.</p>') + '</div><div class="detail">' + detail + '</div></div></div>';
+    '<div class="bag">' + (bag || '<p class="hint" style="grid-column:1/-1;margin:8px 0">Сумка порожня. Бий ворогів і відкривай скрині.</p>') + '</div><div class="detail">' + detail + '</div></div></div>';
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'inv';
   const nb = $('modalBox').querySelector('.bag'); if (nb) nb.scrollTop = bagScroll;
-  const pv = $('prev'); if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#2a2230'; g.fillRect(0, 0, 112, 112); const s = SPR.humanoid(heroLook(), { idle: 0 }); g.imageSmoothingEnabled = (s.sc || 1) > 1; g.drawImage(s.c, 56 - s.ax * 3 + 4, 104 - s.ay * 3, s.c.width * 3 / (s.sc || 1), s.c.height * 3 / (s.sc || 1)); }
+  const pv = $('prev'); if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = REALG; g.fillStyle = '#2a2230'; g.fillRect(0, 0, 112, 112); const s = SPR.humanoid(heroLook(), { idle: 0 }); g.imageSmoothingEnabled = (s.sc || 1) > 1; g.drawImage(s.c, 56 - s.ax * 3 + 4, 104 - s.ay * 3, s.c.width * 3 / (s.sc || 1), s.c.height * 3 / (s.sc || 1)); }
 }
 function setPanel() {
   const c = setCounts(P.equip), ids = Object.keys(c);
