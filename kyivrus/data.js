@@ -269,6 +269,17 @@ const ENEMIES = {
     look: { body: 'shirt', bodyMain: '#7fc9b8', boots: null, skin: '#bfe0d8', hair: '#3f9a8a' } },
   tat: { n: 'Тать', kind: 'human', hp: .8, atk: 1.5, spd: 54, rng: 14, cd: .8, dodge: .3,
     look: { body: 'leather', bodyMain: '#2f2a36', helm: 'fur', boots: 'shoes', wType: 'sword', wTier: 2, skin: '#c99a68', hair: '#111' } },
+  hunter: { n: 'Мисливець', kind: 'human', hp: .8, atk: 1.05, spd: 32, rng: 98, cd: 1.45, ranged: 1,
+    look: { body: 'leather', bodyMain: '#4a5a34', helm: 'fur', boots: 'shoes', wType: 'bow', wTier: 2, skin: '#d6a07a', hair: '#3a2a18', beard: 1 } },
+  slinger: { n: 'Пращник', kind: 'human', hp: .7, atk: 1.15, spd: 36, rng: 84, cd: 1.3, ranged: 1,
+    look: { body: 'shirt', bodyMain: '#a88a5a', helm: 'cap', boots: 'lapti', wType: 'bow', wTier: 1, skin: '#c99a68', hair: '#2a1c10' } },
+  druzhyna: { n: 'Ворожий дружинник', kind: 'human', hp: 1.5, atk: 1.25, spd: 30, rng: 18, cd: 1.1, armor: .2,
+    look: { body: 'chain', bodyMain: '#6a6a78', helm: 'nasal', boots: 'boots', wType: 'sword', wTier: 3, shield: 'kite', skin: '#e3b48e', hair: '#3a2a18', beard: 1 } },
+  werewolf: { n: 'Вовкулака', kind: 'wolf', pal: 'werewolf', hp: 1.25, atk: 1.4, spd: 52, rng: 12, cd: .9 },
+  mara: { n: 'Мара', kind: 'human', hp: .85, atk: 1.1, spd: 34, rng: 76, cd: 1.5, ranged: 1, poison: 1, dodge: .15,
+    look: { body: 'shirt', bodyMain: '#3a3446', boots: null, skin: '#aab4b8', hair: '#d8d8e0' } },
+  monk: { n: 'Чернець-воїн', kind: 'human', hp: 1.35, atk: 1.0, spd: 28, rng: 18, cd: 1.2, heal: 1,
+    look: { body: 'rags', bodyMain: '#2a2428', boots: 'lapti', wType: 'club', wTier: 3, skin: '#d9a98a', hair: '#8a8a8a', beard: 1 } },
   upyr: { n: 'Упир', kind: 'human', hp: 1.0, atk: 1.4, spd: 42, rng: 14, cd: .9,
     look: { body: 'shirt', bodyMain: '#4a4350', boots: 'lapti', skin: '#b9c9c2', hair: '#1a1a22', claws: 1 } }
 };
@@ -473,4 +484,7 @@ const RANKS = [
   { n: 'Воєвода', d: 'Вождь княжих полків.', req: { lv: 29, gold: 11000, camp: 30, bld: { barracks: 5 }, wt: 4, boss: 20 } },
   { n: 'Князь', d: 'Володар Києва, що сидить на золотому столі.', req: { lv: 33, gold: 20000, camp: 36, bld: { terem: 6 }, wt: 4, at: 4, boss: 30 } }
 ];
+/* нові вороги додаються до пулів за біомом: ширше різноманіття боїв */
+(() => { const add = { forest: ['hunter'], river: ['hunter', 'slinger'], swamp: ['mara'], ruins: ['mara', 'monk'], road: ['druzhyna', 'slinger'], city: ['druzhyna', 'monk'], steppe: ['slinger'], mountain: ['slinger', 'werewolf'], winter: ['werewolf', 'hunter'], village: [] };
+  STAGES.forEach((s, i) => { if (i % 8 < 2 && i < 8) return; (add[s.biome] || []).forEach((id, k) => { if (!(id in s.pool) && (i + k) % 2 === 0) s.pool[id] = 1; }); }); })();
 const rankReq = n => Math.min(RANKS.length - 1, Math.floor((n - 1) / 4));   // чин, потрібний для рівня n
