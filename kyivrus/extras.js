@@ -30,6 +30,7 @@ const EXT = (() => {
     x.rate = +x.rate || 0; x.last = +x.last || 0; x.fort = typeof x.fort === 'string' ? x.fort : '';
     x.tries = x.tries && typeof x.tries === 'object' ? x.tries : {};
     x.ss = x.ss && typeof x.ss === 'object' ? x.ss : {};
+    x.dr = x.dr && typeof x.dr === 'object' ? x.dr : { ld: 0, n: 0 };
     x.stat = x.stat && typeof x.stat === 'object' ? x.stat : {};
     if (x.day !== dayKey()) { x.day = dayKey(); x.q = genQuests(false); x.tries = { dice: 0, arch: 0, fort: 0, anvil: 0 }; }
     if (x.wk !== weekKey()) { x.wk = weekKey(); x.wq = genQuests(true); }
@@ -43,6 +44,7 @@ const EXT = (() => {
       o.q = cq(s.q); o.wq = cq(s.wq);
       o.tries = {}; for (const k of ['dice', 'arch', 'fort', 'anvil']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
+      o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.ss = {}; if (s.ss && typeof s.ss === 'object') { let c = 0; for (const k in s.ss) if (c++ < 80 && s.ss[k]) o.ss[String(k).slice(0, 40)] = 1; }
       o.sc = []; for (let i = 0; i < 6; i++) o.sc.push(s.sc && (s.sc[i] === 0 || s.sc[i] === 1) ? s.sc[i] : -1);
       o.stat = {}; if (s.stat && typeof s.stat === 'object') for (const k in s.stat) if (/^[a-z_]+$/.test(k)) o.stat[k] = Math.max(0, Math.min(1e9, Math.round(+s.stat[k] || 0)));
@@ -335,6 +337,7 @@ const EXT = (() => {
     const nxr = (P.rk | 0) + 1, canR = nxr < RANKS.length && rankOk(nxr);
     return '<h3>Розваги й заняття</h3><div class="fun">' +
       '<button class="btn" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + (canR ? ' <i class="dot"></i>' : '') + '</button>' +
+      '<button class="btn" data-a="fdr">Щоденна нагорода' + (drReady() ? ' <i class="dot"></i>' : '') + '</button>' +
       '<button class="btn" data-a="fqu">Завдання князя' + (claimable() ? ' <i class="dot"></i>' : '') + '</button>' +
       '<button class="btn" data-a="fdice">Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
       '<button class="btn" data-a="farch">Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
@@ -372,6 +375,19 @@ const EXT = (() => {
     }, 90);
   }
   /* --- стрільба --- */
+  const dnum = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); };
+  const drReady = () => ensure().dr.ld !== dnum();
+  function showDaily() {
+    const x = ensure(), t = dnum(), streak = x.dr.ld === t - 1 ? x.dr.n : x.dr.ld === t ? x.dr.n : 0, ready = x.dr.ld !== t, day = ready ? streak % 7 : (x.dr.n - 1 + 7) % 7;
+    let row = ''; for (let i = 0; i < 7; i++) row += '<span class="pip' + '" style="display:inline-block;margin:0 3px;padding:6px 9px;border:1px solid #6a5632;border-radius:6px;' + (i < (ready ? streak % 7 : (x.dr.n % 7 || 7)) ? 'background:#7a5a1c;border-color:#e0b93b;color:#fff3c0;' : '') + (i === 6 ? 'color:#ffd84a;' : '') + '">' + (i + 1) + (i === 6 ? '★' : '') + '</span>';
+    frame('Щоденна нагорода', '<p class="flavor">Князь не забуває вірних воїнів. Заходь щодня: на сьомий день — особливий дар.</p><p style="text-align:center">' + row + '</p><p class="gold" style="justify-content:center">Серія: ' + (ready ? streak : x.dr.n) + ' дн.</p><div class="btns">' + (ready ? '<button class="btn big" data-a="fdrc">Забрати нагороду (день ' + (day + 1) + ')</button>' : '<p class="hint">Сьогоднішню нагороду вже забрано. Повертайся завтра!</p>') + '<button class="btn" data-a="camp">До табору</button></div>');
+  }
+  function claimDaily() {
+    const x = ensure(), t = dnum(); if (x.dr.ld === t) return; const streak = x.dr.ld === t - 1 ? x.dr.n : 0, day = streak % 7, ms = Math.max(1, P.maxStage | 0);
+    x.dr.ld = t; x.dr.n = streak + 1; const g = Math.round((60 + 25 * ms) * (1 + day * .35)); P.gold += g; let tx = '+' + fmt(g) + ' золота';
+    if (day === 6 || day === 3) { const it = genItem(ms, { min: day === 6 ? 3 : 2, boost: day === 6 ? 1.5 : .8 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' і ' + it.name; } else P.gold += sellPrice(it); }
+    snd('perk'); save(); toast('Щоденна нагорода: <b>' + tx + '</b>', 'big'); showDaily();
+  }
   let anv = null;
   function showAnvil(first) {
     ensure(); const left = triesLeft('anvil', 2);
@@ -488,7 +504,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
