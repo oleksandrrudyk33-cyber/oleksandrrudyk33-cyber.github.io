@@ -67,7 +67,9 @@ const EXT = (() => {
     perk: { n: n => 'Обери підсилень у дорозі: ' + n, base: 4, sc: 0 },
     riddle: { n: n => 'Розгадай загадок: ' + n, base: 2, sc: 0 },
     event: { n: n => 'Зустрінь подій у дорозі: ' + n, base: 3, sc: 0 },
-    boss: { n: n => 'Переможи босів: ' + n, base: 2, sc: 0 }
+    boss: { n: n => 'Переможи босів: ' + n, base: 2, sc: 0 },
+    dodge: { n: n => 'Ухились або відбий удари: ' + n, base: 8, sc: .3 },
+    hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 }
   };
   function genQuests(weekly) {
     const keys = Object.keys(QT).filter(k => weekly || (k !== 'boss')); const out = [], cnt = weekly ? 3 : 3, ms = Math.max(1, P.maxStage | 0);
@@ -299,6 +301,28 @@ const EXT = (() => {
       showChoice(key, [
         { t: 'Кинути монету в криницю', big: 1, dis: P.gold < 10, fn() { P.gold -= 10; snd('coin'); if (Math.random() < .5) choosePerk(rndPerk().id, false); else { h.hp = h.max; snd('revive'); toast('Криниця дарує сили', 'big'); } } },
         { t: 'Набрати води', fn() { h.hp = Math.min(h.max, h.hp + h.max * .35); snd('revive'); } }]);
+    } else if (key === 'pilgrim') {
+      showChoice(key, [
+        { t: 'Вислухати оповідь прочанина', big: 1, fn() { addXp(35 + 12 * n); choosePerk('whet', false); toast('Прочанин ділиться мудрістю: <b>+досвід, +атака</b>', 'big'); } },
+        { t: 'Подати милостиню (' + Math.round(12 + 5 * n) + ' з.)', dis: P.gold < Math.round(12 + 5 * n), fn() { P.gold -= Math.round(12 + 5 * n); snd('coin'); h.hp = h.max; snd('revive'); toast('Благословення прочанина: <b>повне здоров\'я</b>', 'big'); } },
+        { t: 'Піти далі', fn() { } }]);
+    } else if (key === 'tribute') {
+      const pay = Math.round(20 + 9 * n);
+      showChoice(key, [
+        { t: 'Віддати данину (' + pay + ' з.)', dis: P.gold < pay, fn() { P.gold -= pay; snd('coin'); addXp(30 + 10 * n); toast('Княжі люди задоволені: <b>+досвід</b>', 'dim'); } },
+        { t: 'Відмовитись і прийняти бій', big: 1, fn() { const pool = Object.keys(r.def.pool); for (let i = 0; i < 2; i++) spawnEnemy(pick(pool), n, h.x + 110 + i * 24, false, null, i === 0 ? pick(ELITES) : null); giveItem(genItem(n + 1, { min: 2, boost: 1.0 }), h.x + 10); toast('Збирачі кидаються в бій, але <b>скарб уже твій</b>!', 'big'); } }]);
+    } else if (key === 'skomorokh') {
+      showChoice(key, [
+        { t: 'Дивитися виставу', big: 1, fn() { choosePerk('song', false); toast('Скоморохи веселять: <b>піднесений дух</b>', 'big'); } },
+        { t: 'Пограти в кості зі скоморохом (15 з.)', dis: P.gold < 15, fn() { P.gold -= 15; if (Math.random() < .5) { const g = addGold(60 + 20 * n); toast('Пощастило: <b>+' + g + ' з.</b>', 'big'); } else toast('Скоморох виграв, регочучи', 'dim'); } }]);
+    } else if (key === 'veche') {
+      showChoice(key, [
+        { t: 'Виступити на віче', big: 1, fn() { const x = Math.random(); if (x < .6) { const g = addGold(50 + 18 * n); addXp(25 + 8 * n); toast('Люд підтримав: <b>+' + g + ' з.</b>', 'big'); } else { toast('Віче загули: <b>марна промова</b>', 'dim'); } } },
+        { t: 'Слухати мовчки', fn() { addXp(14 + 5 * n); } }]);
+    } else if (key === 'idolfall') {
+      showChoice(key, [
+        { t: 'Помолитися Перунові', big: 1, fn() { choosePerk(rndPerk().id, false); fx(h.x, GY - 44, 'text', 'Грім відповів', '#ffe27a'); } },
+        { t: 'Збити ідола і забрати дари', fn() { const g = addGold(40 + 14 * n); h.hp = Math.max(1, h.hp - h.max * .1); snd('hurt'); toast('Забрав дари: <b>+' + g + ' з.</b>, але небо хмуриться (−10% здоров\'я)', 'dim'); } }]);
     } else if (key === 'ambush') {
       const ransom = Math.round(Math.max(30, P.gold * .12));
       showChoice(key, [
@@ -312,6 +336,11 @@ const EXT = (() => {
     wolfpack: { prop: 'idol', t: 'Вовча зграя', d: 'З лісу дивляться жовті очі. Вовки голодні, та не поспішають нападати.' },
     market: { prop: 'cart', t: 'Дорожній ярмарок', d: 'Купці розклали вози просто на дорозі: тканини, зброя, мед і заморські дива.' },
     wellwish: { prop: 'well', t: 'Криниця бажань', d: 'Старий зруб оповитий стрічками. Кажуть, криниця чує тих, хто кидає монету.' },
+    pilgrim: { prop: 'volkhv', t: 'Прочанин', d: 'Босоногий прочанин у вовняній свиті йде до печер Києва: «Присядь, воїне, послухай, що бачив на дорогах».' },
+    tribute: { prop: 'cart', t: 'Збирачі данини', d: 'Княжі збирачі полюддя зупиняють тебе: «Закон один: дай, що належить, і йди з миром».' },
+    skomorokh: { prop: 'campfire', t: 'Мандрівні скоморохи', d: 'Скоморохи б\'ють у бубон і витанцьовують: «Підходь, добрий воїне, розвесели серце!»' },
+    veche: { prop: 'well', t: 'Сільське віче', d: 'На майдані гуде віче: селяни сперечаються, кого слухати. Усі дивляться на тебе.' },
+    idolfall: { prop: 'idol', t: 'Повалене капище', d: 'Старий ідол лежить у моху, довкола — підношення. Шепочуть, що Перун ще чує.' },
     gusliar: { prop: 'volkhv', t: 'Сліпий гусляр', d: 'На пеньку сидить сліпий гусляр і наспівує билину про давніх богатирів. Шапка біля його ніг порожня.' },
     thief: { prop: 'cart', t: 'Спійманий злодій', d: 'Селяни тримають злодія, що поцупив курку. «Суди, воїне!» — кричать вони.' },
     wedding: { prop: 'cart', t: 'Сільське весілля', d: 'Музики грають, жінки співають. Староста гукає: «Гості дорогі, до столу!»' },
@@ -323,10 +352,10 @@ const EXT = (() => {
     chestc: { prop: 'idol', t: 'Проклята скриня', d: 'У коріннях старого дуба — скриня, обвита червоним шнуром. Повітря довкола дивно холодне.' },
     ferry: { prop: 'well', t: 'Перевізник', d: 'Старий перевізник стоїть біля брода: «Переправлю за монету. А без монети — холодна вода по пояс».' }
   });
-  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush', 'gusliar', 'thief', 'ferry', 'smith', 'hermit', 'caravan', 'chestc', 'wedding', 'bees', 'duel', 'fortune', 'orphan', 'wolfpack', 'market', 'wellwish'];
+  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush', 'gusliar', 'thief', 'ferry', 'smith', 'hermit', 'caravan', 'chestc', 'wedding', 'bees', 'duel', 'fortune', 'orphan', 'wolfpack', 'market', 'wellwish', 'pilgrim', 'tribute', 'skomorokh', 'veche', 'idolfall'];
   function addEvents(ev, L, n) {
     const kinds = []; if (n >= 2) kinds.push('riddle'); if (n >= 3) kinds.push('trader'); if (n >= 2) kinds.push('rest');
-    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush'); if (n >= 2) kinds.push('gusliar'); if (n >= 3) kinds.push('thief'); if (n >= 4) kinds.push('ferry'); if (n >= 3) kinds.push('smith'); if (n >= 5) kinds.push('hermit'); if (n >= 6) kinds.push('caravan', 'chestc'); if (n >= 2) kinds.push('wedding'); if (n >= 3) kinds.push('bees'); if (n >= 7) kinds.push('duel'); if (n >= 2) kinds.push('fortune', 'wellwish'); if (n >= 3) kinds.push('orphan'); if (n >= 4) kinds.push('wolfpack'); if (n >= 5) kinds.push('market');
+    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush'); if (n >= 2) kinds.push('gusliar'); if (n >= 3) kinds.push('thief'); if (n >= 4) kinds.push('ferry'); if (n >= 3) kinds.push('smith'); if (n >= 5) kinds.push('hermit'); if (n >= 6) kinds.push('caravan', 'chestc'); if (n >= 2) kinds.push('wedding'); if (n >= 3) kinds.push('bees'); if (n >= 7) kinds.push('duel'); if (n >= 2) kinds.push('fortune', 'wellwish'); if (n >= 3) kinds.push('orphan'); if (n >= 4) kinds.push('wolfpack'); if (n >= 5) kinds.push('market'); if (n >= 2) kinds.push('pilgrim', 'skomorokh'); if (n >= 4) kinds.push('veche'); if (n >= 6) kinds.push('tribute', 'idolfall');
     if (!kinds.length) return;
     kinds.sort(() => Math.random() - .5); const spots = [.36, .6, .79].map(f => L * f + rnd(-30, 30));
     const take = Math.min(kinds.length, n >= 6 ? 3 : 2);
@@ -442,7 +471,7 @@ const EXT = (() => {
   }
   function doHunt(k) {
     ensure(); if (triesLeft('hunt', 3) < 1) return; const ms = Math.max(1, P.maxStage | 0), full = k === 'h2', c = full ? 50 + 14 * ms : 20 + 6 * ms; if (P.gold < c) return;
-    P.gold -= c; ensure().tries.hunt++; const x = Math.random(); let tx;
+    P.gold -= c; ensure().tries.hunt++; qEv('hunt'); const x = Math.random(); let tx;
     if (x < (full ? .12 : .3)) tx = 'Лише старий слід: жодної здобичі.';
     else if (x < (full ? .6 : .85)) { const g = Math.round(c * rnd(1.5, 2.4)); P.gold += g; tx = 'Здобуто шкури й м\'ясо: +' + fmt(g) + ' з.'; }
     else { const it = genItem(ms, { min: full ? 2 : 1, boost: full ? 1.1 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx = 'У барлозі знайшли: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx = 'Здобич продано.'; } }

@@ -266,10 +266,11 @@ const SPR2 = (() => {
       else if (pose.idle) bob = [0, -.7, -1.5, -.7][pose.idle & 3];
       let lean = 0, armA = 125, wpA = 35;
       if (pose.moving && look.claws) lean = [2.5, 3.5, 2.5, 3.5][walk];
+      if (pose.moving && look.gait) { const G = look.gait; if (G === 'heavy') lean = -1.2; else if (G === 'sneak') lean = [4, 5, 4, 5][walk]; else if (G === 'stride') lean = [1.5, 0, 1.5, 0][walk]; }
       if (!pose.moving && pose.idle && atkT == null) armA += [0, 2, 4, 2][pose.idle & 3];
       if (atkT != null) {
         const wt = look.wType, grp = /^(spear|trident|javelin|pitchfork|halberd)$/.test(wt) ? 1 : /^(club|mace|hammer|warpick|axe|handaxe|flail|hoe|greatsword|claymore|scythe)$/.test(wt) ? 2 : /^(dagger|shortsword)$/.test(wt) ? 3 : 0;
-        const K = look.claws ? [[0, 125, 35, 0], [.3, 70, 20, -1.5], [.55, 62, 70, 7.5], [.8, 90, 50, 3.5], [1, 125, 35, 0]] : grp === 1 ? [[0, 125, 35, 0], [.3, 100, 62, -2], [.55, 78, 88, 5.5], [.8, 98, 72, 2.5], [1, 125, 35, 0]]
+        const K = look.gait === 'sneak' && grp !== 1 ? [[0, 125, 35, 0], [.25, 95, 0, 2], [.5, 70, 95, 7], [.75, 100, 60, 3], [1, 125, 35, 0]] : look.claws ? [[0, 125, 35, 0], [.3, 70, 20, -1.5], [.55, 62, 70, 7.5], [.8, 90, 50, 3.5], [1, 125, 35, 0]] : grp === 1 ? [[0, 125, 35, 0], [.3, 100, 62, -2], [.55, 78, 88, 5.5], [.8, 98, 72, 2.5], [1, 125, 35, 0]]
           : grp === 2 ? [[0, 125, 35, 0], [.35, 32, -78, -3.8], [.55, 108, 118, 6.5], [.8, 116, 78, 3], [1, 125, 35, 0]]
           : grp === 3 ? [[0, 125, 35, 0], [.18, 72, -8, -1.2], [.36, 104, 102, 3.2], [.58, 72, -8, -1.2], [.78, 100, 98, 2.8], [1, 125, 35, 0]]
           : [[0, 125, 35, 0], [.3, 40, -45, -2.5], [.55, 100, 108, 5], [.8, 115, 70, 2.5], [1, 125, 35, 0]];

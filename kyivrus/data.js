@@ -317,11 +317,11 @@ const ENEMIES = {
   kikimora: { n: 'Кікімора', kind: 'human', hp: .8, atk: 1.2, spd: 38, rng: 70, cd: 1.4, ranged: 1, poison: 1, dodge: .2,
     look: { body: 'rags', bodyMain: '#4a3a30', boots: null, skin: '#a8b49a', hair: '#5a6a3a', cloak: '#2a2a22' } },
   vitiaz: { n: 'Чужоземний витязь', kind: 'human', hp: 1.7, atk: 1.3, spd: 28, rng: 24, cd: 1.1, armor: .25,
-    look: { body: 'chain', bodyMain: '#7a7a88', helm: 'aventail', boots: 'iron', wType: 'trident', wTier: 4, shield: 'kite', skin: '#e3b48e', hair: '#d8c898', beard: 1, cloak: '#1c3a7a' } },
+    look: { gait: 'heavy',  body: 'chain', bodyMain: '#7a7a88', helm: 'aventail', boots: 'iron', wType: 'trident', wTier: 4, shield: 'kite', skin: '#e3b48e', hair: '#d8c898', beard: 1, cloak: '#1c3a7a' } },
   torchyn: { n: 'Торчин-наймит', kind: 'human', hp: .85, atk: 1.35, spd: 50, rng: 60, cd: 1.1, ranged: 1, dodge: .15,
-    look: { body: 'leather', bodyMain: '#6a4a2a', helm: 'cone', boots: 'boots', wType: 'javelin', wTier: 3, skin: '#c99a68', hair: '#111', cloak: '#8a3a22' } },
+    look: { gait: 'sneak',  body: 'leather', bodyMain: '#6a4a2a', helm: 'cone', boots: 'boots', wType: 'javelin', wTier: 3, skin: '#c99a68', hair: '#111', cloak: '#8a3a22' } },
   pickman: { n: 'Лиходій із клевцем', kind: 'human', hp: 1.2, atk: 1.45, spd: 34, rng: 20, cd: 1.0,
-    look: { body: 'lamellar', bodyMain: '#4a4048', helm: 'nasal', boots: 'boots', wType: 'warpick', wTier: 4, skin: '#d9a98a', hair: '#2a1a10', beard: 1 } },
+    look: { gait: 'heavy',  body: 'lamellar', bodyMain: '#4a4048', helm: 'nasal', boots: 'boots', wType: 'warpick', wTier: 4, skin: '#d9a98a', hair: '#2a1a10', beard: 1 } },
   upyr: { n: 'Упир', kind: 'human', hp: 1.0, atk: 1.4, spd: 42, rng: 14, cd: .9,
     look: { body: 'shirt', bodyMain: '#4a4350', boots: 'lapti', skin: '#b9c9c2', hair: '#1a1a22', claws: 1 } }
 };
@@ -575,4 +575,5 @@ const RANKS = [
   };
   STAGES.forEach(s => { const v = V[s.boss.n]; if (v) Object.assign(s.boss, v); });
 })();
+(g => { for (const k in g) if (ENEMIES[k] && ENEMIES[k].look) ENEMIES[k].look.gait = g[k]; })({ bandit: 'sneak', tat: 'sneak', rusalka: 'sneak', hunter: 'sneak', varyag: 'heavy', shieldman: 'heavy', leshy: 'heavy', monk: 'heavy', pecheneg: 'stride', polovets: 'stride', berserk: 'stride', rebel: 'stride' });
 const rankReq = n => Math.min(RANKS.length - 1, Math.floor((n - 1) / 4));   // чин, потрібний для рівня n
