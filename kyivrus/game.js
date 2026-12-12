@@ -106,6 +106,7 @@ function normalizeSave(s) {
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
   n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
+  n.ng = Math.max(0, Math.min(99, Math.round(+s.ng) || 0));
   n.look = s.look && typeof s.look === 'object' ? { s: Math.max(0, Math.min(3, Math.round(+s.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+s.look.h) || 0)), b: s.look.b ? 1 : 0 } : { s: 0, h: 0, b: 0 };
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false), vol: Math.max(.1, Math.min(1, +(s.snd && s.snd.vol) || 1)) };
   n.equip = {}; for (const sl of SLOTS) { const it = s.equip && cleanItem(s.equip[sl], sl); if (it) n.equip[sl] = it; }
@@ -165,6 +166,7 @@ function migrateUp(p) { if (p && !p.slotUp) { p.slotUp = {}; for (const sl of SL
 function hardenSave(p) {
   if (!p || typeof p !== 'object') return p;
   p.rk = Math.max(0, Math.min(RANKS.length - 1, Math.round(+p.rk) || 0)); if (p.maxStage != null && !(p.rk > 0) && +p.maxStage > 1) p.rk = Math.max(p.rk, Math.min(rankReq(Math.max(1, +p.maxStage | 0)), RANKS.length - 1));
+  p.ng = Math.max(0, Math.min(99, Math.round(+p.ng) || 0));
   if (p.snd && typeof p.snd === 'object') p.snd.vol = Math.max(.1, Math.min(1, +p.snd.vol || 1));
   if (p.look && typeof p.look === 'object') p.look = { s: Math.max(0, Math.min(3, Math.round(+p.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+p.look.h) || 0)), b: p.look.b ? 1 : 0 }; else delete p.look;
   const okIt = it => it && typeof it === 'object' && BASE[it.base];
@@ -199,6 +201,7 @@ const ACH = [];
   A('boss3', 'Погибель Змія', 'Переможи 30 босів', 30, () => P.st.bosses | 0, 3); A('boss4', 'Той, кого бояться боси', 'Переможи 100 босів', 100, () => P.st.bosses | 0, 4);
   A('stg1', 'У дорогу', 'Пройди 3 рівні', 3, () => P.maxStage - 1, 1); A('stg2', 'Дійшов до Києва', 'Пройди ' + NS + ' рівнів', NS, () => P.maxStage - 1, 2);
   A('stg3', 'Друге коло', 'Пройди 150 рівнів', 150, () => P.maxStage - 1, 3); A('stg4', 'Незламний', 'Пройди 250 рівнів', 250, () => P.maxStage - 1, 4);
+  A('ng1', 'Нове коло', 'Почни Нову гру+', 1, () => P.ng | 0, 3); A('ng2', 'Вічний князь', 'Пройди третє коло', 2, () => P.ng | 0, 4);
   A('stq1', 'Чверть шляху', 'Пройди 25 рівнів', 25, () => P.maxStage - 1, 1); A('stq2', 'Півшляху до Києва', 'Пройди 50 рівнів', 50, () => P.maxStage - 1, 2); A('stq3', 'Три чверті', 'Пройди 75 рівнів', 75, () => P.maxStage - 1, 3);
   A('bs1', 'Звіролов', 'Переможи 25 босів', 25, () => P.st.bosses | 0, 1); A('bs2', 'Гроза ватажків', 'Переможи 60 босів', 60, () => P.st.bosses | 0, 2); A('bs3', 'Легенда боїв', 'Переможи 120 босів', 120, () => P.st.bosses | 0, 3);
   A('en1', 'Книжник', 'Відкрий 10 довідок енциклопедії', 10, () => ENCY.filter(e => P.maxStage > e.at).length, 1); A('en2', 'Літописець', 'Відкрий усі довідки енциклопедії', ENCY.length, () => ENCY.filter(e => P.maxStage > e.at).length, 3);
@@ -383,7 +386,7 @@ function startRun(n, opts) {
   opts = opts || {};
   const lvl = buildLevel(n);
   R = {
-    n, dn: dn(n), def: lvl.def, L: lvl.L, ev: lvl.ev, ei: 0,
+    n, dn: dn(n) + 15 * (P.ng | 0), def: lvl.def, L: lvl.L, ev: lvl.ev, ei: 0,
     t: 0, state: 'run', hero: { x: 40, hp: 1, max: 1, cd: 0, atk: null, state: 'walk', open: 0, tx: 0 },
     en: [], drops: [], fx: [], perks: [], flagsOn: {}, mod: { enemy: 1, gold: 1, drop: 1, boost: 0 },
     streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0
@@ -402,8 +405,8 @@ const ramp = n => (n > BAL.rampFrom ? 1 + BAL.ramp * Math.pow(n - BAL.rampFrom, 
 function enemyStats(id, n, boss) {
   const E = ENEMIES[id] || {}, rp = ramp(n);
   const om = (R && R.om) || {};
-  const hp = BAL.hp0 * (1 + BAL.hpg * (n - 1)) * rp * (E.hp || 1) * (boss ? 6 : 1) * (om.ehp || 1);
-  const atk = BAL.atk0 * (1 + BAL.atkg * (n - 1)) * Math.sqrt(rp) * (E.atk || 1) * (boss ? 1.5 : 1) * (om.eatk || 1);
+  const hp = BAL.hp0 * (1 + BAL.hpg * (n - 1)) * rp * (E.hp || 1) * (boss ? 6 : 1) * (om.ehp || 1) * (1 + .3 * (P.ng | 0));
+  const atk = BAL.atk0 * (1 + BAL.atkg * (n - 1)) * Math.sqrt(rp) * (E.atk || 1) * (boss ? 1.5 : 1) * (om.eatk || 1) * (1 + .2 * (P.ng | 0));
   return { hp, atk };
 }
 function spawnEnemy(id, n, x, boss, bdef, elite) {
@@ -487,7 +490,7 @@ function onKill(e) {
   EXT.qEv('kill'); if (e.kind && e.kind !== 'human') EXT.qEv('beast'); if (e.elite) EXT.qEv('elite'); if (e.boss) EXT.qEv('boss');
   const bk = e.boss ? 'b' + stIdx(R.n) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.dn;
-  const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * R.mod.gold * (e.boss ? 10 : 1) * (e.elite ? (e.elite.gold || 3) : 1);
+  const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * (1 + .25 * (P.ng | 0)) * R.mod.gold * (e.boss ? 10 : 1) * (e.elite ? (e.elite.gold || 3) : 1);
   const gv = addGold(g * (1 + (R.stats.fx.greed || 0)), e.x);
   if (R.stats.fx.vamp) { const hh = R.hero; hh.hp = Math.min(hh.max, hh.hp + hh.max * R.stats.fx.vamp); }
   addXp((BAL.xp0 + 1.2 * n) * (ENEMIES[e.id] ? (ENEMIES[e.id].hp || 1) : 1.5) * (e.boss ? 8 : 1) * (e.elite ? 3 : 1));
@@ -966,7 +969,7 @@ function updateHud(force) {
   $('hpFill').style.width = clamp(h.hp / h.max * 100, 0, 100) + '%';
   $('hpTxt').textContent = fmt(h.hp) + ' / ' + fmt(h.max);
   $('xpFill').style.width = clamp(P.xp / xpNeed(P.lv) * 100, 0, 100) + '%';
-  $('stageTxt').textContent = P.stage > 0 ? R.n + '. ' + stageName(R.n) : '';
+  $('stageTxt').textContent = P.stage > 0 ? (P.ng ? '[Коло ' + (P.ng + 1) + '] ' : '') + R.n + '. ' + stageName(R.n) : '';
   $('progFill').style.width = clamp(h.x / R.L * 100, 0, 100) + '%';
   $('goldTxt').textContent = fmt(P.gold);
   const boss = R.en.find(e => e.boss);
@@ -1018,7 +1021,8 @@ function showVictory() {
     '<div class="sum"><div><b>' + R.kills + '</b>ворогів</div><div><b>' + fmt(R.gold) + '</b>золота</div><div><b>' + fmt(R.xp) + '</b>досвіду</div><div><b>' + R.loot.length + '</b>предметів</div></div>' +
     (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '') + trophy;
   const endOfAct = n <= NS && n % PER_ACT === 0;
-  if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>' + chronicleHtml();
+  if (n === NS && first && (P.ng | 0) > 0) { const ti = genItem(dn(NS) + 2, { min: 3, boost: 1.6 }); if (P.bag.length < MAXBAG) { P.bag.push(ti); noteItem(ti); html += '<p class="gold" style="justify-content:center;width:100%">Нагорода за коло: ' + ti.name + '</p>'; } else P.gold += sellPrice(ti); }
+  if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>' + chronicleHtml() + '<div class="btns"><button class="btn big" data-a="ngask">Нова гра+</button></div>';
   else if (endOfAct && first) html += '<p class="story"><b>Нова глава: ' + ACTS[actIdx(n + 1)].rank + '.</b> ' + ACTS[actIdx(n + 1)].story + '</p>';
   if (n < NS && rankReq(n + 1) > P.rk) html += '<p class="gold" style="justify-content:center;width:100%">Щоб іти далі, потрібен чин: ' + RANKS[rankReq(n + 1)].n + '</p>';
   else if (P.rk < RANKS.length - 1 && rankOk(P.rk + 1)) html += '<p class="gold" style="justify-content:center;width:100%">Можна отримати чин: ' + RANKS[P.rk + 1].n + '</p>';
@@ -1069,7 +1073,7 @@ function showMenu() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
-  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button></div><h3>Вигляд героя</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="look" data-k="s">Колір шкіри</button><button class="btn" data-a="look" data-k="h">Колір волосся</button><button class="btn" data-a="look" data-k="b">Борода</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button>' + (P.maxStage > NS ? '<button class="btn big" data-a="ngask">Нова гра+</button>' : '') + '</div><h3>Вигляд героя</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="look" data-k="s">Колір шкіри</button><button class="btn" data-a="look" data-k="h">Колір волосся</button><button class="btn" data-a="look" data-k="b">Борода</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
     '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
     EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
@@ -1335,6 +1339,14 @@ const actions = {
     const js = new Set(junk.map(i => i.uid)); P.bag = P.bag.filter(it => !js.has(it.uid)); P.gold += gold; ui.sel = null; save(); snd('coin'); renderInv(); toast('Продано ' + junk.length + ' предм. за ' + fmt(gold) + ' золота', 'dim');
   },
   look(d) { P.look = P.look || { s: 0, h: 0, b: 0 }; if (d.k === 's') P.look.s = (P.look.s + 1) % SKINS.length; else if (d.k === 'h') P.look.h = (P.look.h + 1) % HAIRS.length; else if (d.k === 'b') P.look.b = P.look.b ? 0 : 1; if (R) refreshStats(true); looks = heroLook(); save(); showMenu(); },
+  ngask() {
+    const k = (P.ng | 0) + 1;
+    openModal('<h2>Нова гра+ · коло ' + (k + 1) + '</h2><p class="flavor">Шлях починається знову, але ти вже князь і воїн-ветеран.</p><p class="gold" style="justify-content:center;width:100%">Лишається: рівень героя, навички, спорядження, торба, поселення й чин.</p><p class="hint">Скидається: пройдені рівні (шлях знову від 1-го з новим порядком локацій), золото ділиться навпіл.<br>Вороги значно сильніші: рівні починаються зі складності, як наприкінці минулого кола, плюс здоров\'я +' + Math.round(30 * k) + '%, атака +' + Math.round(20 * k) + '%. Нагорода: золото +' + Math.round(25 * k) + '%, у кінці кола — рідкісна здобич.</p><div class="btns"><button class="btn big" data-a="ngdo">Почати коло ' + (k + 1) + '</button><button class="btn" data-a="close">Ще ні</button></div>');
+  },
+  ngdo() {
+    P.ng = (P.ng | 0) + 1; P.maxStage = 1; P.stage = 1; P.ord = makeOrder(); P.gold = Math.round(P.gold / 2); P.x = P.x || {}; P.x.hc = {};
+    P.st = P.st || {}; P.st.laps = (P.st.laps | 0) + 1; save(); closeModal(); startRun(1); toast('Нова гра+: <b>коло ' + (P.ng + 1) + '</b>', 'big');
+  },
   toggleAuto() { P.auto = !P.auto; save(); },
   exportCopy() {
     const code = encodeSave(), box = $('impBox');
