@@ -508,7 +508,7 @@ function toast(html, cls) {
 function step(dt) {
   const r = R; if (!r) return;
   if (r.hs > 0) { r.hs -= dt; dt *= .1; }
-  r.t += dt; if (r.hero.hurtT > 0) r.hero.hurtT -= dt;
+  r.t += dt; if (r.hero.hurtT > 0) r.hero.hurtT -= dt; if (r.hero.blockT > 0) r.hero.blockT -= dt; if (r.hero.dodgeT > 0) r.hero.dodgeT -= dt;
   tickFx(dt);
   tickDrops(dt);
   if (r.state === 'victory' || r.state === 'dead') {
@@ -666,8 +666,8 @@ function enemyHit(e) {
   const r = R, S = r.stats, h = r.hero;
   if (e.hp <= 0) return;
   if (e.ranged) { const life = Math.max(.12, (e.x - h.x) / 300); r.fx.push({ k: 'a', x: e.x - 6, y: GY - 26, vx: -(e.x - h.x - 8) / life, c: e.poison ? '#7fe0d0' : '#e8d8a8', t: 0, life }); }
-  if (Math.random() < S.dodge) { fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
-  if (S.fx.block && Math.random() < S.fx.block) { fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
+  if (Math.random() < S.dodge) { h.dodgeT = .3; fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
+  if (S.fx.block && Math.random() < S.fx.block) { h.blockT = .3; ringFx(h.x + 8, GY - 26, '#ffe27a', 9); fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
   const K = 14 + 9 * r.n;
   const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed);
   snd('hurt');
@@ -876,9 +876,15 @@ function renderScene() {
     if (e.kind === 'human') s = SPR.humanoid(e.look, e.atkT >= 0 ? { atk: Math.round(e.atkT / e.dur * 8) / 8 } : e.moving ? { moving: 1, walk: leg } : { idle: Math.floor((r.t + e.seed) * 3) % 4 });
     else s = SPR.beast(e.kind, e.pal, { leg, lunge });
     if (e.elite) { ctx.fillStyle = e.elite.c; ctx.globalAlpha = .28 + .12 * Math.sin(r.t * 6); ctx.fillRect(Math.round(e.x - r.cam) - 12 * e.sc, GY - 2, 24 * e.sc, 3); ctx.globalAlpha = 1; }
-    let ox = e.kb || 0, wu = 0; if (e.atkT >= 0) { const u = e.atkT / e.dur; ox += u < .5 ? 2.6 * Math.sin(u / .5 * 1.57) : -3 * Math.sin((u - .5) / .5 * 3.14); wu = u < .5 ? 1 : 0; }
+    let ox = e.kb || 0, wu = 0, oy = 0, rotE = 0;
+    { const id = e.id, ph = r.t + e.seed;
+      if (e.moving) { if (e.kind === 'wolf' || id === 'boar') { oy = -Math.abs(Math.sin(ph * 11)) * 2.2; rotE = Math.sin(ph * 11) * .04; } else if (e.kind === 'bear') { ox += Math.sin(ph * 5) * .8; rotE = Math.sin(ph * 5) * .03; } else if (id === 'utoplenyk') { ox += Math.sin(ph * 3) * 1.2; rotE = Math.sin(ph * 3) * .06; } else if (e.kind === 'human') oy = -Math.abs(Math.sin(ph * 9)) * .8; }
+      if (id === 'mara' || id === 'kikimora' || id === 'chornyi') { oy = -3 - Math.sin(ph * 2.4) * 1.6; }
+      if (e.boss) { const f = e.hp / e.max, phn = f < .33 ? 2 : f < .66 ? 1 : 0; if ((e.ph | 0) < phn) { e.ph = phn; shake(2.6); ringFx(e.x, GY - 20, '#ff4a3a', 34); fx(e.x, GY - 56 * e.sc, 'text', phn === 2 ? 'Розлючений!' : 'Лютішає!', '#ff6a4a'); snd('warn'); } if (e.ph) { ctx.fillStyle = '#ff3a2a'; ctx.globalAlpha = .12 + .07 * Math.sin(r.t * 5); ctx.beginPath(); ctx.ellipse(Math.round(e.x - r.cam), GY, 14 * e.sc + e.ph * 3, 3 + e.ph, 0, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; } }
+      if (e.mW > 0) { const u = 1 - Math.min(1, e.mW / 1.2); ctx.strokeStyle = '#ff5a3a'; ctx.globalAlpha = .55; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(Math.round(e.x - r.cam), GY, 8 + u * 30, 2 + u * 5, 0, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
+    } if (e.atkT >= 0) { const u = e.atkT / e.dur; ox += u < .5 ? 2.6 * Math.sin(u / .5 * 1.57) : -3 * Math.sin((u - .5) / .5 * 3.14); wu = u < .5 ? 1 : 0; }
     if (!e.atkT || e.atkT < 0) ox += Math.sin((r.t + e.seed) * 2.2) * .25;
-    drawSpr(s, e.x + ox, GY, true, e.sc, e.flash > 0);
+    drawSpr(s, e.x + ox, GY + oy, true, e.sc, e.flash > 0, rotE);
     if ((wu && (e.boss || e.elite)) || e.mW > 0) { const wx = Math.round(e.x - r.cam), wy = GY - 50 * Math.max(1, e.sc * .75) - 6 - (r.t * 14 % 2); ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('!', wx + 1, wy + 1); ctx.fillStyle = (r.t * 12 | 0) % 2 ? '#ff4a3a' : '#ffd84a'; ctx.fillText('!', wx, wy); }
     if (e.elite) { ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(e.name, Math.round(e.x - r.cam) + 1, GY - 46 * Math.max(1, e.sc * .7) + 1); ctx.fillStyle = e.elite.c; ctx.fillText(e.name, Math.round(e.x - r.cam), GY - 46 * Math.max(1, e.sc * .7)); }
     if ((!e.boss && e.hp < e.max) || e.elite) { const bx = Math.round(e.x - r.cam) - 8, by = GY - 36 * Math.max(1, e.sc * .7) - 2; ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 18, 4); ctx.fillStyle = '#b02a2a'; ctx.fillRect(bx, by, Math.max(1, Math.round(16 * e.hp / e.max)), 2); }
@@ -889,9 +895,12 @@ function renderScene() {
   if (h.atk) pose = { atk: Math.round(h.atk.t / h.atk.dur * 8) / 8 };
   else if (h.state === 'walk') pose = { moving: 1, walk: Math.floor(r.t * 9) % 4 };
   else pose = { idle: Math.floor(r.t * 3) % 4 };
+  if (!h.atk) { if (h.blockT > 0) pose = { block: 1 }; else if (h.dodgeT > 0) pose = { dodge: 1 }; }
   if (r.state === 'dead') pose = { idle: 1 };
   { let hx = h.x, hy = GY, rot = 0, hf = false;
     if (h.hurtT > 0) { hx -= 2.2 * Math.min(1, h.hurtT / .18); hf = h.hurtT > .12; }
+    if (h.dodgeT > 0 && !h.atk) hx -= 5 * Math.sin(Math.min(1, h.dodgeT / .3) * 3.14);
+    if (h.blockT > 0 && !h.atk) hx -= 1.2;
     if (h.atk) { const u = h.atk.t / h.atk.dur; hx += u < .55 ? -1.2 * (u / .55) : 2.8 * Math.sin((u - .55) / .45 * 3.14); }
     if (r.state === 'dead') { const dt2 = Math.min(1, (r.endT || 0) / .6); rot = -1.5 * dt2 * dt2 * (3 - 2 * dt2); hx -= 6 * dt2; hy += 2 * dt2; }
     else if (r.state === 'victory') { const vt = (r.endT || 0); hy -= Math.abs(Math.sin(vt * 5)) * 6 * Math.max(0, 1 - vt / 2.2); }
