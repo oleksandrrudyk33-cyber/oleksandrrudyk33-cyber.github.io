@@ -752,7 +752,7 @@ function render() {
   ctx.restore();
   if (P.gfx > 0) postFx();
 }
-const WEATHER = { autumn: 'leaf', night: 'mist', forest: 'leaf', winter: 'snow', ruins: 'ember', steppe: 'dust', swamp: 'mist', mountain: 'snow' };
+const WEATHER = { cave: 'mist', coast: 'dust', autumn: 'leaf', night: 'mist', forest: 'leaf', winter: 'snow', ruins: 'ember', steppe: 'dust', swamp: 'mist', mountain: 'snow' };
 function drawAtmos(bk, B, t) {
   const x0 = view.x, w = view.w, y0 = -view.top, hh = view.h, cam = R ? R.cam || 0 : t * 38, wt = WEATHER[bk];
   if (!B.dark && bk !== 'ruins') {   // птахи

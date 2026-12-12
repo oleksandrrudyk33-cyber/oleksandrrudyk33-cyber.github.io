@@ -344,8 +344,8 @@ const STAGES_B = [
 const STAGES_C = [
   { n: 'Бортницький бір', biome: 'autumn', pool: { wolf: 2, lynx: 2, bandit: 2 }, boss: { n: 'Кудеяр-розбійник', kind: 'human', big: 2, e: 'bandit', look: { body: 'leather', bodyMain: '#3a4a2a', helm: 'cap', boots: 'shoes', wType: 'axe', wTier: 2, skin: '#d6a07a', hair: '#2f2418', beard: 1 } } },
   { n: 'Рибальське село', biome: 'autumn', pool: { boar: 2, bandit: 2, wolf: 2 }, boss: { n: 'Ватажок ватаги', kind: 'human', big: 2, e: 'bandit', look: { body: 'leather', bodyMain: '#5a4a38', helm: 'cap', boots: 'shoes', wType: 'club', wTier: 2, skin: '#d6a07a', hair: '#4a3020', beard: 1 } } },
-  { n: 'Печерний монастир', biome: 'night', pool: { upyr: 3, shaman: 2, bandit: 1 }, boss: { n: 'Чорний чернець', kind: 'human', big: 2, e: 'shaman', look: { body: 'rags', bodyMain: '#1e1a22', helm: 'cap', boots: 'lapti', wType: 'club', wTier: 2, skin: '#cdbfa8', hair: '#8a8a8a', beard: 1 } } },
-  { n: 'Броди Дніпра', biome: 'river', pool: { pecheneg: 3, archer: 2, bandit: 1 }, boss: { n: 'Хан-лучник', kind: 'human', big: 2, e: 'archer', look: { body: 'leather', bodyMain: '#7a5a2e', helm: 'fur', boots: 'shoes', wType: 'bow', wTier: 3, skin: '#c99a68', hair: '#1c1410', beard: 1 } } },
+  { n: 'Печерний монастир', biome: 'cave', pool: { upyr: 3, shaman: 2, bandit: 1 }, boss: { n: 'Чорний чернець', kind: 'human', big: 2, e: 'shaman', look: { body: 'rags', bodyMain: '#1e1a22', helm: 'cap', boots: 'lapti', wType: 'club', wTier: 2, skin: '#cdbfa8', hair: '#8a8a8a', beard: 1 } } },
+  { n: 'Тмутараканський берег', biome: 'coast', pool: { pecheneg: 3, archer: 2, bandit: 1 }, boss: { n: 'Хан-лучник', kind: 'human', big: 2, e: 'archer', look: { body: 'leather', bodyMain: '#7a5a2e', helm: 'fur', boots: 'shoes', wType: 'bow', wTier: 3, skin: '#c99a68', hair: '#1c1410', beard: 1 } } },
   { n: 'Туровські болота', biome: 'swamp', pool: { rusalka: 2, bog: 3, upyr: 1 }, boss: { n: 'Болотний король', kind: 'bog', big: 2 } },
   { n: 'Кам\'яна гряда', biome: 'mountain', pool: { wolf: 2, bear: 2, archer: 2 }, boss: { n: 'Горний ведмідь', kind: 'bear', big: 2, pal: 'werebear' } },
   { n: 'Нічний обоз', biome: 'night', pool: { tat: 3, bandit: 2, archer: 2 }, boss: { n: 'Король татів', kind: 'human', big: 2, e: 'tat', look: { body: 'leather', bodyMain: '#22222c', helm: 'cap', boots: 'shoes', wType: 'sword', wTier: 4, skin: '#d9a98a', hair: '#1c1410', beard: 1 } } },
@@ -393,6 +393,8 @@ const BIOMES = {
   ruins: { sky: ['#4a2a2e', '#d98a52'], far: '#4e3c3e', mid: '#3c3032', ground: '#40363a', ground2: '#2f2729', path: '#5e4c46', obj: 'wall', tree: 'wall', dark: .1, fog: 1 },
   autumn: { sky: ['#8a9ab0', '#f2d8a8'], far: '#b08a4e', mid: '#9a7a3e', ground: '#7a8a3a', ground2: '#667a30', path: '#9a7a4a', obj: 'oak', tree: 'autumn', leaf: '#c9822a' },
   night: { sky: ['#0e1a3a', '#3a4a78'], far: '#1c2a44', mid: '#16223a', ground: '#27402f', ground2: '#1c3226', path: '#4a4234', obj: 'hut', tree: 'night', dark: .55, fog: 1 },
+  cave: { sky: ['#120c10', '#2e2026'], far: '#2a1e22', mid: '#1e161a', ground: '#3a2c2a', ground2: '#2a1f1e', path: '#4e3e36', obj: 'stalag', tree: 'cave', cave: 1, dark: .2, fog: 1 },
+  coast: { sky: ['#6aa8d8', '#e8f2f8'], far: '#7fb0c8', mid: '#c9b27a', ground: '#d8c48a', ground2: '#c4ae74', path: '#b89a62', obj: 'kurgan', tree: 'coast', river: 1, coast: 1 },
   city: { sky: ['#f2a65a', '#ffe3ae'], far: '#c79868', mid: '#a67c52', ground: '#8a7a62', ground2: '#75664f', path: '#9b8a70', obj: 'wall', tree: 'wall' }
 };
 
@@ -491,6 +493,6 @@ const RANKS = [
   { n: 'Князь', d: 'Володар Києва, що сидить на золотому столі.', req: { lv: 33, gold: 20000, camp: 36, bld: { terem: 6 }, wt: 4, at: 4, boss: 30 } }
 ];
 /* нові вороги додаються до пулів за біомом: ширше різноманіття боїв */
-(() => { const add = { forest: ['hunter'], river: ['hunter', 'slinger'], swamp: ['mara'], ruins: ['mara', 'monk'], road: ['druzhyna', 'slinger'], city: ['druzhyna', 'monk'], steppe: ['slinger'], mountain: ['slinger', 'werewolf'], winter: ['werewolf', 'hunter'], village: [], autumn: ['hunter'], night: ['mara', 'monk', 'druzhyna'] };
+(() => { const add = { forest: ['hunter'], river: ['hunter', 'slinger'], swamp: ['mara'], ruins: ['mara', 'monk'], road: ['druzhyna', 'slinger'], city: ['druzhyna', 'monk'], steppe: ['slinger'], mountain: ['slinger', 'werewolf'], winter: ['werewolf', 'hunter'], village: [], autumn: ['hunter'], cave: ['upyr', 'mara'], coast: ['slinger', 'varyag'], night: ['mara', 'monk', 'druzhyna'] };
   STAGES.forEach((s, i) => { if (i % 8 < 2 && i < 8) return; (add[s.biome] || []).forEach((id, k) => { if (!(id in s.pool) && (i + k) % 2 === 0) s.pool[id] = 1; }); }); })();
 const rankReq = n => Math.min(RANKS.length - 1, Math.floor((n - 1) / 4));   // чин, потрібний для рівня n
