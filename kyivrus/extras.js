@@ -46,6 +46,7 @@ const EXT = (() => {
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.cm = Math.max(0, Math.min(10, Math.round(+s.cm || 0)));
+      o.ch = { i: Math.max(0, Math.min(99, Math.round(+(s.ch && s.ch.i) || 0))), s: Math.max(0, Math.min(2, Math.round(+(s.ch && s.ch.s) || 0))), h: Math.max(0, Math.min(1e9, Math.round(+(s.ch && s.ch.h) || 0))), d: s.ch && s.ch.d ? 1 : 0 };
       o.ss = {}; if (s.ss && typeof s.ss === 'object') { let c = 0; for (const k in s.ss) if (c++ < 80 && s.ss[k]) o.ss[String(k).slice(0, 40)] = 1; }
       o.sc = []; for (let i = 0; i < 6; i++) o.sc.push(s.sc && (s.sc[i] === 0 || s.sc[i] === 1) ? s.sc[i] : -1);
       o.stat = {}; if (s.stat && typeof s.stat === 'object') for (const k in s.stat) if (/^[a-z_]+$/.test(k)) o.stat[k] = Math.max(0, Math.min(1e9, Math.round(+s.stat[k] || 0)));
@@ -82,12 +83,38 @@ const EXT = (() => {
     }
     return out;
   }
+  /* ---------- ланцюжки завдань: кілька кроків із сюжетом ---------- */
+  const CH = [
+    { n: 'Помста за село', tx: ['Старий староста просить помститися ватазі, що спалив хутір.', 'Вистеж ватажка й здолай його.', 'Віддай викуп вдовам.'], st: [['kill', .9], ['boss', .5], ['gold', .9]] },
+    { n: 'Княжий гонець', tx: ['Гонець просить розчистити шлях від розбійників.', 'Знайди для нього припаси на дорогу.', 'Доведи гінця до Києва живим.'], st: [['elite', 1], ['loot', 1], ['stage', 1]] },
+    { n: 'Обоз купця', tx: ['Купець з Корсуня втратив товари на шляху.', 'Відбий його скрині у розбійників.', 'Поверни крам і візьми винагороду.'], st: [['kill', 1.1], ['chest', 1], ['gold', 1.1]] },
+    { n: 'Полювання на перевертня', tx: ['Селяни бачили вовкулаку біля хутора.', 'Пройди нічні рівні й знайди слід.', 'Здолай чудовисько.'], st: [['beast', 1], ['stage', 1], ['boss', .7]] },
+    { n: 'Слава дружини', tx: ['Воєвода вчить тебе приймати удари.', 'Покажи майстерність у бою.', 'Здобудь трофеї на згадку.'], st: [['dodge', 1.2], ['crit', 1], ['loot', 1.2]] },
+    { n: 'Таємниця волхва', tx: ['Волхв кличе тебе до священного гаю.', 'Збери знаки доль на дорозі.', 'Розгадай останню загадку.'], st: [['event', 1], ['riddle', 1], ['perk', 1]] },
+    { n: 'Залізна присяга', tx: ['Коваль бере тебе в учні.', 'Прокачай зброю й обладунки.', 'Доведи, що вмієш битися.'], st: [['forge', 1], ['elite', 1.2], ['boss', .8]] },
+    { n: 'Київська змова', tx: ['Хтось шепоче про зраду при дворі.', 'Усуни зрадницьких ватажків.', 'Покажи князеві докази.'], st: [['elite', 1.3], ['boss', 1], ['stage', 1.3]] }
+  ];
+  const chNeed = (c, s) => { const d = CH[c].st[s], q = QT[d[0]], ms = Math.max(1, P.maxStage | 0); return Math.max(2, Math.round((q.base + q.sc * dn(ms)) * d[1] * (1 + s * .25) * (d[0] === 'gold' ? (1 + dn(ms) * .35) : 1) * (d[0] === 'boss' ? 1 : 1))); };
+  const chRw = (s) => Math.round((90 + 40 * dn(Math.max(1, P.maxStage | 0))) * (1 + s * .8));
+  function chStep() { const x = ensure(); if (!x.ch) x.ch = { i: 0, s: 0, h: 0, d: 0 }; const c = x.ch; return c.i < CH.length ? c : null; }
+  function chClaim() {
+    const x = ensure(), c = chStep(); if (!c || !c.d) return; const rw = chRw(c.s); P.gold += rw; let tx = '+' + fmt(rw) + ' з.';
+    if (c.s === 2) { const it = genItem(dn(Math.max(1, P.maxStage | 0)), { min: 2, boost: 1.2 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' і ' + it.name; } else P.gold += sellPrice(it); }
+    c.d = 0; c.h = 0; c.s++; if (c.s > 2) { c.s = 0; c.i++; tx += '. Ланцюжок завершено!'; }
+    snd('perk'); save(); toast('Ланцюжок завдань: <b>' + tx + '</b>', 'big'); showQuests();
+  }
+  function chHtml() {
+    const c = chStep(); if (!c) return '<h3>Княжі справи</h3><p class="hint">Усі ланцюжки завдань завершено. Слава тобі, воїне!</p>';
+    const d = CH[c.i], need = chNeed(c.i, c.s), have = Math.min(need, c.h);
+    return '<h3>Княжа справа: ' + d.n + ' <small>(' + (c.s + 1) + '/3)</small></h3><p class="flavor" style="margin:2px 0 6px">' + d.tx[c.s] + '</p><div class="qrow' + (c.d ? ' dn' : '') + '"><div class="qn">' + QT[d.st[c.s][0]].n(fmt(need)) + '</div><div class="qp"><div class="pb"><i style="width:' + Math.round(have / need * 100) + '%"></i></div><span>' + fmt(have) + ' / ' + fmt(need) + '</span></div><div class="qr">' + fmt(chRw(c.s)) + ' з.' + (c.s === 2 ? ' + річ' : '') + '</div>' + (c.d ? '<button class="btn" data-a="chclaim">Забрати</button>' : '') + '</div>';
+  }
   function qEv(type, amt) {
     if (!P) return; ensure(); amt = amt || 1; let hit = false;
     for (const l of [P.x.q, P.x.wq]) for (const q of l) if (q.t === type && !q.done) { q.have = Math.min(q.need, q.have + amt); if (q.have >= q.need) { q.done = 1; hit = true; } }
+    { const c = chStep(); if (c && !c.d && CH[c.i].st[c.s][0] === type) { c.h += amt; if (c.h >= chNeed(c.i, c.s)) { c.d = 1; hit = true; } } }
     if (hit && typeof toast === 'function') { toast('<b style="color:#ffd84a">Завдання виконано!</b> <span class="dim">Забери нагороду в таборі</span>', 'big'); snd('perk'); }
   }
-  function claimable() { ensure(); return [P.x.q, P.x.wq].some(l => l.some(q => q.done === 1)); }
+  function claimable() { ensure(); const c = chStep(); return !!(c && c.d) || [P.x.q, P.x.wq].some(l => l.some(q => q.done === 1)); }
   function claim(i, weekly) {
     const q = (weekly ? P.x.wq : P.x.q)[i]; if (!q || q.done !== 1) return; q.done = 2; P.gold += q.rw;
     let tx = '+' + fmt(q.rw) + ' з.';
@@ -98,7 +125,7 @@ const EXT = (() => {
     const row = (q, i, wk) => '<div class="qrow' + (q.done === 2 ? ' dn' : '') + '"><div class="qn">' + QT[q.t].n(fmt(q.need)) + '</div><div class="qp"><div class="pb"><i style="width:' + Math.round(q.have / q.need * 100) + '%"></i></div><span>' + fmt(q.have) + ' / ' + fmt(q.need) + '</span></div>' +
       '<div class="qr">' + fmt(q.rw) + ' з.' + (q.item ? ' + річ' : '') + '</div>' + (q.done === 1 ? '<button class="btn" data-a="qclaim" data-i="' + i + '" data-w="' + (wk ? 1 : 0) + '">Забрати</button>' : q.done === 2 ? '<span class="dim">Отримано</span>' : '') + '</div>';
     const x = ensure();
-    return '<h3>Завдання князя (щодня)</h3>' + x.q.map((q, i) => row(q, i, 0)).join('') + '<h3>Княже веління (тиждень)</h3>' + x.wq.map((q, i) => row(q, i, 1)).join('');
+    return chHtml() + '<h3>Завдання князя (щодня)</h3>' + x.q.map((q, i) => row(q, i, 0)).join('') + '<h3>Княже веління (тиждень)</h3>' + x.wq.map((q, i) => row(q, i, 1)).join('');
   }
 
   /* ---------- повернення після відсутності ---------- */
@@ -613,7 +640,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, fcm() { showComp(); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },

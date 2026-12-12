@@ -16,7 +16,7 @@ const SAVE_KEY = 'zolotyi_stil_v1';
 /* ---------- допоміжні для рівнів ---------- */
 const stIdx = n => { const i = (n - 1) % STAGES.length; return P && P.ord && P.ord.length === STAGES.length ? P.ord[i] : i; };
 const stageDef = n => STAGES[stIdx(n)];
-const makeOrder = () => { const L = STAGES.length, pa = L / 5, o = []; for (let a = 0; a < 5; a++) { const idx = []; for (let i = 0; i < pa; i++) idx.push(a * pa + i); const fixed = a === 4 ? idx.pop() : null; for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } if (fixed != null) idx.push(fixed); o.push(...idx); } return o; };
+const makeOrder = () => { const L = STAGES.length, pa = L / 5, o = []; for (let a = 0; a < 5; a++) { const idx = []; for (let i = 0; i < pa; i++) idx.push(a * pa + i); const fixed = a === 4 ? idx.pop() : null; const sh = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }; if (a === 0) { const easy = sh(idx.slice(0, 8)), head = easy.slice(0, 3), rest = sh(idx.filter(v => !head.includes(v))); o.push(...head, ...rest); continue; } sh(idx); if (fixed != null) idx.push(fixed); o.push(...idx); } return o; };
 const validOrder = o => { const L = STAGES.length; if (!Array.isArray(o) || o.length !== L) return null; const seen = new Set(); for (const v of o) { if (!Number.isInteger(v) || v < 0 || v >= L || seen.has(v)) return null; seen.add(v); } const pa = L / 5; for (let i = 0; i < L; i++) if (Math.floor(o[i] / pa) !== Math.floor(i / pa)) return null; return o.slice(); };
 const NS = STAGES.length;
 const DNK = 75 / (NS - 1);   // 100 рівнів = ріст складності до «76-го» старого
@@ -196,7 +196,10 @@ const ACH = [];
   A('boss1', 'Перший бій із володарем', 'Переможи 1 боса', 1, () => P.st.bosses | 0, 1); A('boss2', 'Ловець чудовиськ', 'Переможи 8 босів', 8, () => P.st.bosses | 0, 2);
   A('boss3', 'Погибель Змія', 'Переможи 30 босів', 30, () => P.st.bosses | 0, 3); A('boss4', 'Той, кого бояться боси', 'Переможи 100 босів', 100, () => P.st.bosses | 0, 4);
   A('stg1', 'У дорогу', 'Пройди 3 рівні', 3, () => P.maxStage - 1, 1); A('stg2', 'Дійшов до Києва', 'Пройди ' + NS + ' рівнів', NS, () => P.maxStage - 1, 2);
-  A('stg3', 'Друге коло', 'Пройди 60 рівнів', 60, () => P.maxStage - 1, 3); A('stg4', 'Незламний', 'Пройди 120 рівнів', 120, () => P.maxStage - 1, 4);
+  A('stg3', 'Друге коло', 'Пройди 150 рівнів', 150, () => P.maxStage - 1, 3); A('stg4', 'Незламний', 'Пройди 250 рівнів', 250, () => P.maxStage - 1, 4);
+  A('stq1', 'Чверть шляху', 'Пройди 25 рівнів', 25, () => P.maxStage - 1, 1); A('stq2', 'Півшляху до Києва', 'Пройди 50 рівнів', 50, () => P.maxStage - 1, 2); A('stq3', 'Три чверті', 'Пройди 75 рівнів', 75, () => P.maxStage - 1, 3);
+  A('bs1', 'Звіролов', 'Переможи 25 босів', 25, () => P.st.bosses | 0, 1); A('bs2', 'Гроза ватажків', 'Переможи 60 босів', 60, () => P.st.bosses | 0, 2); A('bs3', 'Легенда боїв', 'Переможи 120 босів', 120, () => P.st.bosses | 0, 3);
+  A('en1', 'Книжник', 'Відкрий 10 довідок енциклопедії', 10, () => ENCY.filter(e => P.maxStage > e.at).length, 1); A('en2', 'Літописець', 'Відкрий усі довідки енциклопедії', ENCY.length, () => ENCY.filter(e => P.maxStage > e.at).length, 3);
   A('lv1', 'Дружинник', 'Досягни 10 рівня героя', 10, () => P.lv, 1); A('lv2', 'Воєвода', 'Досягни 25 рівня', 25, () => P.lv, 2);
   A('lv3', 'Витязь', 'Досягни 40 рівня', 40, () => P.lv, 3); A('lv4', 'Богатир', 'Досягни 60 рівня', 60, () => P.lv, 4);
   A('ch1', 'Шукач скринь', 'Відкрий 25 скринь', 25, () => P.st.chests | 0, 1); A('ch2', 'Скарбошукач', 'Відкрий 120 скринь', 120, () => P.st.chests | 0, 2); A('ch3', 'Володар скарбниць', 'Відкрий 500 скринь', 500, () => P.st.chests | 0, 3);
@@ -543,6 +546,7 @@ function step(dt) {
   // герой
   let target = null;
   for (const e of r.en) if (e.x - h.x <= S.reach + e.hw + 1 && (!target || e.x < target.x)) target = e;
+  { const hl = r.en.find(e => e.heal && !e.boss && e.hp > 0 && e.x - h.x <= S.reach + e.hw + 1); if (hl && target && target !== hl && !target.boss) target = hl; }   // лікарів б'ємо першими
   const front = r.en.length ? Math.min.apply(null, r.en.map(e => e.x)) : 1e9;
   const blockX = (() => { const ev = r.ev[r.ei]; return ev && ev.t !== 'pack' && ev.t !== 'boss' && !ev.done && !r.en.length ? ev.x - evOff(ev) : (r.bossSpawned ? r.L : 1e9); })();
   if (h.state === 'open') {
@@ -1156,13 +1160,17 @@ function bossPortrait(i) {
 const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function showJournal() {
   const sc = $('modalBox'), keep = sc.scrollTop, na = achCount();
-  const tabs = [['bestiary', 'Звіринець'], ['items', 'Скарбниця'], ['ach', 'Досягнення'], ['chron', 'Похід']].map(t => '<button class="btn tab' + (jtab === t[0] ? ' on' : '') + '" data-a="jtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
+  const tabs = [['bestiary', 'Звіринець'], ['items', 'Скарбниця'], ['ach', 'Досягнення'], ['ency', 'Енциклопедія'], ['chron', 'Похід']].map(t => '<button class="btn tab' + (jtab === t[0] ? ' on' : '') + '" data-a="jtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
   let body = '';
   if (jtab === 'bestiary') {
     const seen = Object.keys(P.bestiary).filter(k => /^b\d+$/.test(k) || BEST_ENEMIES.includes(k)).length;
     body = '<p class="hint" style="margin:0 0 8px">Відкрито: <b>' + seen + ' / ' + BEST_TOTAL + '</b></p><h3>Вороги</h3><div class="jg">' +
       BEST_ENEMIES.map(id => { const k = P.bestiary[id] | 0; return '<div class="jc' + (k ? '' : ' unk') + '"><img src="' + enemyPortrait(id) + '"><b>' + (k ? ENEMIES[id].n : '???') + '</b><span>' + (k ? 'переможено: ' + fmt(k) : 'не зустрінуто') + '</span></div>'; }).join('') +
       '</div><h3>Боси</h3><div class="jg">' + STAGES.map((s, i) => { const k = P.bestiary['b' + i] | 0; return '<div class="jc' + (k ? ' boss' : ' unk') + '"><img src="' + (k ? bossPortrait(i) : BLANK_IMG) + '"><b>' + (k ? s.boss.n : '???') + '</b><span>' + (k ? s.n + ' · ×' + fmt(k) : 'не переможено') + '</span></div>'; }).join('') + '</div>';
+  } else if (jtab === 'ency') {
+    const open_ = ENCY.filter(e => P.maxStage > e.at);
+    body = '<p class="hint" style="margin:0 0 8px">Відкрито довідок: <b>' + open_.length + ' / ' + ENCY.length + '</b>. Нові відкриваються з проходженням рівнів.</p><div class="ency">' +
+      ENCY.map(e => P.maxStage > e.at ? '<div class="jc" style="text-align:left;width:100%;margin:6px 0"><b>' + e.t + '</b><span style="display:block;white-space:normal">' + e.x + '</span></div>' : '<div class="jc unk" style="text-align:left;width:100%;margin:6px 0"><b>???</b><span>Відкриється після рівня ' + (e.at + 1) + '</span></div>').join('') + '</div>';
   } else if (jtab === 'chron') {
     body = chronicleHtml() + '<p class="hint">Пройдено рівнів: <b>' + Math.max(0, P.maxStage - 1) + ' / ' + NS + '</b></p>';
   } else if (jtab === 'items') {
