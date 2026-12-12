@@ -342,10 +342,10 @@ function tryEnter(o,d,t0){
   e.cars.push(c); S.cars.push(c); return 'ok';
 }
 function busEnter(route){ const e=E[route[0]]; if(e.closed) return false; const last=e.cars.length?e.cars[e.cars.length-1]:null; if(last&&last.s-e.cl<e.s0+3) return false;
-  let fr=0; for(const r of route) fr+=E[r].len/(E[r].vmax*S.wx); const c={id:S.nextId++,route,ri:0,s:0,v:2,vf:.78,wait:0,t0:S.t,free:fr,tk:-1,e,bus:1,dwE:-1,dwT:0};
+  let fr=0; for(const r of route) fr+=E[r].len/(E[r].vmax*S.wx); const c={id:S.nextId++,route,ri:0,s:0,v:2,vf:.86,wait:0,t0:S.t,free:fr,tk:-1,e,bus:1,dwE:-1,dwT:0};
   e.cars.push(c); S.cars.push(c); return true; }
 function spawnBuses(dt){ if(!TR.length) return; S.busT=(S.busT||0)+dt; if(S.busT<5) return; S.busT=0;
-  for(const r of TR){ const head=r.t==='bus'?(r.lvl===0?0:r.lvl===1?900:540):(r.lvl===0?1200:r.lvl===1?600:360); if(!head||!r.es||r.es.length<12) continue;
+  for(const r of TR){ const head=r.t==='bus'?(r.lvl===0?0:r.lvl===1?1200:720):(r.lvl===0?1500:r.lvl===1?800:480); if(!head||!r.es||r.es.length<12) continue;
     if(!r.nb) r.nb=S.t+Math.random()*head; if(S.t<r.nb) continue; r.nb=S.t+head*(.8+Math.random()*.4);
     if(!r.ends){ const c=r.lng, p=c.p; const nearNode=(x,y)=>{ let b=0,bd=1e18; for(const n of N){ const d=(n.x-x)**2+(n.y-y)**2; if(d<bd){bd=d;b=n.id;} } return b; }; r.ends=[nearNode(p[0],p[1]),nearNode(p[p.length-2],p[p.length-1])]; }
     const fw=Math.random()<.5, a=fw?r.ends[0]:r.ends[1], b=fw?r.ends[1]:r.ends[0]; if(a===b) continue;
@@ -383,7 +383,7 @@ function step(){
         vlim=Math.sqrt(turnSpeed(e,nx)**2+2*3*Math.max(0,dEnd));
         if(cross){ const l=nx.cars.length?nx.cars[nx.cars.length-1]:null; gap=dEnd+(l?l.s-nx.cl:60); } else gap=dEnd-.5;
       }
-      if(c.bus&&e.stop&&c.dwE!==e.id&&c.s>=e.len*.5){ c.dwE=e.id; c.dwT=S.t+(c.bus===1?14:10); }
+      if(c.bus&&e.stop&&c.dwE!==e.id&&c.s>=e.len*.5){ c.dwE=e.id; c.dwT=S.t+(c.bus===1?9:7); }
       if(c.bus&&c.dwT>S.t) vlim=0;
       let v=Math.min(e.vmax*S.wx*c.vf,c.v+2*DT,vlim);
       const sg=(gap-e.s0)/e.tau; if(sg<v) v=Math.max(0,sg);
@@ -662,7 +662,7 @@ function draw(){
         if(!c.col) c.col=PAL[(c.id*7)%PAL.length];
         ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(uy,ux));
         if(night&&c.v>.3){ ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(255,236,170,.16)'; ctx.beginPath(); ctx.moveTo(Lc*.45,-Wc*.3); ctx.lineTo(Lc*4.2,-Wc*1.7); ctx.lineTo(Lc*4.2,Wc*1.7); ctx.lineTo(Lc*.45,Wc*.3); ctx.fill(); ctx.globalCompositeOperation='source-over'; }
-        const LL=c.bus?Lc*2.1:Lc, WW=c.bus?Wc*1.1:Wc; if(c.bus){ ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(-LL/2+1,-WW/2+1.2,LL,WW); ctx.fillStyle=c.dwT>S.t?'#ffd24a':'#4da3ff'; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-LL/2,-WW/2,LL,WW,WW*.3); else ctx.rect(-LL/2,-WW/2,LL,WW); ctx.fill(); ctx.fillStyle='rgba(15,25,40,.6)'; ctx.fillRect(-LL*.35,-WW*.34,LL*.7,WW*.68); ctx.restore(); continue; }
+        const LL=c.bus?Lc*2.7:Lc, WW=c.bus?Wc*1.35:Wc; if(c.bus){ ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(-LL/2+1,-WW/2+1.2,LL,WW); ctx.fillStyle=c.dwT>S.t?'#ffd24a':'#4da3ff'; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-LL/2,-WW/2,LL,WW,WW*.3); else ctx.rect(-LL/2,-WW/2,LL,WW); ctx.fill(); ctx.fillStyle='rgba(235,245,255,.85)'; for(let q=0;q<4;q++) ctx.fillRect(-LL*.4+q*LL*.2,-WW*.3,LL*.13,WW*.6); ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=.8; ctx.strokeRect(-LL/2,-WW/2,LL,WW); ctx.restore(); continue; }
         ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(-Lc/2+1,-Wc/2+1.2,Lc,Wc);
         ctx.fillStyle=c.v<1?'#ff7b7b':c.col; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-Lc/2,-Wc/2,Lc,Wc,Wc*.35); else ctx.rect(-Lc/2,-Wc/2,Lc,Wc); ctx.fill();
         ctx.fillStyle='rgba(20,30,48,.55)'; ctx.fillRect(-Lc*.12,-Wc*.36,Lc*.3,Wc*.72);
@@ -803,7 +803,7 @@ const LEVELS=[
  {id:'free',name:'Вільна гра',desc:'Без цілей: сезони, зростання міста і випадкові ДТП. Дивіться прогноз і розвивайте мережу у своєму темпі.',budget:1500000,demand:100,days:0,target:0,events:[],accidents:true,calendar:true,growth:.01,unit:''},
  {id:'peak',name:'1. Година пік',desc:'Навантаження зростає з першого дня. Знайдіть вузькі місця за прогнозом і розшийте їх. Утримайте сильно затриманих поїздок у піки (07–10 і 16–19) в межах цілі 2 дні поспіль.',budget:1200000,demand:108,ramp0:.65,ramp:2,hold:2,days:6,target:.05,events:[]},
  {id:'bridge',name:'2. Міст на ремонті',desc:'Центральний міст закритий 07:00–19:00 щодня, а навантаження наростає. Перерозподіліть потоки й утримайте ціль 2 дні поспіль.',budget:2000000,demand:100,ramp0:.7,ramp:2,hold:2,days:7,target:.18,events:[{label:'Ремонт Центрального мосту',name:'Центральний міст',from:7,to:19}]},
- {id:'fest',name:'3. Фестиваль на Соборній',desc:'Соборна закрита 15:00–22:00, попит +25%. Витримайте ціль 2 дні поспіль.',budget:3000000,demand:125,ramp0:.7,ramp:2,hold:2,days:7,target:.22,events:[{label:'Фестиваль на Соборній',name:'Соборна вулиця',from:15,to:22}]},
+ {id:'fest',name:'3. Фестиваль на Соборній',desc:'Соборна закрита 15:00–22:00, попит +18%. Витримайте ціль 2 дні поспіль.',budget:3000000,demand:118,ramp0:.7,ramp:2,hold:2,days:7,target:.22,events:[{label:'Фестиваль на Соборній',name:'Соборна вулиця',from:15,to:22}]},
  {id:'rush',name:'4. Місто росте',desc:'Попит 115% і населення додає 2% щодня. Утримайте ціль 3 дні поспіль — без смуг, кілець і розумних світлофорів на великих перехрестях не обійтись.',budget:4000000,demand:115,ramp0:.7,ramp:2,hold:3,days:9,target:.2,growth:.02,events:[]},
  {id:'career',mode:'career',name:'Кар’єра: рік у Вінниці',desc:'12 місяців (1 місяць = 1 доба): сезони, зимова ожеледиця, студентський вересень, святковий шопінг у грудні, літні відпустки та населення, що зростає на 2% щомісяця. Утримайте ціль щонайменше в 9 місяцях з 12.',budget:2500000,demand:100,days:12,needGood:9,target:.07,events:[],accidents:true,calendar:true,growth:.02,unit:'міс.'},
 ];
