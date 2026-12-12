@@ -120,7 +120,7 @@ button i{font-style:normal}
   <div class="grp" id="layer"><button data-l="live" class="on">Трафік</button><button data-l="fc">Прогноз</button><button data-l="tr">Транспорт</button></div>
 </div>
 <div id="legend">швидко <i></i> затор</div>
-<div id="hint">Колесо / щипок — масштаб · тягніть — рух карти<br>Клік по дорозі чи перехрестю — апґрейд<br>Шар «Транспорт» — маршрути з OSM, клік по маршруту</div>
+<div id="hint">Колесо — масштаб · тягніть — рух карти<br>Клік по дорозі, перехрестю чи маршруту — апґрейд</div>
 <div id="tip"></div>
 <div id="tour" class="panel"></div>
 <div id="toast"></div>
@@ -309,6 +309,7 @@ function sigGreen(n,e){
   if(n.sig===0) return true;
   let g0=false,g1=false; for(const i of n.in){ if(E[i].grp===0)g0=true; else g1=true; }
   if(!(g0&&g1)) return true;
+  if(n.sig===1&&n.wave){ const Gm=40,Gc=20,Y=4,C=Gm+Gc+2*Y, t=(S.t+n.off)%C; return e.grp===n.mg?t<Gm:(t>=Gm+Y&&t<Gm+Y+Gc); }
   if(n.sig===1){ const G=28,Y=4,C=2*(G+Y); const t=(S.t+n.off)%C; const ph=t<G+Y?0:1; return ph===e.grp && (t%(G+Y))<G; }
   return S.t>=n.ylw && e.grp===n.cur;
 }
@@ -415,9 +416,9 @@ function waveNodes(g){ const m=new Map(); for(const e of g){ const n=N[e.b]; if(
 function greenWave(g){ const m=waveNodes(g); if(m.size<2) return toast('Для зеленої хвилі потрібно хоча б 2 світлофори з фіксованим циклом на цій вулиці (розумні світлофори працюють самі)'); const c=m.size*WAVE_COST; if(!spend(c,'node')) return;
   const ids=[...m.keys()], P=ids.map(i=>N[i]); let best=0,A=0,B=1; for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const d=Math.hypot(P[i].x-P[j].x,P[i].y-P[j].y); if(d>best){best=d;A=i;B=j;} }
   let ax=P[B].x-P[A].x, ay=P[B].y-P[A].y; const al=Math.hypot(ax,ay)||1; ax/=al; ay/=al; let fw=0,bw=0; for(const e of g){ const d=e.dxo*ax+e.dyo*ay; if(d>0) fw+=e.cars.length; else bw+=e.cars.length; } if(bw>fw){ ax=-ax; ay=-ay; }
-  const ord=ids.map(i=>({n:N[i],s:N[i].x*ax+N[i].y*ay,es:m.get(i)})).sort((a,b)=>a.s-b.s); const vf=Math.max(5,g.reduce((q,e)=>q+e.vmax,0)/g.length*.82); const G=28,Y=4,C=2*(G+Y); const prev=ord.map(o=>o.n.off); let cum=0;
-  ord.forEach((o,k)=>{ if(k>0) cum+=Math.hypot(o.n.x-ord[k-1].n.x,o.n.y-ord[k-1].n.y); const fe=o.es.find(e=>e.dxo*ax+e.dyo*ay>0)||o.es[0]; const phi=fe.grp===0?0:G+Y; o.n.off=((phi-cum/vf+2)%C+C)%C; o.n.wave=true; });
-  pushUndo(c,'node',()=>ord.forEach((o,k)=>{ o.n.off=prev[k]; o.n.wave=false; })); markStale(); toast(`🟢 Зелена хвиля налаштована: ${ord.length} світлофорів`); save(); updatePanel(); }
+  const ord=ids.map(i=>({n:N[i],s:N[i].x*ax+N[i].y*ay,es:m.get(i)})).sort((a,b)=>a.s-b.s); const vf=Math.max(5,g.reduce((q,e)=>q+e.vmax,0)/g.length*.82); const C=68; const prev=ord.map(o=>[o.n.off,o.n.wave,o.n.mg]); let cum=0;
+  ord.forEach((o,k)=>{ if(k>0) cum+=Math.hypot(o.n.x-ord[k-1].n.x,o.n.y-ord[k-1].n.y); const fe=o.es.find(e=>e.dxo*ax+e.dyo*ay>0)||o.es[0]; o.n.mg=fe.grp; o.n.off=((-cum/vf+3)%C+C)%C; o.n.wave=true; });
+  pushUndo(c,'node',()=>ord.forEach((o,k)=>{ o.n.off=prev[k][0]; o.n.wave=prev[k][1]; o.n.mg=prev[k][2]; })); markStale(); toast(`🟢 Зелена хвиля налаштована: ${ord.length} світлофорів`); save(); updatePanel(); }
 /* громадський транспорт: реальні маршрути OSM (трамвай, тролейбус, автобус) */
 const TT={tram:{n:'Трамвай',c:'#ff6b6b',w:.0011,v:7,c1:90000,c2:150000},trolleybus:{n:'Тролейбус',c:'#4da3ff',w:.0008,v:6.5,c1:70000,c2:120000},bus:{n:'Автобус / маршрутка',c:'#b9c3d1',w:.0004,v:6,c1:40000,c2:80000}};
 const TRLV=['Без змін','Частіші рейси','Виділена смуга й пріоритет'];
@@ -608,6 +609,7 @@ function draw(){
     for(const e of vis){ if(e.cls<2||e.lanes<2||e.len<20) continue; ctx.beginPath(); pathOf(e); ctx.stroke(); } ctx.setLineDash([]); ctx.lineCap='round';
     if(cam.k>.45){ ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.3; ctx.beginPath(); for(const e of vis){ if(!e.one||e.cls<1||e.len<40) continue; const step=Math.max(45,60), asz=Math.max(3,Math.min(6,cam.k*5)); for(let d=step/2; d<e.len-8; d+=step){ const a=carPos(e,d), b=carPos(e,Math.min(e.len,d+4)); const x=sx(a[0]),y=sy(a[1]); const ang=Math.atan2(sy(b[1])-y,sx(b[0])-x); ctx.moveTo(x-Math.cos(ang-.6)*asz,y-Math.sin(ang-.6)*asz); ctx.lineTo(x,y); ctx.lineTo(x-Math.cos(ang+.6)*asz,y-Math.sin(ang+.6)*asz); } } ctx.stroke(); }
     if(layer==='live') for(const n of N){ if(!n.sig||n.round) continue; const x=sx(n.x),y=sy(n.y); if(x<-30||y<-30||x>W+30||y>H+30) continue;
+      if(n.wave&&n.sig===1){ ctx.strokeStyle='rgba(60,255,147,.7)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,Math.max(7,cam.k*14),0,7); ctx.stroke(); }
       for(const i of n.in){ const e=E[i]; if(e.len<14) continue; const q=carPos(e,e.len-4), r=carPos(e,e.len-7); const qx=sx(q[0]),qy=sy(q[1]); const ax=qx-sx(r[0]), ay=qy-sy(r[1]); const al=Math.hypot(ax,ay)||1, ux=ax/al, uy=ay/al; const hw=Math.max(3,widthOf(e)*.5);
         ctx.strokeStyle='rgba(245,248,255,.75)'; ctx.lineWidth=Math.max(1,cam.k*2.2); ctx.beginPath(); ctx.moveTo(qx-uy*hw,qy+ux*hw); ctx.lineTo(qx+uy*hw,qy-ux*hw); ctx.stroke();
         const g=sigGreen(n,e); const hx=qx-uy*(hw+3), hy=qy+ux*(hw+3), rr=Math.max(2,Math.min(4.5,cam.k*5)); ctx.fillStyle=n.sig===2?'#4cc2ff':(g?'#3cff93':'#ff4d52'); ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(hx,hy,rr,0,7); ctx.fill(); ctx.shadowBlur=0; } } }
@@ -926,12 +928,12 @@ function missionHud(){ const lv=S.level, p=$('mission'); if(!lv||(!lv.days&&!S.e
 
 const SAVE_KEY='vinnytsia-traffic-v3';
 function save(){ try{ const ed={},nd={}; E.forEach(e=>{ if(e.lanes!==e.lanes0||e.vmax!==e.v0) ed[e.id]=[e.lanes,e.vmax]; }); N.forEach(n=>{ if(n.sig!==n.sig0||n.round) nd[n.id]=[n.sig,n.round?1:0]; });
-  localStorage.setItem(SAVE_KEY,JSON.stringify({ne:E.length,money:S.money,pots:S.pots,spent:S.spent,t:S.t,ed,nd,base:FC.base,lv:S.level&&S.level.id,day:S.day,evalDay:S.evalDay,accDay:S.accDay,won:S.won,dem:demandScale,good:S.good,streak:S.streak,hist:S.hist,diff:S.diff.id,scen:S.scen.id,auto:S.auto,autoDay:S.autoDay,autoUsed:S.autoUsed,wv:Object.fromEntries(N.filter(n=>n.wave).map(n=>[n.id,n.off])),tr:Object.fromEntries(TR.filter(t=>t.lvl).map(t=>[t.key,t.lvl]))})); }catch(e){} }
+  localStorage.setItem(SAVE_KEY,JSON.stringify({ne:E.length,money:S.money,pots:S.pots,spent:S.spent,t:S.t,ed,nd,base:FC.base,lv:S.level&&S.level.id,day:S.day,evalDay:S.evalDay,accDay:S.accDay,won:S.won,dem:demandScale,good:S.good,streak:S.streak,hist:S.hist,diff:S.diff.id,scen:S.scen.id,auto:S.auto,autoDay:S.autoDay,autoUsed:S.autoUsed,wv:Object.fromEntries(N.filter(n=>n.wave).map(n=>[n.id,[n.off,n.mg]])),tr:Object.fromEntries(TR.filter(t=>t.lvl).map(t=>[t.key,t.lvl]))})); }catch(e){} }
 function load(){ try{ const j=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!j||j.ne!==E.length||!j.lv)return false; const lv=LEVELS.find(l=>l.id===j.lv); if(!lv)return false;
   S.diff=DIFFS.find(d=>d.id===j.diff)||DIFFS[0]; S.scen=SCENS.find(c=>c.id===j.scen)||SCENS[0]; S.split=S.scen.split; S.pots=j.pots||[0,0]; S.spent=j.spent||0;
   S.level=lv; S.money=j.money; S.t=j.t; S.day=j.day||{sum:0,n:0}; S.evalDay=j.evalDay; S.accDay=j.accDay; S.won=!!j.won; S.good=j.good||0; S.streak=j.streak||0; S.hist=j.hist||[]; S.auto=j.auto||0; S.autoDay=j.autoDay??-1; S.autoUsed=!!j.autoUsed; setLevelFlags(lv);
   demandScale=j.dem||1; $('dem').value=Math.round(demandScale*100); $('demv').textContent=$('dem').value+'%';
-  for(const k in j.ed){ const e=E[k]; e.lanes=j.ed[k][0]; e.vmax=j.ed[k][1]; applyEdge(e); } for(const k in j.nd){ N[k].sig=j.nd[k][0]; N[k].round=!!j.nd[k][1]; } if(j.base)FC.base=j.base; for(const t of TR) t.lvl=(j.tr&&j.tr[t.key])||0; for(const k in (j.wv||{})){ N[k].off=j.wv[k]; N[k].wave=true; } resolveEvents(lv); return true; }catch(e){ return false; } }
+  for(const k in j.ed){ const e=E[k]; e.lanes=j.ed[k][0]; e.vmax=j.ed[k][1]; applyEdge(e); } for(const k in j.nd){ N[k].sig=j.nd[k][0]; N[k].round=!!j.nd[k][1]; } if(j.base)FC.base=j.base; for(const t of TR) t.lvl=(j.tr&&j.tr[t.key])||0; for(const k in (j.wv||{})){ N[k].off=j.wv[k][0]??j.wv[k]; N[k].mg=j.wv[k][1]||0; N[k].wave=true; } resolveEvents(lv); return true; }catch(e){ return false; } }
 
 /* -------------------------------------------------------------------- main */
 function hud(){
