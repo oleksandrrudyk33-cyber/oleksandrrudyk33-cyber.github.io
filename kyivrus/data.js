@@ -526,4 +526,19 @@ const RANKS = [
 /* нові вороги додаються до пулів за біомом: ширше різноманіття боїв */
 (() => { const add = { forest: ['hunter'], river: ['hunter', 'slinger'], swamp: ['mara'], ruins: ['mara', 'monk', 'chornyi'], road: ['druzhyna', 'slinger', 'luchnyk'], city: ['druzhyna', 'monk', 'vbogatyr'], steppe: ['slinger', 'luchnyk'], mountain: ['slinger', 'werewolf', 'vbogatyr'], winter: ['werewolf', 'hunter'], village: [], autumn: ['hunter'], cave: ['upyr', 'mara'], coast: ['slinger', 'varyag'], night: ['mara', 'monk', 'druzhyna', 'chornyi'] };
   STAGES.forEach((s, i) => { if (i % 8 < 2 && i < 8) return; (add[s.biome] || []).forEach((id, k) => { if (!(id in s.pool) && (i + k) % 2 === 0) s.pool[id] = 1; }); }); })();
+(() => {   // унікальні вигляд і прийоми для босів, що ділили одну модель
+  const L = (o) => Object.assign({ boots: 'boots', skin: '#d9a98a', hair: '#3a2a18', beard: 1 }, o);
+  const V = {
+    'Ватажок ватаги': { look: L({ body: 'leather', bodyMain: '#6a2a24', helm: 'fur', wType: 'sword', wTier: 2, cloak: '#3a2a20' }) },
+    'Ватажок розбійників': { mech: 'charge', look: L({ body: 'leather', bodyMain: '#3f4a2e', helm: 'cone', wType: 'axe', wTier: 3, boots: 'shoes' }) },
+    'Ватажок бунтівників': { mech: 'shell', look: L({ body: 'chain', bodyMain: '#6a6a78', helm: 'nasal', wType: 'sword', wTier: 3, shield: 'round', cloak: '#2f4a8a' }) },
+    'Кочовий беклярибек': { mech: 'charge', look: L({ body: 'lamellar', bodyMain: '#7a5a34', helm: 'cone', wType: 'saber', wTier: 4, skin: '#c99a68', hair: '#111', cloak: '#7a2a20' }) },
+    'Хан Кончак': { look: L({ body: 'lamellar', bodyMain: '#8a2a30', helm: 'aventail', wType: 'saber', wTier: 5, skin: '#c99a68', hair: '#111', cloak: '#b02a30' }) },
+    'Князь-суперник': { mech: 'shell', look: L({ body: 'royal', helm: 'royal', wType: 'sword', wTier: 5, shield: 'royal', beard: 1 }) },
+    'Королевич-зрадник': { mech: 'drain', look: L({ body: 'chain', bodyMain: '#2a2a3a', helm: 'aventail', wType: 'sword', wTier: 5, cloak: '#1c1c28', skin: '#e3b48e', hair: '#d8d8c8' }) },
+    'Зрадник-воєвода': { mech: 'quake', look: L({ body: 'lamellar', bodyMain: '#3a3a48', helm: 'nasal', wType: 'axe', wTier: 5, shield: 'kite', cloak: '#4a1a1a' }) },
+    'Бунтівний коваль': { mech: 'quake', look: L({ body: 'rags', bodyMain: '#4a3a2e', helm: null, wType: 'mace', wTier: 4, boots: 'iron', hair: '#2a1a10' }) }
+  };
+  STAGES.forEach(s => { const v = V[s.boss.n]; if (v) Object.assign(s.boss, v); });
+})();
 const rankReq = n => Math.min(RANKS.length - 1, Math.floor((n - 1) / 4));   // чин, потрібний для рівня n
