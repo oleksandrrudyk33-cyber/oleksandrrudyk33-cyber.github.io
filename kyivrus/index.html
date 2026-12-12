@@ -237,6 +237,98 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
 .rk{margin:6px 0}.rq{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-bottom:1px solid #4a3418;color:#d8a08a}.rq.ok{color:#a9e08a}.rq i{font-style:normal;opacity:.85;white-space:nowrap}
 .rl{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:center;justify-content:center;font-size:.85em}.rl span{padding:2px 6px;border:1px solid #4a3418;border-radius:3px;color:#8a7a5a}.rl span.dn{color:#d2a94a;border-color:#8a6a2a}.rl span.cu{background:#8e2412;color:#ffefb8;border-color:#d2a94a}.rl u{text-decoration:none;color:#6a5030}
 @media(max-width:560px){.map{grid-template-columns:1fr 1fr}.act{padding:4px 5px}.act h3{font-size:.85em;margin:2px 0}.lvl{padding:5px 6px;font-size:.78em;line-height:1.2;margin:3px 0}.lvl b{color:#d2a94a}}
+
+/* === Інтерфейс v2: пергамент, позолота, кована бронза, світло й рух === */
+:root{--c-tl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='rotate%280 17 17%29' fill='none' stroke='%23d8b052' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 31V12Q3 3 12 3H31'/%3E%3Cpath d='M9 31V15Q9 9 15 9H31' stroke='%238a2a18' stroke-width='1.2'/%3E%3Cpath d='M14 14q4-6 9-1' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%280 17 17%29'%3E%3Ccircle cx='6' cy='6' r='2.6' fill='%239a2616' stroke='%23d8b052' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");--c-tr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='rotate%2890 17 17%29' fill='none' stroke='%23d8b052' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 31V12Q3 3 12 3H31'/%3E%3Cpath d='M9 31V15Q9 9 15 9H31' stroke='%238a2a18' stroke-width='1.2'/%3E%3Cpath d='M14 14q4-6 9-1' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%2890 17 17%29'%3E%3Ccircle cx='6' cy='6' r='2.6' fill='%239a2616' stroke='%23d8b052' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");--c-bl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='rotate%28270 17 17%29' fill='none' stroke='%23d8b052' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 31V12Q3 3 12 3H31'/%3E%3Cpath d='M9 31V15Q9 9 15 9H31' stroke='%238a2a18' stroke-width='1.2'/%3E%3Cpath d='M14 14q4-6 9-1' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%28270 17 17%29'%3E%3Ccircle cx='6' cy='6' r='2.6' fill='%239a2616' stroke='%23d8b052' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");--c-br:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='rotate%28180 17 17%29' fill='none' stroke='%23d8b052' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 31V12Q3 3 12 3H31'/%3E%3Cpath d='M9 31V15Q9 9 15 9H31' stroke='%238a2a18' stroke-width='1.2'/%3E%3Cpath d='M14 14q4-6 9-1' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%28180 17 17%29'%3E%3Ccircle cx='6' cy='6' r='2.6' fill='%239a2616' stroke='%23d8b052' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E")}
+.box{position:relative;background:var(--c-tl) left 3px top 3px/26px 26px no-repeat,var(--c-tr) right 3px top 3px/26px 26px no-repeat,var(--c-bl) left 3px bottom 3px/26px 26px no-repeat,var(--c-br) right 3px bottom 3px/26px 26px no-repeat,linear-gradient(135deg,rgba(255,235,180,.07),transparent 38%),radial-gradient(130% 90% at 50% 0,#3e2818,#1a100a 78%);box-shadow:0 0 0 2px #0a0604,inset 0 0 0 3px #2a1a0c,inset 0 0 0 4px #8a6a30,inset 0 0 40px rgba(0,0,0,.45),0 18px 60px #000d,0 0 28px rgba(210,169,74,.12);scrollbar-width:thin;scrollbar-color:#8a6a30 #1a100a}
+.box::-webkit-scrollbar{width:7px}.box::-webkit-scrollbar-thumb{background:#8a6a30;border-radius:4px}.box::-webkit-scrollbar-track{background:#1a100a}
+/* появи й зникнення вікон */
+#modal.on{animation:mfade .2s ease-out}
+#modal.on .box{animation:mrise .3s cubic-bezier(.2,.9,.25,1.08)}
+#modal.on .box.swap{animation:mswap .2s ease-out}
+#modal.out{animation:mfadeo .17s ease-in forwards;pointer-events:none}
+#modal.out .box{animation:msink .17s ease-in forwards}
+@keyframes mfade{from{opacity:0}to{opacity:1}}@keyframes mfadeo{to{opacity:0}}
+@keyframes mrise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes msink{to{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes mswap{from{opacity:.35;transform:translateX(10px)}to{opacity:1;transform:none}}
+.box>*{animation:kin .35s ease-out backwards}
+.box>*:nth-child(2){animation-delay:.04s}.box>*:nth-child(3){animation-delay:.08s}.box>*:nth-child(4){animation-delay:.12s}.box>*:nth-child(n+5){animation-delay:.16s}
+.box.swap>*{animation:none}
+@keyframes kin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cards .card{animation:cin .4s cubic-bezier(.2,.9,.3,1.1) backwards}
+.cards .card:nth-child(2){animation-delay:.08s}.cards .card:nth-child(3){animation-delay:.16s}.cards .card:nth-child(4){animation-delay:.24s}
+@keyframes cin{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+/* пергаментні вставки: літописний текст */
+.story,.flavor{position:relative;color:#3a2410;text-shadow:0 1px 0 rgba(255,244,205,.45);background:radial-gradient(120% 140% at 50% 0,#ecd9a4,#d3b878 70%,#bf9f5c);border:1px solid #6a4a1c;border-radius:3px;padding:10px 14px;box-shadow:inset 0 0 0 2px rgba(255,244,205,.35),inset 0 0 16px rgba(110,70,20,.45),0 3px 8px rgba(0,0,0,.45);font-style:italic}
+.flavor{margin:6px 0 12px}
+.story:before,.flavor:before{content:"❦";position:absolute;left:50%;top:-9px;transform:translateX(-50%);font-style:normal;font-size:14px;line-height:14px;color:#9a2616;background:#d3b878;border:1px solid #6a4a1c;border-radius:50%;width:20px;height:20px;text-align:center;line-height:18px;text-shadow:none}
+.story:first-letter,.flavor:first-letter{font-size:1.55em;font-weight:700;color:#8a2210;font-style:normal}
+.hint{color:#bda878;font-style:italic;font-size:.84em}
+/* кнопки: підйом, блиск, тиснення */
+.btn{transition:transform .12s,filter .12s,box-shadow .15s;letter-spacing:.02em}
+@media(hover:hover){.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:inset 0 0 0 2px #2c1a0c,inset 0 0 0 3px rgba(210,169,74,.85),inset 0 1px 0 rgba(255,230,160,.4),0 4px 10px rgba(0,0,0,.55),0 0 12px rgba(210,169,74,.3)}}
+.btn:active:not(:disabled){transform:translateY(2px) scale(.975)}
+.btn.big:not(:disabled){animation:cta 2.6s ease-in-out infinite}
+@keyframes cta{0%,100%{box-shadow:inset 0 0 0 2px #2c1a0c,inset 0 0 0 3px rgba(210,169,74,.8),0 2px 0 #120904,0 0 0 rgba(255,190,90,0)}50%{box-shadow:inset 0 0 0 2px #2c1a0c,inset 0 0 0 3px rgba(255,220,120,1),0 2px 0 #120904,0 0 16px rgba(255,190,90,.55)}}
+.x{border-color:#8a6a30;background:linear-gradient(#4a2e18,#2c1a0c);color:#f2d98c;width:38px;height:38px;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,230,160,.2),0 2px 4px #000a;transition:transform .12s,filter .12s}.x:hover{filter:brightness(1.25)}.x:active{transform:scale(.92)}
+/* картки, плитки, підсвітка нагород */
+.card{transition:transform .14s,border-color .14s,box-shadow .14s;overflow:hidden}
+.card:active{transform:scale(.98)}
+.card.r1{border-color:#5aa6ea;box-shadow:inset 0 0 0 2px #140904,inset 0 0 18px rgba(74,163,255,.22),0 3px 8px rgba(0,0,0,.4)}
+.card.r2{border-color:#e8a438;box-shadow:inset 0 0 0 2px #140904,inset 0 0 22px rgba(255,165,38,.28),0 0 16px rgba(255,165,38,.35)}
+.card.r2:after,.card.r1:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,240,180,.22) 50%,transparent 65%);background-size:250% 100%;animation:shine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%{background-position:130% 0}60%,100%{background-position:-60% 0}}
+.card img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.tile,.slot{background:radial-gradient(circle at 50% 35%,#2e2016,#130c08);box-shadow:inset 0 0 8px rgba(0,0,0,.7),0 1px 0 rgba(255,230,160,.08);transition:transform .12s,box-shadow .12s}
+.tile:active,.slot:active{transform:scale(.94)}
+.tile.sel,.slot.sel{box-shadow:0 0 0 2px #ffd96a,0 0 12px rgba(255,217,106,.6)}
+.tile.hi3{animation:glow 2.4s ease-in-out infinite;--g:rgba(190,110,255,.65)}
+.tile.hi4{animation:glow 1.7s ease-in-out infinite;--g:rgba(255,190,70,.85)}
+@keyframes glow{0%,100%{box-shadow:inset 0 0 8px rgba(0,0,0,.7),0 0 3px var(--g)}50%{box-shadow:inset 0 0 8px rgba(0,0,0,.5),0 0 12px var(--g)}}
+.ic{background:linear-gradient(#26180f,#150d08);box-shadow:inset 0 0 0 1px rgba(255,230,160,.12),inset 0 0 14px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.4)}
+.in{text-shadow:0 1px 0 #000}
+/* підказки у спорядженні та чин-сходи */
+.rq{border-bottom:1px dotted #6a4a22}
+.setp,.jset,.ac,.bd2,.jc,.act{background:linear-gradient(#2a1a10,#170e08);border-color:#6a4a22;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,230,160,.08),0 2px 6px rgba(0,0,0,.35)}
+.ac.done,.bd2.maxed{box-shadow:inset 0 0 0 1px rgba(224,185,59,.4),0 0 10px rgba(224,185,59,.2)}
+.lvl{background:linear-gradient(#34221a,#221510);border-color:#6a4a22;border-radius:3px;transition:transform .1s,border-color .1s}.lvl:active:not(:disabled){transform:scale(.98)}
+.lvl.cur{box-shadow:0 0 10px rgba(255,217,106,.4);background:linear-gradient(#4a3220,#2e1d12)}
+.tab{border-radius:3px 3px 0 0;transition:filter .15s}.tab.on{box-shadow:inset 0 -3px 0 #d2a94a,inset 0 0 0 2px #2c1a0c,inset 0 0 0 3px rgba(210,169,74,.75)}
+.invhead{padding-bottom:6px;border-bottom:1px solid #6a4a22;margin-bottom:10px}
+.invhead .gold{padding:3px 10px;background:linear-gradient(#1a100a,#2a1a10);border:1px solid #8a6a30;border-radius:14px;box-shadow:inset 0 2px 4px #000a;font-size:.95em;white-space:nowrap}
+.gold b.cnt,.gold.up #goldTxt{color:#fff3a8;text-shadow:0 0 8px rgba(255,220,100,.9)}
+.sum b,.stats b{text-shadow:0 1px 0 #000}
+.pb,.pips u{box-shadow:inset 0 1px 2px #000a}
+.pb i{background:linear-gradient(#9ae07a,#4a9a3a)}.ac.done .pb i{background:linear-gradient(#ffe27a,#c9972a)}
+/* бій: HUD на пластинах з кутої бронзи */
+#hud .hl,#hud .hr,#hud .hc{position:relative}
+.hl{padding:.7cqw 1cqw;background:linear-gradient(#1c120ccc,#0e0805cc);border:1px solid #8a6a30;border-radius:3px;box-shadow:inset 0 0 0 1px #0a0604,0 2px 6px #000a}
+.hr{padding:.6cqw 1.2cqw;background:linear-gradient(#1c120ccc,#0e0805cc);border:1px solid #8a6a30;border-radius:3px;box-shadow:inset 0 0 0 1px #0a0604,0 2px 6px #000a}
+.gold{transition:transform .2s}.gold.up{transform:scale(1.12);transform-origin:right center}
+.gold:before{box-shadow:0 0 0 1px #5a4310,0 0 6px rgba(255,210,80,.6)}
+#goldTxt{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#stageTxt{text-shadow:0 1px 0 #000,0 0 6px #000,0 0 12px #000}
+.hp>div{transition:width .25s ease-out}
+.pk{transition:transform .15s}.pk:active{transform:scale(1.15)}
+#bossBar{padding:.4cqw 1.2cqw;background:linear-gradient(#2a0f20cc,#12060ccc);border:1px solid #9a6aca;border-radius:3px;box-shadow:0 0 14px rgba(150,70,220,.35)}
+.bs{border-color:#000;box-shadow:inset 0 0 0 1px #b48aea,inset 0 2px 3px rgba(0,0,0,.7)}
+.toast.big{box-shadow:0 0 14px rgba(224,185,59,.45),inset 0 1px 0 rgba(255,230,160,.2)}
+#btnSnd{border:1px solid #b08a3a;background:linear-gradient(#3a2616,#1a0f08)}
+/* вузький екран: головне читається одразу, дрібне стискається */
+@media(max-width:560px){
+  .box{padding:14px 12px 14px;background-size:22px 22px,22px 22px,22px 22px,22px 22px,auto,auto}
+  .x{width:42px;height:42px}
+  .invhead{gap:8px}.invhead h2{font-size:1.1em}.invhead h2:after{display:none}
+  .invhead .gold{padding:3px 8px;font-size:.85em}
+  .story,.flavor{padding:9px 11px;font-size:.95em}
+  .tools .btn,.forgep .btn{min-height:34px}
+  .tab{padding:8px 9px;font-size:.84em}
+  .stats{font-size:.8em}.stats span{font-size:.92em}
+  .fun .btn{flex:1 1 44%;padding:10px 6px}
+  .btns .btn{flex:1 1 40%}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -262,12 +354,12 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=90"></script>
-<script src="audio.js?v=90"></script>
-<script src="sprites.js?v=90"></script>
-<script src="sprites2.js?v=90"></script>
-<script src="extras.js?v=90"></script>
-<script src="game.js?v=90"></script>
+<script src="data.js?v=91"></script>
+<script src="audio.js?v=91"></script>
+<script src="sprites.js?v=91"></script>
+<script src="sprites2.js?v=91"></script>
+<script src="extras.js?v=91"></script>
+<script src="game.js?v=91"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
