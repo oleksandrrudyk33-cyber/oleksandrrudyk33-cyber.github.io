@@ -972,7 +972,7 @@ function updateHud(force) {
   $('xpFill').style.width = clamp(P.xp / xpNeed(P.lv) * 100, 0, 100) + '%';
   $('stageTxt').textContent = P.stage > 0 ? (P.ng ? '[Коло ' + (P.ng + 1) + '] ' : '') + R.n + '. ' + stageName(R.n) : '';
   $('progFill').style.width = clamp(h.x / R.L * 100, 0, 100) + '%';
-  $('goldTxt').textContent = fmt(P.gold);
+  if (gv == null || force) { gv = P.gold; $('goldTxt').textContent = fmt(P.gold); }
   const boss = R.en.find(e => e.boss);
   $('bossBar').style.display = boss ? 'block' : 'none';
   if (boss) { $('bossName').textContent = boss.name; $('bossFill').style.width = clamp(boss.hp / boss.max * 100, 0, 100) + '%'; }
@@ -986,8 +986,34 @@ const urlCache = {};
 function iconURL(kind) { return urlCache['i' + kind] || (urlCache['i' + kind] = SPR.iconCanvas(kind).toDataURL()); }
 function itemURL(it) { const k = 't' + it.base + it.rar; return urlCache[k] || (urlCache[k] = SPR.itemIcon(it, BASE).toDataURL()); }
 
-function openModal(html, cls) { $('modalBox').className = 'box ' + (cls || ''); $('modalBox').innerHTML = html; $('modal').classList.add('on'); ui.modal = true; }
-function closeModal() { const wasInv = ui.inv; $('modal').classList.remove('on'); ui.modal = false; ui.inv = false; ui.panel = null; if (wasInv && R && R.endModal && (R.state === 'victory' || R.state === 'dead')) openModal(R.endModal); }
+let modalOut = 0;
+function openModal(html, cls) {
+  const m = $('modal'), bx = $('modalBox'), was = m.classList.contains('on') && !m.classList.contains('out');
+  clearTimeout(modalOut); m.classList.remove('out');
+  bx.className = 'box ' + (cls || ''); bx.innerHTML = html; m.classList.add('on'); ui.modal = true;
+  if (was) { bx.classList.add('swap'); } else { bx.scrollTop = 0; }
+  bx.querySelectorAll('.gold b').forEach(el => { const v = +String(el.textContent).replace(/\D/g, ''); if (el.textContent.trim() !== '' && /^[\d\s\u00a0.,]+$/.test(el.textContent) && ui.lastGold != null && ui.lastGold !== v && P && v === P.gold) tweenNum(el, ui.lastGold, v, 600); });
+  if (P) ui.lastGold = P.gold;
+}
+function closeModal() {
+  const wasInv = ui.inv, m = $('modal'); ui.modal = false; ui.inv = false; ui.panel = null;
+  if (wasInv && R && R.endModal && (R.state === 'victory' || R.state === 'dead')) { openModal(R.endModal); return; }
+  if (!m.classList.contains('on')) return;
+  m.classList.add('out'); clearTimeout(modalOut); modalOut = setTimeout(() => { m.classList.remove('on', 'out'); }, 170);
+}
+function tweenNum(el, a, b, ms) {
+  const t0 = performance.now(); el.classList.add('cnt');
+  (function f(n) { const k = Math.min(1, (n - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(a + (b - a) * e)); if (k < 1 && el.isConnected) requestAnimationFrame(f); else { el.textContent = fmt(b); el.classList.remove('cnt'); } })(t0);
+}
+let gv = null, goldFl = 0;
+function tickGold(dt) {
+  if (!P) return; const el = $('goldTxt'); if (gv == null) gv = P.gold;
+  if (gv === P.gold) return;
+  if (P.gold > gv) { goldFl = .5; el.parentNode.classList.add('up'); }
+  gv += (P.gold - gv) * Math.min(1, dt * 7); if (Math.abs(P.gold - gv) < 1) gv = P.gold;
+  el.textContent = fmt(Math.round(gv));
+  if (gv === P.gold) setTimeout(() => el.parentNode.classList.remove('up'), 350);
+}
 
 function showPerkEvent(ev) {
   snd('event');
@@ -1274,7 +1300,7 @@ function renderInv() {
   const sc = $('modalBox').querySelector('.bag'); if (sc) bagScroll = sc.scrollTop;
   const S = R ? calcStats(P.equip, {}) : calcStats(P.equip, {});
   const slots = SLOTS.map(s => { const it = P.equip[s]; return '<button class="slot' + (ui.sel === (it && it.uid) && it ? ' sel' : '') + '" ' + (it ? 'data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '"' : 'disabled') + '>' + (it ? '<img src="' + itemURL(it) + '">' : '<span>' + SLOT_NAME[s] + '</span>') + (slotLv(s) ? '<i>+' + slotLv(s) + '</i>' : '') + (it && it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>'; }).join('');
-  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + '" data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (betterThanEquipped(it) ? '<u>▲</u>' : '') + (it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>').join('');
+  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + (it.rar >= 3 ? ' hi' + it.rar : '') + '" data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (betterThanEquipped(it) ? '<u>▲</u>' : '') + (it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>').join('');
   let detail = '<p class="hint">Торкнись предмета, щоб побачити характеристики.</p>';
   const [sel, isEq] = ui.sel ? findItem(ui.sel) : [null, false];
   if (sel) {
@@ -1402,7 +1428,7 @@ function frame(now) {
   moodT -= dt; if (moodT <= 0) { moodT = .5; try { SND.mood(curMood()); } catch (e) {} }
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
   achT += dt; if (achT > 1.5) { achT = 0; checkAch(); }
-  render(); updateHud();
+  tickGold(dt); render(); updateHud();
   requestAnimationFrame(frame);
 }
 
