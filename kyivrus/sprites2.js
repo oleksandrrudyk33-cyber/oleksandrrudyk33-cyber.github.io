@@ -386,6 +386,11 @@ const SPR2 = (() => {
     lynx: { fur: '#c9a36a', dark: '#4a3322', belly: '#efe0c4', eye: '#9be04a' },
     direboar: { fur: '#4a3a34', dark: '#1e1612', belly: '#7a6258', snout: '#c08080', eye: '#ff5a3a' },
     whitewolf: { fur: '#eef2f6', dark: '#9aa6b6', belly: '#ffffff', eye: '#5ac8ff' },
+    ashwolf: { fur: '#a8a49c', dark: '#58544e', belly: '#dcd8d0', eye: '#e8c24e' },
+    bloodwolf: { fur: '#7a3030', dark: '#341414', belly: '#b07068', eye: '#ffdd44' },
+    blackbear: { fur: '#2e2a2c', dark: '#121012', belly: '#4a4448', snout: '#6a5a5a', eye: '#e8c24e' },
+    ironboar: { fur: '#6a6a72', dark: '#2a2a30', belly: '#8a8a92', snout: '#b89a98', eye: '#ffb04a' },
+    deepbog: { fur: '#3a5a6a', dark: '#1a2f3a', belly: '#6a9aa0', eye: '#ff9a4a' },
     bog: { fur: '#5f9058', dark: '#2f4f32', belly: '#8cb86a', eye: '#ffe14a' }
   };
   function legsSwing(f) { return [[5, -5], [0, 0], [-5, 5], [0, 0]][f.leg | 0]; }

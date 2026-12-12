@@ -72,7 +72,7 @@ const EXT = (() => {
     hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 }
   };
   function genQuests(weekly) {
-    const keys = Object.keys(QT).filter(k => weekly || (k !== 'boss')); const out = [], cnt = weekly ? 3 : 3, ms = Math.max(1, P.maxStage | 0);
+    const keys = Object.keys(QT).filter(k => weekly || (k !== 'boss')); const out = [], cnt = weekly ? 3 : 3, ms = dn(Math.max(1, P.maxStage | 0));
     while (out.length < cnt) {
       const t = keys.splice(ri(0, keys.length - 1), 1)[0], d = QT[t];
       let need = Math.round((d.base + d.sc * ms * (t === 'kill' ? 1.2 : 1)) * (weekly ? 4.5 : 1) * (t === 'gold' ? (1 + ms * .35) : 1));
@@ -91,7 +91,7 @@ const EXT = (() => {
   function claim(i, weekly) {
     const q = (weekly ? P.x.wq : P.x.q)[i]; if (!q || q.done !== 1) return; q.done = 2; P.gold += q.rw;
     let tx = '+' + fmt(q.rw) + ' з.';
-    if (q.item) { const it = genItem(Math.max(1, P.maxStage), { min: weekly ? 2 : 1, boost: weekly ? 1.5 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' + ' + it.name; } else { P.gold += sellPrice(it); tx += ' + ' + fmt(sellPrice(it)) + ' з. (торба повна)'; } }
+    if (q.item) { const it = genItem(dn(Math.max(1, P.maxStage)), { min: weekly ? 2 : 1, boost: weekly ? 1.5 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' + ' + it.name; } else { P.gold += sellPrice(it); tx += ' + ' + fmt(sellPrice(it)) + ' з. (торба повна)'; } }
     snd('coin'); toast('Нагорода: <b>' + tx + '</b>', 'big'); save();
   }
   function questHtml() {
@@ -139,6 +139,18 @@ const EXT = (() => {
   }
   /* ---------- сюжетні рівні: розповідь перед боєм і вибір, що впливає на рівень ---------- */
   const STORY = {
+    'Млин на Ірпені': { x: 'Колесо млина крутиться само, хоч води немає. Мельник шепоче: «То водяник вернувся за боргом…»', o: [['Залишити хліб на греблі', 'f_hp'], ['Перевірити млин із мечем', 'f_atk']] },
+    'Печенізьке кочовище': { x: 'Хан Куря хизується кубком, оправленим у череп князя. Його воїни сміються, та їхні коні втомлені.', o: [['Ударити на світанку', 'f_atk'], ['Підпалити обози', 'f_gold']] },
+    'Деревлянська земля': { x: 'Деревляни ховаються в лісі: пам\'ятають Ольжину помсту. Стежка вкрита ловчими ямами.', o: [['Йти слід у слід за мисливцем', 'f_luck'], ['Пустити вперед щит', 'f_hp']] },
+    'Корсунь': { x: 'У портовому місті пахне ладаном і смолою. Грецький купець пропонує свій амулет за добру звістку.', o: [['Продати вістку', 'f_gold'], ['Взяти амулет', 'f_luck']] },
+    'Ніч Купала': { x: 'Дівчата пускають вінки по воді, парубки скачуть через вогонь. Та в кущах щось хихоче…', o: [['Скочити через вогонь', 'f_hp'], ['Піти на сміх у кущі', 'f_xp']] },
+    'Каяла': { x: 'На березі Каяли лежать стяги Ігоревого війська. Вітер доносить плач Ярославни з далекого Путивля.', o: [['Забрати стяг', 'f_atk'], ['Помолитися за полеглих', 'f_hp']] },
+    'Карпатський перевал': { x: 'Пастухи кажуть, що вночі над перевалом виє щось, схоже на людину. Вівці тримаються купи.', o: [['Лишитися на нічний дозор', 'f_xp'], ['Пройти перевал до світанку', 'f_atk']] },
+    'Битва на льоду': { x: 'Озеро скрипить під копитами. Попереду залізна стіна чужинців, позаду — рідна земля.', o: [['Тримати стрій', 'f_hp'], ['Ударити в обхід', 'f_atk']] },
+    'Спалене городище': { x: 'Попіл ще теплий. Хтось із вцілілих тягне тебе за рукав: «У погребі є зброя, та там темно…»', o: [['Спуститись у погріб', 'f_gold'], ['Допомогти пораненим', 'f_hp']] },
+    'Софійський собор': { x: 'Під золотими банями співає хор. У тіні колони стоїть чоловік, що не молиться — рахує охорону.', o: [['Стежити за ним', 'f_luck'], ['Помолитися перед боєм', 'f_hp']] },
+    'Київ палає': { x: 'Заграва над Подолом. Кияни виносять із вогню дітей і ікони. Тобі кричать: «Княже, веди!»', o: [['Вести людей до води', 'f_hp'], ['Гнати підпалювачів', 'f_atk']] },
+    'Змієва нора': { x: 'У глибині печери тліє вогонь, стіни вкриті лускою. Давня легенда стоїть перед тобою на повний зріст.', o: [['Вдарити першим', 'f_atk'], ['Дочекатися, поки він засне', 'f_luck']] },
     'Рідне село': { x: 'Над селом піднімається дим: вовки зарізали худобу. Староста дивиться на тебе з надією: «Ти ж не втечеш, Ярку?»', o: [['Взяти вила й піти слідами', 'whet'], ['Спершу наколоти дров для вечері', 'meal']] },
     'Дрімучий ліс': { x: 'Старий мисливець застерігає: у цьому лісі пропадають люди. Він простягає тобі оберіг із вовчого зуба.', o: [['Узяти оберіг', 'f_luck'], ['Відмовитися й іти сміливо', 'f_atk']] },
     'Болото': { x: 'Над трясовиною пливуть вогники. Кажуть, вони заводять мандрівників у багно, але й виводять до скарбів.', o: [['Піти за вогниками', 'f_gold'], ['Триматися стежки', 'f_hp']] },
@@ -207,7 +219,7 @@ const EXT = (() => {
     const o = R.evOpts && R.evOpts[+i]; if (!o || o.dis) return; R.evOpts = null; P.st.events = (P.st.events | 0) + 1; qEv('event'); closeModal(); R.state = 'run'; o.fn && o.fn();
   }
   function showNewEvent(key) {
-    const r = R, n = r.n, h = r.hero;
+    const r = R, n = r.dn, h = r.hero;
     if (key === 'shrine') {
       const cost = Math.round(40 + 22 * n);
       showChoice(key, [
@@ -374,12 +386,12 @@ const EXT = (() => {
     if (NEW_EVT.includes(ev.t)) { if (ev.t === 'spring') r.hero.hp = r.hero.max; }
     else if (ev.t === 'rest') choosePerk(r.hero.hp < r.hero.max * .6 ? 'meal' : 'whet', true);
     else if (ev.t === 'riddle') { if (Math.random() < .5) rewardRiddle(true); }
-    else if (ev.t === 'trader') { for (let i = 0; i < 3; i++) { const it = genItem(r.n, { min: i === 2 ? 2 : 1, boost: i === 2 ? 1.2 : .5 }), price = Math.round(sellPrice(it) * 3.2 + 20 * r.n); if (betterThanEquipped(it) && P.gold > price * 2.5) { P.gold -= price; giveItem(it, r.hero.x + 12); break; } } }
+    else if (ev.t === 'trader') { for (let i = 0; i < 3; i++) { const it = genItem(r.dn, { min: i === 2 ? 2 : 1, boost: i === 2 ? 1.2 : .5 }), price = Math.round(sellPrice(it) * 3.2 + 20 * r.n); if (betterThanEquipped(it) && P.gold > price * 2.5) { P.gold -= price; giveItem(it, r.hero.x + 12); break; } } }
     r.state = 'run';
   }
   /* --- торговець --- */
   function showTrader(keep) {
-    const r = R, n = r.n; let offers = keep && r.trade;
+    const r = R, n = r.dn; let offers = keep && r.trade;
     if (!offers) { offers = []; r.trade = offers; for (let i = 0; i < 3; i++) { const it = genItem(n, { min: i === 2 ? 2 : 1, boost: i === 2 ? 1.2 : .5 }); offers.push({ it, price: Math.round(sellPrice(it) * 3.2 + 20 * n) }); } }
     const heal = Math.round(30 + 9 * n);
     const cards = offers.map((o, i) => '<button class="card r' + Math.min(2, o.it.rar - 1) + '" data-a="tbuy" data-i="' + i + '"' + (o.sold || P.gold < o.price ? ' disabled' : '') + '><img src="' + itemURL(o.it) + '"><b style="color:' + RARITY[o.it.rar].color + '">' + o.it.name + '</b><span>' + RARITY[o.it.rar].name + ' · рів. ' + o.it.ilvl + '</span><em style="color:#ffd84a">' + fmt(o.price) + ' з.</em></button>').join('');
@@ -391,8 +403,8 @@ const EXT = (() => {
     openModal('<h2>' + EVT.riddle.t + '</h2><p class="flavor">' + EVT.riddle.d + '</p><p class="riddle">«' + q.q + '»</p><div class="btns col">' + idx.map(i => '<button class="btn big" data-a="rans" data-i="' + i + '">' + q.a[i] + '</button>').join('') + '</div>', 'wide');
   }
   function rewardRiddle(silent) {
-    const r = R, g = addGold((50 + 20 * r.n) * rnd(1, 1.4)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); qEv('riddle');
-    if (Math.random() < .5) giveItem(genItem(r.n, { min: 1, boost: .7 }), r.hero.x + 8); else { choosePerk(pick(['whet', 'meal']), true); }
+    const r = R, g = addGold((50 + 20 * r.dn) * rnd(1, 1.4)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); qEv('riddle');
+    if (Math.random() < .5) giveItem(genItem(r.dn, { min: 1, boost: .7 }), r.hero.x + 8); else { choosePerk(pick(['whet', 'meal']), true); }
     if (!silent) toast('Вірно! Мудрець дякує: <b>+' + g + ' з.</b>', 'big');
   }
   /* --- привал --- */
@@ -459,18 +471,18 @@ const EXT = (() => {
     frame('Щоденна нагорода', '<p class="flavor">Князь не забуває вірних воїнів. Заходь щодня: на сьомий день — особливий дар.</p><p style="text-align:center">' + row + '</p><p class="gold" style="justify-content:center">Серія: ' + (ready ? streak : x.dr.n) + ' дн.</p><div class="btns">' + (ready ? '<button class="btn big" data-a="fdrc">Забрати нагороду (день ' + (day + 1) + ')</button>' : '<p class="hint">Сьогоднішню нагороду вже забрано. Повертайся завтра!</p>') + '<button class="btn" data-a="camp">До табору</button></div>');
   }
   function claimDaily() {
-    const x = ensure(), t = dnum(); if (x.dr.ld === t) return; const streak = x.dr.ld === t - 1 ? x.dr.n : 0, day = streak % 7, ms = Math.max(1, P.maxStage | 0);
+    const x = ensure(), t = dnum(); if (x.dr.ld === t) return; const streak = x.dr.ld === t - 1 ? x.dr.n : 0, day = streak % 7, ms = dn(Math.max(1, P.maxStage | 0));
     x.dr.ld = t; x.dr.n = streak + 1; const g = Math.round((60 + 25 * ms) * (1 + day * .35)); P.gold += g; let tx = '+' + fmt(g) + ' золота';
     if (day === 6 || day === 3) { const it = genItem(ms, { min: day === 6 ? 3 : 2, boost: day === 6 ? 1.5 : .8 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' і ' + it.name; } else P.gold += sellPrice(it); }
     snd('perk'); save(); toast('Щоденна нагорода: <b>' + tx + '</b>', 'big'); showDaily();
   }
   function showHunt(res) {
-    ensure(); const left = triesLeft('hunt', 3), ms = Math.max(1, P.maxStage | 0), c1 = 20 + 6 * ms, c2 = 50 + 14 * ms;
+    ensure(); const left = triesLeft('hunt', 3), ms = dn(Math.max(1, P.maxStage | 0)), c1 = 20 + 6 * ms, c2 = 50 + 14 * ms;
     const b = (id, t, c) => '<button class="btn' + (id === 'h2' ? ' big' : '') + '" data-a="hunt" data-k="' + id + '"' + (left < 1 || P.gold < c ? ' disabled' : '') + '>' + t + ' (' + fmt(c) + ' з.)</button>';
     frame('Полювання в лісі', '<p class="flavor">Мисливці йдуть до лісу. Чим більше спорядження візьмеш, тим багатшою буде здобич.</p>' + (res ? '<p class="gold">' + res + '</p>' : '') + '<div class="btns">' + b('h1', 'Рогатина і пастки', c1) + b('h2', 'Повний виїзд зі псами', c2) + '</div><p class="hint">Спроб на сьогодні: ' + left + ' з 3. Невдача можлива.</p>');
   }
   function doHunt(k) {
-    ensure(); if (triesLeft('hunt', 3) < 1) return; const ms = Math.max(1, P.maxStage | 0), full = k === 'h2', c = full ? 50 + 14 * ms : 20 + 6 * ms; if (P.gold < c) return;
+    ensure(); if (triesLeft('hunt', 3) < 1) return; const ms = dn(Math.max(1, P.maxStage | 0)), full = k === 'h2', c = full ? 50 + 14 * ms : 20 + 6 * ms; if (P.gold < c) return;
     P.gold -= c; ensure().tries.hunt++; qEv('hunt'); const x = Math.random(); let tx;
     if (x < (full ? .12 : .3)) tx = 'Лише старий слід: жодної здобичі.';
     else if (x < (full ? .6 : .85)) { const g = Math.round(c * rnd(1.5, 2.4)); P.gold += g; tx = 'Здобуто шкури й м\'ясо: +' + fmt(g) + ' з.'; }
@@ -498,7 +510,7 @@ const EXT = (() => {
     if (!anv || !anv.run) return; const d = Math.abs(anv.pos - 50), pts = d < 4 ? 10 : d < 11 ? 7 : d < 22 ? 4 : d < 38 ? 1 : 0;
     anv.score += pts; anv.hit++; snd('anvil'); const m = $('aMsg');
     if (anv.hit >= 6) {
-      anv.run = 0; clearInterval(anv.tm); const sc = anv.score, ms = Math.max(1, P.maxStage), mn = sc >= 50 ? 3 : sc >= 36 ? 2 : sc >= 20 ? 1 : 0;
+      anv.run = 0; clearInterval(anv.tm); const sc = anv.score, ms = dn(Math.max(1, P.maxStage)), mn = sc >= 50 ? 3 : sc >= 36 ? 2 : sc >= 20 ? 1 : 0;
       const it = genItem(ms, { min: mn, boost: sc / 40 }); let tx = 'Підсумок: ' + sc + ' з 60. ';
       if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += 'Виріб: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx += 'Сумка повна: виріб продано за ' + fmt(sellPrice(it)) + ' з.'; }
       save(); frame('Ковальня: гартування', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('anvil', 2) > 0 ? '<button class="btn big" data-a="fanvil">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
@@ -517,7 +529,7 @@ const EXT = (() => {
     if (!arch || !arch.run) return; const d = Math.abs(arch.pos - 50), pts = d < 5 ? 10 : d < 13 ? 7 : d < 26 ? 4 : d < 42 ? 1 : 0;
     arch.score += pts; arch.shot++; snd(pts >= 7 ? 'crit' : 'hit'); const m = $('aMsg');
     if (arch.shot >= 5) {
-      arch.run = 0; clearInterval(arch.tm); const sc = arch.score, ms = Math.max(1, P.maxStage), g = sc >= 15 ? Math.round(sc * (10 + 5 * ms)) : 0; P.gold += g;
+      arch.run = 0; clearInterval(arch.tm); const sc = arch.score, ms = dn(Math.max(1, P.maxStage)), g = sc >= 15 ? Math.round(sc * (10 + 5 * ms)) : 0; P.gold += g;
       let tx = 'Підсумок: ' + sc + ' з 50 очок. ' + (g ? 'Приз: +' + fmt(g) + ' з.' : 'Без призу — цілься краще!');
       if (sc >= 40) { const it = genItem(ms, { min: 2, boost: 1 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' Скарб: ' + it.name + '!'; } else { P.gold += sellPrice(it); } }
       save(); frame('Ярмарок: стрільба', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('arch', 3) > 0 ? '<button class="btn big" data-a="farch">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
@@ -605,7 +617,7 @@ const EXT = (() => {
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
-      theal() { const heal = Math.round(30 + 9 * R.n); if (P.gold < heal) return; P.gold -= heal; R.hero.hp = R.hero.max; snd('revive'); closeModal(); R.state = 'run'; fx(R.hero.x, GY - 44, 'text', 'Сили відновлено!', '#9ff5a0'); },
+      theal() { const heal = Math.round(30 + 9 * R.dn); if (P.gold < heal) return; P.gold -= heal; R.hero.hp = R.hero.max; snd('revive'); closeModal(); R.state = 'run'; fx(R.hero.x, GY - 44, 'text', 'Сили відновлено!', '#9ff5a0'); },
       evc(d) { resolveEv(d.i); },
       stc(d) { const o = R.stOpts && R.stOpts[+d.i]; if (!o) return; R.stOpts = null; closeModal(); R.state = 'run'; const f = FORT.find(f => f.id === o[1]); R.perks.push(o[1]); refreshStats(false); toast('Вибір зроблено: <b>' + (f ? f.n : 'підсилення') + '</b>', 'big'); },
       tleave() { closeModal(); R.state = 'run'; },
@@ -616,7 +628,7 @@ const EXT = (() => {
       rest(d) {
         const i = +d.i; closeModal(); R.state = 'run';
         if (i === 0) choosePerk('whet', false); else if (i === 1) choosePerk('meal', false);
-        else { const g = addGold((35 + 14 * R.n) * rnd(.9, 1.3)); addXp((20 + 6 * R.n)); fx(R.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); toast('Припаси знайдено: <b>+' + g + ' з.</b>', 'big'); }
+        else { const g = addGold((35 + 14 * R.dn) * rnd(.9, 1.3)); addXp((20 + 6 * R.dn)); fx(R.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); toast('Припаси знайдено: <b>+' + g + ' з.</b>', 'big'); }
       }
     });
   }
