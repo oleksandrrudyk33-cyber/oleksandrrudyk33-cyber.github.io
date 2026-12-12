@@ -1295,7 +1295,7 @@ let perfN = 0, perfSum = 0, perfDone = false;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   /* автоналаштування: якщо на пристрої вже перші секунди гри важко (<~22 кадр/с), знижуємо якість графіки */
-  if (!perfDone && R && !ui.modal && !document.hidden && P.gfx > 0 && dt > 0) { perfN++; if (perfN > 40) { perfSum += dt; if (perfN === 220) { perfDone = true; if (perfSum / 180 > .046) { P.gfx = 0; save(); toast('Пристрій слабкий: якість графіки знижено до «Звичайна». Змінити можна в меню.', 'dim'); } } } }
+  if (!perfDone && R && !ui.modal && !document.hidden && P.gfx > 0 && dt > 0) { perfN++; if (perfN > 40) { perfSum += dt; if (perfN === 220) { const av = perfSum / 180; perfN = 0; perfSum = 0; if (av > (P.gfx > 1 ? .036 : .046)) { P.gfx--; save(); toast('Пристрій слабкий: якість графіки знижено до «' + ['Звичайна', 'Висока'][P.gfx] + '». Змінити можна в меню.', 'dim'); if (P.gfx === 0) perfDone = true; } else perfDone = true; } } }
   if (R && !ui.modal && !document.hidden) {
     acc += dt * ui.speed;
     let g = 0; while (acc >= TICK && g++ < 12) { step(TICK); acc -= TICK; }
