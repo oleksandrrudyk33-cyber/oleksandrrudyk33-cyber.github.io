@@ -565,7 +565,10 @@ function drawBuildings(vx0,vy0,vx1,vy1,hr){
   for(let b=0;b<7;b++){ const arr=bk[b]; if(!arr.length) continue; ctx.fillStyle=BCOL[b][0]; ctx.strokeStyle=BCOL[b][1]; ctx.lineWidth=Math.min(1.4,.5+cam.k); let cnt=0; ctx.beginPath();
     for(const o of arr){ const p=o.p; ctx.moveTo(sx(p[0]),sy(p[1])); for(let j=2;j<p.length;j+=2) ctx.lineTo(sx(p[j]),sy(p[j+1])); ctx.closePath();
       if(++cnt>=150){ ctx.fill(); if(cam.k>.7) ctx.stroke(); ctx.beginPath(); cnt=0; } }
-    ctx.fill(); if(cam.k>.7) ctx.stroke(); } }
+    ctx.fill(); if(cam.k>.7) ctx.stroke(); }
+  if(cam.k>.55){ const tall=vis.filter(o=>o.l>=4); if(tall.length){ const hk=Math.min(16,3*cam.k*1.1); const path=(dy)=>{ ctx.beginPath(); for(const o of tall){ const p=o.p, h=Math.min(18,o.l*hk*.5)*dy; ctx.moveTo(sx(p[0]),sy(p[1])-h); for(let j=2;j<p.length;j+=2) ctx.lineTo(sx(p[j]),sy(p[j+1])-h); ctx.closePath(); } };
+    ctx.fillStyle='#202a3c'; for(const dy of [.34,.67]){ path(dy); ctx.fill(); }
+    path(1); ctx.fillStyle='#3d5273'; ctx.fill(); ctx.strokeStyle='#5a7399'; ctx.lineWidth=.8; ctx.stroke(); } } }
 function poly(a){ ctx.moveTo(sx(a[0]),sy(a[1])); for(let i=2;i<a.length;i+=2) ctx.lineTo(sx(a[i]),sy(a[i+1])); ctx.closePath(); }
 function line(a){ ctx.moveTo(sx(a[0]),sy(a[1])); for(let i=2;i<a.length;i+=2) ctx.lineTo(sx(a[i]),sy(a[i+1])); }
 function dayTint(){ const h=(S.t/3600)%24; let a=0; if(h<5||h>=21) a=.38; else if(h<7.5) a=.38*(7.5-h)/2.5; else if(h>=18.5) a=.38*(h-18.5)/2.5;
@@ -782,7 +785,7 @@ const LEVELS=[
  {id:'free',name:'Вільна гра',desc:'Без цілей: сезони, зростання міста і випадкові ДТП. Дивіться прогноз і розвивайте мережу у своєму темпі.',budget:1500000,demand:100,days:0,target:0,events:[],accidents:true,calendar:true,growth:.01,unit:''},
  {id:'peak',name:'1. Година пік',desc:'Навантаження зростає з першого дня. Знайдіть вузькі місця за прогнозом і розшийте їх. Утримайте сильно затриманих поїздок у піки (07–10 і 16–19) в межах цілі 2 дні поспіль.',budget:1200000,demand:108,ramp0:.65,ramp:2,hold:2,days:6,target:.05,events:[]},
  {id:'bridge',name:'2. Міст на ремонті',desc:'Центральний міст закритий 07:00–19:00 щодня, а навантаження наростає. Перерозподіліть потоки й утримайте ціль 2 дні поспіль.',budget:2000000,demand:100,ramp0:.7,ramp:2,hold:2,days:7,target:.18,events:[{label:'Ремонт Центрального мосту',name:'Центральний міст',from:7,to:19}]},
- {id:'fest',name:'3. Фестиваль на Соборній',desc:'Соборна закрита 15:00–22:00, попит +25%. Витримайте ціль 2 дні поспіль.',budget:3000000,demand:125,ramp0:.7,ramp:2,hold:2,days:7,target:.18,events:[{label:'Фестиваль на Соборній',name:'Соборна вулиця',from:15,to:22}]},
+ {id:'fest',name:'3. Фестиваль на Соборній',desc:'Соборна закрита 15:00–22:00, попит +25%. Витримайте ціль 2 дні поспіль.',budget:3000000,demand:125,ramp0:.7,ramp:2,hold:2,days:7,target:.22,events:[{label:'Фестиваль на Соборній',name:'Соборна вулиця',from:15,to:22}]},
  {id:'rush',name:'4. Місто росте',desc:'Попит 115% і населення додає 2% щодня. Утримайте ціль 3 дні поспіль — без смуг, кілець і розумних світлофорів на великих перехрестях не обійтись.',budget:4000000,demand:115,ramp0:.7,ramp:2,hold:3,days:9,target:.2,growth:.02,events:[]},
  {id:'career',mode:'career',name:'Кар’єра: рік у Вінниці',desc:'12 місяців (1 місяць = 1 доба): сезони, зимова ожеледиця, студентський вересень, святковий шопінг у грудні, літні відпустки та населення, що зростає на 2% щомісяця. Утримайте ціль щонайменше в 9 місяцях з 12.',budget:2500000,demand:100,days:12,needGood:9,target:.07,events:[],accidents:true,calendar:true,growth:.02,unit:'міс.'},
 ];
