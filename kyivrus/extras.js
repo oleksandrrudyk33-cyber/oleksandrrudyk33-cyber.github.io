@@ -186,7 +186,7 @@ const EXT = (() => {
     openModal('<h2>' + EVT[key].t + '</h2><p class="flavor">' + EVT[key].d + '</p>' + (extra || '') + '<div class="btns col">' + opts.map((o, i) => '<button class="btn ' + (o.big ? 'big' : '') + '" data-a="evc" data-i="' + i + '"' + (o.dis ? ' disabled' : '') + '>' + o.t + '</button>').join('') + '</div>');
   }
   function resolveEv(i) {
-    const o = R.evOpts && R.evOpts[+i]; if (!o || o.dis) return; R.evOpts = null; qEv('event'); closeModal(); R.state = 'run'; o.fn && o.fn();
+    const o = R.evOpts && R.evOpts[+i]; if (!o || o.dis) return; R.evOpts = null; P.st.events = (P.st.events | 0) + 1; qEv('event'); closeModal(); R.state = 'run'; o.fn && o.fn();
   }
   function showNewEvent(key) {
     const r = R, n = r.n, h = r.hero;
