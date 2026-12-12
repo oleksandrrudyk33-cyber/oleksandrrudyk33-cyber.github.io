@@ -153,7 +153,7 @@ const EXT = (() => {
     return true;
   }
   function onRunStart() { ensure();
-    if (!window.__TEST && STORY[R.def.n] && !P.x.ss[R.def.n]) { P.x.ss[R.def.n] = 1; showStory(R.def.n); } if (P.x.fort) { R.perks.push(P.x.fort); const f = FORT.find(f => f.id === P.x.fort); P.x.fort = ''; if (f && !window.__TEST) setTimeout(() => toast('Гадання збулося: <b>' + f.n + '</b>', 'big'), 1500); } }
+    if (!window.__TEST && !window.__boot && STORY[R.def.n] && !P.x.ss[R.def.n]) { P.x.ss[R.def.n] = 1; showStory(R.def.n); } if (P.x.fort) { R.perks.push(P.x.fort); const f = FORT.find(f => f.id === P.x.fort); P.x.fort = ''; if (f && !window.__TEST) setTimeout(() => toast('Гадання збулося: <b>' + f.n + '</b>', 'big'), 1500); } }
 
   /* ---------- нові події в дорозі ---------- */
   const RIDDLES = [

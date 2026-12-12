@@ -1249,7 +1249,7 @@ if (window.ResizeObserver) new ResizeObserver(resizeView).observe($('stage'));
 ui.speed = P.speed || 1; applySnd(); updateSp();
 window.addEventListener('beforeunload', save);
 EXT.install(actions);
-if (!window.__TEST) { offlineMsg = EXT.offline() || ''; showTitle(); requestAnimationFrame(frame); }
+if (!window.__TEST) { offlineMsg = EXT.offline() || ''; try { window.__boot = 1; startRun(Math.max(1, P.stage), { noOmen: 1 }); } catch (e) { } window.__boot = 0; if (R) R.state = 'run'; showTitle(); requestAnimationFrame(frame); }
 
 /* ---------- сервісне: тест балансу ---------- */
 window.__G = {
