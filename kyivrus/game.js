@@ -361,6 +361,8 @@ function startRun(n, opts) {
 }
 
 const evOff = ev => ev.t === 'chest' ? 22 : ev.t === 'fork' ? 16 : 30;
+const BOSS_MECH = { wolf: 'charge', boar: 'charge', bear: 'charge', dragon: 'charge', berserk: 'charge', archer: 'charge', bog: 'shell', varyag: 'shell', shieldman: 'shell', leshy: 'shell', polovets: 'summon', pecheneg: 'summon', rebel: 'summon', bandit: 'summon', tat: 'summon', shaman: 'drain', upyr: 'drain' };
+const MECH_N = { charge: 'готує могутні удари', shell: 'ховається за щитовою стіною', summon: 'кличе підмогу', drain: 'п\'є життя' };
 const ramp = n => (n > BAL.rampFrom ? 1 + BAL.ramp * Math.pow(n - BAL.rampFrom, BAL.rampPow) : 1) + (n > 24 ? .12 * Math.pow(n - 24, 1.5) : 0);
 function enemyStats(id, n, boss) {
   const E = ENEMIES[id] || {}, rp = ramp(n);
@@ -384,6 +386,7 @@ function spawnEnemy(id, n, x, boss, bdef, elite) {
     e.elite = elite; e.hp = e.max = e.hp * elite.hp; e.atk *= elite.atk; e.spd *= elite.spd || 1; e.cd *= elite.cd || 1; e.sc = e.sc * 1.15; e.name = elite.n + ' ' + e.name; e.vamp = elite.vamp || 0;
     e.spacing *= 1.15;
   }
+  if (boss) { const mm = bdef.mech || BOSS_MECH[bdef.e] || BOSS_MECH[kind]; if (mm) { e.mech = mm; e.mW = 0; if (mm === 'drain') e.vamp = .3; } }
   e.hw = (e.sc - 1) * 14;
   if (kind === 'dragon') { e.rng = 46; e.spacing = 50; e.hw = 30; }
   if (e.ranged) e.rng = E.rng;
@@ -553,6 +556,20 @@ function step(dt) {
       e.phase2 = true; e.atk *= 1.25; fx(e.x, GY - 38 * e.sc, 'text', 'Розлючений!', '#ff6a4a'); toast('<b>' + e.name + '</b> кличе підмогу!', 'big');
       const pl = Object.entries(r.def.pool); for (let k = 0; k < 2; k++) spawnEnemy(wpick(pl), r.n, e.x + 26 + k * 24, false);
     }
+    if (e.boss && e.mech && e.hp > 0) {
+      if (e.mT == null) { e.mT = 4; toast('<b>' + e.name + '</b>: ' + MECH_N[e.mech], 'big'); }
+      e.mT -= dt;
+      if (e.mech === 'charge') {
+        if (e.mW > 0) { e.mW -= dt; e.flash = Math.max(e.flash || 0, .05); if (e.mW <= 0) { e.mW = 0; if (e.x - h.x <= e.rng + 40) { const a0 = e.atk; e.atk *= 2.3; enemyHit(e); e.atk = a0; shake(1.5); if (r.state !== 'run') return; } } }
+        else if (e.mT <= 0) { e.mT = 9; e.mW = .9; fx(e.x, GY - 40 * e.sc, 'text', 'Могутній удар!', '#ffb04a'); }
+      } else if (e.mech === 'shell') {
+        if (e.mW > 0) { e.mW -= dt; if (e.mW <= 0) { e.mW = 0; fx(e.x, GY - 40 * e.sc, 'text', 'Захист спав', '#bfe8ff'); } }
+        else if (e.mT <= 0) { e.mT = 12; e.mW = 3.5; fx(e.x, GY - 40 * e.sc, 'text', 'Щитова стіна!', '#bfe8ff'); ringFx(e.x, GY - 24 * e.sc, '#bfe8ff', 18); }
+      } else if (e.mech === 'summon') {
+        e.sm = e.sm | 0;
+        if ((e.hp < e.max * .75 && e.sm < 1) || (e.hp < e.max * .3 && e.sm < 2)) { e.sm++; fx(e.x, GY - 40 * e.sc, 'text', 'Підмога!', '#ffe27a'); const pl = Object.entries(r.def.pool); for (let k = 0; k < 2; k++) spawnEnemy(wpick(pl), r.n, e.x + 26 + k * 24, false); }
+      }
+    }
     if (e.atkT >= 0) {
       e.atkT += dt;
       if (!e.hitDone && e.atkT >= e.dur * .5) { e.hitDone = true; enemyHit(e); if (r.state !== 'run') return; }
@@ -570,7 +587,7 @@ function heroHit(t, mult) {
   const rage = S.fx.rage && r.hero.hp < r.hero.max * .5 ? 1 + S.fx.rage : 1;
   const tmul = EXT.typeMul(S.wtype, t.def || t); if (!mult && tmul >= 1.15 && Math.random() < .5) fx(t.x, GY - 40 * t.sc, 'text', 'Слабке місце!', '#ffb36a'); else if (!mult && tmul <= .88 && Math.random() < .3) fx(t.x, GY - 40 * t.sc, 'text', 'Міцна броня', '#9aa8c0');
   if (crit) EXT.qEv('crit');
-  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0) * (S.wtype === 'pierce' ? .5 : 1)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1) * tmul;
+  const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0) * (S.wtype === 'pierce' ? .5 : 1)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1) * tmul * (t.mech === 'shell' && t.mW > 0 ? .35 : 1);
   t.hp -= dmg;
   if (!S.ranged) slashFx(t.x - 5, GY - 26 * t.sc, crit ? '#ffe27a' : '#ffffff', crit); if (crit) { ringFx(t.x, GY - 24 * t.sc, '#ffd84a', 16); shake(1.1); }
   if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
@@ -735,7 +752,7 @@ function render() {
   ctx.restore();
   if (P.gfx > 0) postFx();
 }
-const WEATHER = { forest: 'leaf', winter: 'snow', ruins: 'ember', steppe: 'dust', swamp: 'mist', mountain: 'snow' };
+const WEATHER = { autumn: 'leaf', night: 'mist', forest: 'leaf', winter: 'snow', ruins: 'ember', steppe: 'dust', swamp: 'mist', mountain: 'snow' };
 function drawAtmos(bk, B, t) {
   const x0 = view.x, w = view.w, y0 = -view.top, hh = view.h, cam = R ? R.cam || 0 : t * 38, wt = WEATHER[bk];
   if (!B.dark && bk !== 'ruins') {   // птахи
@@ -943,13 +960,13 @@ function showTitle() {
 const campCost = id => Math.round(BLD[id].base * 1.5 * Math.pow(2, campLv(id)));
 const campOthers = id => campTotal() - campLv(id);
 /* ---------- чини ---------- */
-const bestTier = slot => { const it = P.equip[slot]; return it ? BASE[it.base].tier : 0; };
+const bestTier = slot => { let t = 0; const it = P.equip[slot]; if (it) t = BASE[it.base].tier; for (const b of P.bag) if (BASE[b.base] && BASE[b.base].slot === slot) t = Math.max(t, BASE[b.base].tier); return t; };
 function rankItems(r) {
   const q = RANKS[r].req || {}, out = [];
   if (q.lv) out.push(['Рівень героя ' + q.lv, P.lv >= q.lv, P.lv + ' / ' + q.lv]);
   if (q.camp) out.push(['Рівнів табору: ' + q.camp, campTotal() >= q.camp, campTotal() + ' / ' + q.camp]);
   if (q.bld) for (const id in q.bld) out.push(['«' + BLD[id].n + '» рівня ' + q.bld[id], campLv(id) >= q.bld[id], campLv(id) + ' / ' + q.bld[id]]);
-  if (q.wt) out.push(['Зброя не нижче ' + q.wt + ' ступеня', bestTier('weapon') >= q.wt, bestTier('weapon') + ' / ' + q.wt]);
+  if (q.wt) out.push(['Зброя не нижче ' + q.wt + ' ступеня (у торбі чи в руках)', bestTier('weapon') >= q.wt, bestTier('weapon') + ' / ' + q.wt]);
   if (q.at) out.push(['Броня не нижче ' + q.at + ' ступеня', bestTier('body') >= q.at, bestTier('body') + ' / ' + q.at]);
   if (q.boss) out.push(['Переможених босів: ' + q.boss, (P.st.bosses | 0) >= q.boss, (P.st.bosses | 0) + ' / ' + q.boss]);
   if (q.gold) out.push(['Внесок до скарбниці: ' + fmt(q.gold) + ' золота', P.gold >= q.gold, fmt(P.gold) + ' / ' + fmt(q.gold)]);
