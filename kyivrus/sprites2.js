@@ -701,7 +701,8 @@ const SPR2 = (() => {
     if (B.river) { bands(g, 0, 110, 320, B.coast ? 26 : 18, '#7fb0d8', '#2f6aa0', 9); const sx_ = 236 - Math.round(cam * .01) % 400; for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,248,210,' + (.5 - i * .04) + ')'; g.fillRect(sx_ - 12 + (hs(i, 5) - .5) * 14 - i, 111 + i * 2, 10 - i * .6 + hs(i, 6) * 6, 1); } g.fillStyle = 'rgba(255,255,255,.45)'; for (let i = 0; i < 18; i++) { const wx = (((i * 37 - cam * .12 - t * 8) % 340) + 340) % 340; g.fillRect(wx, 111 + (i * 5) % 16, 4 + hs(i, 2) * 5, .7); } g.fillStyle = 'rgba(10,40,80,.18)'; for (let i = 0; i < 8; i++) { const wx = (((i * 61 - cam * .1 - t * 5) % 340) + 340) % 340; g.fillRect(wx, 113 + (i * 7) % 14, 10 + hs(i, 9) * 8, .8); } }
     g.fillStyle = B.mid; g.fillRect(0, 124, 320, 20);
     tile(S.mid, .35, 134 - 50);
-    if (B.fog) { g.fillStyle = 'rgba(200,225,210,.28)'; g.fillRect(0, 118, 320, 32); for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(210,230,215,.25)'; g.fillRect((((i * 90 - (cam * .2 + t * 5)) % 400) + 400) % 400 - 60, 128 + i * 4, 60, 4); } }
+    if (B.fog) { const fa = B.cave ? .16 : .26; const fg = g.createLinearGradient(0, 104, 0, 152); fg.addColorStop(0, 'rgba(200,225,210,0)'); fg.addColorStop(.55, 'rgba(200,225,210,' + fa + ')'); fg.addColorStop(1, 'rgba(200,225,210,0)'); g.fillStyle = fg; g.fillRect(0, 104, 320, 48);
+      for (let i = 0; i < 5; i++) { const fx_ = (((i * 82 - (cam * .2 + t * 5)) % 410) + 410) % 410 - 70, fy_ = 126 + i * 4; const rg = g.createRadialGradient(fx_ + 40, fy_, 2, fx_ + 40, fy_, 46); rg.addColorStop(0, 'rgba(215,232,218,' + (fa * .9) + ')'); rg.addColorStop(1, 'rgba(215,232,218,0)'); g.save(); g.translate(0, fy_); g.scale(1, .22); g.translate(0, -fy_); g.fillStyle = rg; g.fillRect(fx_ - 10, fy_ - 46, 100, 92); g.restore(); } }
     tile(S.ground, 1, 138);
     tile(S.grass, 1.15, 166);
     if (B.dark) { g.fillStyle = 'rgba(8,14,20,' + B.dark + ')'; g.fillRect(0, 0, 320, 180); }
