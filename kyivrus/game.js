@@ -76,7 +76,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 /* ---------- збереження ---------- */
 function newGame() {
   const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
-  p.ord = makeOrder();
+  p.ord = makeOrder(); p.rk = 0;
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
 }
@@ -102,7 +102,7 @@ function normalizeSave(s) {
   n.lv = Math.round(num(s.lv, 1, 99, 1)); n.xp = num(s.xp, 0, 1e12, 0); n.gold = Math.round(num(s.gold, 0, 1e12, 0));
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
-  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null;
+  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false) };
   n.equip = {}; for (const sl of SLOTS) { const it = s.equip && cleanItem(s.equip[sl], sl); if (it) n.equip[sl] = it; }
   n.bag = (Array.isArray(s.bag) ? s.bag : []).slice(0, MAXBAG).map(i => cleanItem(i)).filter(Boolean);
@@ -839,7 +839,7 @@ function updateHud(force) {
   if (!R) return;
   const now = performance.now(); if (!force && now - hudT < 90) return; hudT = now;
   const h = R.hero, ai = actIdx(P.maxStage);
-  $('rankTxt').textContent = ACTS[ai].rank + ' · рів. ' + P.lv;
+  $('rankTxt').textContent = RANKS[P.rk | 0].n + ' · рів. ' + P.lv;
   $('hpFill').style.width = clamp(h.hp / h.max * 100, 0, 100) + '%';
   $('hpTxt').textContent = fmt(h.hp) + ' / ' + fmt(h.max);
   $('xpFill').style.width = clamp(P.xp / xpNeed(P.lv) * 100, 0, 100) + '%';
@@ -886,7 +886,9 @@ function showVictory() {
     (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '');
   const endOfAct = n <= NS && n % PER_ACT === 0;
   if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>';
-  else if (endOfAct && first) html += '<p class="story"><b>Нове звання: ' + ACTS[actIdx(n + 1)].rank + '.</b> ' + ACTS[actIdx(n + 1)].story + '</p>';
+  else if (endOfAct && first) html += '<p class="story"><b>Нова глава: ' + ACTS[actIdx(n + 1)].rank + '.</b> ' + ACTS[actIdx(n + 1)].story + '</p>';
+  if (n < NS && rankReq(n + 1) > P.rk) html += '<p class="gold" style="justify-content:center;width:100%">Щоб іти далі, потрібен чин: ' + RANKS[rankReq(n + 1)].n + '</p>';
+  else if (P.rk < RANKS.length - 1 && rankOk(P.rk + 1)) html += '<p class="gold" style="justify-content:center;width:100%">Можна отримати чин: ' + RANKS[P.rk + 1].n + '</p>';
   if (freePts() > 0) html += '<p class="gold" style="justify-content:center;width:100%">Вільних очок навичок: ' + freePts() + '</p>';
   html += '<div class="btns"><button class="btn big" data-a="next">Далі: ' + stageName(n + 1) + '</button><button class="btn" data-a="inv">Спорядження</button>' + (freePts() > 0 ? '<button class="btn" data-a="skills">Навички</button>' : '') + '<button class="btn" data-a="again" data-n="' + n + '">Повторити рівень</button></div>';
   R.endModal = html; openModal(html);
@@ -906,7 +908,7 @@ function showMap() {
     html += '<div class="act"><h3>' + (a < 5 ? ACTS[a].rank : 'Нове коло') + '</h3>';
     for (let i = 1; i <= PER_ACT; i++) {
       const n = a * PER_ACT + i; if (n > Math.max(NS, P.maxStage + 1)) break;
-      const lock = n > P.maxStage;
+      const lock = n > P.maxStage || !gateOk(n);
       html += '<button class="lvl' + (n === R.n ? ' cur' : '') + '" ' + (lock ? 'disabled' : 'data-a="again" data-n="' + n + '"') + '><b>' + n + '</b> ' + stageName(n) + (n < P.maxStage ? ' <i>✓</i>' : '') + '</button>';
     }
     html += '</div>';
@@ -919,7 +921,7 @@ function showMenu() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
-  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
     '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
     EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
@@ -940,6 +942,33 @@ function showTitle() {
 /* --- табір --- */
 const campCost = id => Math.round(BLD[id].base * 1.5 * Math.pow(2, campLv(id)));
 const campOthers = id => campTotal() - campLv(id);
+/* ---------- чини ---------- */
+const bestTier = slot => { const it = P.equip[slot]; return it ? BASE[it.base].tier : 0; };
+function rankItems(r) {
+  const q = RANKS[r].req || {}, out = [];
+  if (q.lv) out.push(['Рівень героя ' + q.lv, P.lv >= q.lv, P.lv + ' / ' + q.lv]);
+  if (q.camp) out.push(['Рівнів табору: ' + q.camp, campTotal() >= q.camp, campTotal() + ' / ' + q.camp]);
+  if (q.bld) for (const id in q.bld) out.push(['«' + BLD[id].n + '» рівня ' + q.bld[id], campLv(id) >= q.bld[id], campLv(id) + ' / ' + q.bld[id]]);
+  if (q.wt) out.push(['Зброя не нижче ' + q.wt + ' ступеня', bestTier('weapon') >= q.wt, bestTier('weapon') + ' / ' + q.wt]);
+  if (q.at) out.push(['Броня не нижче ' + q.at + ' ступеня', bestTier('body') >= q.at, bestTier('body') + ' / ' + q.at]);
+  if (q.boss) out.push(['Переможених босів: ' + q.boss, (P.st.bosses | 0) >= q.boss, (P.st.bosses | 0) + ' / ' + q.boss]);
+  if (q.gold) out.push(['Внесок до скарбниці: ' + fmt(q.gold) + ' золота', P.gold >= q.gold, fmt(P.gold) + ' / ' + fmt(q.gold)]);
+  return out;
+}
+const rankOk = r => rankItems(r).every(x => x[1]);
+function showRank(note) {
+  const r = P.rk | 0, nx = r + 1 < RANKS.length ? r + 1 : -1;
+  let html = '<h2>Чин: ' + RANKS[r].n + '</h2><p class="flavor">' + RANKS[r].d + '</p>' + (note ? '<p class="gold" style="justify-content:center;width:100%">' + note + '</p>' : '');
+  if (nx >= 0) {
+    html += '<h3>Щоб стати: ' + RANKS[nx].n + '</h3><p class="hint" style="text-align:left">' + RANKS[nx].d + ' Відкриває рівні з ' + (nx * 4 + 1) + '-го.</p><div class="rk">' +
+      rankItems(nx).map(x => '<div class="rq' + (x[1] ? ' ok' : '') + '"><span>' + (x[1] ? '✔' : '✖') + ' ' + x[0] + '</span><i>' + x[2] + '</i></div>').join('') + '</div>' +
+      '<div class="btns"><button class="btn big" data-a="promote"' + (rankOk(nx) ? '' : ' disabled') + '>Отримати чин</button><button class="btn" data-a="camp">Табір</button><button class="btn" data-a="inv">Спорядження</button></div>';
+  } else html += '<p class="story">Ти досяг найвищого чину. Золотий стіл — твій.</p>';
+  html += '<h3>Шлях</h3><div class="rl">' + RANKS.map((q, i) => '<span class="' + (i < r ? 'dn' : i === r ? 'cu' : '') + '">' + q.n + '</span>').join('<u>›</u>') + '</div>';
+  html += '<div class="btns"><button class="btn" data-a="rankback">Назад</button></div>';
+  openModal(html);
+}
+function gateOk(n) { return rankReq(n) <= (P.rk | 0); }
 function campNeed(id) { return id === 'terem' ? 4 * (campLv(id) + 1) : 0; }
 function campCanBuild(id) { return campLv(id) < CAMP_MAX && campOthers(id) >= campNeed(id); }
 function campAfford() { return BUILDINGS.some(b => campCanBuild(b.id) && P.gold >= campCost(b.id)); }
@@ -1118,7 +1147,10 @@ function afterGear() { if (R) refreshStats(true); save(); }
 const actions = {
   perk(d) { choosePerk(R.offers[+d.i].id); },
   fork(d) { applyFork(+d.i); closeModal(); R.state = 'run'; toast('Обрано: <b>' + FORK_OPTIONS[+d.i].n + '</b>', 'big'); },
-  next() { const n = R.n; EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
+  rank() { showRank(); },
+  rankback() { if (R && R.endModal && (R.state === 'victory' || R.state === 'defeat')) openModal(R.endModal); else closeModal(); },
+  promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); save(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n); },
+  next() { const n = R.n; if (!gateOk(n + 1)) { showRank('Щоб іти до рівня ' + (n + 1) + ', потрібен чин: ' + RANKS[rankReq(n + 1)].n); return; } EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
   again(d) { closeModal(); P.stage = +d.n; startRun(P.stage); },
   inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, map() { showMap(); },
   build(d) { if (tryBuild(d.id)) showCamp(); },
