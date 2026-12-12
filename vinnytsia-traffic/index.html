@@ -432,7 +432,8 @@ function matchTransitEdges(){ const C=60, grid=new Map(); const key=(i,j)=>i*100
     for(const pt of pts){ const a=grid.get(key(Math.floor(pt[0]/C),Math.floor(pt[1]/C))); if(!a) continue; for(const [r,ax,ay,bx,by] of a){ if(hit.has(r)) continue; if(segDist(pt[0],pt[1],ax,ay,bx,by)>9) continue; const sx_=bx-ax, sy_=by-ay, sl=Math.hypot(sx_,sy_)||1; const dot=(ex*sx_+ey*sy_)/(el*sl); if(Math.abs(dot)<.8) continue; hit.add(r); } }
     for(const r of hit) r.es.push(e); } }
 const edgeTrl=(e,ex,exl)=>{ let m=0; for(const r of e.trs||[]){ const l=r===ex?exl:r.lvl; if(l>m) m=l; } return m; };
-function setLvlRaw(r,l){ const old=r.lvl; if(old===l) return; for(const e of r.es||[]){ const a=edgeTrl(e,r,old), b=edgeTrl(e,r,l); if(a!==b) e.vmax=Math.max(4,e.vmax*TF[b]/TF[a]); } r.lvl=l; refreshCosts(); }
+const trFac=(e,l)=>TF[l]*(l>=1&&e.stop?.92:1);
+function setLvlRaw(r,l){ const old=r.lvl; if(old===l) return; for(const e of r.es||[]){ const a=edgeTrl(e,r,old), b=edgeTrl(e,r,l); if(a!==b) e.vmax=Math.max(4,e.vmax*trFac(e,b)/trFac(e,a)); } r.lvl=l; refreshCosts(); }
 const trVal=r=>r.km*((r.lvl>=1?TT[r.t].c1:0)+(r.lvl>=2?TT[r.t].c2:0));
 const trCost=(r,l)=>{ let c=0; for(let k=r.lvl+1;k<=l;k++) c+=r.km*TT[r.t][k===1?'c1':'c2']; return c; };
 const trEff=r=>r.lvl*r.km*TT[r.t].w;
@@ -745,7 +746,7 @@ function updatePanel(){
     <div class="btns">
       ${nxt?`<button data-a="up">${TRLV[nxt]} <span>${FMT(trCost(r,nxt))}</span></button>`:''}
       ${r.lvl>0?`<button data-a="dn">Повернути базовий рівень <span>безкоштовно</span></button>`:''}
-    </div><div class="sub" style="margin-top:8px">Маршрути взяті з OpenStreetMap. Кращий транспорт переводить частину пасажирів з авто, але автобуси й виділена смуга сповільнюють авто на самому маршруті (−5% / −15% швидкості). Утримання — 3% вартості на добу.</div>`;
+    </div><div class="sub" style="margin-top:8px">Маршрути взяті з OpenStreetMap. Кращий транспорт переводить частину пасажирів з авто, але автобуси й виділена смуга сповільнюють авто на самому маршруті (−5% / −15% швидкості, ще −8% на ділянках із зупинками). Утримання — 3% вартості на добу.</div>`;
     p.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.a==='up') setRoute(r,nxt); else setRoute(r,0); });
   } else {
     const n=N[sel.id]; const names=[...new Set(n.in.map(i=>E[i].name).filter(Boolean))].slice(0,3).join(' / ')||'Перехрестя';
@@ -957,7 +958,7 @@ function frame(now){
 function updatePanelLive(){ if(sel&&$('sel').contains(document.activeElement)&&document.activeElement.tagName==='BUTTON'){} updatePanel(); }
 
 function init(){
-  resize(); buildGraph(); { const tw=new Set(E.map(e=>e.a+'>'+e.b)); for(const e of E) e.one=!tw.has(e.b+'>'+e.a); } initTerrain(); initBuildings(); initTransit(); matchTransitEdges(); initStreetFurniture(); for(const r of TR) for(const e of r.es) (e.trs||(e.trs=[])).push(r); initZones();
+  resize(); buildGraph(); { const tw=new Set(E.map(e=>e.a+'>'+e.b)); for(const e of E) e.one=!tw.has(e.b+'>'+e.a); } initTerrain(); initBuildings(); initTransit(); matchTransitEdges(); { const bs=EXTRA.bs; for(let i=0;i<bs.length;i+=2){ const e=nearestEdge(bs[i],bs[i+1],10); if(e) e.stop=true; } } initStreetFurniture(); for(const r of TR) for(const e of r.es) (e.trs||(e.trs=[])).push(r); initZones();
   dist=new Float64Array(N.length); prevE=new Int32Array(N.length); seenS=new Int32Array(N.length);
   for(const n of N) n.sig0=n.sig;
   refreshCosts(); const loaded=load(); refreshCosts(); setAuto(S.auto);
