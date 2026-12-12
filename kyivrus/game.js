@@ -526,7 +526,8 @@ function step(dt) {
     h.state = 'fight';
   } else {
     h.state = 'walk';
-    if (h.x < blockX) h.x += S.move * dt;
+    if (h.x < blockX) { h.x += S.move * dt; r.idleT = 0; }
+    else if (r.en.length) { r.idleT = (r.idleT || 0) + dt; if (r.idleT > 4) { r.idleT = 0; const f0 = r.en.reduce((a, b) => b.x < a.x ? b : a); f0.x = h.x + Math.min(f0.rng, S.reach * .6); } }
     if (!r.en.length) {   // відновлення на ходу
       r.hero.hp = Math.min(h.max, h.hp + h.max * .03 * dt);
     }
