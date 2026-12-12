@@ -62,6 +62,7 @@ const EXT = (() => {
     forge: { n: n => 'Прокачай слоти в кузні: ' + n, base: 3, sc: 0 },
     perk: { n: n => 'Обери підсилень у дорозі: ' + n, base: 4, sc: 0 },
     riddle: { n: n => 'Розгадай загадок: ' + n, base: 2, sc: 0 },
+    event: { n: n => 'Зустрінь подій у дорозі: ' + n, base: 3, sc: 0 },
     boss: { n: n => 'Переможи босів: ' + n, base: 2, sc: 0 }
   };
   function genQuests(weekly) {
@@ -69,7 +70,7 @@ const EXT = (() => {
     while (out.length < cnt) {
       const t = keys.splice(ri(0, keys.length - 1), 1)[0], d = QT[t];
       let need = Math.round((d.base + d.sc * ms * (t === 'kill' ? 1.2 : 1)) * (weekly ? 4.5 : 1) * (t === 'gold' ? (1 + ms * .35) : 1));
-      if (weekly && t === 'stage') need = 12; if (weekly && t === 'boss') need = 5; if (weekly && (t === 'chest' || t === 'forge' || t === 'perk' || t === 'riddle')) need = Math.round(need * .8);
+      if (weekly && t === 'stage') need = 12; if (weekly && t === 'boss') need = 5; if (weekly && (t === 'chest' || t === 'forge' || t === 'perk' || t === 'riddle' || t === 'event')) need = Math.round(need * .8);
       const rw = Math.round((70 + 28 * ms) * (weekly ? 4.5 : 1) * rnd(.9, 1.1));
       out.push({ t, need, have: 0, rw, item: weekly ? 1 : (Math.random() < .35 ? 1 : 0), done: 0 });
     }
@@ -185,7 +186,7 @@ const EXT = (() => {
     openModal('<h2>' + EVT[key].t + '</h2><p class="flavor">' + EVT[key].d + '</p>' + (extra || '') + '<div class="btns col">' + opts.map((o, i) => '<button class="btn ' + (o.big ? 'big' : '') + '" data-a="evc" data-i="' + i + '"' + (o.dis ? ' disabled' : '') + '>' + o.t + '</button>').join('') + '</div>');
   }
   function resolveEv(i) {
-    const o = R.evOpts && R.evOpts[+i]; if (!o || o.dis) return; R.evOpts = null; closeModal(); R.state = 'run'; o.fn && o.fn();
+    const o = R.evOpts && R.evOpts[+i]; if (!o || o.dis) return; R.evOpts = null; qEv('event'); closeModal(); R.state = 'run'; o.fn && o.fn();
   }
   function showNewEvent(key) {
     const r = R, n = r.n, h = r.hero;
