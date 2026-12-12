@@ -29,6 +29,7 @@ const EXT = (() => {
     const x = P.x; if (!Array.isArray(x.sc) || x.sc.length < 6) x.sc = [-1, -1, -1, -1, -1, -1];
     x.rate = +x.rate || 0; x.last = +x.last || 0; x.fort = typeof x.fort === 'string' ? x.fort : '';
     x.tries = x.tries && typeof x.tries === 'object' ? x.tries : {};
+    x.ss = x.ss && typeof x.ss === 'object' ? x.ss : {};
     x.stat = x.stat && typeof x.stat === 'object' ? x.stat : {};
     if (x.day !== dayKey()) { x.day = dayKey(); x.q = genQuests(false); x.tries = { dice: 0, arch: 0, fort: 0 }; }
     if (x.wk !== weekKey()) { x.wk = weekKey(); x.wq = genQuests(true); }
@@ -41,6 +42,7 @@ const EXT = (() => {
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
       o.tries = {}; for (const k of ['dice', 'arch', 'fort']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.ss = {}; if (s.ss && typeof s.ss === 'object') { let c = 0; for (const k in s.ss) if (c++ < 80 && s.ss[k]) o.ss[String(k).slice(0, 40)] = 1; }
       o.sc = []; for (let i = 0; i < 6; i++) o.sc.push(s.sc && (s.sc[i] === 0 || s.sc[i] === 1) ? s.sc[i] : -1);
       o.stat = {}; if (s.stat && typeof s.stat === 'object') for (const k in s.stat) if (/^[a-z_]+$/.test(k)) o.stat[k] = Math.max(0, Math.min(1e9, Math.round(+s.stat[k] || 0)));
     } return o;
@@ -128,7 +130,29 @@ const EXT = (() => {
     for (const h of [{ id: 'whet', n: 'Нагострена зброя', d: '+14% до атаки', ic: 'sword', m: { atkPct: .14 } }, { id: 'meal', n: 'Ситна вечеря', d: '+18% до здоров\'я', ic: 'heart', m: { hpPct: .18 }, heal: .3 }])
       if (!PERKS.some(p => p.id === h.id)) PERKS.push(Object.assign({ rar: 0, hid: 1 }, h));
   }
-  function onRunStart() { ensure(); if (P.x.fort) { R.perks.push(P.x.fort); const f = FORT.find(f => f.id === P.x.fort); P.x.fort = ''; if (f && !window.__TEST) setTimeout(() => toast('Гадання збулося: <b>' + f.n + '</b>', 'big'), 1500); } }
+  /* ---------- сюжетні рівні: розповідь перед боєм і вибір, що впливає на рівень ---------- */
+  const STORY = {
+    'Рідне село': { x: 'Над селом піднімається дим: вовки зарізали худобу. Староста дивиться на тебе з надією: «Ти ж не втечеш, Ярку?»', o: [['Взяти вила й піти слідами', 'whet'], ['Спершу наколоти дров для вечері', 'meal']] },
+    'Дрімучий ліс': { x: 'Старий мисливець застерігає: у цьому лісі пропадають люди. Він простягає тобі оберіг із вовчого зуба.', o: [['Узяти оберіг', 'f_luck'], ['Відмовитися й іти сміливо', 'f_atk']] },
+    'Болото': { x: 'Над трясовиною пливуть вогники. Кажуть, вони заводять мандрівників у багно, але й виводять до скарбів.', o: [['Піти за вогниками', 'f_gold'], ['Триматися стежки', 'f_hp']] },
+    'Придніпров\'я': { x: 'Рибалки розповідають: печеніги переправляються вночі. Дозорний просить допомогти, натомість обіцяє досвід бувалого воїна.', o: [['Стати в дозор разом із ним', 'f_xp'], ['Обійти береги самому', 'f_luck']] },
+    'Половецький степ': { x: 'Вітер несе запах диму й кінського поту. Попереду розкинувся табір кочівників. Хтось має зазирнути до нього першим.', o: [['Прокрастися й підслухати', 'f_luck'], ['Пробити шлях напролом', 'f_atk']] },
+    'Печерний монастир': { x: 'У глибині печер чути псалми. Чернець каже: «Тут спочивають святі, але й нечисть знайшла прихисток. Благослови зброю або випий води з джерела».', o: [['Прийняти благословення', 'f_atk'], ['Випити святої води', 'f_hp']] },
+    'Тмутараканський берег': { x: 'На березі море, і чутно шум чужих голосів. Купці з Візантії пропонують платню за охорону обозу.', o: [['Найнятися до купців', 'f_gold'], ['Дослухатися до розвідників', 'f_xp']] },
+    'Нічний обоз': { x: 'Темрява, скрип коліс. Хтось крадеться вздовж обозу. Ватажок тіней мусить бути поруч.', o: [['Засісти в засідці', 'f_atk'], ['Запалити смолоскипи', 'f_hp']] },
+    'Облога міста': { x: 'За мурами чутно лайку воєвод. Стіни тримаються на останніх силах. Князь шле тебе до брами.', o: [['Очолити вилазку', 'f_atk'], ['Укріпити стіну', 'f_hp']] },
+    'Темні землі': { x: 'Небо чорне, птахи мовчать. Кажуть, у цих землях владарює той, кого не бере залізо. Але в кожного безсмертя є слабке місце.', o: [['Шукати слабке місце', 'f_xp'], ['Покластися на силу', 'f_atk']] },
+    'Київська облога': { x: 'Зрадники відчинили частину воріт. Київ у вогні, але в Софії ще б\'ють дзвони.', o: [['Бити по зрадниках першими', 'f_atk'], ['Берегти сили для боса', 'f_hp']] },
+    'Київ': { x: 'Золоті ворота відчинені. Бояри чекають на площі. Останній бій за золотий стіл починається тут і зараз.', o: [['Іти з піднятою головою', 'f_xp'], ['Помолитися перед боєм', 'f_hp']] }
+  };
+  function showStory(name) {
+    const st = STORY[name]; if (!st || !R) return false;
+    R.state = 'event'; R.stOpts = st.o;
+    openModal('<h2>' + name + '</h2><p class="story">' + st.x + '</p><div class="btns col">' + st.o.map((o, i) => '<button class="btn big" data-a="stc" data-i="' + i + '">' + o[0] + '</button>').join('') + '</div>');
+    return true;
+  }
+  function onRunStart() { ensure();
+    if (!window.__TEST && STORY[R.def.n] && !P.x.ss[R.def.n]) { P.x.ss[R.def.n] = 1; showStory(R.def.n); } if (P.x.fort) { R.perks.push(P.x.fort); const f = FORT.find(f => f.id === P.x.fort); P.x.fort = ''; if (f && !window.__TEST) setTimeout(() => toast('Гадання збулося: <b>' + f.n + '</b>', 'big'), 1500); } }
 
   /* ---------- нові події в дорозі ---------- */
   const RIDDLES = [
@@ -412,6 +436,7 @@ const EXT = (() => {
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
       theal() { const heal = Math.round(30 + 9 * R.n); if (P.gold < heal) return; P.gold -= heal; R.hero.hp = R.hero.max; snd('revive'); closeModal(); R.state = 'run'; fx(R.hero.x, GY - 44, 'text', 'Сили відновлено!', '#9ff5a0'); },
       evc(d) { resolveEv(d.i); },
+      stc(d) { const o = R.stOpts && R.stOpts[+d.i]; if (!o) return; R.stOpts = null; closeModal(); R.state = 'run'; const f = FORT.find(f => f.id === o[1]); R.perks.push(o[1]); refreshStats(false); toast('Вибір зроблено: <b>' + (f ? f.n : 'підсилення') + '</b>', 'big'); },
       tleave() { closeModal(); R.state = 'run'; },
       rans(d) {
         const rd = R.riddle; if (!rd) return; const ok = +d.i === rd.q.c; closeModal(); R.state = 'run'; R.riddle = null;
