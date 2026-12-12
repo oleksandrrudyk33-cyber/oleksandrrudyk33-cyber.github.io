@@ -670,8 +670,8 @@ function enemyHit(e) {
   const r = R, S = r.stats, h = r.hero;
   if (e.hp <= 0) return;
   if (e.ranged) { const life = Math.max(.12, (e.x - h.x) / 300); r.fx.push({ k: 'a', x: e.x - 6, y: GY - 26, vx: -(e.x - h.x - 8) / life, c: e.poison ? '#7fe0d0' : '#e8d8a8', t: 0, life }); }
-  if (Math.random() < S.dodge) { h.dodgeT = .3; fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
-  if (S.fx.block && Math.random() < S.fx.block) { h.blockT = .3; ringFx(h.x + 8, GY - 26, '#ffe27a', 9); fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
+  if (Math.random() < S.dodge) { h.dodgeT = .3; snd('dodge'); fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
+  if (S.fx.block && Math.random() < S.fx.block) { h.blockT = .3; snd('block'); ringFx(h.x + 8, GY - 26, '#ffe27a', 9); fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
   const K = 14 + 9 * r.n;
   const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed);
   snd('hurt');

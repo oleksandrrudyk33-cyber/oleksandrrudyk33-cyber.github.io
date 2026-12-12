@@ -43,6 +43,8 @@ const SND = (() => {
     perk() { arp([587, 740, 880, 1175], .07, 'triangle', .2, .3); },
     event() { arp([659, 880], .12, 'sine', .22, .5); },
     select() { tone(440, .08, 'square', .12); tone(660, .12, 'square', .12, 0, .07); },
+    block() { tone(1100, .14, 'square', .12, .6); tone(1650, .1, 'square', .08, .6); noise(.06, .25, 3500, 1500, 'highpass'); },
+    dodge() { noise(.14, .12, 600, 2600, 'bandpass'); },
     warn() { tone(196, .22, 'triangle', .2, .6); tone(147, .3, 'triangle', .18, .6); noise(.25, .08, 500, 120); },
     boss() { tone(98, 1.1, 'sawtooth', .22, .7); tone(147, 1.1, 'sawtooth', .16, .7); noise(.9, .12, 300, 80); },
     victory() { arp([523, 659, 784, 1047, 784, 1047, 1319], .13, 'square', .14, .35); tone(262, 1.2, 'triangle', .16, 0); },
@@ -67,6 +69,9 @@ const SND = (() => {
       if (step % 8 === 0) { tone(73.42, 4.6, 'sine', .11, 0, t, mus); tone(110, 4.6, 'sine', .07, 0, t, mus); tone(146.83, 4.6, 'triangle', .035, 0, t, mus); }
       if (Math.random() < .62) { noteIdx = Math.max(0, Math.min(PENT.length - 1, noteIdx + (Math.random() < .5 ? -1 : 1) * (Math.random() < .3 ? 2 : 1))); tone(PENT[noteIdx], 1.4, 'triangle', .1, 0, t, mus); if (Math.random() < .2) tone(PENT[noteIdx] * 1.5, 1.0, 'sine', .04, 0, t + .02, mus); }
       if (step % 4 === 2) tone(60, .18, 'sine', .12, .5, t, mus);
+      if (step % 16 === 6) { const f = PENT[2] * 2; tone(f, 3, 'sine', .05, 0, t, mus); tone(f * 2.76, 2, 'sine', .018, 0, t, mus); tone(f * 5.4, .8, 'sine', .008, 0, t, mus); }   // далекий дзвін
+      if (step % 8 === 3 && Math.random() < .7) { const b = Math.max(0, noteIdx - 2); for (let i = 0; i < 3; i++) tone(PENT[Math.min(PENT.length - 1, b + i * 2 % 5)], .55, 'triangle', .07, 0, t + i * .15, mus); }   // гусельний перебір
+      if (step % 8 === 5 && Math.random() < .6) { const f = PENT[Math.min(PENT.length - 1, noteIdx + 2)] * 2; tone(f, 1.1, 'sine', .06, 0, t, mus); tone(f * 1.006, 1.1, 'sine', .035, 0, t, mus); noise(.5, .012, 3500, 3000, 'bandpass', t); }   // сопілка
       step++; nextT += .62;
     }
   }
