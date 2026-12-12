@@ -190,6 +190,20 @@ const EXT = (() => {
       showChoice(key, [
         { t: 'Напитися: повне здоров\'я', big: 1, fn() { h.hp = h.max; snd('revive'); fx(h.x, GY - 44, 'text', 'Сили відновлено!', '#9ff5a0'); } },
         { t: 'Наповнити баклагу: підсилення', fn() { choosePerk(pick(['whet', 'meal']), false); } }]);
+    } else if (key === 'gusliar') {
+      const cost = Math.round(15 + 7 * n);
+      showChoice(key, [
+        { t: 'Кинути монети (' + cost + ' з.)', big: 1, dis: P.gold < cost, fn() { P.gold -= cost; choosePerk('whet', false); addXp(25 + 8 * n); toast('Билина надихає: <b>+досвід, +атака</b>', 'big'); } },
+        { t: 'Послухати задарма', fn() { addXp(14 + 5 * n); toast('Гарна пісня: <b>+досвід</b>', 'dim'); } }]);
+    } else if (key === 'thief') {
+      showChoice(key, [
+        { t: 'Простити й відпустити', big: 1, fn() { if (Math.random() < .6) { giveItem(genItem(n, { min: 1, boost: .8 }), h.x + 10); toast('Злодій віддячив: <b>знайшов тобі річ</b>', 'big'); } else toast('Злодій втік, не озирнувшись', 'dim'); } },
+        { t: 'Віддати на суд (нагорода від селян)', fn() { const g = addGold((35 + 12 * n) * rnd(1, 1.3)); toast('Селяни дякують: <b>+' + g + ' з.</b>', 'big'); } }]);
+    } else if (key === 'ferry') {
+      const cost = Math.round(10 + 5 * n);
+      showChoice(key, [
+        { t: 'Заплатити перевізнику (' + cost + ' з.)', big: 1, dis: P.gold < cost, fn() { P.gold -= cost; snd('coin'); choosePerk('meal', true); toast('Переправа спокійна: <b>відпочив</b>', 'big'); } },
+        { t: 'Перейти вбрід', fn() { h.hp = Math.max(1, h.hp - h.max * .15); snd('hurt'); const g = addGold(25 + 10 * n); toast('Холодна вода: <b>-15% здоров\'я</b>, знайшов <b>' + g + ' з.</b> на дні', 'dim'); } }]);
     } else if (key === 'ambush') {
       const ransom = Math.round(Math.max(30, P.gold * .12));
       showChoice(key, [
@@ -197,10 +211,15 @@ const EXT = (() => {
         { t: 'Відкупитися (' + ransom + ' з.)', dis: P.gold < ransom, fn() { P.gold -= ransom; snd('coin'); } }]);
     }
   }
-  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush'];
+  Object.assign(EVT, {
+    gusliar: { prop: 'volkhv', t: 'Сліпий гусляр', d: 'На пеньку сидить сліпий гусляр і наспівує билину про давніх богатирів. Шапка біля його ніг порожня.' },
+    thief: { prop: 'cart', t: 'Спійманий злодій', d: 'Селяни тримають злодія, що поцупив курку. «Суди, воїне!» — кричать вони.' },
+    ferry: { prop: 'well', t: 'Перевізник', d: 'Старий перевізник стоїть біля брода: «Переправлю за монету. А без монети — холодна вода по пояс».' }
+  });
+  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush', 'gusliar', 'thief', 'ferry'];
   function addEvents(ev, L, n) {
     const kinds = []; if (n >= 2) kinds.push('riddle'); if (n >= 3) kinds.push('trader'); if (n >= 2) kinds.push('rest');
-    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush');
+    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush'); if (n >= 2) kinds.push('gusliar'); if (n >= 3) kinds.push('thief'); if (n >= 4) kinds.push('ferry');
     if (!kinds.length) return;
     kinds.sort(() => Math.random() - .5); const spots = [.36, .6, .79].map(f => L * f + rnd(-30, 30));
     const take = Math.min(kinds.length, n >= 6 ? 3 : 2);

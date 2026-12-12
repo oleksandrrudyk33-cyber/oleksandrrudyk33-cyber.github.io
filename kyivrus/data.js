@@ -55,6 +55,10 @@ const BASES = [
   { id: 'am5', slot: 'amulet', n: 'Золота гривна', tier: 5, mod: 1, look: {} }
 ];
 BASES.push(
+  { id: 'tesak', slot: 'weapon', n: 'Тесак', tier: 2, mod: 1.05, cd: .8, reach: 20, look: { type: 'shortsword' } },
+  { id: 'chekan', slot: 'weapon', n: 'Чекан', tier: 3, mod: 1.2, cd: .9, reach: 20, look: { type: 'handaxe' } },
+  { id: 'skramasaks', slot: 'weapon', n: 'Скрамасакс', tier: 4, mod: 1.3, cd: .7, reach: 22, look: { type: 'shortsword' } },
+  { id: 'shestoper', slot: 'weapon', n: 'Шестопер', tier: 4, mod: 1.5, cd: 1.15, reach: 22, look: { type: 'mace' } },
   { id: 'rogatyna', slot: 'weapon', n: 'Рогатина', tier: 1, mod: .95, cd: .95, reach: 28, look: { type: 'spear' } },
   { id: 'kisten', slot: 'weapon', n: 'Кистень', tier: 1, mod: 1.05, cd: 1.0, reach: 18, look: { type: 'mace' } },
   { id: 'topir', slot: 'weapon', n: 'Топір', tier: 2, mod: 1.15, cd: 1.05, reach: 21, look: { type: 'axe' } },
