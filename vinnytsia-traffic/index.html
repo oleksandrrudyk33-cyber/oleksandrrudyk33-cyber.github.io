@@ -758,9 +758,9 @@ $('breset').onclick=()=>{ if(confirm('Скинути гру та всі апґр
 const LEVELS=[
  {id:'free',name:'Вільна гра',desc:'Без цілей: сезони, зростання міста і випадкові ДТП. Дивіться прогноз і розвивайте мережу у своєму темпі.',budget:1500000,demand:100,days:0,target:0,events:[],accidents:true,calendar:true,growth:.01,unit:''},
  {id:'peak',name:'1. Година пік',desc:'Навантаження зростає з першого дня. Знайдіть вузькі місця за прогнозом і розшийте їх. Утримайте сильно затриманих поїздок у піки (07–10 і 16–19) в межах цілі 2 дні поспіль.',budget:1200000,demand:108,ramp0:.65,ramp:2,hold:2,days:6,target:.05,events:[]},
- {id:'bridge',name:'2. Міст на ремонті',desc:'Центральний міст закритий 07:00–19:00 щодня, а навантаження наростає. Перерозподіліть потоки й утримайте ціль 2 дні поспіль.',budget:2000000,demand:100,ramp0:.7,ramp:2,hold:2,days:7,target:.10,events:[{label:'Ремонт Центрального мосту',name:'Центральний міст',from:7,to:19}]},
+ {id:'bridge',name:'2. Міст на ремонті',desc:'Центральний міст закритий 07:00–19:00 щодня, а навантаження наростає. Перерозподіліть потоки й утримайте ціль 2 дні поспіль.',budget:2000000,demand:100,ramp0:.7,ramp:2,hold:2,days:7,target:.16,events:[{label:'Ремонт Центрального мосту',name:'Центральний міст',from:7,to:19}]},
  {id:'fest',name:'3. Фестиваль на Соборній',desc:'Соборна закрита 15:00–22:00, попит +25%. Витримайте ціль 2 дні поспіль.',budget:3000000,demand:125,ramp0:.7,ramp:2,hold:2,days:7,target:.18,events:[{label:'Фестиваль на Соборній',name:'Соборна вулиця',from:15,to:22}]},
- {id:'rush',name:'4. Місто росте',desc:'Попит 120% і населення додає 2,5% щодня. Утримайте ціль 3 дні поспіль — без смуг, кілець і розумних світлофорів на великих перехрестях не обійтись.',budget:4000000,demand:120,ramp0:.7,ramp:2,hold:3,days:9,target:.12,growth:.025,events:[]},
+ {id:'rush',name:'4. Місто росте',desc:'Попит 120% і населення додає 2,5% щодня. Утримайте ціль 3 дні поспіль — без смуг, кілець і розумних світлофорів на великих перехрестях не обійтись.',budget:4000000,demand:120,ramp0:.7,ramp:2,hold:3,days:9,target:.2,growth:.025,events:[]},
  {id:'career',mode:'career',name:'Кар’єра: рік у Вінниці',desc:'12 місяців (1 місяць = 1 доба): сезони, зимова ожеледиця, студентський вересень, святковий шопінг у грудні, літні відпустки та населення, що зростає на 2% щомісяця. Утримайте ціль щонайменше в 9 місяцях з 12.',budget:2500000,demand:100,days:12,needGood:9,target:.12,events:[],accidents:true,calendar:true,growth:.02,unit:'міс.'},
 ];
 const tgtOf=lv=>Math.min(.6,lv.target*S.diff.tgt);
@@ -869,7 +869,7 @@ function buyItem(it,auto){ if(it.done) return; const before=S.money; if(it.kind=
 function autoRun(day,mode){
   const res=autoForecast(day), cands=autoCandidates(res), cap=mode===2?.6:1;
   const rem=S.split?[S.pots[0]*cap,S.pots[1]*cap]:[S.money*cap], items=[];
-  for(const it of cands){ if(items.length>=16) break; const k=S.split?(it.kind==='node'?1:0):0; if(it.cost>rem[k]) continue; rem[k]-=it.cost; items.push(it); }
+  for(const it of cands){ if(items.length>=(window.__AUTOMAX||16)) break; const k=S.split?(it.kind==='node'?1:0):0; if(it.cost>rem[k]) continue; rem[k]-=it.cost; items.push(it); }
   S.autoRep={day,mode,items,none:!cands.length,skipped:cands.length-items.length};
   if(mode>=2) for(const it of items) buyItem(it,true);
   renderAutoLog(); toast('🤖 Автопілот: '+(mode===1?(items.length?'є рекомендації на завтра':'завтра вузьких місць не очікується'):'куплено пунктів: '+items.filter(x=>x.done).length)); }
@@ -939,7 +939,7 @@ function init(){
   cam.x=(x0+x1)/2; cam.y=(y0+y1)/2; cam.k=Math.min(W/(x1-x0),H/(y1-y0))*.95;
   $('load').style.display='none';
   if(!loaded){ S.level=LEVELS[0]; setLevelFlags(S.level); resolveEvents(S.level); openMissions(true); }
-  window.__game={greenWave,groupOf,laneMax,roundaboutOk,undoLast,autoRun,setAuto,DIFFS,SCENS,choice,applyPick,transfer,effScale,LEVELS,startLevel,evalDay,S,E,N,FC,cam,step,forecastHour,ZONES,runForecast,setNode,upLanes,openMissions,recordRun,draw,setBld:v=>{window.__nob=!v;},setPeak:v=>{PEAK_RATE=v;}};
+  window.__game={TR,setRoute,greenWave,groupOf,laneMax,roundaboutOk,undoLast,autoRun,setAuto,DIFFS,SCENS,choice,applyPick,transfer,effScale,LEVELS,startLevel,evalDay,S,E,N,FC,cam,step,forecastHour,ZONES,runForecast,setNode,upLanes,openMissions,recordRun,draw,setBld:v=>{window.__nob=!v;},setPeak:v=>{PEAK_RATE=v;}};
   requestAnimationFrame(frame);
 }
 setTimeout(init,30);
