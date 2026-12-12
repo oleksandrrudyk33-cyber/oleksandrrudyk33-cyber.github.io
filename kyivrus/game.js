@@ -1165,7 +1165,7 @@ let campTimer = 0;
 function showCamp() {
   const sc = $('modalBox'), keep = sc.scrollTop, T = Math.round(campTotal() * .75);
   let html = '<div class="invhead"><h2>Табір · ' + townName(T) + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
-    '<div id="townWrap"><canvas id="townCv" width="' + (320 * K) + '" height="' + (112 * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">';
+    '<div class="tz"><button class="btn" data-a="tzoom" data-d="-1">−</button><span>Табір · ' + Math.round(tzv() * 100) + '% · гортай убік</span><button class="btn" data-a="tzoom" data-d="1">+</button></div><div id="townWrap"><canvas id="townCv" style="width:' + Math.round(tzv() * 100) + '%" width="' + (320 * K) + '" height="' + (112 * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">';
   for (const b of BUILDINGS) {
     const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
     let pips = ''; for (let i = 0; i < CAMP_MAX; i++) pips += '<u class="' + (i < lv ? 'on' : '') + '"></u>';
@@ -1177,10 +1177,23 @@ function showCamp() {
   html += '</div>';
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'camp'; sc.scrollTop = keep;
   const cv_ = $('townCv'), g2 = cv_.getContext('2d'); g2.imageSmoothingEnabled = REALG;
+  { const tw = $('townWrap'); tw.scrollLeft = ui.tl == null ? 0 : ui.tl; tw.addEventListener('scroll', () => { ui.tl = tw.scrollLeft; }, { passive: true }); }
   const lvs = {}; for (const b of BUILDINGS) lvs[b.id] = campLv(b.id);
   const draw = () => SPR.drawTown(g2, lvs, performance.now() / 1000, T);
   draw(); clearInterval(campTimer); campTimer = setInterval(() => { if (ui.panel !== 'camp' || !document.body.contains(cv_)) { clearInterval(campTimer); return; } draw(); }, 160);
 }
+function tzv() { if (ui.tz == null) ui.tz = matchMedia('(orientation:portrait) and (max-width:900px)').matches ? 3 : 1; return ui.tz; }
+function tzApply() {
+  const w = $('townWrap'), c = $('townCv'); if (!w || !c) return;
+  const old = c.getBoundingClientRect().width, cx = w.scrollLeft + w.clientWidth / 2;
+  c.style.width = Math.round(ui.tz * 100) + '%'; const nw = c.getBoundingClientRect().width;
+  w.scrollLeft = cx * nw / old - w.clientWidth / 2; ui.tl = w.scrollLeft;
+  const sp = document.querySelector('.tz span'); if (sp) sp.textContent = 'Табір · ' + Math.round(ui.tz * 100) + '% · гортай убік';
+}
+let pinch = null;
+document.addEventListener('touchstart', e => { const w = $('townWrap'); if (w && e.touches.length === 2 && w.contains(e.target)) pinch = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), z: tzv() }; }, { passive: true });
+document.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2) { e.preventDefault(); const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); ui.tz = clamp(pinch.z * d / pinch.d, 1, 4.5); tzApply(); } }, { passive: false });
+document.addEventListener('touchend', () => { pinch = null; });
 function tryBuild(id) {
   if (!campCanBuild(id) || P.gold < campCost(id)) { snd('hurt'); return false; }
   P.gold -= campCost(id); P.camp[id] = campLv(id) + 1; snd('anvil'); if (R) refreshStats(true); save(); checkAch(); return true;
@@ -1342,6 +1355,7 @@ const actions = {
   perk(d) { choosePerk(R.offers[+d.i].id); },
   fork(d) { applyFork(+d.i); closeModal(); R.state = 'run'; toast('Обрано: <b>' + FORK_OPTIONS[+d.i].n + '</b>', 'big'); },
   rank() { showRank(); },
+  tzoom(d) { ui.tz = clamp(tzv() * (+d.d > 0 ? 1.3 : 1 / 1.3), 1, 4.5); tzApply(); },
   rankback() { if (R && R.endModal && (R.state === 'victory' || R.state === 'defeat')) openModal(R.endModal); else closeModal(); },
   promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); if (R) refreshStats(true); save(); checkAch(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n + '. Бонуси: ' + rankBonusTxt(nx)); },
   next() { const n = R.n; if (!gateOk(n + 1)) { showRank('Щоб іти до рівня ' + (n + 1) + ', потрібен чин: ' + RANKS[rankReq(n + 1)].n); return; } EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
