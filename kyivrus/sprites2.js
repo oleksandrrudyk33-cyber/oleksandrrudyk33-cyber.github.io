@@ -957,48 +957,92 @@ const SPR2 = (() => {
       if (l >= 4) { const bx = w / 2 + 4; rect(x, bx, -h - 2, 5, h + 2, st ? '#d8d2c2' : '#6a4a2c'); rect(x, bx + 1, -h + 1, 3, 4, '#1a1018'); roofV(x, bx + 2.5, -h - 8, 8, 6, '#5a3a22'); }
     });
   }
+  /* --- Табір: квадратне городище, вид ~45°: княжий двір у центрі, будівлі навколо, усе за частоколом --- */
+  const SQW = 240, SQH = 250, FX0 = 18, FX1 = 222, FT = 48, FB = 232;
+  function fortTier(T) { return T >= 32 ? 3 : T >= 20 ? 2 : T >= 8 ? 1 : 0; }
+  const wallH = tier => [5, 13, 17, 19][tier];
+  function wallStrip(tier, len, horiz) {   // кешований відрізок муру
+    return cached('Tw' + tier + horiz + len, () => {
+      const wh = wallH(tier), w = horiz ? len : 8, h = horiz ? wh + 3 : len + wh, k = mk(w * SC, h * SC), x = k.getContext('2d'); x.scale(SC, SC);
+      const post1 = (px, py) => {   // одна колода: низ у py, висота wh
+        if (tier === 0) { rect(x, px - 1, py - wh, 2, wh, '#6a4a2a'); rect(x, px - 1, py - wh, .7, wh, '#8a6a3a'); return; }
+        if (tier >= 3) return;
+        const cw = tier === 1 ? 3.6 : 4.2; rect(x, px - cw / 2, py - wh, cw, wh, lg(x, px - cw / 2, 0, px + cw / 2, 0, '#9a7040', '#5a3a1c')); poly(x, [[px - cw / 2, py - wh], [px, py - wh - 3], [px + cw / 2, py - wh]], '#7a5428'); rect(x, px - cw / 2, py - wh, .6, wh, 'rgba(255,230,170,.25)'); rect(x, px + cw / 2 - .7, py - wh, .7, wh, 'rgba(0,0,0,.3)');
+      };
+      if (tier === 3) {
+        if (horiz) { stoneWall(x, 0, 3, len, wh, '#8d8a96'); rect(x, 0, 1.5, len, 2, '#a9a6b2'); for (let xx = 0; xx < len; xx += 6) rect(x, xx, 0, 3.4, 2, '#b5b2be'); rect(x, 0, wh + 1, len, 2, 'rgba(0,0,0,.35)'); }
+        else { rect(x, 0, 0, 8, h, lg(x, 0, 0, 8, 0, '#a9a6b2', '#6f6c7a')); for (let yy = wh; yy < h; yy += 6) rect(x, 0, yy, 8, .8, 'rgba(0,0,0,.25)'); for (let yy = wh; yy < h; yy += 6) rect(x, 1, yy - 2, 3, 2, '#b8b5c2'); }
+      } else if (horiz) { for (let xx = 2; xx < len; xx += tier === 0 ? 8 : 3.4) post1(xx, wh + 3); if (tier === 0) { rect(x, 0, 3, len, 1.1, '#5a3a1c'); rect(x, 0, 6, len, 1.1, '#5a3a1c'); } else rect(x, 0, wh - 3, len, 1.6, '#4a2e14'); }
+      else { for (let yy = wh; yy < h + 1; yy += tier === 0 ? 8 : 3.6) post1(4, yy); }
+      return k;
+    });
+  }
+  function fortTower(g, cx, by, tier, t, big) {
+    const s = big ? 1.12 : 1, w = (tier >= 3 ? 17 : 14) * s, h = (tier >= 3 ? 36 : 30) * s;
+    ell(g, cx, by + 1, w * .75, 2.6, 'rgba(0,0,0,.3)');
+    if (tier >= 3) { stoneWall(g, cx - w / 2, by - h, w, h, '#8d8a96'); rect(g, cx - w / 2 - 1.5, by - h - 2, w + 3, 3, '#b0adba'); for (let k = 0; k < w + 3; k += 4.4) rect(g, cx - w / 2 - 1.5 + k, by - h - 5, 2.8, 3, '#b0adba'); rect(g, cx - 1.2, by - h * .6, 2.4, 6, '#1a1018'); poly(g, [[cx - w / 2 - 1, by - h - 5], [cx, by - h - 17 * s], [cx + w / 2 + 1, by - h - 5]], '#8e2a1c'); }
+    else { logWallV(g, cx - w / 2, by - h, w, h, '#7a5430'); rect(g, cx - w / 2 - 1.5, by - h - 2, w + 3, 2.6, '#4a2e14'); poly(g, [[cx - w / 2 - 2, by - h - 1], [cx, by - h - 14 * s], [cx + w / 2 + 2, by - h - 1]], '#6a3a1c'); rect(g, cx - 1.2, by - h * .6, 2.4, 5, '#1a1018'); }
+    const fy = by - h - (tier >= 3 ? 17 : 14) * s; rect(g, cx, fy - 8, 1, 9, '#3a2a1a'); const wv = Math.sin(t * 5 + cx) * 1.2; poly(g, [[cx + 1, fy - 8], [cx + 7, fy - 6.5 + wv * .3], [cx + 1, fy - 3.8]], tier >= 3 ? '#e0b93b' : '#b83a2a');
+  }
   function drawTown(g, L, t, T) {
     g.setTransform(SC, 0, 0, SC, 0, 0); g.imageSmoothingEnabled = REAL;
-    const W = TW, H = TH, GY = TGY, q = c => c.width / SC;
-    // небо / пагорби / земля — статичний шар
-    const back = cached('Tback' + (T >= 8) + (T >= 20) + (T >= 32), () => {
+    const W = SQW, H = SQH, tier = fortTier(T), wh = wallH(tier);
+    const back = cached('Tsq' + tier, () => {
       const k = mk(W * SC, H * SC), x = k.getContext('2d'); x.scale(SC, SC);
-      bands(x, 0, 0, W, GY, '#2f2a55', '#eaa66a', 12);
-      ell(x, 256, 30, 14, 14, lg(x, 246, 20, 266, 40, '#fff6d0', '#ffd88a')); ell(x, 256, 30, 20, 20, 'rgba(255,230,160,.22)');
-      for (let i = 0; i < 26; i++) { const sx = (i * 67) % W, sy = (i * 29) % 40; rect(x, sx, sy, .9, .9, '#f0e8ff'); }
-      x.beginPath(); x.moveTo(0, GY - 6); for (let i = 0; i <= 80; i++) { const px = i * 4; x.lineTo(px, GY - 22 - Math.sin(px * .035) * 6 - Math.sin(px * .09) * 3); } x.lineTo(W, GY - 6); x.lineTo(W, GY); x.lineTo(0, GY); x.closePath(); x.fillStyle = lg(x, 0, GY - 34, 0, GY, '#5a4a70', '#3a2e54'); x.fill();
-      for (let xx = 0; xx < W; xx += 6) { const th = 8 + ((xx * 13) % 7); poly(x, [[xx, GY - 12 - th], [xx + 3, GY - 12], [xx - 3, GY - 12]], '#2d2a42'); }
-      rect(x, 0, GY, W, H - GY, lg(x, 0, GY, 0, H, '#5a7a42', '#3e5830')); rect(x, 0, GY, W, 1.6, '#7ea455');
-      rect(x, 0, GY + 11, W, 12, lg(x, 0, GY + 11, 0, GY + 23, '#8c6e48', '#6a5034')); for (let xx = 0; xx < W; xx += 9) ell(x, xx + (xx % 3), GY + 16, 1.6, .7, '#5e4630');
-      const wallC = T >= 20 ? '#8d8a96' : '#7a5a34';
-      if (T >= 8) { const wh = T >= 32 ? 17 : T >= 20 ? 14 : 10; for (let xx = 0; xx < W; xx += 4) { const top = GY - wh - ((xx * 7) % 3 === 0 && T < 20 ? 2 : 0); rect(x, xx, top, 3.4, GY - top, lg(x, xx, top, xx + 3, top, shade(wallC, 18), shade(wallC, -22))); if (T < 20) poly(x, [[xx, top], [xx + 1.7, top - 3], [xx + 3.4, top]], shade(wallC, 10)); } if (T >= 20) for (let xx = 0; xx < W; xx += 8) rect(x, xx, GY - wh - 2.5, 4, 2.5, '#a5a2ae'); }
-      return post(k, 14, null);
+      rect(x, 0, 0, W, H, lg(x, 0, 0, 0, H, '#4f7a3c', '#3a5e2c'));   // трава
+      for (let i = 0; i < 160; i++) { const px = (i * 61) % W, py = (i * 37) % H; rect(x, px, py, 1.4, 2.4, i % 3 ? '#5c8a44' : '#33552a'); }
+      ell(x, 120, 14, 150, 40, 'rgba(255,255,255,.05)');
+      if (tier >= 3) { rect(x, FX0 - 10, FT - 12, FX1 - FX0 + 20, FB - FT + 24, lg(x, 0, FT, 0, FB, '#3a6a9a', '#2a5078')); for (let i = 0; i < 40; i++) rect(x, FX0 - 8 + (i * 29) % (FX1 - FX0 + 16), FT - 10 + (i * 47) % (FB - FT + 20), 5, .8, 'rgba(210,235,255,.25)'); }
+      // двір: утоптана земля
+      rect(x, FX0, FT, FX1 - FX0, FB - FT, lg(x, 0, FT, 0, FB, '#9c7e54', '#86683f'));
+      for (let i = 0; i < 90; i++) ell(x, FX0 + 6 + (i * 53) % (FX1 - FX0 - 12), FT + 6 + (i * 31) % (FB - FT - 12), 1.6, .8, i % 2 ? '#7a5e38' : '#b09068');
+      // хрестоподібні дороги: ворота → терем, усі будівлі
+      const pth = '#c2a678';
+      rect(x, 112, 130, 16, FB - 130, pth); rect(x, FX0 + 4, 150, FX1 - FX0 - 8, 12, pth); rect(x, 112, FT + 6, 16, 90, pth);
+      for (let i = 0; i < 70; i++) rect(x, 112 + (i * 7) % 14, FT + 8 + (i * 17) % (FB - FT - 10), 2.2, 1.4, i % 2 ? '#a8895a' : '#d4b98a');
+      ell(x, 120, 146, 42, 20, '#bda070'); ell(x, 120, 146, 38, 17, '#a88c5e');   // майдан перед теремом
+      if (T >= 14) for (const [px, py] of [[78, 140], [162, 140], [76, 184], [166, 184]]) { ell(x, px, py + 2, 5, 2, 'rgba(0,0,0,.25)'); rect(x, px - 3, py - 4, 6, 5, '#7a5a34'); poly(x, [[px - 4, py - 4], [px, py - 8], [px + 4, py - 4]], '#a9965a'); }
+      // дерева за межами
+      for (const [px, py, r] of [[10, 40, 12], [228, 34, 13], [8, 120, 10], [232, 130, 11], [12, 215, 12], [230, 222, 12], [120, 22, 9], [60, 18, 8], [180, 20, 8]]) { ell(x, px, py + r * .9, r * .9, r * .3, 'rgba(0,0,0,.25)'); rect(x, px - 1.5, py + r * .3, 3, r * .8, '#5a3a1c'); ell(x, px, py, r, r * .95, '#2e6a38'); ell(x, px - r * .3, py - r * .25, r * .55, r * .5, '#3f8a48'); }
+      return post(k, 12, null);
     });
     g.drawImage(back, 0, 0, W, H);
-    // центр (початок): намет
-    if (T === 0) { roofV(g, 160, GY - 13, 26, 13, '#b8ad92'); rect(g, 158, GY - 6, 4, 6, '#3a2e22'); rect(g, 178, GY - 2, 8, 2, '#4a3a2a'); ell(g, 182, GY - 4, 2.4 + Math.sin(t * 9) * .5, 2.6, '#ff9a2a'); }
-    for (const [name, cx] of [['mill', 130], ['watch', 256]]) {   // другий ряд, трохи далі
-      const l = L[name] | 0, b = building(name, l), sc2 = .78, bw2 = b.w * sc2, bh2 = b.h * sc2, by2 = GY - 12;
-      g.globalAlpha = .93; g.drawImage(b.c, cx - bw2 / 2, by2 - bh2, bw2, bh2); g.globalAlpha = 1;
-      for (const [fx, fy, col] of b.flags) { rect(g, cx + fx * sc2, by2 + fy * sc2, 1, 9, '#3a2a1a'); const w = Math.sin(t * 5 + cx) * 1.2; poly(g, [[cx + fx * sc2 + 1, by2 + fy * sc2], [cx + fx * sc2 + 6, by2 + fy * sc2 + 1.5 + w * .3], [cx + fx * sc2 + 1, by2 + fy * sc2 + 3.6]], col); }
-      for (const [fx, fy, r] of b.fire) { const fl = 1 + Math.sin(t * 17 + cx) * .15; ell(g, cx + fx * sc2, by2 + fy * sc2, r * fl, r * fl * 1.1, '#e0561e'); ell(g, cx + fx * sc2, by2 + fy * sc2 + .6, r * .62 * fl, r * .7 * fl, '#ffb040'); }
+    const wallC = tier >= 3 ? '#8d8a96' : '#7a5a34';
+    // задній мур і бічні стіни (далі від глядача)
+    g.drawImage(wallStrip(tier, FX1 - FX0 + 8, true), FX0 - 4, FT - wh - 0, FX1 - FX0 + 8, wh + 3);
+    g.drawImage(wallStrip(tier, FB - FT, false), FX0 - 4, FT - wh + 1 - (tier ? 0 : 0), 8, FB - FT + wh);
+    g.drawImage(wallStrip(tier, FB - FT, false), FX1 - 4, FT - wh + 1, 8, FB - FT + wh);
+    if (tier >= 2) { fortTower(g, FX0, FT + 3, tier, t, true); fortTower(g, FX1, FT + 3, tier, t, true); }
+    // будівлі: сортуємо за глибиною
+    const SITES = [['hunt', 56, 98, 70], ['mill', 188, 96, 62], ['forge', 46, 168, 72], ['church', 196, 168, 66], ['terem', 120, 148, 88], ['market', 60, 212, 62], ['barracks', 180, 212, 72]];
+    if (T === 0) { roofV(g, 120, 140, 26, 13, '#b8ad92'); rect(g, 118, 147, 4, 6, '#3a2e22'); ell(g, 140, 150, 2.4 + Math.sin(t * 9) * .5, 2.6, '#ff9a2a'); }
+    SITES.sort((p, q2) => p[2] - q2[2]);
+    for (const [name, cx, by, tw] of SITES) {
+      const l = L[name] | 0; if (name === 'terem' && T === 0) continue;
+      const b = building(name, l), s2 = tw / b.w, bw2 = b.w * s2, bh2 = b.h * s2;
+      ell(g, cx, by + 1, bw2 * .5, 3, 'rgba(0,0,0,.28)'); g.drawImage(b.c, cx - bw2 / 2, by - bh2, bw2, bh2);
+      for (const [sx, sy] of b.smoke) for (let i = 0; i < 3; i++) { const k = (t * .7 + i / 3) % 1, r = 1.6 - k * .6; ell(g, cx + sx * s2 + Math.sin(k * 6 + i) * 2, by + sy * s2 - k * 18, r + 1, r + 1, 'rgba(225,220,230,' + (.6 - k * .55).toFixed(2) + ')'); }
+      for (const [fx, fy, r] of b.fire) { const fl = 1 + Math.sin(t * 17 + cx) * .15, rr = r * s2; ell(g, cx + fx * s2, by + fy * s2, rr * fl, rr * fl * 1.1, '#e0561e'); ell(g, cx + fx * s2, by + fy * s2 + .6, rr * .62 * fl, rr * .7 * fl, '#ffb040'); ell(g, cx + fx * s2, by + fy * s2 + 1, rr * .3, rr * .35, '#fff0b0'); }
+      for (const [fx, fy, col] of b.flags) { rect(g, cx + fx * s2, by + fy * s2, 1, 9, '#3a2a1a'); const w = Math.sin(t * 5 + cx) * 1.2; poly(g, [[cx + fx * s2 + 1, by + fy * s2], [cx + fx * s2 + 6, by + fy * s2 + 1.5 + w * .3], [cx + fx * s2 + 1, by + fy * s2 + 3.6]], col); }
     }
-    const sites = [['hunt', 24], ['forge', 64], ['market', 106], ['barracks', 156], ['terem', 214], ['church', 282]];
-    for (const [name, cx] of sites) {
-      const l = L[name] | 0, b = building(name, l);
-      g.drawImage(b.c, cx - b.w / 2, GY - b.h + 0, b.w, b.h);
-      for (const [sx, sy] of b.smoke) for (let i = 0; i < 3; i++) { const k = (t * .7 + i / 3) % 1, r = 1.6 - k * .6; ell(g, cx + sx + Math.sin(k * 6 + i) * 2, GY + sy - k * 18, r + 1, r + 1, 'rgba(225,220,230,' + (.6 - k * .55).toFixed(2) + ')'); }
-      for (const [fx, fy, r] of b.fire) { const fl = 1 + Math.sin(t * 17 + cx) * .15; ell(g, cx + fx, GY + fy, r * fl, r * fl * 1.1, '#e0561e'); ell(g, cx + fx, GY + fy + .6, r * .62 * fl, r * .7 * fl, '#ffb040'); ell(g, cx + fx, GY + fy + 1, r * .3, r * .35, '#fff0b0'); }
-      for (const [fx, fy, col] of b.flags) { rect(g, cx + fx, GY + fy, 1, 10, '#3a2a1a'); const w = Math.sin(t * 5 + cx) * 1.2; poly(g, [[cx + fx + 1, GY + fy], [cx + fx + 7, GY + fy + 1.5 + w * .3], [cx + fx + 1, GY + fy + 4]], col); }
-    }
-    // перші кроки містян
+    // містяни ходять двором
     const folk = Math.min(9, Math.floor(T / 3));
     for (let i = 0; i < folk; i++) {
-      const sp = 3 + (i % 3), px = ((i * 53 + t * sp * (i % 2 ? 1 : -1)) % 340 + 340) % 340 - 10, c = ['#c0392b', '#2f6bb0', '#6a8a3a', '#a07040', '#8a5a9a'][i % 5], bob = Math.abs(Math.sin(t * 6 + i)) * 1.1;
-      rect(g, px, GY + 12 - bob, 3.2, 3.6, c); ell(g, px + 1.6, GY + 10.4 - bob, 1.6, 1.7, '#e3b48e'); rect(g, px + .2, GY + 16 - bob, 1, 1.4, '#2a1c10'); rect(g, px + 2, GY + 16 - bob, 1, 1.4, '#2a1c10');
+      const sp = 3 + (i % 3), dir = i % 2 ? 1 : -1, px = ((i * 47 + t * sp * dir) % 170 + 170) % 170 + FX0 + 12, py = 154 + (i % 3) * 5 + (i % 2) * 30, c = ['#c0392b', '#2f6bb0', '#6a8a3a', '#a07040', '#8a5a9a'][i % 5], bob = Math.abs(Math.sin(t * 6 + i)) * 1.1;
+      rect(g, px, py - bob, 3.2, 3.6, c); ell(g, px + 1.6, py - 1.6 - bob, 1.6, 1.7, '#e3b48e'); rect(g, px + .2, py + 3.6 - bob, 1, 1.4, '#2a1c10'); rect(g, px + 2, py + 3.6 - bob, 1, 1.4, '#2a1c10');
     }
-    if (T >= 32) for (const tx of [4, 308]) { stoneWall(g, tx, GY - 30, 10, 30, '#8d8a96'); rect(g, tx - 1, GY - 33, 12, 3, '#a5a2ae'); for (let k = 0; k < 12; k += 4) rect(g, tx - 1 + k, GY - 36, 3, 3, '#a5a2ae'); rect(g, tx + 4, GY - 22, 2, 4, '#1a1018'); rect(g, tx + 5, GY - 46, 1, 10, '#3a2a1a'); poly(g, [[tx + 6, GY - 46], [tx + 13, GY - 44.5 + Math.sin(t * 5) * .6], [tx + 6, GY - 42]], '#e0b93b'); }
+    // передній мур з брамою
+    const gw = 34, gx0 = 120 - gw / 2;
+    g.drawImage(wallStrip(tier, gx0 - FX0 + 4, true), FX0 - 4, FB - wh + 1 - 2, gx0 - FX0 + 4, wh + 3);
+    g.drawImage(wallStrip(tier, FX1 - gx0 - gw + 4, true), gx0 + gw, FB - wh + 1 - 2, FX1 - gx0 - gw + 4, wh + 3);
+    if (tier >= 1) { for (const gx of [gx0 - 3, gx0 + gw + 3]) { if (tier >= 2) fortTower(g, gx, FB + 1, tier, t, false); else { rect(g, gx - 3, FB - wh - 5, 6, wh + 6, '#6a4a2a'); poly(g, [[gx - 4, FB - wh - 5], [gx, FB - wh - 12], [gx + 4, FB - wh - 5]], '#7a3a1c'); } }
+      rect(g, gx0, FB - wh - 6, gw, 3, tier >= 3 ? '#8d8a96' : '#5a3a1c'); rect(g, gx0 + 2, FB - wh - 12, gw - 4, 6, 'rgba(40,24,10,.85)'); }
+    if (tier >= 2) { fortTower(g, FX0, FB + 1, tier, t, true); fortTower(g, FX1, FB + 1, tier, t, true); }
+    if (tier >= 3) for (const bx of [58, 182]) { rect(g, bx, FB - wh - 18, 1, 14, '#3a2a1a'); const wv = Math.sin(t * 4 + bx) * 1.4; poly(g, [[bx + 1, FB - wh - 18], [bx + 11, FB - wh - 15 + wv], [bx + 1, FB - wh - 9]], '#a42a1c'); }
+    if (tier >= 3) { rect(g, gx0 + 3, FB, gw - 6, 11, '#8a6a3c'); for (let yy = FB + 1; yy < FB + 11; yy += 2.4) rect(g, gx0 + 3, yy, gw - 6, .6, '#5a3a1c'); }
+    // факели біля брами
+    if (tier >= 1) for (const tx of [gx0 - 8, gx0 + gw + 8]) { rect(g, tx, FB - 8, 1.2, 8, '#3a2a1a'); const fl = 1 + Math.sin(t * 17 + tx) * .2; ell(g, tx + .6, FB - 10, 2 * fl, 2.6 * fl, '#e0561e'); ell(g, tx + .6, FB - 9.6, 1.2 * fl, 1.6 * fl, '#ffd070'); }
     return g;
   }
-  return { drawTown, iconCanvas, itemIcon, dropIcon, setScale, bands, cloudSpr, drawBg, chestSprite, propSprite, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, REAL, on: false };
+  return { townSize: { w: SQW, h: SQH }, drawTown, iconCanvas, itemIcon, dropIcon, setScale, bands, cloudSpr, drawBg, chestSprite, propSprite, mk, post, shade, lg, path, poly, ell, line, limb, rect, cache: cached, flashOf, humanoid, beast, PAL, REAL, on: false };
 })();

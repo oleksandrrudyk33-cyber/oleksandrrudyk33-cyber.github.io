@@ -161,7 +161,7 @@ label.btn{display:inline-block}
 .sd{position:absolute;left:3px;bottom:3px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px #000}
 .sethd{margin-top:6px;font-weight:700;font-size:.88em}.setb{font-size:.8em;color:#7a6c58;line-height:1.35}.setb.on{color:#8fe08f}
 .setp{grid-column:1/-1;margin-top:8px;padding:6px 8px;background:#150f19;border:1px solid #4a3a22;border-radius:8px;font-size:.84em}.setp.dim{color:#8a7a62}
-#townWrap{overflow-x:auto;border-radius:8px}#townWrap::-webkit-scrollbar{height:6px}#townCv{width:100%;height:auto;aspect-ratio:320/112;image-rendering:pixelated;border:2px solid #4a3a22;border-radius:8px;display:block;background:#2a2238}
+#townWrap{overflow-x:auto;border-radius:8px}#townWrap::-webkit-scrollbar{height:6px}#townCv{width:100%;height:auto;aspect-ratio:240/250;image-rendering:pixelated;border:2px solid #4a3a22;border-radius:8px;display:block;background:#2a2238}
 .bl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
 .bd2{background:#150f19;border:1px solid #4a3a22;border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
 .bd2.maxed{border-color:#e0b93b}.bd2 .bt{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -341,11 +341,11 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
 }
 
 /* табір: велика панорама з прокруткою й масштабом */
-#townWrap{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;border:2px solid #7a5a2a;box-shadow:inset 0 0 0 2px #1a0c04,0 3px 10px #000a;border-radius:3px;max-height:70vh}
+#townWrap{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;border:2px solid #7a5a2a;box-shadow:inset 0 0 0 2px #1a0c04,0 3px 10px #000a;border-radius:3px;max-height:78vh}
 #townCv{max-width:none;border:0;border-radius:0}
 .tz{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px;font-size:.85em;color:#bda878}
 .tz .btn{padding:4px 14px;font-size:1.1em;line-height:1}
-@media(orientation:portrait) and (max-width:900px){#townCv{aspect-ratio:320/84;object-fit:cover;object-position:bottom}.box.invbox{padding-left:8px;padding-right:8px}#townWrap{border-left:0;border-right:0;margin:0 -8px;border-radius:0}}
+@media(orientation:portrait) and (max-width:900px){.box.invbox{padding-left:8px;padding-right:8px}#townWrap{border-left:0;border-right:0;margin:0 -8px;border-radius:0}}
 </style>
 </head>
 <body>
@@ -371,12 +371,12 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=95"></script>
-<script src="audio.js?v=95"></script>
-<script src="sprites.js?v=95"></script>
-<script src="sprites2.js?v=95"></script>
-<script src="extras.js?v=95"></script>
-<script src="game.js?v=95"></script>
+<script src="data.js?v=96"></script>
+<script src="audio.js?v=96"></script>
+<script src="sprites.js?v=96"></script>
+<script src="sprites2.js?v=96"></script>
+<script src="extras.js?v=96"></script>
+<script src="game.js?v=96"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
