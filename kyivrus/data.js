@@ -423,6 +423,14 @@ const SKILL_TREE = [
     { id: 'walk', n: 'Швидка хода', ic: 'boot', max: 5, tier: 1, m: { move: .03 }, d: '+3% до швидкості ходьби' },
     { id: 'trade', n: 'Торговець', ic: 'coin', max: 5, tier: 2, m: { sell: .04, forge: .03 }, d: '+4% ціни продажу, −3% вартості кування' },
     { id: 'hoard', n: 'Скарбничий', ic: 'clover', max: 3, tier: 3, m: { drop: .15 }, d: '+15% шансу, що ворог залишить предмет' }
+  ] },
+  { id: 'hunt', n: 'Мисливець', d: 'Спритність, тінь і витривалість', color: '#5fcf7a', skills: [
+    { id: 'evade', n: 'Спритність', ic: 'boot', max: 5, tier: 0, m: { dodge: .012 }, d: '+1,2% шансу ухилитися' },
+    { id: 'keen', n: 'Влучне око', ic: 'star', max: 5, tier: 0, m: { critDmg: .04, crit: .005 }, d: '+4% крит. шкоди, +0,5% крит. шансу' },
+    { id: 'flask', n: 'Баклага з медом', ic: 'drop', max: 5, tier: 1, m: { regenPct: .002, hpPct: .01 }, d: '+0,2% здоров\'я щосекунди, +1% здоров\'я' },
+    { id: 'wolf', n: 'Вовча прудкість', ic: 'bolt', max: 5, tier: 1, m: { spd: .02, move: .02 }, d: '+2% швидкості атаки та ходьби' },
+    { id: 'trail', n: 'Слід звіра', ic: 'clover', max: 5, tier: 2, m: { luck: .02, drop: .03 }, d: '+2% удачі, +3% шансу здобичі' },
+    { id: 'ghost', n: 'Привид лісу', ic: 'star', max: 3, tier: 3, m: { dodge: .03, crit: .03 }, d: '+3% ухилення та крит. шансу' }
   ] }
 ];
 const SKILL = {}; SKILL_TREE.forEach(b => b.skills.forEach(s => { s.branch = b.id; SKILL[s.id] = s; }));
