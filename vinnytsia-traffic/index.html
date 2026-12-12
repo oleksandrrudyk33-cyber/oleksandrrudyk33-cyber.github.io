@@ -341,7 +341,17 @@ function tryEnter(o,d,t0){
   S.cars.push; const c={id:S.nextId++,route,ri:0,s:0,v:Math.min(e.vmax*.5,5),vf:.88+Math.random()*.2,wait:0,t0,free:fr,tk:-1,e:e};
   e.cars.push(c); S.cars.push(c); return 'ok';
 }
+function busEnter(route){ const e=E[route[0]]; if(e.closed) return false; const last=e.cars.length?e.cars[e.cars.length-1]:null; if(last&&last.s-e.cl<e.s0+3) return false;
+  let fr=0; for(const r of route) fr+=E[r].len/(E[r].vmax*S.wx); const c={id:S.nextId++,route,ri:0,s:0,v:2,vf:.78,wait:0,t0:S.t,free:fr,tk:-1,e,bus:1,dwE:-1,dwT:0};
+  e.cars.push(c); S.cars.push(c); return true; }
+function spawnBuses(dt){ if(!TR.length) return; S.busT=(S.busT||0)+dt; if(S.busT<5) return; S.busT=0;
+  for(const r of TR){ const head=r.t==='bus'?(r.lvl===0?0:r.lvl===1?900:540):(r.lvl===0?1200:r.lvl===1?600:360); if(!head||!r.es||r.es.length<12) continue;
+    if(!r.nb) r.nb=S.t+Math.random()*head; if(S.t<r.nb) continue; r.nb=S.t+head*(.8+Math.random()*.4);
+    if(!r.ends){ const c=r.lng, p=c.p; const nearNode=(x,y)=>{ let b=0,bd=1e18; for(const n of N){ const d=(n.x-x)**2+(n.y-y)**2; if(d<bd){bd=d;b=n.id;} } return b; }; r.ends=[nearNode(p[0],p[1]),nearNode(p[p.length-2],p[p.length-1])]; }
+    const fw=Math.random()<.5, a=fw?r.ends[0]:r.ends[1], b=fw?r.ends[1]:r.ends[0]; if(a===b) continue;
+    const route=routeTo(a,b,costFree); if(!route||route.length<3||route.length>400) continue; busEnter(route); } }
 function spawn(dt){
+  spawnBuses(dt);
   const h=(S.t/3600)%24, m=mix(h), T=PEAK_RATE*effScale()*curve(h)/3600*dt;
   let k=Math.floor(T); if(Math.random()<T-k) k++;
   for(;k>0;k--){
@@ -373,6 +383,8 @@ function step(){
         vlim=Math.sqrt(turnSpeed(e,nx)**2+2*3*Math.max(0,dEnd));
         if(cross){ const l=nx.cars.length?nx.cars[nx.cars.length-1]:null; gap=dEnd+(l?l.s-nx.cl:60); } else gap=dEnd-.5;
       }
+      if(c.bus&&e.stop&&c.dwE!==e.id&&c.s>=e.len*.5){ c.dwE=e.id; c.dwT=S.t+(c.bus===1?14:10); }
+      if(c.bus&&c.dwT>S.t) vlim=0;
       let v=Math.min(e.vmax*S.wx*c.vf,c.v+2*DT,vlim);
       const sg=(gap-e.s0)/e.tau; if(sg<v) v=Math.max(0,sg);
       v=Math.max(v,c.v-9*DT); if(v<0)v=0;
@@ -381,7 +393,7 @@ function step(){
       else if(!lastEdge && !cross) s=Math.min(s,e.len-.3);
       if(s<c.s) s=c.s;
       if(i===0) c.wait=(v<.4)?c.wait+DT:0;
-      if(i===0 && c.wait>80 && !lastEdge){ cs.shift(); i--; c.dead=true; S.lost++; peakAdd(3); continue; }
+      if(i===0 && c.wait>80 && !lastEdge){ cs.shift(); i--; c.dead=true; if(!c.bus){ S.lost++; peakAdd(3); } continue; }
       c.s=s; c.v=v;
       e.cnt++; e.sumV+=v;
       if(i===0 && s>=e.len){
@@ -397,6 +409,7 @@ function step(){
   if(S.tick%10===0) S.cars=S.cars.filter(c=>!c.dead);
 }
 function finish(c){
+  if(c.bus){ S.busDone=(S.busDone||0)+1; return; }
   const tt=S.t-c.t0, r=Math.min(6,Math.max(1,tt/Math.max(10,c.free)));
   S.delayEMA=S.delayEMA*.985+r*.015; S.done++; peakAdd(Math.min(r,3));
   const q=Math.min(1,Math.max(.15,1/r)); income(26*q*S.diff.inc*S.scen.inc);
@@ -425,14 +438,14 @@ const TRLV=['Без змін','Частіші рейси','Виділена см
 let TR=[];
 function initTransit(){ TR=TRANS.map(r=>{ const ch=r.c.map(a=>{ const cum=[0]; for(let i=2;i<a.length;i+=2) cum.push(cum[cum.length-1]+Math.hypot(a[i]-a[i-2],a[i+1]-a[i-1])); return {p:a,cum,len:cum[cum.length-1]}; });
     const km=ch.reduce((q,c)=>q+c.len,0)/1000; return {...r,ch,km,lng:ch.reduce((a,c)=>c.len>a.len?c:a,ch[0]),key:r.t+r.ref,lvl:0}; }); }
-const TF=[1,.95,.85];
+const TF=[1,.97,.92];
 function matchTransitEdges(){ const C=60, grid=new Map(); const key=(i,j)=>i*100003+j;
   for(const r of TR){ r.es=[]; for(const c of r.ch){ const p=c.p; for(let i=0;i<p.length-2;i+=2){ const x0=Math.min(p[i],p[i+2]),x1=Math.max(p[i],p[i+2]),y0=Math.min(p[i+1],p[i+3]),y1=Math.max(p[i+1],p[i+3]); for(let gx=Math.floor((x0-12)/C);gx<=Math.floor((x1+12)/C);gx++) for(let gy=Math.floor((y0-12)/C);gy<=Math.floor((y1+12)/C);gy++){ const k=key(gx,gy); let a=grid.get(k); if(!a) grid.set(k,a=[]); a.push([r,p[i],p[i+1],p[i+2],p[i+3]]); } } } }
   for(const e of E){ if(e.cls<1||e.len<8) continue; const hit=new Set(); const pts=[carPos(e,e.len*.25),carPos(e,e.len*.5),carPos(e,e.len*.75)]; const q0=carPos(e,Math.max(0,e.len*.5-3)), q1=carPos(e,Math.min(e.len,e.len*.5+3)); const ex=q1[0]-q0[0], ey=q1[1]-q0[1], el=Math.hypot(ex,ey)||1;
     for(const pt of pts){ const a=grid.get(key(Math.floor(pt[0]/C),Math.floor(pt[1]/C))); if(!a) continue; for(const [r,ax,ay,bx,by] of a){ if(hit.has(r)) continue; if(segDist(pt[0],pt[1],ax,ay,bx,by)>9) continue; const sx_=bx-ax, sy_=by-ay, sl=Math.hypot(sx_,sy_)||1; const dot=(ex*sx_+ey*sy_)/(el*sl); if(Math.abs(dot)<.8) continue; hit.add(r); } }
     for(const r of hit) r.es.push(e); } }
 const edgeTrl=(e,ex,exl)=>{ let m=0; for(const r of e.trs||[]){ const l=r===ex?exl:r.lvl; if(l>m) m=l; } return m; };
-const trFac=(e,l)=>TF[l]*(l>=1&&e.stop?.92:1);
+const trFac=(e,l)=>TF[l]*(l>=1&&e.stop?.96:1);
 function setLvlRaw(r,l){ const old=r.lvl; if(old===l) return; for(const e of r.es||[]){ const a=edgeTrl(e,r,old), b=edgeTrl(e,r,l); if(a!==b) e.vmax=Math.max(4,e.vmax*trFac(e,b)/trFac(e,a)); } r.lvl=l; refreshCosts(); }
 const trVal=r=>r.km*((r.lvl>=1?TT[r.t].c1:0)+(r.lvl>=2?TT[r.t].c2:0));
 const trCost=(r,l)=>{ let c=0; for(let k=r.lvl+1;k<=l;k++) c+=r.km*TT[r.t][k===1?'c1':'c2']; return c; };
@@ -627,8 +640,6 @@ function draw(){
     for(const r of TR){ const col=TT[r.t].c, isSel=sel&&sel.type==='route'&&sel.key===r.key; const w=(r.t==='bus'?2:3.2)+(r.lvl?1.6:0)+(isSel?2.5:0);
       for(const c of r.ch){ if(c.len<5) continue; ctx.beginPath(); line(c.p); ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.lineWidth=w+2.2; ctx.stroke(); ctx.strokeStyle=isSel?'#ffffff':col; ctx.globalAlpha=r.t==='bus'&&!r.lvl&&!isSel?.55:1; ctx.lineWidth=w; ctx.stroke(); ctx.globalAlpha=1; } }
     if(cam.k>.22){ ctx.textAlign='center'; ctx.textBaseline='middle'; const seen=new Set(); for(const r of TR){ if(r.t==='bus'&&!r.lvl&&cam.k<.5) continue; for(const st of r.s){ const x=sx(st.x),y=sy(st.y); if(x<0||y<0||x>W||y>H) continue; const key=((x/6)|0)+','+((y/6)|0); if(seen.has(key)) continue; seen.add(key); ctx.fillStyle='#fff'; ctx.strokeStyle=TT[r.t].c; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,3.2,0,7); ctx.fill(); ctx.stroke(); } } } }
-  if((layer==='tr'||layer==='live')&&cam.k>.1){ const Lc=Math.max(5,Math.min(22,cam.k*30));
-    for(const r of TR){ if(layer==='live'&&r.t==='bus'&&!r.lvl) continue; const n=Math.max(1,Math.round(r.km/(r.t==='bus'?6:4))+r.lvl); for(let i=0;i<n;i++){ const q=routePos(r,i,n); if(!q) continue; const x=sx(q[0]),y=sy(q[1]); if(x<-30||y<-30||x>W+30||y>H+30) continue; ctx.save(); ctx.translate(x,y); ctx.rotate(q[2]); const L=Lc*(r.t==='tram'?1.5:1.15), Wd=Lc*.45; ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(-L/2+1,-Wd/2+1,L,Wd); ctx.fillStyle=TT[r.t].c; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-L/2,-Wd/2,L,Wd,Wd*.3); else ctx.rect(-L/2,-Wd/2,L,Wd); ctx.fill(); ctx.fillStyle='rgba(15,25,40,.6)'; ctx.fillRect(-L*.3,-Wd*.32,L*.6,Wd*.64); ctx.restore(); } } }
   // день / ніч
   const [ta,tw]=dayTint(); if(ta>0){ ctx.fillStyle=`rgba(3,9,30,${ta})`; ctx.fillRect(0,0,W,H); } if(tw>0){ ctx.fillStyle=`rgba(255,150,70,${tw})`; ctx.fillRect(0,0,W,H); }
   // нічне освітлення вулиць
@@ -651,6 +662,7 @@ function draw(){
         if(!c.col) c.col=PAL[(c.id*7)%PAL.length];
         ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(uy,ux));
         if(night&&c.v>.3){ ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(255,236,170,.16)'; ctx.beginPath(); ctx.moveTo(Lc*.45,-Wc*.3); ctx.lineTo(Lc*4.2,-Wc*1.7); ctx.lineTo(Lc*4.2,Wc*1.7); ctx.lineTo(Lc*.45,Wc*.3); ctx.fill(); ctx.globalCompositeOperation='source-over'; }
+        const LL=c.bus?Lc*2.1:Lc, WW=c.bus?Wc*1.1:Wc; if(c.bus){ ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(-LL/2+1,-WW/2+1.2,LL,WW); ctx.fillStyle=c.dwT>S.t?'#ffd24a':'#4da3ff'; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-LL/2,-WW/2,LL,WW,WW*.3); else ctx.rect(-LL/2,-WW/2,LL,WW); ctx.fill(); ctx.fillStyle='rgba(15,25,40,.6)'; ctx.fillRect(-LL*.35,-WW*.34,LL*.7,WW*.68); ctx.restore(); continue; }
         ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(-Lc/2+1,-Wc/2+1.2,Lc,Wc);
         ctx.fillStyle=c.v<1?'#ff7b7b':c.col; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-Lc/2,-Wc/2,Lc,Wc,Wc*.35); else ctx.rect(-Lc/2,-Wc/2,Lc,Wc); ctx.fill();
         ctx.fillStyle='rgba(20,30,48,.55)'; ctx.fillRect(-Lc*.12,-Wc*.36,Lc*.3,Wc*.72);
@@ -751,7 +763,7 @@ function updatePanel(){
     <div class="btns">
       ${nxt?`<button data-a="up">${TRLV[nxt]} <span>${FMT(trCost(r,nxt))}</span></button>`:''}
       ${r.lvl>0?`<button data-a="dn">Повернути базовий рівень <span>безкоштовно</span></button>`:''}
-    </div><div class="sub" style="margin-top:8px">Маршрути взяті з OpenStreetMap. Кращий транспорт переводить частину пасажирів з авто, але автобуси й виділена смуга сповільнюють авто на самому маршруті (−5% / −15% швидкості, ще −8% на ділянках із зупинками). Утримання — 3% вартості на добу.</div>`;
+    </div><div class="sub" style="margin-top:8px">Маршрути взяті з OpenStreetMap. Кращий транспорт переводить частину пасажирів з авто, але автобуси й виділена смуга сповільнюють авто на самому маршруті (−3% / −8% швидкості, ще −4% біля зупинок), а самі автобуси, тролейбуси й трамваї їздять у потоці та стоять на зупинках. Утримання — 3% вартості на добу.</div>`;
     p.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.a==='up') setRoute(r,nxt); else setRoute(r,0); });
   } else {
     const n=N[sel.id]; const names=[...new Set(n.in.map(i=>E[i].name).filter(Boolean))].slice(0,3).join(' / ')||'Перехрестя';
