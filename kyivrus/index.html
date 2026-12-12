@@ -128,7 +128,7 @@ select{font:inherit;background:#150f19;color:#eadfc8;border:1px solid #5a4630;bo
   #toasts{top:15cqw;right:2cqw;max-width:62cqw}.toast{font-size:max(11px,2.9cqw);padding:.6cqw 1.6cqw}
   .pk{width:7.5cqw;height:7.5cqw}
   #bar{width:100%;padding:8px 8px 10px;gap:6px;flex-wrap:nowrap}
-  #bar .btn{flex:1 1 0;padding:13px 2px;font-size:12px;min-width:0;white-space:nowrap}
+  #bar .btn{flex:1 1 0;padding:13px 2px;font-size:clamp(10.5px,3.1vw,12px);min-width:0;white-space:nowrap}
   #bar #btnInv{flex:1.85 1 0}#bar #btnSkills{flex:1.2 1 0}#bar #btnCamp{flex:1 1 0}#bar #btnSpeed{flex:.7 1 0}
   .box{padding:14px 12px}.cards{grid-template-columns:1fr}
   .card{flex-direction:row;text-align:left;padding:10px 12px;gap:10px;flex-wrap:wrap}
@@ -262,12 +262,12 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=83"></script>
-<script src="audio.js?v=83"></script>
-<script src="sprites.js?v=83"></script>
-<script src="sprites2.js?v=83"></script>
-<script src="extras.js?v=83"></script>
-<script src="game.js?v=83"></script>
+<script src="data.js?v=84"></script>
+<script src="audio.js?v=84"></script>
+<script src="sprites.js?v=84"></script>
+<script src="sprites2.js?v=84"></script>
+<script src="extras.js?v=84"></script>
+<script src="game.js?v=84"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
