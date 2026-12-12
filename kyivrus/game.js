@@ -707,11 +707,12 @@ function resizeView() {
 function drawExtra(B, t, cam) {
   const x0 = view.x, w = view.w;
   if (view.top > 0) {
-    if (HI) {
+    if (B.cave) { const gc = ctx.createLinearGradient(0, -view.top, 0, 0); gc.addColorStop(0, '#050304'); gc.addColorStop(1, '#0e080a'); ctx.fillStyle = gc; ctx.fillRect(x0, -view.top, w, view.top + .3); for (let i = 0; i < 9; i++) { const px = x0 + (i * 71) % w, hh = 20 + (i * 37) % 60; ctx.fillStyle = '#0a0607'; ctx.beginPath(); ctx.moveTo(px - 9, -view.top); ctx.lineTo(px, -view.top + hh); ctx.lineTo(px + 9, -view.top); ctx.fill(); } }
+    else if (HI) {
       SPR2.bands(ctx, x0, -view.top, w, view.top + .3, SPR.shade(B.sky[0], -38), B.sky[0], 6);
       if (B.dark) { ctx.fillStyle = 'rgba(240,245,255,.8)'; for (let i = 0; i < 26; i++) if ((i * 5 + Math.floor(t * 1.5)) % 7) ctx.fillRect(x0 + (i * 53) % w, -view.top + (i * 29) % view.top, 1, 1); }
-      const gl = ctx.createRadialGradient(x0 + w * .75, -view.top * .45, 2, x0 + w * .75, -view.top * .45, w * .8); gl.addColorStop(0, 'rgba(255,240,200,.32)'); gl.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = gl; ctx.fillRect(x0, -view.top, w, view.top + 20);
-      for (let i = 0; i < 7; i++) { const c = SPR2.cloudSpr(i), lw = 420, far = i % 3, px = (((i * 83 - (cam * .02 * (1 + far) + t * (3 + far * 2.5))) % lw) + lw) % lw - 60, sc = (.8 + far * .2) / 4; ctx.globalAlpha = .38 + .16 * far; ctx.drawImage(c, px, -view.top + 4 + (i * 23) % Math.max(2, view.top - 10), c.width * sc, c.height * sc); } ctx.globalAlpha = 1;
+      const gl = ctx.createRadialGradient(x0 + w * .75, -view.top * .45, 2, x0 + w * .75, -view.top * .45, w * .8); gl.addColorStop(0, B.dark ? 'rgba(255,240,200,.05)' : 'rgba(255,240,200,.32)'); gl.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = gl; ctx.fillRect(x0, -view.top, w, view.top + 20);
+      for (let i = 0; i < 7; i++) { const c = SPR2.cloudSpr(i), lw = 420, far = i % 3, px = (((i * 83 - (cam * .02 * (1 + far) + t * (3 + far * 2.5))) % lw) + lw) % lw - 60, sc = (.8 + far * .2) / 4; ctx.globalAlpha = (.38 + .16 * far) * (B.dark ? 1 - B.dark : 1); ctx.drawImage(c, px, -view.top + 4 + (i * 23) % Math.max(2, view.top - 10), c.width * sc, c.height * sc); } ctx.globalAlpha = 1;
     } else {
     const gr = ctx.createLinearGradient(0, -view.top, 0, 0); gr.addColorStop(0, SPR.shade(B.sky[0], -38)); gr.addColorStop(1, B.sky[0]);
     ctx.fillStyle = gr; ctx.fillRect(x0, -view.top, w, view.top);
@@ -719,6 +720,7 @@ function drawExtra(B, t, cam) {
     ctx.fillStyle = 'rgba(255,255,255,.45)';
     for (let i = 0; i < 6; i++) { const px = (((i * 83 - cam * .03 * (1 + i % 3 * .3) + t * 5 * (1 + i % 2)) % 420) + 420) % 420 - 40, py = -view.top + 10 + (i * 47) % Math.max(10, view.top - 16); ctx.fillRect(px, py, 30 + (i % 3) * 12, 4); ctx.fillRect(px + 5, py - 3, 18, 3); }
     }
+    if (B.dark) { ctx.fillStyle = 'rgba(8,14,20,' + B.dark + ')'; ctx.fillRect(x0, -view.top, w, view.top + .3); }
   }
   if (view.bot > 0) {
     ctx.fillStyle = B.ground2; ctx.fillRect(x0, 180, w, view.bot);
