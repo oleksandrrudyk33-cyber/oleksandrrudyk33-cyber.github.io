@@ -148,23 +148,76 @@ const EXT = (() => {
     riddle: { prop: 'volkhv', t: 'Мудрець загадує загадку', d: 'Сивий мудрець сидить на пні: «Відгадаєш — не пошкодуєш. Схибиш — не журись».' },
     rest: { prop: 'campfire', t: 'Привал біля вогнища', d: 'Дружинники розвели багаття й кличуть до теплого куреня. Чим скористаєшся?' }
   };
+  Object.assign(EVT, {
+    shrine: { prop: 'idol', t: 'Капище на узліссі', d: 'Серед дубів стоїть дерев\'яний ідол із дарами до підніжжя. Старі кажуть: хто вшанує богів, тому й удача. А хто зневажить…' },
+    barrow: { prop: 'sign', t: 'Старий курган', d: 'У схилі кургану зяє розкопана нора, з неї тягне холодом. Тут поховано воїна з мечем і скарбом. А може, не лише його.' },
+    wounded: { prop: 'cart', t: 'Поранений гонець', d: 'Біля розбитого воза лежить гонець із княжою печаткою. Він ледве дихає: «Допоможи… і я не забуду».' },
+    spring: { prop: 'well', t: 'Свята криниця', d: 'Біля криниці прив\'язані стрічки: люди приходять сюди по сили. Вода прохолодна й чиста.' },
+    ambush: { prop: 'cart', t: 'Засідка!', d: 'З-за воза виходять озброєні люди: «Гроші або життя, воїне!»' }
+  });
+  const rndPerk = () => pick(PERKS.filter(p => !p.hid));
+  function showChoice(key, opts, extra) {
+    const r = R; r.evOpts = opts;
+    openModal('<h2>' + EVT[key].t + '</h2><p class="flavor">' + EVT[key].d + '</p>' + (extra || '') + '<div class="btns col">' + opts.map((o, i) => '<button class="btn ' + (o.big ? 'big' : '') + '" data-a="evc" data-i="' + i + '"' + (o.dis ? ' disabled' : '') + '>' + o.t + '</button>').join('') + '</div>');
+  }
+  function resolveEv(i) {
+    const o = R.evOpts && R.evOpts[+i]; if (!o || o.dis) return; R.evOpts = null; closeModal(); R.state = 'run'; o.fn && o.fn();
+  }
+  function showNewEvent(key) {
+    const r = R, n = r.n, h = r.hero;
+    if (key === 'shrine') {
+      const cost = Math.round(40 + 22 * n);
+      showChoice(key, [
+        { t: 'Принести дар (' + cost + ' з.): підсилення', big: 1, dis: P.gold < cost, fn() { P.gold -= cost; choosePerk(rndPerk().id, false); fx(h.x, GY - 44, 'text', 'Боги прихильні', '#ffe27a'); } },
+        { t: 'Узяти дари з-під ідола', fn() { const g = addGold((60 + 25 * n) * rnd(1, 1.4)); fx(h.x, GY - 40, 'gold', '+' + g, '#ffd84a'); if (Math.random() < .5) { h.hp = Math.max(1, h.hp - h.max * .25); snd('hurt'); toast('Боги гніваються: <b>-25% здоров\'я</b>', 'dim'); } else toast('Дари взято: <b>+' + g + ' з.</b>', 'big'); } },
+        { t: 'Піти далі', fn() { } }]);
+    } else if (key === 'barrow') {
+      showChoice(key, [
+        { t: 'Розкопати курган', big: 1, fn() {
+          const x = Math.random();
+          if (x < .45) { giveItem(genItem(n, { min: 2, boost: 1.1 }), h.x + 10); toast('У кургані знайдено <b>скарб</b>', 'big'); }
+          else if (x < .8) { toast('Курган прокинувся! <b>Вартові з-під землі</b>', 'big'); for (let i = 0; i < 3; i++) spawnEnemy('upyr', n, h.x + 120 + i * 24, false, null, i === 0 ? pick(ELITES) : null); }
+          else { const g = addGold(40 + 18 * n); toast('Лише кілька монет: <b>+' + g + ' з.</b>', 'dim'); }
+        } },
+        { t: 'Не тривожити мертвих', fn() { choosePerk('meal', true); toast('Ти вшанував предків: <b>відновлено сили</b>', 'big'); } }]);
+    } else if (key === 'wounded') {
+      const cost = Math.round(20 + 9 * n);
+      showChoice(key, [
+        { t: 'Перев\'язати та віддати припаси (' + cost + ' з.)', big: 1, dis: P.gold < cost, fn() { P.gold -= cost; const it = genItem(n + 1, { min: 2, boost: 1.0 }); giveItem(it, h.x + 10); addXp(30 + 10 * n); toast('Гонець дякує: <b>княжий дарунок</b>', 'big'); } },
+        { t: 'Обшукати його сумку', fn() { const g = addGold((30 + 12 * n) * rnd(1, 1.5)); toast('Сумка: <b>+' + g + ' з.</b> Але совість мучить', 'dim'); } },
+        { t: 'Піти повз', fn() { } }]);
+    } else if (key === 'spring') {
+      showChoice(key, [
+        { t: 'Напитися: повне здоров\'я', big: 1, fn() { h.hp = h.max; snd('revive'); fx(h.x, GY - 44, 'text', 'Сили відновлено!', '#9ff5a0'); } },
+        { t: 'Наповнити баклагу: підсилення', fn() { choosePerk(pick(['whet', 'meal']), false); } }]);
+    } else if (key === 'ambush') {
+      const ransom = Math.round(Math.max(30, P.gold * .12));
+      showChoice(key, [
+        { t: 'Прийняти бій', big: 1, fn() { const pool = Object.keys(r.def.pool); for (let i = 0; i < 4; i++) spawnEnemy(pick(pool), n, h.x + 110 + i * 24, false, null, i < 2 ? pick(ELITES) : null); toast('Розбійники кидаються в бій!', 'big'); } },
+        { t: 'Відкупитися (' + ransom + ' з.)', dis: P.gold < ransom, fn() { P.gold -= ransom; snd('coin'); } }]);
+    }
+  }
+  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush'];
   function addEvents(ev, L, n) {
     const kinds = []; if (n >= 2) kinds.push('riddle'); if (n >= 3) kinds.push('trader'); if (n >= 2) kinds.push('rest');
+    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush');
     if (!kinds.length) return;
     kinds.sort(() => Math.random() - .5); const spots = [.36, .6, .79].map(f => L * f + rnd(-30, 30));
     const take = Math.min(kinds.length, n >= 6 ? 3 : 2);
+    const pr = kinds.filter(k => !NEW_EVT.includes(k)), nw = kinds.filter(k => NEW_EVT.includes(k)); kinds.length = 0; kinds.push(...pr.sort(() => Math.random() - .5).slice(0, 1), ...nw.sort(() => Math.random() - .5), ...pr);
     for (let i = 0; i < take; i++) { const x = spots[i]; if (ev.some(e => e.t !== 'pack' && Math.abs(e.x - x) < 70)) continue; ev.push({ t: kinds[i], x, ev: EVT[kinds[i]] }); }
   }
   function startEvent(ev) {
     if (!EVT[ev.t]) return false;
     const r = R; r.state = 'event'; ev.done = true; r.ei++; snd('event');
     if (r.auto) { autoPick(ev); return true; }
-    if (ev.t === 'trader') showTrader(); else if (ev.t === 'riddle') showRiddle(); else showRest();
+    if (ev.t === 'trader') showTrader(); else if (ev.t === 'riddle') showRiddle(); else if (NEW_EVT.includes(ev.t)) showNewEvent(ev.t); else showRest();
     return true;
   }
   function autoPick(ev) {
     const r = R;
-    if (ev.t === 'rest') choosePerk(r.hero.hp < r.hero.max * .6 ? 'meal' : 'whet', true);
+    if (NEW_EVT.includes(ev.t)) { if (ev.t === 'spring') r.hero.hp = r.hero.max; }
+    else if (ev.t === 'rest') choosePerk(r.hero.hp < r.hero.max * .6 ? 'meal' : 'whet', true);
     else if (ev.t === 'riddle') { if (Math.random() < .5) rewardRiddle(true); }
     else if (ev.t === 'trader') { for (let i = 0; i < 3; i++) { const it = genItem(r.n, { min: i === 2 ? 2 : 1, boost: i === 2 ? 1.2 : .5 }), price = Math.round(sellPrice(it) * 3.2 + 20 * r.n); if (betterThanEquipped(it) && P.gold > price * 2.5) { P.gold -= price; giveItem(it, r.hero.x + 12); break; } } }
     r.state = 'run';
@@ -339,6 +392,7 @@ const EXT = (() => {
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
       theal() { const heal = Math.round(30 + 9 * R.n); if (P.gold < heal) return; P.gold -= heal; R.hero.hp = R.hero.max; snd('revive'); closeModal(); R.state = 'run'; fx(R.hero.x, GY - 44, 'text', 'Сили відновлено!', '#9ff5a0'); },
+      evc(d) { resolveEv(d.i); },
       tleave() { closeModal(); R.state = 'run'; },
       rans(d) {
         const rd = R.riddle; if (!rd) return; const ok = +d.i === rd.q.c; closeModal(); R.state = 'run'; R.riddle = null;
