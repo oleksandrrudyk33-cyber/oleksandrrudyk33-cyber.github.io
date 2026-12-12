@@ -32,7 +32,7 @@ const EXT = (() => {
     x.ss = x.ss && typeof x.ss === 'object' ? x.ss : {};
     x.dr = x.dr && typeof x.dr === 'object' ? x.dr : { ld: 0, n: 0 };
     x.stat = x.stat && typeof x.stat === 'object' ? x.stat : {};
-    if (x.day !== dayKey()) { x.day = dayKey(); x.q = genQuests(false); x.tries = { dice: 0, arch: 0, fort: 0, anvil: 0 }; }
+    if (x.day !== dayKey()) { x.day = dayKey(); x.q = genQuests(false); x.tries = { dice: 0, arch: 0, fort: 0, anvil: 0, hunt: 0 }; }
     if (x.wk !== weekKey()) { x.wk = weekKey(); x.wq = genQuests(true); }
     return x;
   }
@@ -42,7 +42,7 @@ const EXT = (() => {
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
-      o.tries = {}; for (const k of ['dice', 'arch', 'fort', 'anvil']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.tries = {}; for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.ss = {}; if (s.ss && typeof s.ss === 'object') { let c = 0; for (const k in s.ss) if (c++ < 80 && s.ss[k]) o.ss[String(k).slice(0, 40)] = 1; }
@@ -386,6 +386,7 @@ const EXT = (() => {
       '<button class="btn" data-a="fdice">Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
       '<button class="btn" data-a="farch">Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
       '<button class="btn" data-a="fanvil">Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
+      '<button class="btn" data-a="fhunt">Полювання в лісі <small>(' + triesLeft('hunt', 3) + '/3)</small></button>' +
       '<button class="btn" data-a="ffort">Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
   }
   function frame(title, body) { openModal('<div class="invhead"><h2>' + title + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="camp">✕</button></div>' + body, 'invbox'); ui.inv = true; ui.panel = 'fun'; }
@@ -431,6 +432,19 @@ const EXT = (() => {
     x.dr.ld = t; x.dr.n = streak + 1; const g = Math.round((60 + 25 * ms) * (1 + day * .35)); P.gold += g; let tx = '+' + fmt(g) + ' золота';
     if (day === 6 || day === 3) { const it = genItem(ms, { min: day === 6 ? 3 : 2, boost: day === 6 ? 1.5 : .8 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' і ' + it.name; } else P.gold += sellPrice(it); }
     snd('perk'); save(); toast('Щоденна нагорода: <b>' + tx + '</b>', 'big'); showDaily();
+  }
+  function showHunt(res) {
+    ensure(); const left = triesLeft('hunt', 3), ms = Math.max(1, P.maxStage | 0), c1 = 20 + 6 * ms, c2 = 50 + 14 * ms;
+    const b = (id, t, c) => '<button class="btn' + (id === 'h2' ? ' big' : '') + '" data-a="hunt" data-k="' + id + '"' + (left < 1 || P.gold < c ? ' disabled' : '') + '>' + t + ' (' + fmt(c) + ' з.)</button>';
+    frame('Полювання в лісі', '<p class="flavor">Мисливці йдуть до лісу. Чим більше спорядження візьмеш, тим багатшою буде здобич.</p>' + (res ? '<p class="gold">' + res + '</p>' : '') + '<div class="btns">' + b('h1', 'Рогатина і пастки', c1) + b('h2', 'Повний виїзд зі псами', c2) + '</div><p class="hint">Спроб на сьогодні: ' + left + ' з 3. Невдача можлива.</p>');
+  }
+  function doHunt(k) {
+    ensure(); if (triesLeft('hunt', 3) < 1) return; const ms = Math.max(1, P.maxStage | 0), full = k === 'h2', c = full ? 50 + 14 * ms : 20 + 6 * ms; if (P.gold < c) return;
+    P.gold -= c; ensure().tries.hunt++; const x = Math.random(); let tx;
+    if (x < (full ? .12 : .3)) tx = 'Лише старий слід: жодної здобичі.';
+    else if (x < (full ? .6 : .85)) { const g = Math.round(c * rnd(1.5, 2.4)); P.gold += g; tx = 'Здобуто шкури й м\'ясо: +' + fmt(g) + ' з.'; }
+    else { const it = genItem(ms, { min: full ? 2 : 1, boost: full ? 1.1 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx = 'У барлозі знайшли: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx = 'Здобич продано.'; } }
+    snd('coin'); save(); showHunt(tx);
   }
   let anv = null;
   function showAnvil(first) {
@@ -548,7 +562,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
