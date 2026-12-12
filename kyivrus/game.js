@@ -1165,7 +1165,7 @@ let campTimer = 0;
 function showCamp() {
   const sc = $('modalBox'), keep = sc.scrollTop, T = Math.round(campTotal() * .75);
   let html = '<div class="invhead"><h2>Табір · ' + townName(T) + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
-    '<div class="tz"><button class="btn" data-a="tzoom" data-d="-1">−</button><span>Табір · ' + Math.round(tzv() * 100) + '% · гортай убік</span><button class="btn" data-a="tzoom" data-d="1">+</button></div><div id="townWrap"><canvas id="townCv" style="width:' + Math.round(tzv() * 100) + '%" width="' + (320 * K) + '" height="' + (112 * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">';
+    '<div class="tz"><button class="btn" data-a="tzoom" data-d="-1">−</button><span>Табір · ' + Math.round(tzv() * 100) + '% · щипок — масштаб</span><button class="btn" data-a="tzoom" data-d="1">+</button></div><div id="townWrap"><canvas id="townCv" style="width:' + Math.round(tzv() * 100) + '%" width="' + (TOWN.w * K) + '" height="' + (TOWN.h * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">';
   for (const b of BUILDINGS) {
     const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
     let pips = ''; for (let i = 0; i < CAMP_MAX; i++) pips += '<u class="' + (i < lv ? 'on' : '') + '"></u>';
@@ -1182,13 +1182,14 @@ function showCamp() {
   const draw = () => SPR.drawTown(g2, lvs, performance.now() / 1000, T);
   draw(); clearInterval(campTimer); campTimer = setInterval(() => { if (ui.panel !== 'camp' || !document.body.contains(cv_)) { clearInterval(campTimer); return; } draw(); }, 160);
 }
-function tzv() { if (ui.tz == null) ui.tz = matchMedia('(orientation:portrait) and (max-width:900px)').matches ? 3 : 1; return ui.tz; }
+const TOWN = HI ? SPR2.townSize : { w: 320, h: 112 };
+function tzv() { if (ui.tz == null) ui.tz = 1; return ui.tz; }
 function tzApply() {
   const w = $('townWrap'), c = $('townCv'); if (!w || !c) return;
   const old = c.getBoundingClientRect().width, cx = w.scrollLeft + w.clientWidth / 2;
   c.style.width = Math.round(ui.tz * 100) + '%'; const nw = c.getBoundingClientRect().width;
   w.scrollLeft = cx * nw / old - w.clientWidth / 2; ui.tl = w.scrollLeft;
-  const sp = document.querySelector('.tz span'); if (sp) sp.textContent = 'Табір · ' + Math.round(ui.tz * 100) + '% · гортай убік';
+  const sp = document.querySelector('.tz span'); if (sp) sp.textContent = 'Табір · ' + Math.round(ui.tz * 100) + '% · щипок — масштаб';
 }
 let pinch = null;
 document.addEventListener('touchstart', e => { const w = $('townWrap'); if (w && e.touches.length === 2 && w.contains(e.target)) pinch = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), z: tzv() }; }, { passive: true });
