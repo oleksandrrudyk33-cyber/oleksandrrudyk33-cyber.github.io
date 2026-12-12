@@ -275,7 +275,7 @@ const SPR2 = (() => {
       // ===== реалістичні пропорції: ≈7 голів, довгі ноги, вузькі плечі =====
       const HIP = -58, SHY = -98, FY = (y) => 1.3 * y - 13.1;
       // плащ
-      if (B.cloak) { x.save(); x.translate(0, -13.1); x.scale(1.06, 1.3); path(x, [[-8 + lean, -62 + bob], [-22 + lean, -52 + bob], [-30, -26], [-34, -4], [-22, -9], [-14, -2], [-8, -12], [-2, -36]], lg(x, -34, -62, 0, -2, B.cloak, shade(B.cloak, -60))); x.restore(); }
+      const clk = look.cloak || B.cloak; if (clk) { x.save(); x.translate(0, -13.1); x.scale(1.06, 1.3); path(x, [[-8 + lean, -62 + bob], [-22 + lean, -52 + bob], [-30, -26], [-34, -4], [-22, -9], [-14, -2], [-8, -12], [-2, -36]], lg(x, -34, -62, 0, -2, clk, shade(clk, -60))); x.restore(); }
       // ноги: стегно + гомілка з коліном
       const bp = BOOTP[look.boots || 'lapti'] || BOOTP.lapti, pants = look.pants || B.pants;
       const leg = (hx, fx, fy, back) => {
