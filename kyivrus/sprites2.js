@@ -644,7 +644,7 @@ const SPR2 = (() => {
   function drawObj(x, B, kind, cx, by, a, b) {
     if (kind === 'pine') pineV(x, cx, by, 24 + a * 16, '#2f5a3f');
     else if (kind === 'birch') birchV(x, cx, by, 18 + a * 9, '#c8a43c');
-    else if (kind === 'oak') { if (b > .72 && B.tree === 'oak' && !B.river) hutV(x, cx, by + 2); else oakV(x, cx, by, 11 + a * 7, '#4d8a3f'); }
+    else if (kind === 'oak') { if (b > .72 && B.tree === 'oak' && !B.river) hutV(x, cx, by + 2); else oakV(x, cx, by, 11 + a * 7, B.leaf || '#4d8a3f'); }
     else if (kind === 'dead') { if (b > .6) reedsV(x, cx, by); else deadV(x, cx, by + 2, 24 + a * 12); }
     else if (kind === 'kurgan') kurganV(x, cx, by + 4, 8 + a * 8);
     else if (kind === 'hut') { if (b > .55) hutV(x, cx, by + 2); else oakV(x, cx, by, 12 + a * 7, '#4d8a3f'); }
