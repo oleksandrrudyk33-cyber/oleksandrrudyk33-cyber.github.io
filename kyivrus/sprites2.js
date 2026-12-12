@@ -620,6 +620,15 @@ const SPR2 = (() => {
     const dome = (px, py, r) => { path(x, [[px - r, py], [px - r * 1.05, py - r * .6], [px - r * .45, py - r * 1.5], [px, py - r * 2.1], [px + r * .45, py - r * 1.5], [px + r * 1.05, py - r * .6], [px + r, py]], lg(x, px - r, 0, px + r, 0, '#f6df80', '#8a6a1c')); line(x, [px - r * .3, py - r * .4], [px - r * .1, py - r * 1.6], 'rgba(255,255,255,.55)', .6); rect(x, px - .35, py - r * 2.1 - 4.5, .7, 4.5, '#e9c24a'); rect(x, px - 1.5, py - r * 2.1 - 3.2, 3, .6, '#e9c24a'); };
     rect(x, cx - 2.6, by - 33, 5.2, 6.5, wall); dome(cx, by - 33, 4.4); rect(x, cx - 11, by - 17, 5, 4, wall); dome(cx - 8.5, by - 17, 2.6); rect(x, cx + 6, by - 17, 5, 4, wall); dome(cx + 8.5, by - 17, 2.6);
   }
+  function burntV(x, cx, by, h) {   // згарище хати: обвуглені зруби, кістяк крокв, глиняна піч-димар
+    const w = 22 + hs(Math.round(cx), 7) * 8, ch = '#241a16', ch2 = '#3a2a22';
+    ell(x, cx, by, w * .7, 2.4, 'rgba(0,0,0,.4)');
+    for (let r = 0; r < 5; r++) { const rw = w * (r < 2 ? 1 : .55 + hs(r, Math.round(cx)) * .3); rect(x, cx - w / 2, by - 3.2 * (r + 1), rw, 3, lg(x, 0, by - 3.2 * (r + 1), 0, by - 3.2 * r, shade(ch2, r * 3), ch)); for (let k = 0; k < 6; k++) line(x, [cx - w / 2 + hs(k, r) * rw, by - 3.2 * (r + 1) + .3], [cx - w / 2 + hs(k, r + 3) * rw, by - 3.2 * r - .3], 'rgba(255,90,20,.22)', .4); ell(x, cx - w / 2, by - 3.2 * r - 1.6, 1.5, 1.5, '#2e211b'); }
+    for (const [dx, a_] of [[-.28, -.5], [-.05, .2], [.2, .6]]) { x.save(); x.translate(cx + dx * w, by - 14); x.rotate(a_); rect(x, -1, -14 - hs(dx * 9, 3) * 6, 2, 16, lg(x, -1, 0, 1, 0, '#4a3628', '#1a100c')); x.restore(); }
+    const sx = cx + w * .34; path(x, [[sx - 4.4, by], [sx - 4, by - h * .8], [sx + 4, by - h * .8], [sx + 4.4, by]], lg(x, sx - 4, 0, sx + 4, 0, '#b79a7c', '#6e5a48')); for (let i = 0; i < 5; i++) line(x, [sx - 4, by - i * h * .16], [sx + 4, by - i * h * .16 - .4], 'rgba(60,40,30,.35)', .4); rect(x, sx - 3.2, by - h * .84, 6.4, 2, '#5a4a3c'); ell(x, sx, by - 2.6, 1.8, 2.2, '#140c08');
+    for (let i = 0; i < 7; i++) ell(x, cx - w / 2 + hs(i, 11) * w, by - 1 - hs(i, 12) * 2, 2 + hs(i, 13) * 2.4, 1, '#1c1512');
+    for (let i = 0; i < 3; i++) ell(x, cx - w * .25 + i * w * .25, by - 3, 1, 1, 'rgba(255,130,30,.7)');
+  }
   function fgFor(B) { return B.obj; }
   function drawObj(x, B, kind, cx, by, a, b) {
     if (kind === 'pine') pineV(x, cx, by, 24 + a * 16, '#2f5a3f');
@@ -628,7 +637,7 @@ const SPR2 = (() => {
     else if (kind === 'dead') { if (b > .6) reedsV(x, cx, by); else deadV(x, cx, by + 2, 24 + a * 12); }
     else if (kind === 'kurgan') kurganV(x, cx, by + 4, 8 + a * 8);
     else if (kind === 'hut') { if (b > .55) hutV(x, cx, by + 2); else oakV(x, cx, by, 12 + a * 7, '#4d8a3f'); }
-    else if (kind === 'wall') wallV(x, cx, by + 4, 22 + a * 9);
+    else if (kind === 'wall') { if (b > .5) burntV(x, cx, by + 3, 22 + a * 9); else wallV(x, cx, by + 4, 22 + a * 9); }
   }
   let bgKey = '';
   function bgStrips(B, id) {
@@ -671,7 +680,7 @@ const SPR2 = (() => {
     const sx = 236 - Math.round(cam * .01) % 400; blit(sunSpr(!B.dark), sx - 22, 2, .9);
     for (let i = 0; i < 4; i++) { const c = cloudSpr(i % 3), lw = 420, px = (((i * 110 - (cam * .03 + t * 6) * (1 + i % 2 * .4)) % lw) + lw) % lw - 60; blit(c, px, 8 + (i * 17) % 34, .62); }
     tile(S.far, B.peaks ? .06 : .08, 144 - q(S.far.height) + 0);
-    if (B.river) { g.fillStyle = '#4a8ac8'; g.fillRect(0, 110, 320, 18); g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 14; i++) { const wx = (((i * 47 - cam * .12 - t * 8) % 340) + 340) % 340; g.fillRect(wx, 112 + (i * 5) % 14, 6, .8); } }
+    if (B.river) { bands(g, 0, 110, 320, 18, '#7fb0d8', '#2f6aa0', 9); const sx_ = 236 - Math.round(cam * .01) % 400; for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,248,210,' + (.5 - i * .04) + ')'; g.fillRect(sx_ - 12 + (hs(i, 5) - .5) * 14 - i, 111 + i * 2, 10 - i * .6 + hs(i, 6) * 6, 1); } g.fillStyle = 'rgba(255,255,255,.45)'; for (let i = 0; i < 18; i++) { const wx = (((i * 37 - cam * .12 - t * 8) % 340) + 340) % 340; g.fillRect(wx, 111 + (i * 5) % 16, 4 + hs(i, 2) * 5, .7); } g.fillStyle = 'rgba(10,40,80,.18)'; for (let i = 0; i < 8; i++) { const wx = (((i * 61 - cam * .1 - t * 5) % 340) + 340) % 340; g.fillRect(wx, 113 + (i * 7) % 14, 10 + hs(i, 9) * 8, .8); } }
     g.fillStyle = B.mid; g.fillRect(0, 124, 320, 20);
     tile(S.mid, .35, 134 - 50);
     if (B.fog) { g.fillStyle = 'rgba(200,225,210,.28)'; g.fillRect(0, 118, 320, 32); for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(210,230,215,.25)'; g.fillRect((((i * 90 - (cam * .2 + t * 5)) % 400) + 400) % 400 - 60, 128 + i * 4, 60, 4); } }
