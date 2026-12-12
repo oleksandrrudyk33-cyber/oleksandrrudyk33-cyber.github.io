@@ -526,7 +526,7 @@ function step(dt) {
     h.state = 'fight';
   } else {
     h.state = 'walk';
-    if (h.x < blockX) { h.x += S.move * dt; r.idleT = 0; }
+    if (h.x < blockX) { h.x += S.move * (h.slowT > 0 ? .45 : 1) * dt; r.idleT = 0; }
     else if (r.en.length) { r.idleT = (r.idleT || 0) + dt; if (r.idleT > 4) { r.idleT = 0; const f0 = r.en.reduce((a, b) => b.x < a.x ? b : a); f0.x = h.x + Math.min(f0.rng, S.reach * .6); } }
     if (!r.en.length) {   // відновлення на ходу
       r.hero.hp = Math.min(h.max, h.hp + h.max * .03 * dt);
@@ -535,6 +535,7 @@ function step(dt) {
   if (S.regen > 0) h.hp = Math.min(h.max, h.hp + S.regen * dt);
   if (r.streakT > 0) { r.streakT -= dt; if (r.streakT <= 0) r.streak = 0; }
   if (h.poison) { h.poison.t -= dt; heroTake(h.poison.dps * dt); if (r.state !== 'run') return; if (h.poison && h.poison.t <= 0) h.poison = null; }
+  hazardTick(r, dt); if (r.state !== 'run') return;
   // атака героя
   h.cd -= dt;
   if (h.atk) {
@@ -543,7 +544,7 @@ function step(dt) {
     if (S.dual && !h.atk.hit2 && h.atk.t >= h.atk.dur * .72) { h.atk.hit2 = true; const t2 = (h.atk.tgt && h.atk.tgt.hp > 0) ? h.atk.tgt : target; if (t2 && t2.hp > 0 && r.state === 'run') heroHit(t2, .45); }
     if (h.atk.t >= h.atk.dur) h.atk = null;
   } else if (target && h.cd <= 0) {
-    h.cd = S.cd; h.atk = { t: 0, dur: Math.min(.45, S.cd * .8), hit: false, tgt: target }; snd('swing');
+    h.cd = S.cd * (h.chillT > 0 ? 1.3 : 1); h.atk = { t: 0, dur: Math.min(.45, S.cd * .8), hit: false, tgt: target }; snd('swing');
   }
   // вороги
   r.en.sort((a, b) => a.x - b.x);
@@ -613,6 +614,28 @@ function heroHit(t, mult) {
   if (S.lifesteal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + dmg * S.lifesteal);
   for (let i = 0; i < 3; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 12 * t.sc, vx: rnd(10, 60), vy: rnd(-50, -5), c: '#d8d2c0', t: 0, life: .25 });
   if (t.hp <= 0) onKill(t);
+}
+const HAZARD = {
+  swamp: { n: 'Трясовина затягує ноги!', c: '#8ac47a', kind: 'slow', every: 16 },
+  winter: { n: 'Хуртовина! Руки німіють', c: '#cfe8ff', kind: 'chill', every: 17 },
+  mountain: { n: 'Лавина! Ухиляйся', c: '#e8eef4', kind: 'dmg', every: 19, p: .07 },
+  cave: { n: 'Обвал стелі!', c: '#c9a070', kind: 'dmg', every: 20, p: .06 },
+  steppe: { n: 'Степова спека виснажує', c: '#ffcf7a', kind: 'chill', every: 21 },
+  coast: { n: 'Штормова хвиля!', c: '#9ad8ff', kind: 'slow', every: 18 },
+  night: { n: 'Морок кличе нечисть', c: '#b8a0ff', kind: 'dmg', every: 22, p: .05 }
+};
+function hazardTick(r, dt) {
+  const hz = HAZARD[r.def.biome]; if (!hz || r.n < 5 || r.state !== 'run') return;
+  const h = r.hero;
+  if (h.slowT > 0) h.slowT -= dt; if (h.chillT > 0) h.chillT -= dt;
+  if (r.hzT == null) r.hzT = hz.every * (.6 + Math.random() * .5);
+  r.hzT -= dt;
+  if (r.hzT <= 0 && !r.en.some(e => e.boss)) {
+    r.hzT = hz.every * (.8 + Math.random() * .5); fx(h.x, GY - 50, 'text', hz.n, hz.c); ringFx(h.x, GY - 20, hz.c, 22);
+    if (hz.kind === 'slow') h.slowT = 3; else if (hz.kind === 'chill') h.chillT = 4;
+    else { r.hzHit = 1; }
+  }
+  if (r.hzHit > 0) { r.hzHit -= dt; if (r.hzHit <= 0) { r.hzHit = 0; shake(2); heroTake(Math.max(1, h.max * hz.p)); } }
 }
 function heroTake(dmg) {
   const r = R, h = r.hero;
