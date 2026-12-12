@@ -539,6 +539,7 @@ function step(dt) {
   }
   if (r.state !== 'run') return;
   const h = r.hero, S = r.stats;
+  if (h.state === 'walk') { stepT -= dt; if (stepT <= 0) { stepT = .36; snd('step'); } }
   // події
   while (r.ei < r.ev.length) {
     const ev = r.ev[r.ei];
@@ -1379,6 +1380,16 @@ window.addEventListener('keydown', e => {
 /* ---------- головний цикл ---------- */
 let last = performance.now(), acc = 0, saveT = 0, achT = 0;
 let perfN = 0, perfSum = 0, perfDone = false;
+let moodT = 0, stepT = 0;
+function curMood() {
+  if (!R) return 'camp';
+  if (R.state === 'victory') return 'victory';
+  if (ui.modal || ui.panel === 'camp' || ui.panel === 'fun' || R.state === 'dead') return 'camp';
+  const h = R.hero; if (!h) return 'travel';
+  let near = false;
+  for (const e of R.en) { if (e.hp <= 0) continue; if (e.boss) return 'boss'; if (Math.abs(e.x - h.x) < 130) near = true; }
+  return near ? 'battle' : 'travel';
+}
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   /* автоналаштування: якщо на пристрої вже перші секунди гри важко (<~22 кадр/с), знижуємо якість графіки */
@@ -1388,6 +1399,7 @@ function frame(now) {
     let g = 0; while (acc >= TICK && g++ < 12) { step(TICK); acc -= TICK; }
     if (acc > TICK * 12) acc = 0;
   }
+  moodT -= dt; if (moodT <= 0) { moodT = .5; try { SND.mood(curMood()); } catch (e) {} }
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
   achT += dt; if (achT > 1.5) { achT = 0; checkAch(); }
   render(); updateHud();
