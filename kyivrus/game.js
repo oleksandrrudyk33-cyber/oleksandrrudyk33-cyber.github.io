@@ -721,6 +721,7 @@ function applyFork(i) {
     r.ev.sort((a, b) => a.x - b.x);
     r.ei = r.ev.findIndex(e => !e.done);
   }
+  if (o.heal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + r.hero.max * o.heal);
   r.forkName = o.n;
 }
 
@@ -932,7 +933,8 @@ function showPerkEvent(ev) {
 }
 function showFork() {
   snd('event');
-  const cards = FORK_OPTIONS.map((o, i) => '<button class="card" data-a="fork" data-i="' + i + '"><img src="' + iconURL(o.ic) + '"><b>' + o.n + '</b><span>' + o.d + '</span><kbd>' + (i + 1) + '</kbd></button>').join('');
+  const idx = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, 3).sort((a, b) => a - b);
+  const cards = idx.map((i, k) => [FORK_OPTIONS[i], i, k]).map(([o, i, k]) => '<button class="card" data-a="fork" data-i="' + i + '"><img src="' + iconURL(o.ic) + '"><b>' + o.n + '</b><span>' + o.d + '</span><kbd>' + (k + 1) + '</kbd></button>').join('');
   openModal('<h2>Розвилка на шляху</h2><p class="flavor">Дорога ділиться надвоє. Куди підеш, воїне?</p><div class="cards">' + cards + '</div>', 'wide');
 }
 function showVictory() {
