@@ -515,6 +515,8 @@ const BUILDINGS = [
   { id: 'barracks', n: 'Дружинна казарма', base: 140, d: 'Атака й шанс крит. удару', m: { atkPct: .03, crit: .005 } },
   { id: 'church', n: 'Церква', base: 120, d: 'Здоров\'я та відновлення', m: { hpPct: .03, regenPct: .0015 } },
   { id: 'hunt', n: 'Мисливський двір', base: 110, d: 'Більше здобичі та удачі', m: { drop: .04, luck: .02 } },
+  { id: 'mill', n: 'Вітряк', base: 90, d: 'Більше золота, лут і трохи відновлення', m: { goldPct: .02, drop: .02, regenPct: .0008 } },
+  { id: 'watch', n: 'Сторожова вежа', base: 130, d: 'Захист, менше шкоди й крит. шанс', m: { defPct: .02, dmgRed: .008, crit: .003 } },
   { id: 'terem', n: 'Княжий терем', base: 200, d: 'Досвід, захист і менше шкоди. Потребує розвитку інших споруд', m: { xp: .04, defPct: .02, dmgRed: .01 } }
 ];
 const BLD = {}; BUILDINGS.forEach(b => BLD[b.id] = b);
