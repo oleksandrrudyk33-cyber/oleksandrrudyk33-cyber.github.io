@@ -45,6 +45,7 @@ const EXT = (() => {
       o.tries = {}; for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
+      o.cm = Math.max(0, Math.min(10, Math.round(+s.cm || 0)));
       o.ss = {}; if (s.ss && typeof s.ss === 'object') { let c = 0; for (const k in s.ss) if (c++ < 80 && s.ss[k]) o.ss[String(k).slice(0, 40)] = 1; }
       o.sc = []; for (let i = 0; i < 6; i++) o.sc.push(s.sc && (s.sc[i] === 0 || s.sc[i] === 1) ? s.sc[i] : -1);
       o.stat = {}; if (s.stat && typeof s.stat === 'object') for (const k in s.stat) if (/^[a-z_]+$/.test(k)) o.stat[k] = Math.max(0, Math.min(1e9, Math.round(+s.stat[k] || 0)));
@@ -386,6 +387,7 @@ const EXT = (() => {
       '<button class="btn" data-a="fdice">Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
       '<button class="btn" data-a="farch">Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
       '<button class="btn" data-a="fanvil">Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
+      '<button class="btn" data-a="fcm">Дружинник-супутник' + ((P.rk | 0) >= 5 ? ' <small>(рів. ' + (x.cm | 0) + ')</small>' : ' <small>(з чину Дружинник)</small>') + '</button>' +
       '<button class="btn" data-a="fhunt">Полювання в лісі <small>(' + triesLeft('hunt', 3) + '/3)</small></button>' +
       '<button class="btn" data-a="ffort">Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
   }
@@ -446,6 +448,14 @@ const EXT = (() => {
     else { const it = genItem(ms, { min: full ? 2 : 1, boost: full ? 1.1 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx = 'У барлозі знайшли: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx = 'Здобич продано.'; } }
     snd('coin'); save(); showHunt(tx);
   }
+  const cmCost = lv => Math.round(250 * Math.pow(1.7, lv));
+  const compMul = () => .18 + .03 * (ensure().cm | 0);
+  function showComp(note) {
+    const x = ensure(), lv = x.cm | 0, ok = (P.rk | 0) >= 5, c = cmCost(lv);
+    frame('Дружинник-супутник', '<p class="flavor">Княжий дружинник їде поруч і б\'ється пліч-о-пліч. Його бій: <b>' + Math.round(compMul() * 100) + '%</b> твоєї атаки.</p>' + (note ? '<p class="gold">' + note + '</p>' : '') +
+      (ok ? '<p class="gold">Рівень: <b>' + lv + ' / 10</b></p><div class="btns"><button class="btn big" data-a="cmup"' + (lv >= 10 || P.gold < c ? ' disabled' : '') + '>' + (lv >= 10 ? 'Найвищий рівень' : 'Навчити за ' + fmt(c) + ' з.') + '</button></div>' : '<p class="hint">Дружинник приєднається з чину «Дружинник».</p>'));
+  }
+  function upComp() { const x = ensure(), lv = x.cm | 0, c = cmCost(lv); if ((P.rk | 0) < 5 || lv >= 10 || P.gold < c) return; P.gold -= c; x.cm = lv + 1; snd('perk'); save(); showComp('Дружинник став сильнішим!'); }
   let anv = null;
   function showAnvil(first) {
     ensure(); const left = triesLeft('anvil', 2);
@@ -562,7 +572,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, fcm() { showComp(); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
@@ -581,5 +591,5 @@ const EXT = (() => {
       }
     });
   }
-  return { hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
+  return { compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
 })();

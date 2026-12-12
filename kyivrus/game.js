@@ -560,6 +560,10 @@ function step(dt) {
   } else if (target && h.cd <= 0) {
     h.cd = S.cd * (h.chillT > 0 ? 1.3 : 1); h.atk = { t: 0, dur: Math.min(.45, S.cd * .8), hit: false, tgt: target }; snd('swing');
   }
+  if ((P.rk | 0) >= 5 && r.state === 'run') {
+    const c = r.comp || (r.comp = { x: h.x - 18, cd: .6, sw: 0 }), want = h.x - 17; c.mv = Math.abs(want - c.x) > 1.5; c.x += (want - c.x) * Math.min(1, dt * 6); c.cd -= dt; if (c.sw > 0) c.sw -= dt;
+    if (c.cd <= 0) { const t = r.en.find(e => e.hp > 0 && e.x - c.x < 38 && e.x > c.x - 4); if (t) { c.cd = 1.15; c.sw = .4; heroHit(t, EXT.compMul()); if (r.state !== 'run') return; } }
+  }
   // вороги
   r.en.sort((a, b) => a.x - b.x);
   for (let i = 0; i < r.en.length; i++) {
@@ -889,6 +893,8 @@ function renderScene() {
     if (e.elite) { ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(e.name, Math.round(e.x - r.cam) + 1, GY - 46 * Math.max(1, e.sc * .7) + 1); ctx.fillStyle = e.elite.c; ctx.fillText(e.name, Math.round(e.x - r.cam), GY - 46 * Math.max(1, e.sc * .7)); }
     if ((!e.boss && e.hp < e.max) || e.elite) { const bx = Math.round(e.x - r.cam) - 8, by = GY - 36 * Math.max(1, e.sc * .7) - 2; ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 18, 4); ctx.fillStyle = '#b02a2a'; ctx.fillRect(bx, by, Math.max(1, Math.round(16 * e.hp / e.max)), 2); }
   }
+  // супутник
+  if (r.comp && r.state !== 'dead') { const c = r.comp; shadow(c.x, 15); const pz = c.sw > 0 ? { atk: Math.round((1 - c.sw / .4) * 8) / 8 } : c.mv ? { moving: 1, walk: Math.floor(r.t * 9 + 2) % 4 } : { idle: Math.floor(r.t * 3 + 1) % 4 }; drawSpr(SPR.humanoid(COMP_LOOK, pz), c.x + (c.sw > 0 ? 1.5 : 0), GY, false, 1, false); }
   // герой
   shadow(h.x, 16);
   let pose;
@@ -977,6 +983,7 @@ function chronicleHtml() {
   return '<h3>Літопис походу</h3><div class="sum"><div><b>' + RANKS[P.rk | 0].n + '</b>чин</div><div><b>' + P.lv + '</b>рівень героя</div><div><b>' + (s.bosses | 0) + '</b>босів</div><div><b>' + (s.chests | 0) + '</b>скринь</div></div>' +
     '<div class="sum"><div><b>' + (s.events | 0) + '</b>подій</div><div><b>' + (s.elites | 0) + '</b>ватажків</div><div><b>' + (s.items | 0) + '</b>речей</div><div><b>' + fmt(s.gold | 0) + '</b>золота за все</div></div>';
 }
+const COMP_LOOK = { body: 'chain', bodyMain: '#8a5a3a', helm: 'nasal', boots: 'boots', wType: 'sword', wTier: 2, skin: '#d9a98a', hair: '#3a2a1a', beard: 1, cloak: '#3f6a3a' };
 function showVictory() {
   save(); snd('victory'); EXT.qEv('stage'); EXT.hint(R.n >= 2 ? 'forge' : 'camp'); if (R.n >= 3) EXT.hint('type'); EXT.noteRun(R.gold, R.t);
   const n = R.n, items = R.loot.slice().sort((a, b) => b.rar - a.rar).slice(0, 8);
