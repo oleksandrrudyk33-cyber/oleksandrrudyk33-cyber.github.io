@@ -360,7 +360,7 @@ function startRun(n, opts) {
     en: [], drops: [], fx: [], perks: [], flagsOn: {}, mod: { enemy: 1, gold: 1, drop: 1, boost: 0 },
     streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0
   };
-  if (opts.hard && n < P.maxStage) { R.hard = 1; R.omen = { id: 'trial', n: 'Випробування', d: 'вороги значно сильніші, нагорода більша' }; R.om = { ehp: 1.55, eatk: 1.3, enemy: 1.15, gold: 1.8, drop: 1.5, xp: 1.5, boost: 1 }; R.mod.enemy = 1.15; R.mod.gold = 1.8; R.mod.drop = 1.5; R.mod.boost = 1; }
+  if (opts.hard && n < P.maxStage) { R.hard = 1; R.omen = { id: 'trial', n: 'Випробування', d: 'вороги значно сильніші, нагорода більша' }; R.om = { ehp: 2.1, eatk: 1.55, enemy: 1.25, gold: 2.0, drop: 1.5, xp: 1.5, boost: 1 }; R.mod.enemy = 1.25; R.mod.gold = 2.0; R.mod.drop = 1.5; R.mod.boost = 1; }
   else if (n >= 3 && !opts.noOmen && Math.random() < .4) { R.omen = pick(OMENS); R.om = R.omen.m; R.mod.enemy = R.om.enemy || 1; R.mod.gold = R.om.gold || 1; R.mod.drop = R.om.drop || 1; R.mod.boost = R.om.boost || 0; }
   EXT.onRunStart(); refreshStats(); R.hero.hp = R.hero.max;
   updateHud(true);
