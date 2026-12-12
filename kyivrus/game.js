@@ -882,7 +882,9 @@ function renderScene() {
   }
   const r = R, h = r.hero;
   r.cam = h.x - HERO_X;
+  if (view.w < 100) { ctx.save(); ctx.translate(0, GY); ctx.scale(1, 1.38); ctx.translate(0, -GY); }
   SPR.drawBg(ctx, BIOMES[r.def.biome], r.cam, r.t);
+  if (view.w < 100) ctx.restore();
   // об'єкти подій
   for (const ev of r.ev) {
     if (ev.t === 'pack' || ev.t === 'boss') continue;
