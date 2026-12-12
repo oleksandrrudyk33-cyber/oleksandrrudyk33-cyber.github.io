@@ -14,7 +14,10 @@ const BAL = { hp0: 24, hpg: .85, atk0: 5.5, atkg: .85, gold0: 2, xp0: 3, rampFro
 const SAVE_KEY = 'zolotyi_stil_v1';
 
 /* ---------- допоміжні для рівнів ---------- */
-const stageDef = n => STAGES[(n - 1) % STAGES.length];
+const stIdx = n => { const i = (n - 1) % STAGES.length; return P && P.ord && P.ord.length === STAGES.length ? P.ord[i] : i; };
+const stageDef = n => STAGES[stIdx(n)];
+const makeOrder = () => { const L = STAGES.length, pa = L / 5, o = []; for (let a = 0; a < 5; a++) { const idx = []; for (let i = 0; i < pa; i++) idx.push(a * pa + i); const fixed = a === 4 ? idx.pop() : null; for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } if (fixed != null) idx.push(fixed); o.push(...idx); } return o; };
+const validOrder = o => { const L = STAGES.length; if (!Array.isArray(o) || o.length !== L) return null; const seen = new Set(); for (const v of o) { if (!Number.isInteger(v) || v < 0 || v >= L || seen.has(v)) return null; seen.add(v); } const pa = L / 5; for (let i = 0; i < L; i++) if (Math.floor(o[i] / pa) !== Math.floor(i / pa)) return null; return o.slice(); };
 const NS = STAGES.length;
 const actIdx = n => n > NS ? 4 : Math.floor((n - 1) / PER_ACT);
 const lap = n => Math.floor((n - 1) / NS) + 1;
@@ -73,6 +76,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 /* ---------- збереження ---------- */
 function newGame() {
   const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
+  p.ord = makeOrder();
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
 }
@@ -98,7 +102,7 @@ function normalizeSave(s) {
   n.lv = Math.round(num(s.lv, 1, 99, 1)); n.xp = num(s.xp, 0, 1e12, 0); n.gold = Math.round(num(s.gold, 0, 1e12, 0));
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
-  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1));
+  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null;
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false) };
   n.equip = {}; for (const sl of SLOTS) { const it = s.equip && cleanItem(s.equip[sl], sl); if (it) n.equip[sl] = it; }
   n.bag = (Array.isArray(s.bag) ? s.bag : []).slice(0, MAXBAG).map(i => cleanItem(i)).filter(Boolean);
@@ -179,7 +183,7 @@ const ACH = [];
   A('kill3', 'Месник Русі', 'Переможи 6 000 ворогів', 6000, () => P.kills, 3); A('kill4', 'Легенда степу', 'Переможи 25 000 ворогів', 25000, () => P.kills, 4);
   A('boss1', 'Перший бій із володарем', 'Переможи 1 боса', 1, () => P.st.bosses | 0, 1); A('boss2', 'Ловець чудовиськ', 'Переможи 8 босів', 8, () => P.st.bosses | 0, 2);
   A('boss3', 'Погибель Змія', 'Переможи 30 босів', 30, () => P.st.bosses | 0, 3); A('boss4', 'Той, кого бояться боси', 'Переможи 100 босів', 100, () => P.st.bosses | 0, 4);
-  A('stg1', 'У дорогу', 'Пройди 3 рівні', 3, () => P.maxStage - 1, 1); A('stg2', 'Дійшов до Києва', 'Пройди 30 рівнів', 30, () => P.maxStage - 1, 2);
+  A('stg1', 'У дорогу', 'Пройди 3 рівні', 3, () => P.maxStage - 1, 1); A('stg2', 'Дійшов до Києва', 'Пройди ' + NS + ' рівнів', NS, () => P.maxStage - 1, 2);
   A('stg3', 'Друге коло', 'Пройди 60 рівнів', 60, () => P.maxStage - 1, 3); A('stg4', 'Незламний', 'Пройди 120 рівнів', 120, () => P.maxStage - 1, 4);
   A('lv1', 'Дружинник', 'Досягни 10 рівня героя', 10, () => P.lv, 1); A('lv2', 'Воєвода', 'Досягни 25 рівня', 25, () => P.lv, 2);
   A('lv3', 'Витязь', 'Досягни 40 рівня', 40, () => P.lv, 3); A('lv4', 'Богатир', 'Досягни 60 рівня', 60, () => P.lv, 4);
@@ -357,7 +361,7 @@ function startRun(n, opts) {
 }
 
 const evOff = ev => ev.t === 'chest' ? 22 : ev.t === 'fork' ? 16 : 30;
-const ramp = n => n > BAL.rampFrom ? 1 + BAL.ramp * Math.pow(n - BAL.rampFrom, BAL.rampPow) : 1;
+const ramp = n => (n > BAL.rampFrom ? 1 + BAL.ramp * Math.pow(n - BAL.rampFrom, BAL.rampPow) : 1) + (n > 24 ? .12 * Math.pow(n - 24, 1.5) : 0);
 function enemyStats(id, n, boss) {
   const E = ENEMIES[id] || {}, rp = ramp(n);
   const om = (R && R.om) || {};
@@ -443,7 +447,7 @@ function onKill(e) {
   R.kills++; P.kills++; snd('kill'); R.streak++; R.streakT = 5;
   if (e.dead) return; e.dead = true; (R.corp = R.corp || []).push({ e, t: 0 }); EXT.mastKill(R.stats.wtype);
   EXT.qEv('kill'); if (e.kind && e.kind !== 'human') EXT.qEv('beast'); if (e.elite) EXT.qEv('elite'); if (e.boss) EXT.qEv('boss');
-  const bk = e.boss ? 'b' + ((R.n - 1) % STAGES.length) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
+  const bk = e.boss ? 'b' + stIdx(R.n) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.n;
   const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * R.mod.gold * (e.boss ? 10 : 1) * (e.elite ? (e.elite.gold || 3) : 1);
   const gv = addGold(g * (1 + (R.stats.fx.greed || 0)), e.x);
