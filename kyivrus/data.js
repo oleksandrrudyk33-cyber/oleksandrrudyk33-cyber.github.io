@@ -245,7 +245,9 @@ const PERK_EVENTS = [
 const FORK_OPTIONS = [
   { n: 'Битий шлях', d: 'Менше ворогів. Здобич звичайна.', enemyMul: .7, goldMul: 1, drop: 1, chests: 0, boost: 0, ic: 'boot' },
   { n: 'Глуха стежка', d: 'Більше ворогів, але +60% золота й частіший лут.', enemyMul: 1.4, goldMul: 1.6, drop: 1.7, chests: 0, boost: 0, ic: 'clover' },
-  { n: 'Курган зі скарбом', d: 'Дві додаткові скрині, та сторожа лютує.', enemyMul: 1.3, goldMul: 1, drop: 1, chests: 2, boost: 1, ic: 'coin' }
+  { n: 'Курган зі скарбом', d: 'Дві додаткові скрині, та сторожа лютує.', enemyMul: 1.3, goldMul: 1, drop: 1, chests: 2, boost: 1, ic: 'coin' },
+  { n: 'Вовче лігво', d: 'Багато ворогів, але +50% золота й подвійний лут.', enemyMul: 1.8, goldMul: 1.5, drop: 2, chests: 0, boost: 1, ic: 'sword' },
+  { n: 'Тиха переправа', d: 'Мало ворогів і відпочинок: +35% здоров\'я.', enemyMul: .55, goldMul: .8, drop: 1, chests: 0, boost: 0, heal: .35, ic: 'drop' }
 ];
 
 /* ===== Вороги ===== */
