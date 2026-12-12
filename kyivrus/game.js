@@ -203,6 +203,7 @@ const ACH = [];
   A('prk1', 'Мудрий вибір', 'Обери 30 підсилень у дорозі', 30, () => P.st.perks | 0, 1); A('prk2', 'Сотня рішень', 'Обери 150 підсилень', 150, () => P.st.perks | 0, 3);
   A('rk1', 'Ратник', 'Досягни чину Ратника', 2, () => P.rk | 0, 1); A('rk2', 'Дружинник', 'Досягни чину Дружинника', 5, () => P.rk | 0, 2);
   A('rk3', 'Боярин', 'Досягни чину Боярина', 7, () => P.rk | 0, 3); A('rk4', 'Князь Київський', 'Досягни чину Князя', 9, () => P.rk | 0, 4);
+  A('tr1', 'Випробувач', 'Пройди 5 Випробувань', 5, () => P.st.trials | 0, 1); A('tr2', 'Загартований', 'Пройди 20 Випробувань', 20, () => P.st.trials | 0, 3); A('tr3', 'Незборимий', 'Пройди 40 Випробувань', 40, () => P.st.trials | 0, 4);
   A('ev1', 'Людина дороги', 'Розв\'яжи 15 подій у дорозі', 15, () => P.st.events | 0, 1); A('ev2', 'Мудрий мандрівник', 'Розв\'яжи 80 подій', 80, () => P.st.events | 0, 2);
   A('ev3', 'Літописець подій', 'Розв\'яжи 300 подій', 300, () => P.st.events | 0, 3);
 })();
@@ -359,7 +360,8 @@ function startRun(n, opts) {
     en: [], drops: [], fx: [], perks: [], flagsOn: {}, mod: { enemy: 1, gold: 1, drop: 1, boost: 0 },
     streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0
   };
-  if (n >= 3 && !opts.noOmen && Math.random() < .4) { R.omen = pick(OMENS); R.om = R.omen.m; R.mod.enemy = R.om.enemy || 1; R.mod.gold = R.om.gold || 1; R.mod.drop = R.om.drop || 1; R.mod.boost = R.om.boost || 0; }
+  if (opts.hard && n < P.maxStage) { R.hard = 1; R.omen = { id: 'trial', n: 'Випробування', d: 'вороги значно сильніші, нагорода більша' }; R.om = { ehp: 1.55, eatk: 1.3, enemy: 1.15, gold: 1.8, drop: 1.5, xp: 1.5, boost: 1 }; R.mod.enemy = 1.15; R.mod.gold = 1.8; R.mod.drop = 1.5; R.mod.boost = 1; }
+  else if (n >= 3 && !opts.noOmen && Math.random() < .4) { R.omen = pick(OMENS); R.om = R.omen.m; R.mod.enemy = R.om.enemy || 1; R.mod.gold = R.om.gold || 1; R.mod.drop = R.om.drop || 1; R.mod.boost = R.om.boost || 0; }
   EXT.onRunStart(); refreshStats(); R.hero.hp = R.hero.max;
   updateHud(true);
   if (R.omen && !window.__TEST) setTimeout(() => R === R && toast('Прикмета дня — <b>' + R.omen.n + '</b>: ' + R.omen.d, 'big'), 400);
@@ -938,12 +940,15 @@ function showVictory() {
   const n = R.n, items = R.loot.slice().sort((a, b) => b.rar - a.rar).slice(0, 8);
   const first = n === P.maxStage;
   if (first) P.maxStage = n + 1;
-  P.stage = n + 1; save();
+  P.stage = n + 1;
+  let trophy = '';
+  if (R.hard) { P.x.hc = P.x.hc || {}; if (!P.x.hc[n]) { P.x.hc[n] = 1; P.st.trials = (P.st.trials | 0) + 1; const rw = Math.round(120 + 70 * n); P.gold += rw; const ti = genItem(n + 1, { min: 3, boost: 1.4 }); if (P.bag.length < MAXBAG) { P.bag.push(ti); noteItem(ti); } trophy = '<p class="gold" style="justify-content:center;width:100%">★ Випробування пройдено вперше: +' + fmt(rw) + ' золота та ' + ti.name + '</p>'; } else trophy = '<p class="hint">Випробування повторено.</p>'; checkAch(); }
+  save();
   const best = items.map(it => '<img class="mini" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '" src="' + itemURL(it) + '">').join('');
   const bd = R.def.boss.n;
   let html = '<h2>Перемога!</h2><p class="flavor">«' + bd + '» переможено. Рівень «' + stageName(n) + '» пройдено.</p>' +
     '<div class="sum"><div><b>' + R.kills + '</b>ворогів</div><div><b>' + fmt(R.gold) + '</b>золота</div><div><b>' + fmt(R.xp) + '</b>досвіду</div><div><b>' + R.loot.length + '</b>предметів</div></div>' +
-    (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '');
+    (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '') + trophy;
   const endOfAct = n <= NS && n % PER_ACT === 0;
   if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>';
   else if (endOfAct && first) html += '<p class="story"><b>Нова глава: ' + ACTS[actIdx(n + 1)].rank + '.</b> ' + ACTS[actIdx(n + 1)].story + '</p>';
@@ -958,18 +963,18 @@ function showDefeat() {
   const n = R.n;
   const tips = ['Прокачуй слоти в «Спорядженні»: бонус лишається, навіть коли міняєш предмет. Одягай речі вищої рідкості.', 'Підбирай тип зброї під ворога: дробильна проти броні, колюча проти звірів, рубальна проти легких.', 'У таборі виконуй завдання князя: вони дають золото й речі.', 'Підсилення в дорозі бувають вирішальними. Обирай те, чого не вистачає: захист або атаку.', 'Повтори раніші рівні, щоб здобути досвід, золото й кращий лут.', 'На розвилці обережний шлях дає менше ворогів, а ризикований — кращу здобич.'];
   R.endModal = ('<h2>Ти поліг…</h2><p class="flavor">' + R.def.n + ' виявилася суворою. Але справжній воїн підводиться.</p><p class="hint">' + pick(tips) + '</p>' +
-    '<div class="btns"><button class="btn big" data-a="again" data-n="' + n + '">Спробувати знову</button><button class="btn" data-a="inv">Спорядження</button>' + (n > 1 ? '<button class="btn" data-a="again" data-n="' + (n - 1) + '">Попередній рівень</button>' : '') + '</div>');
+    '<div class="btns"><button class="btn big" data-a="again" data-n="' + n + '"' + (R.hard ? ' data-h="1"' : '') + '>Спробувати знову</button><button class="btn" data-a="inv">Спорядження</button>' + (n > 1 ? '<button class="btn" data-a="again" data-n="' + (n - 1) + '">Попередній рівень</button>' : '') + '</div>');
   openModal(R.endModal);
 }
 function showMap() {
-  let html = '<h2>Карта шляху</h2><p class="hint">Обери рівень. Нові відкриваються після перемоги над босом.</p><div class="map">';
+  let html = '<h2>Карта шляху</h2><p class="hint">Обери рівень. Нові відкриваються після перемоги над босом.</p><div class="btns" style="margin:0 0 6px"><button class="btn' + (ui.hard ? ' big' : '') + '" data-a="hardtoggle">Випробування: ' + (ui.hard ? 'УВІМК.' : 'вимк.') + '</button></div>' + (ui.hard ? '<p class="hint" style="margin:0 0 6px">Пройдені рівні запускаються в посиленому режимі: сильніші вороги, більша нагорода, ★ за першу перемогу.</p>' : '') + '<div class="map">';
   const total = Math.max(NS, P.maxStage + 2);
   for (let a = 0; a * PER_ACT < Math.min(total, NS + PER_ACT); a++) {
     html += '<div class="act"><h3>' + (a < 5 ? 'Розділ ' + (a + 1) + ' · ' + ACTS[a].title : 'Нове коло') + '</h3>';
     for (let i = 1; i <= PER_ACT; i++) {
       const n = a * PER_ACT + i; if (n > Math.max(NS, P.maxStage + 1)) break;
       const lock = n > P.maxStage || !gateOk(n);
-      html += '<button class="lvl' + (n === R.n ? ' cur' : '') + '" ' + (lock ? 'disabled' : 'data-a="again" data-n="' + n + '"') + '><b>' + n + '</b> ' + stageName(n) + (n < P.maxStage ? ' <i>✓</i>' : n <= P.maxStage + 1 && !gateOk(n) ? ' <i style="color:#e0a060">чин: ' + RANKS[rankReq(n)].n + '</i>' : '') + '</button>';
+      html += '<button class="lvl' + (n === R.n ? ' cur' : '') + '" ' + (lock ? 'disabled' : 'data-a="again" data-n="' + n + '"' + (ui.hard && n < P.maxStage ? ' data-h="1"' : '')) + '><b>' + n + '</b> ' + stageName(n) + (n < P.maxStage ? ' <i>' + (P.x.hc && P.x.hc[n] ? '★' : '✓') + '</i>' : n <= P.maxStage + 1 && !gateOk(n) ? ' <i style="color:#e0a060">чин: ' + RANKS[rankReq(n)].n + '</i>' : '') + '</button>';
     }
     html += '</div>';
   }
@@ -987,6 +992,7 @@ function showHowto() {
     li('Небезпеки', 'у болоті, горах, холоді, печерах та степу бувають негоди й обвали: на мить сповільнюють або б\'ють.') +
     li('Боси', 'мають прийоми: могутній удар, щитова стіна, землетрус, шипи, підмога, випивання життя. Уважно стеж за написами.') +
     li('Прикмети', 'на початку рівня випадає прикмета: вона змінює умови бою.') +
+    li('Випробування', 'у «Карті шляху» увімкни режим і повтори пройдений рівень посиленим: сильніші вороги, краща нагорода, ★ за першу перемогу.') +
     li('Досягнення', 'кожне дає назавжди невеликий бонус до атаки й здоров\'я.') +
     '</ul><div class="btns"><button class="btn" data-a="menu">Назад</button></div>');
 }
@@ -1225,7 +1231,8 @@ const actions = {
   rankback() { if (R && R.endModal && (R.state === 'victory' || R.state === 'defeat')) openModal(R.endModal); else closeModal(); },
   promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); save(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n); },
   next() { const n = R.n; if (!gateOk(n + 1)) { showRank('Щоб іти до рівня ' + (n + 1) + ', потрібен чин: ' + RANKS[rankReq(n + 1)].n); return; } EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
-  again(d) { closeModal(); P.stage = +d.n; startRun(P.stage); },
+  again(d) { closeModal(); P.stage = +d.n; startRun(P.stage, d.h ? { hard: 1 } : null); },
+  hardtoggle() { ui.hard = !ui.hard; showMap(); },
   inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, howto() { showHowto(); }, menu() { showMenu(); }, map() { showMap(); },
   build(d) { if (tryBuild(d.id)) showCamp(); },
   jtab(d) { jtab = d.t; $('modalBox').scrollTop = 0; showJournal(); },
