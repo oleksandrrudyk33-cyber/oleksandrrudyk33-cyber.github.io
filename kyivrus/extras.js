@@ -229,6 +229,24 @@ const EXT = (() => {
       showChoice(key, [
         { t: 'Заплатити перевізнику (' + cost + ' з.)', big: 1, dis: P.gold < cost, fn() { P.gold -= cost; snd('coin'); choosePerk('meal', true); toast('Переправа спокійна: <b>відпочив</b>', 'big'); } },
         { t: 'Перейти вбрід', fn() { h.hp = Math.max(1, h.hp - h.max * .15); snd('hurt'); const g = addGold(25 + 10 * n); toast('Холодна вода: <b>-15% здоров\'я</b>, знайшов <b>' + g + ' з.</b> на дні', 'dim'); } }]);
+    } else if (key === 'smith') {
+      const cost = Math.round(30 + 14 * n);
+      showChoice(key, [
+        { t: 'Заточити зброю (' + cost + ' з.)', big: 1, dis: P.gold < cost, fn() { P.gold -= cost; snd('coin'); choosePerk('whet', false); toast('Коваль працює: <b>гостріша зброя</b>', 'big'); } },
+        { t: 'Допомогти в кузні за хліб', fn() { addXp(20 + 7 * n); choosePerk('meal', true); toast('Допоміг коваленку: <b>+досвід, відпочинок</b>', 'dim'); } },
+        { t: 'Піти далі', fn() { } }]);
+    } else if (key === 'hermit') {
+      showChoice(key, [
+        { t: 'Попросити благословення', big: 1, fn() { choosePerk(rndPerk().id, false); fx(h.x, GY - 44, 'text', 'Благословення', '#ffe27a'); } },
+        { t: 'Залишити дар зі здобичі', fn() { const g = Math.round(20 + 8 * n); if (P.gold >= g) { P.gold -= g; addXp(40 + 14 * n); toast('Старець молиться за тебе: <b>+досвід</b>', 'big'); } else toast('Нема чим віддячити', 'dim'); } }]);
+    } else if (key === 'caravan') {
+      showChoice(key, [
+        { t: 'Відбити обоз від грабіжників', big: 1, fn() { const pool = Object.keys(r.def.pool); for (let i = 0; i < 3; i++) spawnEnemy(pick(pool), n, h.x + 110 + i * 24, false, null, i === 0 ? pick(ELITES) : null); giveItem(genItem(n + 1, { min: 2, boost: 1.1 }), h.x + 10); toast('Купці дякують: <b>нагорода</b>, але розбійники близько!', 'big'); } },
+        { t: 'Узяти що лишилось', fn() { const g = addGold((45 + 16 * n) * rnd(1, 1.4)); toast('Підібрано: <b>+' + g + ' з.</b>', 'dim'); } }]);
+    } else if (key === 'chestc') {
+      showChoice(key, [
+        { t: 'Відкрити прокляту скриню', big: 1, fn() { const x = Math.random(); if (x < .5) { giveItem(genItem(n + 2, { min: 3, boost: 1.2 }), h.x + 10); toast('Скриня не лукавила: <b>рідкісна річ</b>', 'big'); } else { h.hp = Math.max(1, h.hp - h.max * .3); snd('hurt'); toast('Прокляття: <b>-30% здоров\'я</b>', 'dim'); } } },
+        { t: 'Обійти стороною', fn() { addXp(10 + 4 * n); } }]);
     } else if (key === 'ambush') {
       const ransom = Math.round(Math.max(30, P.gold * .12));
       showChoice(key, [
@@ -239,12 +257,16 @@ const EXT = (() => {
   Object.assign(EVT, {
     gusliar: { prop: 'volkhv', t: 'Сліпий гусляр', d: 'На пеньку сидить сліпий гусляр і наспівує билину про давніх богатирів. Шапка біля його ніг порожня.' },
     thief: { prop: 'cart', t: 'Спійманий злодій', d: 'Селяни тримають злодія, що поцупив курку. «Суди, воїне!» — кричать вони.' },
+    smith: { prop: 'campfire', t: 'Мандрівний коваль', d: 'Біля вогнища коваль гартує підкови. «Для воїна завжди знайдеться щось гостріше», — киває він на твій меч.' },
+    hermit: { prop: 'volkhv', t: 'Старець-пустельник', d: 'Серед дерев сидить сивий пустельник. Він дивиться крізь тебе й шепоче: «Ти йдеш на південь, а доля — на північ…»' },
+    caravan: { prop: 'cart', t: 'Розграбований обоз', d: 'Перекинутий віз, розсипане збіжжя. Купець кричить: «Розбійники втікають лісом! Допоможіть!»' },
+    chestc: { prop: 'idol', t: 'Проклята скриня', d: 'У коріннях старого дуба — скриня, обвита червоним шнуром. Повітря довкола дивно холодне.' },
     ferry: { prop: 'well', t: 'Перевізник', d: 'Старий перевізник стоїть біля брода: «Переправлю за монету. А без монети — холодна вода по пояс».' }
   });
-  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush', 'gusliar', 'thief', 'ferry'];
+  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush', 'gusliar', 'thief', 'ferry', 'smith', 'hermit', 'caravan', 'chestc'];
   function addEvents(ev, L, n) {
     const kinds = []; if (n >= 2) kinds.push('riddle'); if (n >= 3) kinds.push('trader'); if (n >= 2) kinds.push('rest');
-    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush'); if (n >= 2) kinds.push('gusliar'); if (n >= 3) kinds.push('thief'); if (n >= 4) kinds.push('ferry');
+    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush'); if (n >= 2) kinds.push('gusliar'); if (n >= 3) kinds.push('thief'); if (n >= 4) kinds.push('ferry'); if (n >= 3) kinds.push('smith'); if (n >= 5) kinds.push('hermit'); if (n >= 6) kinds.push('caravan', 'chestc');
     if (!kinds.length) return;
     kinds.sort(() => Math.random() - .5); const spots = [.36, .6, .79].map(f => L * f + rnd(-30, 30));
     const take = Math.min(kinds.length, n >= 6 ? 3 : 2);
