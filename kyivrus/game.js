@@ -103,7 +103,7 @@ function normalizeSave(s) {
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
   n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
-  n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false) };
+  n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false), vol: Math.max(.1, Math.min(1, +(s.snd && s.snd.vol) || 1)) };
   n.equip = {}; for (const sl of SLOTS) { const it = s.equip && cleanItem(s.equip[sl], sl); if (it) n.equip[sl] = it; }
   n.bag = (Array.isArray(s.bag) ? s.bag : []).slice(0, MAXBAG).map(i => cleanItem(i)).filter(Boolean);
   n.skills = {}; let sp = 0;
@@ -166,7 +166,7 @@ P.snd = P.snd || { sfx: true, music: true };
 for (const k of ['camp', 'codex', 'bestiary', 'st', 'ach', 'sets']) if (!P[k] || typeof P[k] !== 'object') P[k] = {};
 for (const it of Object.values(P.equip).concat(P.bag)) if (it && BASE[it.base]) { P.codex[it.base] = (P.codex[it.base] || 0) | (1 << it.rar); if (it.set) P.sets[it.set + ':' + BASE[it.base].slot] = 1; }
 const snd = (n, a) => SND.play(n, a);
-function applySnd() { SND.set(P.snd.sfx, P.snd.music); $('btnSnd').classList.toggle('off', !P.snd.sfx && !P.snd.music); }
+function applySnd() { SND.vol(P.snd.vol || 1); SND.set(P.snd.sfx, P.snd.music); $('btnSnd').classList.toggle('off', !P.snd.sfx && !P.snd.music); }
 function save() { try { EXT.tick(); localStorage.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { } }
 
 /* ---------- досягнення ---------- */
@@ -947,6 +947,11 @@ function showFork() {
   const cards = idx.map((i, k) => [FORK_OPTIONS[i], i, k]).map(([o, i, k]) => '<button class="card" data-a="fork" data-i="' + i + '"><img src="' + iconURL(o.ic) + '"><b>' + o.n + '</b><span>' + o.d + '</span><kbd>' + (k + 1) + '</kbd></button>').join('');
   openModal('<h2>Розвилка на шляху</h2><p class="flavor">Дорога ділиться надвоє. Куди підеш, воїне?</p><div class="cards">' + cards + '</div>', 'wide');
 }
+function chronicleHtml() {
+  const s = P.st || {};
+  return '<h3>Літопис походу</h3><div class="sum"><div><b>' + RANKS[P.rk | 0].n + '</b>чин</div><div><b>' + P.lv + '</b>рівень героя</div><div><b>' + (s.bosses | 0) + '</b>босів</div><div><b>' + (s.chests | 0) + '</b>скринь</div></div>' +
+    '<div class="sum"><div><b>' + (s.events | 0) + '</b>подій</div><div><b>' + (s.elites | 0) + '</b>ватажків</div><div><b>' + (s.items | 0) + '</b>речей</div><div><b>' + fmt(s.gold | 0) + '</b>золота за все</div></div>';
+}
 function showVictory() {
   save(); snd('victory'); EXT.qEv('stage'); EXT.hint(R.n >= 2 ? 'forge' : 'camp'); if (R.n >= 3) EXT.hint('type'); EXT.noteRun(R.gold, R.t);
   const n = R.n, items = R.loot.slice().sort((a, b) => b.rar - a.rar).slice(0, 8);
@@ -962,7 +967,7 @@ function showVictory() {
     '<div class="sum"><div><b>' + R.kills + '</b>ворогів</div><div><b>' + fmt(R.gold) + '</b>золота</div><div><b>' + fmt(R.xp) + '</b>досвіду</div><div><b>' + R.loot.length + '</b>предметів</div></div>' +
     (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '') + trophy;
   const endOfAct = n <= NS && n % PER_ACT === 0;
-  if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>';
+  if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>' + chronicleHtml();
   else if (endOfAct && first) html += '<p class="story"><b>Нова глава: ' + ACTS[actIdx(n + 1)].rank + '.</b> ' + ACTS[actIdx(n + 1)].story + '</p>';
   if (n < NS && rankReq(n + 1) > P.rk) html += '<p class="gold" style="justify-content:center;width:100%">Щоб іти далі, потрібен чин: ' + RANKS[rankReq(n + 1)].n + '</p>';
   else if (P.rk < RANKS.length - 1 && rankOk(P.rk + 1)) html += '<p class="gold" style="justify-content:center;width:100%">Можна отримати чин: ' + RANKS[P.rk + 1].n + '</p>';
@@ -1013,7 +1018,7 @@ function showMenu() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
-  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
     '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
     EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
@@ -1106,13 +1111,15 @@ function bossPortrait(i) {
 }
 function showJournal() {
   const sc = $('modalBox'), keep = sc.scrollTop, na = achCount();
-  const tabs = [['bestiary', 'Звіринець'], ['items', 'Скарбниця'], ['ach', 'Досягнення']].map(t => '<button class="btn tab' + (jtab === t[0] ? ' on' : '') + '" data-a="jtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
+  const tabs = [['bestiary', 'Звіринець'], ['items', 'Скарбниця'], ['ach', 'Досягнення'], ['chron', 'Похід']].map(t => '<button class="btn tab' + (jtab === t[0] ? ' on' : '') + '" data-a="jtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
   let body = '';
   if (jtab === 'bestiary') {
     const seen = Object.keys(P.bestiary).filter(k => /^b\d+$/.test(k) || BEST_ENEMIES.includes(k)).length;
     body = '<p class="hint" style="margin:0 0 8px">Відкрито: <b>' + seen + ' / ' + BEST_TOTAL + '</b></p><h3>Вороги</h3><div class="jg">' +
       BEST_ENEMIES.map(id => { const k = P.bestiary[id] | 0; return '<div class="jc' + (k ? '' : ' unk') + '"><img src="' + enemyPortrait(id) + '"><b>' + (k ? ENEMIES[id].n : '???') + '</b><span>' + (k ? 'переможено: ' + fmt(k) : 'не зустрінуто') + '</span></div>'; }).join('') +
       '</div><h3>Боси</h3><div class="jg">' + STAGES.map((s, i) => { const k = P.bestiary['b' + i] | 0; return '<div class="jc' + (k ? ' boss' : ' unk') + '"><img src="' + bossPortrait(i) + '"><b>' + (k ? s.boss.n : '???') + '</b><span>' + (k ? s.n + ' · ×' + fmt(k) : 'не переможено') + '</span></div>'; }).join('') + '</div>';
+  } else if (jtab === 'chron') {
+    body = chronicleHtml() + '<p class="hint">Пройдено рівнів: <b>' + Math.max(0, P.maxStage - 1) + ' / ' + NS + '</b></p>';
   } else if (jtab === 'items') {
     const total = BASES.length, got = Object.keys(P.codex).length;
     body = '<p class="hint" style="margin:0 0 8px">Види предметів: <b>' + got + ' / ' + total + '</b> · предметів комплектів: <b>' + setPiecesFound() + ' / ' + SETS.length * 6 + '</b></p><h3>Комплекти</h3>' +
@@ -1283,7 +1290,7 @@ const actions = {
   reset() { if (confirm('Видалити весь прогрес і почати спочатку?')) { localStorage.removeItem(SAVE_KEY); P = newGame(); closeModal(); R = null; showTitle(); } }
 };
 $('modalBox').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.tagName === 'SELECT' || el.tagName === 'INPUT') return; const a = actions[el.dataset.a]; if (a) { if (!['sell', 'upg', 'equip', 'perk', 'fork', 'reroll'].includes(el.dataset.a)) snd('click'); a(el.dataset); } });
-$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'gfxQ') { P.gfx = +el.value; save(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
+$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'gfxQ') { P.gfx = +el.value; save(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'vol') { P.snd.vol = +el.value / 100; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
 $('btnInv').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'inv' ? closeModal() : renderInv(); };
 $('btnSkills').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'skills' ? closeModal() : showSkills(); };
 $('btnCamp').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'camp' ? closeModal() : showCamp(); };

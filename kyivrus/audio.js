@@ -1,14 +1,14 @@
 'use strict';
 /* ===== Звук: усе синтезується в браузері (WebAudio), без файлів ===== */
 const SND = (() => {
-  let ac = null, master, sfx, mus, noiseBuf, sfxOn = true, musOn = true, musTimer = null, nextT = 0, step = 0, noteIdx = 4, started = false;
+  let volume = 1, ac = null, master, sfx, mus, noiseBuf, sfxOn = true, musOn = true, musTimer = null, nextT = 0, step = 0, noteIdx = 4, started = false;
   const last = {};
   const PENT = [146.83, 174.61, 196.0, 220.0, 261.63, 293.66, 349.23, 392.0, 440.0, 523.25]; // D мінорна пентатоніка
   function init() {
     if (ac) return true;
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
     ac = new C();
-    master = ac.createGain(); master.gain.value = 1; master.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = volume; master.connect(ac.destination);
     sfx = ac.createGain(); sfx.gain.value = .5; sfx.connect(master);
     mus = ac.createGain(); mus.gain.value = .55; mus.connect(master);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
@@ -81,6 +81,7 @@ const SND = (() => {
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => window.addEventListener(ev, () => { if (!started || (ac && ac.state !== 'running')) { started = true; unlock(); } }, { passive: true }));
   return {
     play, unlock,
+    vol(v) { volume = v; if (master) master.gain.value = v; },
     set(sfxEnabled, musicEnabled) { sfxOn = sfxEnabled; musOn = musicEnabled; if (ac) { if (musOn) startMusic(); else stopMusic(); } },
     get state() { return ac ? ac.state : 'none'; }
   };
