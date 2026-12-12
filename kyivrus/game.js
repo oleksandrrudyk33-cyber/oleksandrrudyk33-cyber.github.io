@@ -383,7 +383,7 @@ function spawnEnemy(id, n, x, boss, bdef, elite) {
   };
   for (const k of ['ranged', 'armor', 'heal', 'enrage', 'regen', 'poison', 'dodge']) if (E[k]) e[k] = E[k];
   if (elite) {
-    e.elite = elite; e.hp = e.max = e.hp * elite.hp; e.atk *= elite.atk; e.spd *= elite.spd || 1; e.cd *= elite.cd || 1; e.sc = e.sc * 1.15; e.name = elite.n + ' ' + e.name; e.vamp = elite.vamp || 0;
+    for (const k of ['armor', 'dodge', 'regen', 'poison']) if (elite[k]) e[k] = Math.max(e[k] || 0, elite[k]); e.elite = elite; e.hp = e.max = e.hp * elite.hp; e.atk *= elite.atk; e.spd *= elite.spd || 1; e.cd *= elite.cd || 1; e.sc = e.sc * 1.15; e.name = elite.n + ' ' + e.name; e.vamp = elite.vamp || 0;
     e.spacing *= 1.15;
   }
   if (boss) { const mm = bdef.mech || BOSS_MECH[bdef.e] || BOSS_MECH[kind]; if (mm) { e.mech = mm; e.mW = 0; if (mm === 'drain') e.vamp = .3; } }
