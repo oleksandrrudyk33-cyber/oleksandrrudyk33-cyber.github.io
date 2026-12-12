@@ -970,12 +970,26 @@ function showMap() {
   html += '</div><div class="btns"><button class="btn" data-a="close">Закрити</button></div>';
   openModal(html, 'wide');
 }
+function showHowto() {
+  const li = (t, d) => '<li style="margin:7px 0;text-align:left"><b>' + t + '</b> — ' + d + '</li>';
+  openModal('<h2>Як грати</h2><ul style="list-style:none;padding:0;margin:0 0 6px">' +
+    li('Бій', 'герой іде й б\'ється сам. Ти обираєш спорядження, навички, підсилення в дорозі та напрям на розвилках.') +
+    li('Спорядження', 'вдягай кращі речі, прокачуй слоти в кузні, збирай комплекти — вони дають великі бонуси.') +
+    li('Табір', 'будуй споруди за золото: вони дають постійні бонуси й відкривають чини.') +
+    li('Чини', 'від смерда до князя. Щоб іти далі, потрібен чин: рівень, золото, табір, броня й зброя. Дивись у «Чин».') +
+    li('Події', 'у дорозі зустрічаються мандрівники, святині, кургани, коваль, обоз… Вибір має наслідки.') +
+    li('Небезпеки', 'у болоті, горах, холоді, печерах та степу бувають негоди й обвали: на мить сповільнюють або б\'ють.') +
+    li('Боси', 'мають прийоми: могутній удар, щитова стіна, землетрус, шипи, підмога, випивання життя. Уважно стеж за написами.') +
+    li('Прикмети', 'на початку рівня випадає прикмета: вона змінює умови бою.') +
+    li('Досягнення', 'кожне дає назавжди невеликий бонус до атаки й здоров\'я.') +
+    '</ul><div class="btns"><button class="btn" data-a="menu">Назад</button></div>');
+}
 function showMenu() {
   const sellOpts = [['-1', 'нічого'], ['0', 'звичайне'], ['1', 'до добротного']].map(o => '<option value="' + o[0] + '"' + (String(P.autoSell) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
-  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
     '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
     EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
@@ -1206,7 +1220,7 @@ const actions = {
   promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); save(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n); },
   next() { const n = R.n; if (!gateOk(n + 1)) { showRank('Щоб іти до рівня ' + (n + 1) + ', потрібен чин: ' + RANKS[rankReq(n + 1)].n); return; } EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
   again(d) { closeModal(); P.stage = +d.n; startRun(P.stage); },
-  inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, map() { showMap(); },
+  inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, howto() { showHowto(); }, menu() { showMenu(); }, map() { showMap(); },
   build(d) { if (tryBuild(d.id)) showCamp(); },
   jtab(d) { jtab = d.t; $('modalBox').scrollTop = 0; showJournal(); },
   skill(d) {
