@@ -148,6 +148,18 @@ BASES.push(
   { id: 'rdagger', slot: 'shield', off: 1, n: 'Княжий кинджал', tier: 5, mod: 1, main: { atk: [2.8, 2.2] }, look: { type: 'dagger' } },
   { id: 'gaxe', slot: 'shield', off: 1, n: 'Золотий топірець', tier: 5, mod: 1, main: { atk: [3.0, 2.3] }, look: { type: 'handaxe' } }
 );
+BASES.push(
+  { id: 'ostroha', slot: 'weapon', n: 'Рибальська острога', tier: 1, mod: .95, cd: .95, reach: 28, look: { type: 'trident' } },
+  { id: 'nozh', slot: 'weapon', n: 'Ніж-засапіжник', tier: 1, mod: .8, cd: .6, reach: 16, look: { type: 'dagger' } },
+  { id: 'sulitsa', slot: 'weapon', n: 'Сулиця', tier: 2, mod: 1.05, cd: .85, reach: 30, look: { type: 'javelin' } },
+  { id: 'klevets', slot: 'weapon', n: 'Клевець', tier: 3, mod: 1.3, cd: .95, reach: 21, look: { type: 'warpick' } },
+  { id: 'kinzhal', slot: 'weapon', n: 'Кинджал-ґудзик', tier: 3, mod: .95, cd: .6, reach: 17, look: { type: 'dagger' } },
+  { id: 'trysub', slot: 'weapon', n: 'Тризуб', tier: 4, mod: 1.35, cd: .9, reach: 30, look: { type: 'trident' } },
+  { id: 'sulitsa2', slot: 'weapon', n: 'Сулиця з жалом', tier: 4, mod: 1.25, cd: .78, reach: 32, look: { type: 'javelin' } },
+  { id: 'klevets2', slot: 'weapon', n: 'Бойовий клевець', tier: 5, mod: 1.6, cd: .85, reach: 23, look: { type: 'warpick' } },
+  { id: 'rtrysub', slot: 'weapon', n: 'Княжий тризуб', tier: 5, mod: 1.5, cd: .8, reach: 31, look: { type: 'trident' } },
+  { id: 'rdagger', slot: 'weapon', n: 'Княжий стилет', tier: 5, mod: 1.2, cd: .55, reach: 18, look: { type: 'dagger' } }
+);
 const BASE = {}; BASES.forEach(b => BASE[b.id] = b);
 
 /* основні характеристики за слотом: (a + b*ilvl) * mod * рідкість */
@@ -300,6 +312,16 @@ const ENEMIES = {
     look: { body: 'rags', bodyMain: '#1e1a24', boots: null, wType: 'club', wTier: 2, skin: '#c8b8a8', hair: '#d8d8d8', beard: 1 } },
   vbogatyr: { n: 'Ворожий богатир', kind: 'human', hp: 2.6, atk: 1.6, spd: 22, rng: 22, cd: 1.5, armor: .3,
     look: { body: 'lamellar', bodyMain: '#5a5a66', helm: 'aventail', boots: 'iron', wType: 'axe', wTier: 4, skin: '#e0b090', hair: '#3a2a18', beard: 1 } },
+  utoplenyk: { n: 'Втопленик', kind: 'human', hp: 1.25, atk: 1.15, spd: 26, rng: 14, cd: 1.2, poison: 1, regen: .01,
+    look: { body: 'rags', bodyMain: '#4a6a58', boots: null, skin: '#9fc0b4', hair: '#2a4a40', claws: 1, beard: 1 } },
+  kikimora: { n: 'Кікімора', kind: 'human', hp: .8, atk: 1.2, spd: 38, rng: 70, cd: 1.4, ranged: 1, poison: 1, dodge: .2,
+    look: { body: 'rags', bodyMain: '#4a3a30', boots: null, skin: '#a8b49a', hair: '#5a6a3a', cloak: '#2a2a22' } },
+  vitiaz: { n: 'Чужоземний витязь', kind: 'human', hp: 1.7, atk: 1.3, spd: 28, rng: 24, cd: 1.1, armor: .25,
+    look: { body: 'chain', bodyMain: '#7a7a88', helm: 'aventail', boots: 'iron', wType: 'trident', wTier: 4, shield: 'kite', skin: '#e3b48e', hair: '#d8c898', beard: 1, cloak: '#1c3a7a' } },
+  torchyn: { n: 'Торчин-наймит', kind: 'human', hp: .85, atk: 1.35, spd: 50, rng: 60, cd: 1.1, ranged: 1, dodge: .15,
+    look: { body: 'leather', bodyMain: '#6a4a2a', helm: 'cone', boots: 'boots', wType: 'javelin', wTier: 3, skin: '#c99a68', hair: '#111', cloak: '#8a3a22' } },
+  pickman: { n: 'Лиходій із клевцем', kind: 'human', hp: 1.2, atk: 1.45, spd: 34, rng: 20, cd: 1.0,
+    look: { body: 'lamellar', bodyMain: '#4a4048', helm: 'nasal', boots: 'boots', wType: 'warpick', wTier: 4, skin: '#d9a98a', hair: '#2a1a10', beard: 1 } },
   upyr: { n: 'Упир', kind: 'human', hp: 1.0, atk: 1.4, spd: 42, rng: 14, cd: .9,
     look: { body: 'shirt', bodyMain: '#4a4350', boots: 'lapti', skin: '#b9c9c2', hair: '#1a1a22', claws: 1 } }
 };
@@ -536,7 +558,7 @@ const RANKS = [
   { n: 'Князь', d: 'Володар Києва, що сидить на золотому столі.', req: { lv: 33, gold: 20000, camp: 36, bld: { terem: 6 }, wt: 4, at: 4, boss: 30 } }
 ];
 /* нові вороги додаються до пулів за біомом: ширше різноманіття боїв */
-(() => { const add = { forest: ['hunter'], river: ['hunter', 'slinger'], swamp: ['mara'], ruins: ['mara', 'monk', 'chornyi'], road: ['druzhyna', 'slinger', 'luchnyk'], city: ['druzhyna', 'monk', 'vbogatyr'], steppe: ['slinger', 'luchnyk'], mountain: ['slinger', 'werewolf', 'vbogatyr'], winter: ['werewolf', 'hunter'], village: [], autumn: ['hunter'], cave: ['upyr', 'mara'], coast: ['slinger', 'varyag'], night: ['mara', 'monk', 'druzhyna', 'chornyi'] };
+(() => { const add = { forest: ['hunter'], river: ['hunter', 'slinger', 'utoplenyk', 'torchyn'], swamp: ['mara', 'utoplenyk', 'kikimora'], ruins: ['mara', 'monk', 'chornyi'], road: ['druzhyna', 'slinger', 'luchnyk', 'torchyn', 'pickman'], city: ['druzhyna', 'monk', 'vbogatyr', 'vitiaz', 'pickman'], steppe: ['slinger', 'luchnyk', 'torchyn'], mountain: ['slinger', 'werewolf', 'vbogatyr'], winter: ['werewolf', 'hunter'], village: [], autumn: ['hunter'], cave: ['upyr', 'mara'], coast: ['slinger', 'varyag', 'utoplenyk', 'vitiaz'], night: ['mara', 'monk', 'druzhyna', 'chornyi', 'kikimora', 'pickman'] };
   STAGES.forEach((s, i) => { if (i % 8 < 2 && i < 8) return; (add[s.biome] || []).forEach((id, k) => { if (!(id in s.pool) && (i + k) % 2 === 0) s.pool[id] = 1; }); }); })();
 (() => {   // унікальні вигляд і прийоми для босів, що ділили одну модель
   const L = (o) => Object.assign({ boots: 'boots', skin: '#d9a98a', hair: '#3a2a18', beard: 1 }, o);
