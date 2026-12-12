@@ -220,8 +220,18 @@ function checkAch() {
 /* ---------- характеристики ---------- */
 function setCounts(equip) { const c = {}; for (const s of SLOTS) { const it = equip[s]; if (it && it.set && SETBY[it.set]) c[it.set] = (c[it.set] || 0) + 1; } return c; }
 function setMods(equip) { const m = {}, c = setCounts(equip); for (const id in c) for (const t of [2, 4, 6]) if (c[id] >= t) for (const k in SETBY[id].bonus[t].m) m[k] = (m[k] || 0) + SETBY[id].bonus[t].m[k]; return m; }
+function rankMods(r) {
+  r = Math.max(0, Math.min(RANKS.length - 1, r | 0));
+  return { atkPct: .04 * r, defPct: .04 * r, hpPct: .05 * r, crit: r >= 3 ? .01 * (r - 2) : 0, goldPct: r >= 5 ? .03 * (r - 4) : 0, dmgRed: r >= 7 ? .01 * (r - 6) : 0 };
+}
+function rankBonusTxt(r) {
+  const b = rankMods(r), o = [];
+  if (b.hpPct) o.push('здоров\'я +' + Math.round(b.hpPct * 100) + '%'); if (b.atkPct) o.push('атака +' + Math.round(b.atkPct * 100) + '%'); if (b.defPct) o.push('захист +' + Math.round(b.defPct * 100) + '%');
+  if (b.crit) o.push('крит +' + Math.round(b.crit * 100) + '%'); if (b.goldPct) o.push('золото +' + Math.round(b.goldPct * 100) + '%'); if (b.dmgRed) o.push('менше шкоди −' + Math.round(b.dmgRed * 100) + '%');
+  return o.length ? o.join(', ') : 'без бонусів';
+}
 function calcStats(equip, m) {
-  m = Object.assign({}, m || {}); const sm = skillMods(); for (const k in sm) m[k] = (m[k] || 0) + sm[k];
+  m = Object.assign({}, m || {}); { const rb = rankMods(P.rk); for (const k in rb) m[k] = (m[k] || 0) + rb[k]; } const sm = skillMods(); for (const k in sm) m[k] = (m[k] || 0) + sm[k];
   const sb = setMods(equip); for (const k in sb) m[k] = (m[k] || 0) + sb[k];
   const lv = P.lv;
   const f = { atk: 4 + 1.5 * lv, def: 1 + .8 * lv, hp: 60 + 14 * lv, regen: 0 };
@@ -1046,6 +1056,7 @@ function showRank(note) {
       rankItems(nx).map(x => '<div class="rq' + (x[1] ? ' ok' : '') + '"><span>' + (x[1] ? '✔' : '✖') + ' ' + x[0] + '</span><i>' + x[2] + '</i></div>').join('') + '</div>' +
       '<div class="btns"><button class="btn big" data-a="promote"' + (rankOk(nx) ? '' : ' disabled') + '>Отримати чин</button><button class="btn" data-a="camp">Табір</button><button class="btn" data-a="inv">Спорядження</button></div>';
   } else html += '<p class="story">Ти досяг найвищого чину. Золотий стіл — твій.</p>';
+  html += '<h3>Бонуси чину</h3><p class="gold" style="justify-content:center;width:100%;text-align:center">' + rankBonusTxt(r) + '</p>' + (nx >= 0 ? '<p class="hint">Наступний чин додасть: ' + rankBonusTxt(nx) + '</p>' : '');
   html += '<h3>Шлях</h3><div class="rl">' + RANKS.map((q, i) => '<span class="' + (i < r ? 'dn' : i === r ? 'cu' : '') + '">' + q.n + '</span>').join('<u>›</u>') + '</div>';
   html += '<div class="btns"><button class="btn" data-a="rankback">Назад</button></div>';
   openModal(html);
@@ -1231,7 +1242,7 @@ const actions = {
   fork(d) { applyFork(+d.i); closeModal(); R.state = 'run'; toast('Обрано: <b>' + FORK_OPTIONS[+d.i].n + '</b>', 'big'); },
   rank() { showRank(); },
   rankback() { if (R && R.endModal && (R.state === 'victory' || R.state === 'defeat')) openModal(R.endModal); else closeModal(); },
-  promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); save(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n); },
+  promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); if (R) refreshStats(true); save(); checkAch(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n + '. Бонуси: ' + rankBonusTxt(nx)); },
   next() { const n = R.n; if (!gateOk(n + 1)) { showRank('Щоб іти до рівня ' + (n + 1) + ', потрібен чин: ' + RANKS[rankReq(n + 1)].n); return; } EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
   again(d) { closeModal(); P.stage = +d.n; startRun(P.stage, d.h ? { hard: 1 } : null); },
   hardtoggle() { ui.hard = !ui.hard; showMap(); },
