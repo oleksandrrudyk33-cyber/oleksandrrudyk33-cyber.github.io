@@ -465,7 +465,7 @@ function addXp(x) {
 }
 function onKill(e) {
   R.kills++; P.kills++; snd('kill'); R.streak++; R.streakT = 5;
-  if (e.dead) return; e.dead = true; (R.corp = R.corp || []).push({ e, t: 0 }); EXT.mastKill(R.stats.wtype);
+  if (e.dead) return; e.dead = true; (R.corp = R.corp || []).push({ e, t: 0, rot: Math.random() < .5 ? 1 : .75 }); if (e.boss || e.elite) R.hs = Math.max(R.hs || 0, e.boss ? .16 : .08); if (e.boss) shake(2.4); EXT.mastKill(R.stats.wtype);
   EXT.qEv('kill'); if (e.kind && e.kind !== 'human') EXT.qEv('beast'); if (e.elite) EXT.qEv('elite'); if (e.boss) EXT.qEv('boss');
   const bk = e.boss ? 'b' + stIdx(R.n) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.n;
@@ -507,7 +507,8 @@ function toast(html, cls) {
 /* ---------- крок симуляції ---------- */
 function step(dt) {
   const r = R; if (!r) return;
-  r.t += dt;
+  if (r.hs > 0) { r.hs -= dt; dt *= .1; }
+  r.t += dt; if (r.hero.hurtT > 0) r.hero.hurtT -= dt;
   tickFx(dt);
   tickDrops(dt);
   if (r.state === 'victory' || r.state === 'dead') {
@@ -565,7 +566,7 @@ function step(dt) {
     const e = r.en[i];
     const minX = i === 0 ? h.x + e.rng : r.en[i - 1].x + e.spacing;
     if (e.x > minX + .5) { e.x = Math.max(minX, e.x - e.spd * dt); e.moving = true; } else e.moving = false;
-    e.cdT -= dt; if (e.flash > 0) e.flash -= dt;
+    e.cdT -= dt; if (e.flash > 0) e.flash -= dt; if (e.kb) e.kb = e.kb > .08 ? e.kb * Math.max(0, 1 - 11 * dt) : 0;
     if (e.ranged && e.rng > 15) e.rng = Math.max(15, e.rng - 16 * dt);   // стрільці поступово зближуються
     if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
     if (e.bleed) { e.bleed.t -= dt; e.hp -= e.bleed.dps * dt; e.flash = Math.max(e.flash || 0, .02); if (Math.random() < dt * 6) R.fx.push({ k: 'p', x: e.x, y: GY - 14 * e.sc, vx: rnd(-8, 8), vy: rnd(-10, 10), c: '#b02a2a', t: 0, life: .35 }); if (e.bleed.t <= 0) e.bleed = null; if (e.hp <= 0) { onKill(e); continue; } }
@@ -615,7 +616,9 @@ function heroHit(t, mult) {
   const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0) * (S.wtype === 'pierce' ? .5 : 1)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1) * tmul * (t.mech === 'shell' && t.mW > 0 ? .35 : 1);
   t.hp -= dmg;
   if (t.mech === 'thorns' && t.mW > 0 && !S.ranged) { r.hero.hp = Math.max(1, r.hero.hp - r.hero.max * .025); fx(r.hero.x, GY - 40, 'text', 'Шипи!', '#9ad86a'); }
-  if (!S.ranged) slashFx(t.x - 5, GY - 26 * t.sc, crit ? '#ffe27a' : '#ffffff', crit); if (crit) { ringFx(t.x, GY - 24 * t.sc, '#ffd84a', 16); shake(1.1); }
+  if (!S.ranged) slashFx(t.x - 5, GY - 26 * t.sc, crit ? '#ffe27a' : '#ffffff', crit, S.wtype); if (crit) { ringFx(t.x, GY - 24 * t.sc, '#ffd84a', 16); shake(1.1); r.hs = Math.max(r.hs || 0, t.boss ? .07 : .05); }
+  t.kb = Math.min(7, (t.kb || 0) + (crit ? 4.5 : 1.8) * (t.boss ? .3 : t.sc > 1.3 ? .6 : 1) * (S.wtype === 'blunt' ? 1.5 : 1));
+  if (S.wtype === 'blunt') smokeFx(t.x + 2, GY - 4, 2);
   if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
   if (!mult || mult < 1) {
     if (S.wtype === 'slash' && !t.bleed && Math.random() < (crit ? .5 : .2)) { t.bleed = { t: 3, dps: S.atk * .1 }; fx(t.x, GY - 36 * t.sc, 'text', 'Кровотеча', '#e05a4a'); }
@@ -623,7 +626,8 @@ function heroHit(t, mult) {
   }
   if (S.fx.burn && Math.random() < .18) { const b = S.atk * S.fx.burn; t.hp -= b; fx(t.x, GY - 34 * t.sc, 'dmg', fmt(b), '#ff8a3a'); for (let i = 0; i < 4; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 14 * t.sc, vx: rnd(-20, 20), vy: rnd(-70, -20), c: '#ff8a3a', t: 0, life: .4 }); }
   if (crit && S.fx.thunder) { const o = r.en.find(e => e !== t && e.hp > 0); if (o) { const b = S.atk * S.fx.thunder; o.hp -= b; o.flash = .1; fx(o.x, GY - 30 * o.sc, 'dmg', fmt(b), '#9ad8ff'); if (o.hp <= 0) onKill(o); } } t.flash = .1; snd(crit ? 'crit' : 'hit');
-  fx(t.x, GY - 24 * t.sc, 'dmg', fmt(dmg) + (crit ? '!' : ''), crit ? '#ffd84a' : '#fff');
+  fx(t.x, GY - 24 * t.sc, 'dmg', fmt(dmg) + (crit ? '!' : ''), crit ? '#ffd84a' : '#fff'); if (crit) r.fx.push({ k: 'crit', x: t.x, y: GY - 40 * t.sc, t: 0, life: .5 });
+  if (P.gfx > 0) { const bl = (t.def && t.def.kind === 'human') || t.kind === 'human' ? '#9a2a2a' : (t.armor > .15 ? '#ffe9a0' : '#8a2a22'); for (let i = 0, n = crit ? 5 : 2; i < n; i++) r.fx.push({ k: 'p', x: t.x, y: GY - rnd(10, 26) * t.sc, vx: rnd(15, 70) * (crit ? 1.4 : 1), vy: rnd(-70, -10), c: bl, t: 0, life: .3 }); }
   if (S.lifesteal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + dmg * S.lifesteal);
   for (let i = 0; i < 3; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 12 * t.sc, vx: rnd(10, 60), vy: rnd(-50, -5), c: '#d8d2c0', t: 0, life: .25 });
   if (t.hp <= 0) onKill(t);
@@ -652,7 +656,7 @@ function hazardTick(r, dt) {
 }
 function heroTake(dmg) {
   const r = R, h = r.hero;
-  h.hp -= dmg; if (dmg > 0) { ringFx(h.x, GY - 24, '#ff5a4a', 12); shake(Math.min(1.6, .3 + dmg / h.max * 6)); }
+  h.hp -= dmg; if (dmg > 0) { h.hurtT = .18; ringFx(h.x, GY - 24, '#ff5a4a', 12); shake(Math.min(1.6, .3 + dmg / h.max * 6)); }
   if (h.hp <= 0 && r.state === 'run') {
     if (r.flagsOn.revive && !r.revived) { r.revived = true; snd('revive'); h.hp = h.max * .4; h.poison = null; fx(h.x, GY - 44, 'text', 'Друге дихання!', '#9ff5a0'); toast('Друге дихання: ти встав!', 'big'); }
     else { h.hp = 0; r.state = 'dead'; r.endT = 0; P.deaths++; }
@@ -673,13 +677,13 @@ function enemyHit(e) {
   if (S.thorns) { e.hp -= dmg * S.thorns; if (e.hp <= 0) onKill(e); }
   heroTake(dmg);
 }
-function slashFx(x, y, c, big) { R.fx.push({ k: 's', x, y, c, big, t: 0, life: .2 }); }
+function slashFx(x, y, c, big, ty) { R.fx.push({ k: 's', x, y, c, big, ty, t: 0, life: ty === 'pierce' ? .14 : .2 }); }
 function ringFx(x, y, c, r) { R.fx.push({ k: 'r', x, y, c, r: r || 14, t: 0, life: .32 }); }
 function smokeFx(x, y, n) { for (let i = 0; i < n; i++) R.fx.push({ k: 'sm', x: x + rnd(-6, 6), y: y + rnd(-4, 3), vx: rnd(-10, 10), vy: rnd(-26, -8), r: rnd(3, 6), t: 0, life: rnd(.5, .95) }); }
 function shake(a) { R.shake = Math.max(R.shake || 0, a); }
 function tickFx(dt) {
   if (R.shake > 0) R.shake = Math.max(0, R.shake - dt * 3.2);
-  if (R.corp) { for (const c of R.corp) c.t += dt; R.corp = R.corp.filter(c => c.t < .5); }
+  if (R.corp) { for (const c of R.corp) c.t += dt; R.corp = R.corp.filter(c => c.t < .8); }
   for (const f of R.fx) { f.t += dt; if (f.k === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; } else if (f.k === 'a') f.x += f.vx * dt; else if (f.k === 'sm') { f.x += f.vx * dt; f.y += f.vy * dt; } else if (f.k === 'text' || f.k === 'dmg' || f.k === 'gold') f.y += f.vy * dt; }
   R.fx = R.fx.filter(f => f.t < f.life);
 }
@@ -780,7 +784,7 @@ function drawExtra(B, t, cam) {
 }
 const silCache = new WeakMap();
 function silhouette(c) { let s = silCache.get(c); if (!s) { s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const g = s.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0812'; g.fillRect(0, 0, s.width, s.height); silCache.set(c, s); } return s; }
-function drawSpr(s, wx, wy, flip, sc, flash) {
+function drawSpr(s, wx, wy, flip, sc, flash, rot) {
   const cam = R.cam, x = Math.round(wx - cam);
   if (x < -90 || x > 410) return;
   if (REALG && P.gfx > 0 && !flash && s.c.width > 24 && s.sc > 1) {   // довга тінь від сонця зліва: силует лягає на землю вправо
@@ -788,7 +792,7 @@ function drawSpr(s, wx, wy, flip, sc, flash) {
     ctx.save(); ctx.globalAlpha *= dk ? .16 : .26; ctx.translate(x, Math.round(wy)); ctx.transform(0, .32, -.9, -.05, 0, 0); ctx.scale(flip ? -q0 : q0, q0);
     ctx.drawImage(silhouette(s.c), -s.ax * m0, -s.ay * m0); ctx.restore();
   }
-  const q = sc / (s.sc || 1); ctx.save(); ctx.translate(x, Math.round(wy)); ctx.scale(flip ? -q : q, q);
+  const q = sc / (s.sc || 1); ctx.save(); ctx.translate(x, Math.round(wy)); if (rot) ctx.rotate(rot); ctx.scale(flip ? -q : q, q);
   const m = s.sc || 1; ctx.drawImage(flash ? SPR.flashOf(s.c) : s.c, -s.ax * m, -s.ay * m); ctx.restore();
 }
 function softShadow(x, w) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, GY + 1, w * .62, 2.6, 0, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, GY + 1, w * .4, 1.8, 0, 0, 6.3); ctx.fill(); }
@@ -861,7 +865,7 @@ function renderScene() {
     else if (ev.ev) { if (ev.ev.prop === 'volkhv') { shadow(ev.x, 14); drawSpr(SPR.humanoid({ body: 'shirt', bodyMain: '#e8e4d8', boots: 'lapti', wType: 'club', wTier: 1, hair: '#f0f0f0', skin: '#d9a98a', beard: 1, helm: null }, { idle: Math.floor(r.t * 3) % 4 }), ev.x, GY, true, 1); } else drawSpr(SPR.propSprite(ev.ev.prop), ev.x, GY, false, 1); }
   }
   // зникаючі переможені вороги
-  for (const c of r.corp || []) { const e = c.e, u = c.t / .5; ctx.globalAlpha = Math.max(0, 1 - u); const s = e.kind === 'human' ? SPR.humanoid(e.look, { idle: 0 }) : SPR.beast(e.kind, e.pal, { leg: 1, lunge: 0 }); drawSpr(s, e.x + u * 10, GY + u * 2, true, e.sc, c.t < .09); ctx.globalAlpha = 1; }
+  for (const c of r.corp || []) { const e = c.e, u = c.t / .8, fall = Math.min(1, u * 2.2), ease = fall * fall * (3 - 2 * fall); ctx.globalAlpha = u < .55 ? 1 : Math.max(0, 1 - (u - .55) / .45); const s = e.kind === 'human' ? SPR.humanoid(e.look, { idle: 0 }) : SPR.beast(e.kind, e.pal, { leg: 1, lunge: 0 }); drawSpr(s, e.x + (e.kb || 0) + ease * 9, GY + ease * 2 + (u > .55 ? (u - .55) * 5 : 0), true, e.sc, c.t < .09, ease * 1.45 * c.rot); ctx.globalAlpha = 1; }
   // вороги
   for (let i = r.en.length - 1; i >= 0; i--) {
     const e = r.en[i];
@@ -872,7 +876,10 @@ function renderScene() {
     if (e.kind === 'human') s = SPR.humanoid(e.look, e.atkT >= 0 ? { atk: Math.round(e.atkT / e.dur * 8) / 8 } : e.moving ? { moving: 1, walk: leg } : { idle: Math.floor((r.t + e.seed) * 3) % 4 });
     else s = SPR.beast(e.kind, e.pal, { leg, lunge });
     if (e.elite) { ctx.fillStyle = e.elite.c; ctx.globalAlpha = .28 + .12 * Math.sin(r.t * 6); ctx.fillRect(Math.round(e.x - r.cam) - 12 * e.sc, GY - 2, 24 * e.sc, 3); ctx.globalAlpha = 1; }
-    drawSpr(s, e.x, GY, true, e.sc, e.flash > 0);
+    let ox = e.kb || 0, wu = 0; if (e.atkT >= 0) { const u = e.atkT / e.dur; ox += u < .5 ? 2.6 * Math.sin(u / .5 * 1.57) : -3 * Math.sin((u - .5) / .5 * 3.14); wu = u < .5 ? 1 : 0; }
+    if (!e.atkT || e.atkT < 0) ox += Math.sin((r.t + e.seed) * 2.2) * .25;
+    drawSpr(s, e.x + ox, GY, true, e.sc, e.flash > 0);
+    if ((wu && (e.boss || e.elite)) || e.mW > 0) { const wx = Math.round(e.x - r.cam), wy = GY - 50 * Math.max(1, e.sc * .75) - 6 - (r.t * 14 % 2); ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('!', wx + 1, wy + 1); ctx.fillStyle = (r.t * 12 | 0) % 2 ? '#ff4a3a' : '#ffd84a'; ctx.fillText('!', wx, wy); }
     if (e.elite) { ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(e.name, Math.round(e.x - r.cam) + 1, GY - 46 * Math.max(1, e.sc * .7) + 1); ctx.fillStyle = e.elite.c; ctx.fillText(e.name, Math.round(e.x - r.cam), GY - 46 * Math.max(1, e.sc * .7)); }
     if ((!e.boss && e.hp < e.max) || e.elite) { const bx = Math.round(e.x - r.cam) - 8, by = GY - 36 * Math.max(1, e.sc * .7) - 2; ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 18, 4); ctx.fillStyle = '#b02a2a'; ctx.fillRect(bx, by, Math.max(1, Math.round(16 * e.hp / e.max)), 2); }
   }
@@ -883,7 +890,13 @@ function renderScene() {
   else if (h.state === 'walk') pose = { moving: 1, walk: Math.floor(r.t * 9) % 4 };
   else pose = { idle: Math.floor(r.t * 3) % 4 };
   if (r.state === 'dead') pose = { idle: 1 };
-  drawSpr(SPR.humanoid(looks, pose), h.x, GY, false, 1, false);
+  { let hx = h.x, hy = GY, rot = 0, hf = false;
+    if (h.hurtT > 0) { hx -= 2.2 * Math.min(1, h.hurtT / .18); hf = h.hurtT > .12; }
+    if (h.atk) { const u = h.atk.t / h.atk.dur; hx += u < .55 ? -1.2 * (u / .55) : 2.8 * Math.sin((u - .55) / .45 * 3.14); }
+    if (r.state === 'dead') { const dt2 = Math.min(1, (r.endT || 0) / .6); rot = -1.5 * dt2 * dt2 * (3 - 2 * dt2); hx -= 6 * dt2; hy += 2 * dt2; }
+    else if (r.state === 'victory') { const vt = (r.endT || 0); hy -= Math.abs(Math.sin(vt * 5)) * 6 * Math.max(0, 1 - vt / 2.2); }
+    else if (h.state === 'walk') hy -= Math.abs(Math.sin(r.t * 9 * 1.57)) * .9;
+    drawSpr(SPR.humanoid(looks, pose), hx, hy, false, 1, hf, rot); }
   if (r.streak >= 3) { ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; const sx = Math.round(h.x - r.cam), sy = GY - 52; ctx.fillStyle = '#000'; ctx.fillText('Запал ×' + r.streak, sx + 1, sy + 1); ctx.fillStyle = r.streak >= 10 ? '#ff9a3a' : '#ffe27a'; ctx.fillText('Запал ×' + r.streak, sx, sy); }
   if (h.state === 'open') { ctx.fillStyle = '#000'; ctx.fillRect(Math.round(h.x - r.cam) - 10, GY - 40, 22, 4); ctx.fillStyle = '#ffd84a'; ctx.fillRect(Math.round(h.x - r.cam) - 9, GY - 39, Math.round(20 * h.open / .7), 2); }
   // здобич
@@ -896,7 +909,10 @@ function renderScene() {
   ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center';
   for (const f of r.fx) {
     const x = Math.round(f.x - r.cam), a = Math.min(1, (f.life - f.t) * 3);
-    if (f.k === 's') { const u = f.t / f.life; ctx.globalAlpha = 1 - u; ctx.strokeStyle = f.c; ctx.lineCap = 'round'; ctx.lineWidth = (f.big ? 3.4 : 2.4) * (1 - u * .6); ctx.beginPath(); ctx.arc(x - 8, f.y, 13 + u * 6, -1.0, 1.0); ctx.stroke(); ctx.lineWidth = .8; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 8, f.y, 12 + u * 6, -.8, .8); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (f.k === 's' && f.ty === 'pierce') { const u = f.t / f.life; ctx.globalAlpha = 1 - u; ctx.strokeStyle = f.c; ctx.lineCap = 'round'; ctx.lineWidth = (f.big ? 2.8 : 2) * (1 - u * .5); ctx.beginPath(); ctx.moveTo(x - 26 + u * 10, f.y); ctx.lineTo(x + 3, f.y); ctx.stroke(); ctx.lineWidth = .7; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 22 + u * 10, f.y); ctx.lineTo(x + 3, f.y); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (f.k === 's' && f.ty === 'blunt') { const u = f.t / f.life; ctx.globalAlpha = (1 - u) * .9; ctx.strokeStyle = f.c; ctx.lineWidth = 2.2 * (1 - u * .5); ctx.beginPath(); ctx.arc(x - 3, f.y, 4 + u * 11, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (f.k === 'crit') { const u = f.t / f.life; ctx.globalAlpha = 1 - u; ctx.save(); ctx.translate(x, f.y - u * 6); ctx.scale(1 + .5 * (1 - u), 1 + .5 * (1 - u)); ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .785 + .2, r0 = 5, r1 = i % 2 ? 9 : 12; ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); } ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1; }
+    else if (f.k === 's') { const u = f.t / f.life; ctx.globalAlpha = 1 - u; ctx.strokeStyle = f.c; ctx.lineCap = 'round'; ctx.lineWidth = (f.big ? 3.4 : 2.4) * (1 - u * .6); ctx.beginPath(); ctx.arc(x - 8, f.y, 13 + u * 6, -1.0, 1.0); ctx.stroke(); ctx.lineWidth = .8; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 8, f.y, 12 + u * 6, -.8, .8); ctx.stroke(); ctx.globalAlpha = 1; }
     else if (f.k === 'r') { const u = f.t / f.life; ctx.globalAlpha = (1 - u) * .8; ctx.strokeStyle = f.c; ctx.lineWidth = 1.6 * (1 - u * .5); ctx.beginPath(); ctx.arc(x, f.y, 2 + f.r * u, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
     else if (f.k === 'sm') { const u = f.t / f.life; ctx.globalAlpha = (1 - u) * .45; ctx.fillStyle = '#c9c4bc'; ctx.beginPath(); ctx.arc(x, f.y, f.r * (1 + u * .8), 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
     else if (f.k === 'a') { ctx.fillStyle = f.c; ctx.fillRect(x, Math.round(f.y), 7, 1); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, Math.round(f.y), 2, 1); }
