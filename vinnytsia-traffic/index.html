@@ -607,7 +607,7 @@ function draw(){
       ctx.font=(l.k==='monument'?11:kk>.3?20:16)+'px system-ui'; ctx.fillStyle=l.k==='monument'?'#ffd27a':'#fff'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillText(l.ic,x,y); ctx.shadowBlur=0;
       if(kk>.22&&(l.pr>=2||kk>.7)){ ctx.font='600 11.5px system-ui,sans-serif'; const t=l.n.length>34?l.n.slice(0,32)+'…':l.n; ctx.lineWidth=3.5; ctx.strokeStyle='#080d14'; ctx.strokeText(t,x,y+17); ctx.fillStyle='#ffe29a'; ctx.fillText(t,x,y+17); } } } }
   // зони
-  if(cam.k<.3){ ctx.font='600 11px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='#080d14'; for(const z of ZONES){ const x=sx(z.x),y=sy(z.y); if(x<0||y<0||x>W||y>H)continue; ctx.strokeText(z.n,x,y); ctx.fillStyle=z.att>z.res?'#ffd27a':'#8fd3ff'; ctx.globalAlpha=.8; ctx.fillText(z.n,x,y); ctx.globalAlpha=1; } }
+  if(cam.k<.3){ ctx.font='600 11px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='#080d14'; const zu=[]; for(const z of ZONES){ const x=sx(z.x),y=sy(z.y); if(x<0||y<0||x>W||y>H)continue; const zw=z.n.length*3.3+6; if(zu.some(q=>Math.abs(q[0]-x)<q[2]+zw&&Math.abs(q[1]-y)<13)) continue; zu.push([x,y,zw]); ctx.strokeText(z.n,x,y); ctx.fillStyle=z.att>z.res?'#ffd27a':'#8fd3ff'; ctx.globalAlpha=.8; ctx.fillText(z.n,x,y); ctx.globalAlpha=1; } }
   // авто
   if(layer==='live'){
     const cs=Math.max(1.8,Math.min(6.5,2.6*cam.k*3.2));
