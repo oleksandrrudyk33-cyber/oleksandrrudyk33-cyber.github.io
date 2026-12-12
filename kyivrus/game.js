@@ -365,8 +365,8 @@ function startRun(n, opts) {
 }
 
 const evOff = ev => ev.t === 'chest' ? 22 : ev.t === 'fork' ? 16 : 30;
-const BOSS_MECH = { wolf: 'charge', boar: 'charge', bear: 'charge', dragon: 'charge', berserk: 'charge', archer: 'charge', bog: 'shell', varyag: 'shell', shieldman: 'shell', leshy: 'shell', polovets: 'summon', pecheneg: 'summon', rebel: 'summon', bandit: 'summon', tat: 'summon', shaman: 'drain', upyr: 'drain' };
-const MECH_N = { charge: 'готує могутні удари', shell: 'ховається за щитовою стіною', summon: 'кличе підмогу', drain: 'п\'є життя' };
+const BOSS_MECH = { wolf: 'charge', boar: 'quake', bear: 'quake', dragon: 'charge', berserk: 'charge', archer: 'charge', bog: 'shell', varyag: 'shell', shieldman: 'shell', leshy: 'thorns', rusalka: 'thorns', polovets: 'summon', pecheneg: 'summon', rebel: 'summon', bandit: 'summon', tat: 'summon', shaman: 'drain', upyr: 'drain' };
+const MECH_N = { charge: 'готує могутні удари', shell: 'ховається за щитовою стіною', summon: 'кличе підмогу', quake: 'б\'є об землю', thorns: 'вкривається шипами', drain: 'п\'є життя' };
 const ramp = n => (n > BAL.rampFrom ? 1 + BAL.ramp * Math.pow(n - BAL.rampFrom, BAL.rampPow) : 1) + (n > 24 ? .12 * Math.pow(n - 24, 1.5) : 0);
 function enemyStats(id, n, boss) {
   const E = ENEMIES[id] || {}, rp = ramp(n);
@@ -516,7 +516,7 @@ function step(dt) {
   }
   // герой
   let target = null;
-  for (const e of r.en) if (e.x - h.x <= S.reach + e.hw && (!target || e.x < target.x)) target = e;
+  for (const e of r.en) if (e.x - h.x <= S.reach + e.hw + 1 && (!target || e.x < target.x)) target = e;
   const front = r.en.length ? Math.min.apply(null, r.en.map(e => e.x)) : 1e9;
   const blockX = (() => { const ev = r.ev[r.ei]; return ev && ev.t !== 'pack' && ev.t !== 'boss' && !ev.done && !r.en.length ? ev.x - evOff(ev) : (r.bossSpawned ? r.L : 1e9); })();
   if (h.state === 'open') {
@@ -551,7 +551,7 @@ function step(dt) {
     const minX = i === 0 ? h.x + e.rng : r.en[i - 1].x + e.spacing;
     if (e.x > minX + .5) { e.x = Math.max(minX, e.x - e.spd * dt); e.moving = true; } else e.moving = false;
     e.cdT -= dt; if (e.flash > 0) e.flash -= dt;
-    if (e.ranged && e.rng > 18) e.rng = Math.max(18, e.rng - 16 * dt);   // стрільці поступово зближуються
+    if (e.ranged && e.rng > 15) e.rng = Math.max(15, e.rng - 16 * dt);   // стрільці поступово зближуються
     if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
     if (e.bleed) { e.bleed.t -= dt; e.hp -= e.bleed.dps * dt; e.flash = Math.max(e.flash || 0, .02); if (Math.random() < dt * 6) R.fx.push({ k: 'p', x: e.x, y: GY - 14 * e.sc, vx: rnd(-8, 8), vy: rnd(-10, 10), c: '#b02a2a', t: 0, life: .35 }); if (e.bleed.t <= 0) e.bleed = null; if (e.hp <= 0) { onKill(e); continue; } }
     if (e.heal) { e.healT = (e.healT == null ? 2 : e.healT) - dt; if (e.healT <= 0) { e.healT = 3; let tt = null; for (const a of r.en) if (a.hp > 0 && a.hp < a.max * .85 && (!tt || a.hp / a.max < tt.hp / tt.max)) tt = a; if (tt) { const v = tt.max * .12; tt.hp = Math.min(tt.max, tt.hp + v); fx(tt.x, GY - 26 * tt.sc, 'text', '+' + fmt(v), '#7fe38a'); } } }
@@ -569,6 +569,12 @@ function step(dt) {
       } else if (e.mech === 'shell') {
         if (e.mW > 0) { e.mW -= dt; if (e.mW <= 0) { e.mW = 0; fx(e.x, GY - 40 * e.sc, 'text', 'Захист спав', '#bfe8ff'); } }
         else if (e.mT <= 0) { e.mT = 12; e.mW = 3.5; fx(e.x, GY - 40 * e.sc, 'text', 'Щитова стіна!', '#bfe8ff'); ringFx(e.x, GY - 24 * e.sc, '#bfe8ff', 18); }
+      } else if (e.mech === 'quake') {
+        if (e.mW > 0) { e.mW -= dt; e.flash = Math.max(e.flash || 0, .05); if (e.mW <= 0) { e.mW = 0; shake(2.2); ringFx(e.x, GY - 6, '#c9a070', 34); if (Math.abs(e.x - h.x) <= 78) { const a0 = e.atk; e.atk *= 1.6; enemyHit(e); e.atk = a0; if (r.state !== 'run') return; } } }
+        else if (e.mT <= 0) { e.mT = 10; e.mW = 1.1; fx(e.x, GY - 40 * e.sc, 'text', 'Земля здригається!', '#ffb04a'); }
+      } else if (e.mech === 'thorns') {
+        if (e.mW > 0) { e.mW -= dt; if (e.mW <= 0) { e.mW = 0; fx(e.x, GY - 40 * e.sc, 'text', 'Шипи сховано', '#bfe8ff'); } }
+        else if (e.mT <= 0) { e.mT = 11; e.mW = 3.5; fx(e.x, GY - 40 * e.sc, 'text', 'Шипи!', '#9ad86a'); ringFx(e.x, GY - 24 * e.sc, '#9ad86a', 18); }
       } else if (e.mech === 'summon') {
         e.sm = e.sm | 0;
         if ((e.hp < e.max * .75 && e.sm < 1) || (e.hp < e.max * .3 && e.sm < 2)) { e.sm++; fx(e.x, GY - 40 * e.sc, 'text', 'Підмога!', '#ffe27a'); const pl = Object.entries(r.def.pool); for (let k = 0; k < 2; k++) spawnEnemy(wpick(pl), r.n, e.x + 26 + k * 24, false); }
@@ -593,6 +599,7 @@ function heroHit(t, mult) {
   if (crit) EXT.qEv('crit');
   const dmg = S.atk * rnd(.9, 1.1) * (crit ? S.critDmg : 1) * (1 - (t.armor || 0) * (S.wtype === 'pierce' ? .5 : 1)) * (1 + Math.min(10, r.streak) * .03) * rage * (mult || 1) * tmul * (t.mech === 'shell' && t.mW > 0 ? .35 : 1);
   t.hp -= dmg;
+  if (t.mech === 'thorns' && t.mW > 0 && !S.ranged) { r.hero.hp = Math.max(1, r.hero.hp - r.hero.max * .025); fx(r.hero.x, GY - 40, 'text', 'Шипи!', '#9ad86a'); }
   if (!S.ranged) slashFx(t.x - 5, GY - 26 * t.sc, crit ? '#ffe27a' : '#ffffff', crit); if (crit) { ringFx(t.x, GY - 24 * t.sc, '#ffd84a', 16); shake(1.1); }
   if (S.ranged) r.fx.push({ k: 'a', x: r.hero.x + 8, y: GY - 28, vx: 380, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.3, (t.x - r.hero.x) / 380)) });
   if (!mult || mult < 1) {
