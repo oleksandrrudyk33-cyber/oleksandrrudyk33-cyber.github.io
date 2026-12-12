@@ -106,6 +106,7 @@ function normalizeSave(s) {
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
   n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
+  n.look = s.look && typeof s.look === 'object' ? { s: Math.max(0, Math.min(3, Math.round(+s.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+s.look.h) || 0)), b: s.look.b ? 1 : 0 } : { s: 0, h: 0, b: 0 };
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false), vol: Math.max(.1, Math.min(1, +(s.snd && s.snd.vol) || 1)) };
   n.equip = {}; for (const sl of SLOTS) { const it = s.equip && cleanItem(s.equip[sl], sl); if (it) n.equip[sl] = it; }
   n.bag = (Array.isArray(s.bag) ? s.bag : []).slice(0, MAXBAG).map(i => cleanItem(i)).filter(Boolean);
@@ -165,6 +166,7 @@ function hardenSave(p) {
   if (!p || typeof p !== 'object') return p;
   p.rk = Math.max(0, Math.min(RANKS.length - 1, Math.round(+p.rk) || 0)); if (p.maxStage != null && !(p.rk > 0) && +p.maxStage > 1) p.rk = Math.max(p.rk, Math.min(rankReq(Math.max(1, +p.maxStage | 0)), RANKS.length - 1));
   if (p.snd && typeof p.snd === 'object') p.snd.vol = Math.max(.1, Math.min(1, +p.snd.vol || 1));
+  if (p.look && typeof p.look === 'object') p.look = { s: Math.max(0, Math.min(3, Math.round(+p.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+p.look.h) || 0)), b: p.look.b ? 1 : 0 }; else delete p.look;
   const okIt = it => it && typeof it === 'object' && BASE[it.base];
   if (p.equip && typeof p.equip === 'object') for (const k of Object.keys(p.equip)) if (!okIt(p.equip[k])) delete p.equip[k];
   if (Array.isArray(p.bag)) p.bag = p.bag.filter(okIt);
@@ -327,8 +329,9 @@ function setSummary() {
 let R = null;                         // поточний забіг
 const ui = { modal: false, inv: false, panel: null, sel: null, speed: 1 };
 let looks = null;
+const SKINS = ['#e3b48e', '#f0c8a8', '#c99a68', '#8a5a3a'], HAIRS = ['#6b4423', '#2a1a10', '#c9a43c', '#a8402a', '#d8d8d0', '#3a3a44'];
 function heroLook() {
-  const e = P.equip, L = { skin: '#e3b48e', hair: '#6b4423', acc: {} };
+  const e = P.equip, pl = P.look || {}, L = { skin: SKINS[pl.s | 0] || SKINS[0], hair: HAIRS[pl.h | 0] || HAIRS[0], acc: {} }; if (pl.b) L.beard = 1;
   const acc = it => it && it.rar >= 2 ? SPR.RAR_COL[it.rar] : null;
   if (e.body) { L.body = BASE[e.body.base].look.style; L.acc.body = acc(e.body); if (e.body.tint) L.bodyMain = TINTS[e.body.tint]; } else L.body = 'shirt';
   if (e.helm) { L.helm = BASE[e.helm.base].look.style; L.acc.helm = acc(e.helm); }
@@ -1066,7 +1069,7 @@ function showMenu() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
-  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button></div><h3>Вигляд героя</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="look" data-k="s">Колір шкіри</button><button class="btn" data-a="look" data-k="h">Колір волосся</button><button class="btn" data-a="look" data-k="b">Борода</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
     '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
     EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
@@ -1331,6 +1334,7 @@ const actions = {
     if (!confirm('Продати ' + junk.length + ' предм. за ' + fmt(gold) + ' золота?' + (hi ? '\nСеред них рідкісних/епічних/легендарних: ' + hi + '.' : '') + '\nЗалишаться одягнене й те, що входить у найкращий набір.')) return;
     const js = new Set(junk.map(i => i.uid)); P.bag = P.bag.filter(it => !js.has(it.uid)); P.gold += gold; ui.sel = null; save(); snd('coin'); renderInv(); toast('Продано ' + junk.length + ' предм. за ' + fmt(gold) + ' золота', 'dim');
   },
+  look(d) { P.look = P.look || { s: 0, h: 0, b: 0 }; if (d.k === 's') P.look.s = (P.look.s + 1) % SKINS.length; else if (d.k === 'h') P.look.h = (P.look.h + 1) % HAIRS.length; else if (d.k === 'b') P.look.b = P.look.b ? 0 : 1; if (R) refreshStats(true); looks = heroLook(); save(); showMenu(); },
   toggleAuto() { P.auto = !P.auto; save(); },
   exportCopy() {
     const code = encodeSave(), box = $('impBox');
