@@ -329,6 +329,16 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   .btns .btn{flex:1 1 40%}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* портрет: рівні кнопки, охайні сповіщення */
+@media (orientation:portrait) and (max-width:900px){
+  #bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))}
+  #bar .btn,#bar #btnInv,#bar #btnSkills,#bar #btnCamp,#bar #btnSpeed{flex:none;width:100%;min-width:0;padding:13px 1px;font-size:clamp(9.5px,2.8vw,11.5px);letter-spacing:0;text-align:center;overflow:visible}
+  #spBadge{top:2px;right:2px;min-width:16px;height:16px;font:700 10px/16px system-ui;padding:0 3px;border-radius:8px}
+  #toasts{left:2cqw;right:2cqw;top:15cqw;max-width:none;align-items:stretch}
+  .toast{text-align:left;width:auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #toasts .toast:nth-child(n+4){display:none}
+}
 </style>
 </head>
 <body>
@@ -354,12 +364,12 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=91"></script>
-<script src="audio.js?v=91"></script>
-<script src="sprites.js?v=91"></script>
-<script src="sprites2.js?v=91"></script>
-<script src="extras.js?v=91"></script>
-<script src="game.js?v=91"></script>
+<script src="data.js?v=92"></script>
+<script src="audio.js?v=92"></script>
+<script src="sprites.js?v=92"></script>
+<script src="sprites2.js?v=92"></script>
+<script src="extras.js?v=92"></script>
+<script src="game.js?v=92"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
