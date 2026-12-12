@@ -1058,7 +1058,7 @@ function townName(T) { return T < 3 ? 'Хутір' : T < 10 ? 'Село' : T < 2
 function modText(m, mul) { return Object.keys(m).map(k => '+' + (Math.round(m[k] * mul * 1000) / 10) + '% ' + MOD_LABEL[k]).join(', '); }
 let campTimer = 0;
 function showCamp() {
-  const sc = $('modalBox'), keep = sc.scrollTop, T = campTotal();
+  const sc = $('modalBox'), keep = sc.scrollTop, T = Math.round(campTotal() * .75);
   let html = '<div class="invhead"><h2>Табір · ' + townName(T) + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
     '<div id="townWrap"><canvas id="townCv" width="' + (320 * K) + '" height="' + (112 * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">';
   for (const b of BUILDINGS) {
