@@ -43,6 +43,7 @@ const SND = (() => {
     perk() { arp([587, 740, 880, 1175], .07, 'triangle', .2, .3); },
     event() { arp([659, 880], .12, 'sine', .22, .5); },
     select() { tone(440, .08, 'square', .12); tone(660, .12, 'square', .12, 0, .07); },
+    warn() { tone(196, .22, 'triangle', .2, .6); tone(147, .3, 'triangle', .18, .6); noise(.25, .08, 500, 120); },
     boss() { tone(98, 1.1, 'sawtooth', .22, .7); tone(147, 1.1, 'sawtooth', .16, .7); noise(.9, .12, 300, 80); },
     victory() { arp([523, 659, 784, 1047, 784, 1047, 1319], .13, 'square', .14, .35); tone(262, 1.2, 'triangle', .16, 0); },
     defeat() { arp([392, 349, 311, 262, 196], .2, 'sawtooth', .13, .4); },

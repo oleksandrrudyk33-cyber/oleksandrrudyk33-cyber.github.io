@@ -568,13 +568,13 @@ function step(dt) {
       e.mT -= dt;
       if (e.mech === 'charge') {
         if (e.mW > 0) { e.mW -= dt; e.flash = Math.max(e.flash || 0, .05); if (e.mW <= 0) { e.mW = 0; if (e.x - h.x <= e.rng + 40) { const a0 = e.atk; e.atk *= 2.3; enemyHit(e); e.atk = a0; shake(1.5); if (r.state !== 'run') return; } } }
-        else if (e.mT <= 0) { e.mT = 9; e.mW = .9; fx(e.x, GY - 40 * e.sc, 'text', 'Могутній удар!', '#ffb04a'); }
+        else if (e.mT <= 0) { e.mT = 9; e.mW = .9; snd('warn'); fx(e.x, GY - 40 * e.sc, 'text', 'Могутній удар!', '#ffb04a'); }
       } else if (e.mech === 'shell') {
         if (e.mW > 0) { e.mW -= dt; if (e.mW <= 0) { e.mW = 0; fx(e.x, GY - 40 * e.sc, 'text', 'Захист спав', '#bfe8ff'); } }
         else if (e.mT <= 0) { e.mT = 12; e.mW = 3.5; fx(e.x, GY - 40 * e.sc, 'text', 'Щитова стіна!', '#bfe8ff'); ringFx(e.x, GY - 24 * e.sc, '#bfe8ff', 18); }
       } else if (e.mech === 'quake') {
         if (e.mW > 0) { e.mW -= dt; e.flash = Math.max(e.flash || 0, .05); if (e.mW <= 0) { e.mW = 0; shake(2.2); ringFx(e.x, GY - 6, '#c9a070', 34); if (Math.abs(e.x - h.x) <= 78) { const a0 = e.atk; e.atk *= 1.6; enemyHit(e); e.atk = a0; if (r.state !== 'run') return; } } }
-        else if (e.mT <= 0) { e.mT = 10; e.mW = 1.1; fx(e.x, GY - 40 * e.sc, 'text', 'Земля здригається!', '#ffb04a'); }
+        else if (e.mT <= 0) { e.mT = 10; e.mW = 1.1; snd('warn'); fx(e.x, GY - 40 * e.sc, 'text', 'Земля здригається!', '#ffb04a'); }
       } else if (e.mech === 'thorns') {
         if (e.mW > 0) { e.mW -= dt; if (e.mW <= 0) { e.mW = 0; fx(e.x, GY - 40 * e.sc, 'text', 'Шипи сховано', '#bfe8ff'); } }
         else if (e.mT <= 0) { e.mT = 11; e.mW = 3.5; fx(e.x, GY - 40 * e.sc, 'text', 'Шипи!', '#9ad86a'); ringFx(e.x, GY - 24 * e.sc, '#9ad86a', 18); }
@@ -632,7 +632,7 @@ function hazardTick(r, dt) {
   if (r.hzT == null) r.hzT = hz.every * (.6 + Math.random() * .5);
   r.hzT -= dt;
   if (r.hzT <= 0 && !r.en.some(e => e.boss)) {
-    r.hzT = hz.every * (.8 + Math.random() * .5); fx(h.x, GY - 50, 'text', hz.n, hz.c); ringFx(h.x, GY - 20, hz.c, 22);
+    r.hzT = hz.every * (.8 + Math.random() * .5); snd('warn'); fx(h.x, GY - 50, 'text', hz.n, hz.c); ringFx(h.x, GY - 20, hz.c, 22);
     if (hz.kind === 'slow') h.slowT = 3; else if (hz.kind === 'chill') h.chillT = 4;
     else { r.hzHit = 1; }
   }
