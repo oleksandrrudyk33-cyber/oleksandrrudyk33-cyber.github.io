@@ -346,6 +346,7 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
 .tz{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px;font-size:.85em;color:#bda878}
 .tz .btn{padding:4px 14px;font-size:1.1em;line-height:1}
 @media(orientation:portrait) and (max-width:900px){.box.invbox{padding-left:8px;padding-right:8px}#townWrap{border-left:0;border-right:0;margin:0 -8px;border-radius:0}}
+.ver{font-size:.6em;opacity:.55;font-weight:400;letter-spacing:0;font-variant:normal}
 </style>
 </head>
 <body>
@@ -371,14 +372,26 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=97"></script>
-<script src="audio.js?v=97"></script>
-<script src="sprites.js?v=97"></script>
-<script src="sprites2.js?v=97"></script>
-<script src="extras.js?v=97"></script>
-<script src="game.js?v=97"></script>
+<script src="data.js?v=98"></script>
+<script src="audio.js?v=98"></script>
+<script src="sprites.js?v=98"></script>
+<script src="sprites2.js?v=98"></script>
+<script src="extras.js?v=98"></script>
+<script src="game.js?v=98"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  (function () {   /* самоперевірка: якщо на сервері новіша версія — скидаємо кеші й завантажуємо заново */
+    var cur = ((document.querySelector('script[src*="game.js"]') || {}).src || "").split("v=")[1];
+    fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/game\.js\?v=(\d+)/); if (!m || !cur) return;
+      if (m[1] === cur) { try { sessionStorage.removeItem("zsr"); } catch (e) {} return; }
+      try { if (sessionStorage.getItem("zsr") === m[1]) return; sessionStorage.setItem("zsr", m[1]); } catch (e) {}
+      var jobs = [];
+      if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }));
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (x) { return x.unregister(); })); }));
+      Promise.all(jobs).catch(function () {}).then(function () { location.replace(location.pathname + "?r=" + m[1] + "&t=" + Date.now()); });
+    }).catch(function () {});
+  })();
   var had = !!navigator.serviceWorker.controller, rl = false;
   navigator.serviceWorker.addEventListener("controllerchange", function () { if (had && !rl) { rl = true; location.reload(); } });
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function (r) { r.update && r.update(); }).catch(function () {}); });
