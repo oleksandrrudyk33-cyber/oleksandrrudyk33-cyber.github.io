@@ -607,7 +607,7 @@ function draw(){
       ctx.font=(l.k==='monument'?11:kk>.3?20:16)+'px system-ui'; ctx.fillStyle=l.k==='monument'?'#ffd27a':'#fff'; ctx.shadowColor='#000'; ctx.shadowBlur=6; ctx.fillText(l.ic,x,y); ctx.shadowBlur=0;
       if(kk>.22&&(l.pr>=2||kk>.7)){ ctx.font='600 11.5px system-ui,sans-serif'; const t=l.n.length>34?l.n.slice(0,32)+'…':l.n; ctx.lineWidth=3.5; ctx.strokeStyle='#080d14'; ctx.strokeText(t,x,y+17); ctx.fillStyle='#ffe29a'; ctx.fillText(t,x,y+17); } } } }
   // зони
-  if(cam.k<.3){ ctx.font='600 11px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='#080d14'; for(const z of ZONES){ const x=sx(z.x),y=sy(z.y); if(x<0||y<0||x>W||y>H)continue; ctx.strokeText(z.n,x,y); ctx.fillStyle=z.att>z.res?'#ffd27a':'#8fd3ff'; ctx.globalAlpha=.8; ctx.fillText(z.n,x,y); ctx.globalAlpha=1; } }
+  if(cam.k<.3){ ctx.font='600 11px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='#080d14'; const zu=[]; for(const z of ZONES){ const x=sx(z.x),y=sy(z.y); if(x<0||y<0||x>W||y>H)continue; const zw=z.n.length*3.3+6; if(zu.some(q=>Math.abs(q[0]-x)<q[2]+zw&&Math.abs(q[1]-y)<13)) continue; zu.push([x,y,zw]); ctx.strokeText(z.n,x,y); ctx.fillStyle=z.att>z.res?'#ffd27a':'#8fd3ff'; ctx.globalAlpha=.8; ctx.fillText(z.n,x,y); ctx.globalAlpha=1; } }
   // авто
   if(layer==='live'){
     const cs=Math.max(1.8,Math.min(6.5,2.6*cam.k*3.2));
@@ -761,7 +761,7 @@ const LEVELS=[
  {id:'bridge',name:'2. Міст на ремонті',desc:'Центральний міст закритий 07:00–19:00 щодня, а навантаження наростає. Перерозподіліть потоки й утримайте ціль 2 дні поспіль.',budget:2000000,demand:100,ramp0:.7,ramp:2,hold:2,days:7,target:.16,events:[{label:'Ремонт Центрального мосту',name:'Центральний міст',from:7,to:19}]},
  {id:'fest',name:'3. Фестиваль на Соборній',desc:'Соборна закрита 15:00–22:00, попит +25%. Витримайте ціль 2 дні поспіль.',budget:3000000,demand:125,ramp0:.7,ramp:2,hold:2,days:7,target:.18,events:[{label:'Фестиваль на Соборній',name:'Соборна вулиця',from:15,to:22}]},
  {id:'rush',name:'4. Місто росте',desc:'Попит 120% і населення додає 2,5% щодня. Утримайте ціль 3 дні поспіль — без смуг, кілець і розумних світлофорів на великих перехрестях не обійтись.',budget:4000000,demand:120,ramp0:.7,ramp:2,hold:3,days:9,target:.2,growth:.025,events:[]},
- {id:'career',mode:'career',name:'Кар’єра: рік у Вінниці',desc:'12 місяців (1 місяць = 1 доба): сезони, зимова ожеледиця, студентський вересень, святковий шопінг у грудні, літні відпустки та населення, що зростає на 2% щомісяця. Утримайте ціль щонайменше в 9 місяцях з 12.',budget:2500000,demand:100,days:12,needGood:9,target:.12,events:[],accidents:true,calendar:true,growth:.02,unit:'міс.'},
+ {id:'career',mode:'career',name:'Кар’єра: рік у Вінниці',desc:'12 місяців (1 місяць = 1 доба): сезони, зимова ожеледиця, студентський вересень, святковий шопінг у грудні, літні відпустки та населення, що зростає на 2% щомісяця. Утримайте ціль щонайменше в 9 місяцях з 12.',budget:2500000,demand:100,days:12,needGood:9,target:.07,events:[],accidents:true,calendar:true,growth:.02,unit:'міс.'},
 ];
 const tgtOf=lv=>Math.min(.6,lv.target*S.diff.tgt);
 const STARS_KEY='vinnytsia-traffic-stars', PICK_KEY='vinnytsia-traffic-choice';
