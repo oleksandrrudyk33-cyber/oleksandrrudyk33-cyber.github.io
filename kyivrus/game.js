@@ -559,7 +559,7 @@ function step(dt) {
     if (e.ranged && e.rng > 15) e.rng = Math.max(15, e.rng - 16 * dt);   // стрільці поступово зближуються
     if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
     if (e.bleed) { e.bleed.t -= dt; e.hp -= e.bleed.dps * dt; e.flash = Math.max(e.flash || 0, .02); if (Math.random() < dt * 6) R.fx.push({ k: 'p', x: e.x, y: GY - 14 * e.sc, vx: rnd(-8, 8), vy: rnd(-10, 10), c: '#b02a2a', t: 0, life: .35 }); if (e.bleed.t <= 0) e.bleed = null; if (e.hp <= 0) { onKill(e); continue; } }
-    if (e.heal) { e.healT = (e.healT == null ? 2 : e.healT) - dt; if (e.healT <= 0) { e.healT = 3; let tt = null; for (const a of r.en) if (a.hp > 0 && a.hp < a.max * .85 && (!tt || a.hp / a.max < tt.hp / tt.max)) tt = a; if (tt) { const v = tt.max * .12; tt.hp = Math.min(tt.max, tt.hp + v); fx(tt.x, GY - 26 * tt.sc, 'text', '+' + fmt(v), '#7fe38a'); } } }
+    if (e.heal) { e.healT = (e.healT == null ? 2 : e.healT) - dt; if (e.healT <= 0) { e.healT = 3; let tt = null; for (const a of r.en) if (a.hp > 0 && !a.boss && a.hp < a.max * .85 && (!tt || a.hp / a.max < tt.hp / tt.max)) tt = a; if (tt) { const v = tt.max * .12; tt.hp = Math.min(tt.max, tt.hp + v); fx(tt.x, GY - 26 * tt.sc, 'text', '+' + fmt(v), '#7fe38a'); } } }
     if (e.enrage && !e.enr && e.hp > 0 && e.hp < e.max * .5) { e.enr = true; e.atk *= 1.5; e.spd *= 1.4; e.cd *= .75; fx(e.x, GY - 34 * e.sc, 'text', 'Лють!', '#ff6a4a'); }
     if (e.boss && !e.phase2 && e.hp > 0 && e.hp < e.max * .5) {
       e.phase2 = true; e.atk *= 1.25; fx(e.x, GY - 38 * e.sc, 'text', 'Розлючений!', '#ff6a4a'); toast('<b>' + e.name + '</b> кличе підмогу!', 'big');
