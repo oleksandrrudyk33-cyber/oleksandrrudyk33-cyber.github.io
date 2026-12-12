@@ -276,6 +276,28 @@ const EXT = (() => {
       showChoice(key, [
         { t: 'Відкрити прокляту скриню', big: 1, fn() { const x = Math.random(); if (x < .5) { giveItem(genItem(n + 2, { min: 3, boost: 1.2 }), h.x + 10); toast('Скриня не лукавила: <b>рідкісна річ</b>', 'big'); } else { h.hp = Math.max(1, h.hp - h.max * .3); snd('hurt'); toast('Прокляття: <b>-30% здоров\'я</b>', 'dim'); } } },
         { t: 'Обійти стороною', fn() { addXp(10 + 4 * n); } }]);
+    } else if (key === 'fortune') {
+      const cost = Math.round(20 + 8 * n);
+      showChoice(key, [
+        { t: 'Ворожити на долю (' + cost + ' з.)', big: 1, dis: P.gold < cost, fn() { P.gold -= cost; snd('coin'); const x = Math.random(); if (x < .4) { choosePerk(rndPerk().id, false); } else if (x < .75) { giveItem(genItem(n, { min: 1, boost: .9 }), h.x + 10); toast('Ворожка: <b>«Знайдеш річ»</b>', 'big'); } else toast('Ворожка мовчить і хитає головою', 'dim'); } },
+        { t: 'Не вірити у вороження', fn() { addXp(10 + 4 * n); } }]);
+    } else if (key === 'orphan') {
+      showChoice(key, [
+        { t: 'Поділитися харчем', big: 1, fn() { h.hp = Math.max(1, h.hp - h.max * .08); const g = addGold(40 + 14 * n); toast('Старший брат віддячив скарбом: <b>+' + g + ' з.</b>', 'big'); addXp(25 + 8 * n); } },
+        { t: 'Показати дорогу до села', fn() { addXp(18 + 6 * n); } }]);
+    } else if (key === 'wolfpack') {
+      showChoice(key, [
+        { t: 'Нагодувати зграю', big: 1, fn() { h.hp = Math.max(1, h.hp - h.max * .1); choosePerk('fury', false); toast('Вовки визнали тебе: <b>лють</b>', 'big'); } },
+        { t: 'Відбитися', fn() { for (let i = 0; i < 3; i++) spawnEnemy('wolf', n, h.x + 110 + i * 22, false, null, null); toast('Вовки кидаються!', 'big'); } }]);
+    } else if (key === 'market') {
+      const cost = Math.round(35 + 12 * n);
+      showChoice(key, [
+        { t: 'Купити у ярмарку річ (' + cost + ' з.)', big: 1, dis: P.gold < cost, fn() { P.gold -= cost; snd('coin'); giveItem(genItem(n + 1, { min: 2, boost: 1.0 }), h.x + 10); toast('Вдала покупка: <b>цінна річ</b>', 'big'); } },
+        { t: 'Продати трофеї', fn() { const g = addGold((30 + 10 * n) * rnd(1, 1.3)); toast('Продано: <b>+' + g + ' з.</b>', 'dim'); } }]);
+    } else if (key === 'wellwish') {
+      showChoice(key, [
+        { t: 'Кинути монету в криницю', big: 1, dis: P.gold < 10, fn() { P.gold -= 10; snd('coin'); if (Math.random() < .5) choosePerk(rndPerk().id, false); else { h.hp = h.max; snd('revive'); toast('Криниця дарує сили', 'big'); } } },
+        { t: 'Набрати води', fn() { h.hp = Math.min(h.max, h.hp + h.max * .35); snd('revive'); } }]);
     } else if (key === 'ambush') {
       const ransom = Math.round(Math.max(30, P.gold * .12));
       showChoice(key, [
@@ -284,6 +306,11 @@ const EXT = (() => {
     }
   }
   Object.assign(EVT, {
+    fortune: { prop: 'volkhv', t: 'Ворожка при дорозі', d: 'Стара ворожка розкидає кістки на хустині: «Сідай, воїне, розкажу, що тебе чекає».' },
+    orphan: { prop: 'campfire', t: 'Двоє сиріт', d: 'Біля згаслого вогнища сидять двоє дітей. Їхнє село спалили недавно.' },
+    wolfpack: { prop: 'idol', t: 'Вовча зграя', d: 'З лісу дивляться жовті очі. Вовки голодні, та не поспішають нападати.' },
+    market: { prop: 'cart', t: 'Дорожній ярмарок', d: 'Купці розклали вози просто на дорозі: тканини, зброя, мед і заморські дива.' },
+    wellwish: { prop: 'well', t: 'Криниця бажань', d: 'Старий зруб оповитий стрічками. Кажуть, криниця чує тих, хто кидає монету.' },
     gusliar: { prop: 'volkhv', t: 'Сліпий гусляр', d: 'На пеньку сидить сліпий гусляр і наспівує билину про давніх богатирів. Шапка біля його ніг порожня.' },
     thief: { prop: 'cart', t: 'Спійманий злодій', d: 'Селяни тримають злодія, що поцупив курку. «Суди, воїне!» — кричать вони.' },
     wedding: { prop: 'cart', t: 'Сільське весілля', d: 'Музики грають, жінки співають. Староста гукає: «Гості дорогі, до столу!»' },
@@ -295,10 +322,10 @@ const EXT = (() => {
     chestc: { prop: 'idol', t: 'Проклята скриня', d: 'У коріннях старого дуба — скриня, обвита червоним шнуром. Повітря довкола дивно холодне.' },
     ferry: { prop: 'well', t: 'Перевізник', d: 'Старий перевізник стоїть біля брода: «Переправлю за монету. А без монети — холодна вода по пояс».' }
   });
-  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush', 'gusliar', 'thief', 'ferry', 'smith', 'hermit', 'caravan', 'chestc', 'wedding', 'bees', 'duel'];
+  const NEW_EVT = ['shrine', 'barrow', 'wounded', 'spring', 'ambush', 'gusliar', 'thief', 'ferry', 'smith', 'hermit', 'caravan', 'chestc', 'wedding', 'bees', 'duel', 'fortune', 'orphan', 'wolfpack', 'market', 'wellwish'];
   function addEvents(ev, L, n) {
     const kinds = []; if (n >= 2) kinds.push('riddle'); if (n >= 3) kinds.push('trader'); if (n >= 2) kinds.push('rest');
-    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush'); if (n >= 2) kinds.push('gusliar'); if (n >= 3) kinds.push('thief'); if (n >= 4) kinds.push('ferry'); if (n >= 3) kinds.push('smith'); if (n >= 5) kinds.push('hermit'); if (n >= 6) kinds.push('caravan', 'chestc'); if (n >= 2) kinds.push('wedding'); if (n >= 3) kinds.push('bees'); if (n >= 7) kinds.push('duel');
+    if (n >= 2) kinds.push('spring'); if (n >= 3) kinds.push('shrine'); if (n >= 4) kinds.push('barrow', 'wounded'); if (n >= 5) kinds.push('ambush'); if (n >= 2) kinds.push('gusliar'); if (n >= 3) kinds.push('thief'); if (n >= 4) kinds.push('ferry'); if (n >= 3) kinds.push('smith'); if (n >= 5) kinds.push('hermit'); if (n >= 6) kinds.push('caravan', 'chestc'); if (n >= 2) kinds.push('wedding'); if (n >= 3) kinds.push('bees'); if (n >= 7) kinds.push('duel'); if (n >= 2) kinds.push('fortune', 'wellwish'); if (n >= 3) kinds.push('orphan'); if (n >= 4) kinds.push('wolfpack'); if (n >= 5) kinds.push('market');
     if (!kinds.length) return;
     kinds.sort(() => Math.random() - .5); const spots = [.36, .6, .79].map(f => L * f + rnd(-30, 30));
     const take = Math.min(kinds.length, n >= 6 ? 3 : 2);
