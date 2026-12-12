@@ -296,7 +296,9 @@ const EXT = (() => {
   const triesLeft = (k, max) => Math.max(0, max - (ensure().tries[k] | 0));
   function funHtml() {
     const x = ensure(), fortCur = FORT.find(f => f.id === x.fort);
+    const nxr = (P.rk | 0) + 1, canR = nxr < RANKS.length && rankOk(nxr);
     return '<h3>Розваги й заняття</h3><div class="fun">' +
+      '<button class="btn" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + (canR ? ' <i class="dot"></i>' : '') + '</button>' +
       '<button class="btn" data-a="fqu">Завдання князя' + (claimable() ? ' <i class="dot"></i>' : '') + '</button>' +
       '<button class="btn" data-a="fdice">Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
       '<button class="btn" data-a="farch">Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
