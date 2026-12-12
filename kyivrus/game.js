@@ -158,7 +158,16 @@ const spentPts = () => Object.keys(P.skills || {}).reduce((a, k) => a + (SKILL[k
 const freePts = () => Math.max(0, P.lv - 1 - spentPts());
 const branchPts = b => b.skills.reduce((a, s) => a + skillRank(s.id), 0);
 function migrateUp(p) { if (p && !p.slotUp) { p.slotUp = {}; for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it && it.up) p.slotUp[sl] = Math.min(MAXUP, it.up | 0); } } if (p) { for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it) delete it.up; } (p.bag || []).forEach(i => delete i.up); } return p; }
-function load() { try { const s = localStorage.getItem(SAVE_KEY); return s ? migrateUp(JSON.parse(s)) : null; } catch (e) { return null; } }
+function hardenSave(p) {
+  if (!p || typeof p !== 'object') return p;
+  p.rk = Math.max(0, Math.min(RANKS.length - 1, Math.round(+p.rk) || 0)); if (p.maxStage != null && !(p.rk > 0) && +p.maxStage > 1) p.rk = Math.max(p.rk, Math.min(rankReq(Math.max(1, +p.maxStage | 0)), RANKS.length - 1));
+  if (p.snd && typeof p.snd === 'object') p.snd.vol = Math.max(.1, Math.min(1, +p.snd.vol || 1));
+  const okIt = it => it && typeof it === 'object' && BASE[it.base];
+  if (p.equip && typeof p.equip === 'object') for (const k of Object.keys(p.equip)) if (!okIt(p.equip[k])) delete p.equip[k];
+  if (Array.isArray(p.bag)) p.bag = p.bag.filter(okIt);
+  return p;
+}
+function load() { try { const s = localStorage.getItem(SAVE_KEY); return s ? hardenSave(migrateUp(JSON.parse(s))) : null; } catch (e) { return null; } }
 let P = load() || newGame(); EXT.registerPerks(); EXT.ensure();
 P.skills = P.skills || {};
 for (const k in P.skills) if (!SKILL[k]) delete P.skills[k];
@@ -670,8 +679,8 @@ function enemyHit(e) {
   const r = R, S = r.stats, h = r.hero;
   if (e.hp <= 0) return;
   if (e.ranged) { const life = Math.max(.12, (e.x - h.x) / 300); r.fx.push({ k: 'a', x: e.x - 6, y: GY - 26, vx: -(e.x - h.x - 8) / life, c: e.poison ? '#7fe0d0' : '#e8d8a8', t: 0, life }); }
-  if (Math.random() < S.dodge) { h.dodgeT = .3; snd('dodge'); fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
-  if (S.fx.block && Math.random() < S.fx.block) { h.blockT = .3; snd('block'); ringFx(h.x + 8, GY - 26, '#ffe27a', 9); fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
+  if (Math.random() < S.dodge) { EXT.qEv('dodge'); h.dodgeT = .3; snd('dodge'); fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
+  if (S.fx.block && Math.random() < S.fx.block) { EXT.qEv('dodge'); h.blockT = .3; snd('block'); ringFx(h.x + 8, GY - 26, '#ffe27a', 9); fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
   const K = 14 + 9 * r.n;
   const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed);
   snd('hurt');
