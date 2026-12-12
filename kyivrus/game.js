@@ -748,6 +748,7 @@ function drawExtra(B, t, cam) {
       if (B.dark) { ctx.fillStyle = 'rgba(240,245,255,.8)'; for (let i = 0; i < 26; i++) if ((i * 5 + Math.floor(t * 1.5)) % 7) ctx.fillRect(x0 + (i * 53) % w, -view.top + (i * 29) % view.top, 1, 1); }
       const gl = ctx.createRadialGradient(x0 + w * .75, -view.top * .45, 2, x0 + w * .75, -view.top * .45, w * .8); gl.addColorStop(0, B.dark ? 'rgba(255,240,200,.05)' : 'rgba(255,240,200,.32)'); gl.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = gl; ctx.fillRect(x0, -view.top, w, view.top + 20);
       for (let i = 0; i < 7; i++) { const c = SPR2.cloudSpr(i), lw = 420, far = i % 3, px = (((i * 83 - (cam * .02 * (1 + far) + t * (3 + far * 2.5))) % lw) + lw) % lw - 60, sc = (.8 + far * .2) / 4; ctx.globalAlpha = (.38 + .16 * far) * (B.dark ? 1 - B.dark : 1); ctx.drawImage(c, px, -view.top + 4 + (i * 23) % Math.max(2, view.top - 10), c.width * sc, c.height * sc); } ctx.globalAlpha = 1;
+      { const fh = Math.min(view.top, 26), sg = ctx.createLinearGradient(0, -fh, 0, 0), sc0 = B.sky[0]; sg.addColorStop(0, sc0 + '00'); sg.addColorStop(1, sc0); ctx.fillStyle = sg; ctx.fillRect(x0, -fh, w, fh + .3); }
     } else {
     const gr = ctx.createLinearGradient(0, -view.top, 0, 0); gr.addColorStop(0, SPR.shade(B.sky[0], -38)); gr.addColorStop(1, B.sky[0]);
     ctx.fillStyle = gr; ctx.fillRect(x0, -view.top, w, view.top);
@@ -788,6 +789,10 @@ function render() {
   if (P.gfx > 0) drawAtmos(R ? R.def.biome : 'village', B, t);
   ctx.restore();
   if (P.gfx > 0) postFx();
+  if (R && R.hero && (R.hero.chillT > 0 || R.hero.slowT > 0)) {
+    const W = cv.width, H = cv.height, c = R.hero.chillT > 0 ? '150,200,255' : '110,150,90'; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .7); gr.addColorStop(0, 'rgba(' + c + ',0)'); gr.addColorStop(1, 'rgba(' + c + ',.32)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
 }
 const WEATHER = { cave: 'mist', coast: 'dust', autumn: 'leaf', night: 'mist', forest: 'leaf', winter: 'snow', ruins: 'ember', steppe: 'dust', swamp: 'mist', mountain: 'snow' };
 function drawAtmos(bk, B, t) {
