@@ -245,7 +245,7 @@ function buildGraph(){
     applyEdge(e);
   }
 }
-function applyEdge(e){ e.cl=4.6/Math.pow(e.lanes,.85); e.s0=1.6/e.lanes; e.tau=1.35/e.lanes; }
+function applyEdge(e){ if(typeof BASEVER!=='undefined') BASEVER++; e.cl=4.6/Math.pow(e.lanes,.85); e.s0=1.6/e.lanes; e.tau=1.35/e.lanes; }
 const groupOf = e => E.filter(x=> e.name ? (x.name===e.name&&x.hw===e.hw) : x.way===e.way);
 
 /* --------------------------------------------------------------- shortest */
@@ -518,7 +518,7 @@ function drawChart(){ showTop();
 }
 
 /* ------------------------------------------------------------------ render */
-const cv=$('c'), ctx=cv.getContext('2d');
+const cv=$('c'); let ctx=cv.getContext('2d'); const mainCtx=ctx; let BASEC=null, BASEKEY='', BASEVER=0;
 const cam={x:0,y:0,k:.06}; let W=0,H=0,DPR=1,layer='live',sel=null;
 let QHI=(()=>{ try{return localStorage.getItem('vin-q')!=='lo';}catch(e){return true;} })();
 function resize(){ DPR=QHI?Math.min(3,Math.max(1.5,window.devicePixelRatio||1)):1; W=innerWidth;H=innerHeight; cv.width=W*DPR;cv.height=H*DPR; }
@@ -576,10 +576,16 @@ function dayTint(){ const h=(S.t/3600)%24; let a=0; if(h<5||h>=21) a=.38; else i
   let w=0; if(h>=5.5&&h<8.5) w=.09*(1-Math.abs(h-7)/1.5); if(h>=17&&h<20.5) w=.1*(1-Math.abs(h-18.75)/1.75); return [a,Math.max(0,w)]; }
 let hover=null;
 function draw(){
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-  const bg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.1,W/2,H/2,Math.max(W,H)*.75); bg.addColorStop(0,'#111c29'); bg.addColorStop(1,'#080d14'); ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  const hrK=(S.t/3600)%24, bkey=[cam.x.toFixed(2),cam.y.toFixed(2),cam.k.toFixed(5),W,H,DPR,Math.floor(hrK*4),sel&&sel.type==='edge'?sel.id:-1,BASEVER].join('|');
   const vx0=wx(-20),vx1=wx(W+20),vy0=wy(-20),vy1=wy(H+20);
   const V=b=>!(b[2]<vx0||b[0]>vx1||b[3]<vy0||b[1]>vy1);
+  const minCls = cam.k<.035?1:0;
+  const vis=[];
+  for(const e of E){ if(e.cls<minCls&&e!==sel)continue; if(!V(e.bb))continue; vis.push(e); }
+  const widthOf=e=>Math.max(e.cls>=2?1.4:.8,Math.min(14,(e.w*(.6+.4*e.lanes))*cam.k*1.1));
+  if(bkey!==BASEKEY||!BASEC){ if(!BASEC) BASEC=document.createElement('canvas'); if(BASEC.width!==cv.width||BASEC.height!==cv.height){ BASEC.width=cv.width; BASEC.height=cv.height; } ctx=BASEC.getContext('2d'); BASEKEY=bkey;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const bg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.1,W/2,H/2,Math.max(W,H)*.75); bg.addColorStop(0,'#111c29'); bg.addColorStop(1,'#080d14'); ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
   ctx.lineCap='round'; ctx.lineJoin='round';
   if(TER){
     ctx.fillStyle='#161c27'; ctx.beginPath(); for(const o of TER.industrial) if(V(o.bb)) poly(o.p); ctx.fill();
@@ -591,14 +597,13 @@ function draw(){
     ctx.setLineDash([6,4]); ctx.strokeStyle='#33404f'; ctx.lineWidth=1.2; ctx.beginPath(); for(const o of TER.rail) if(V(o.bb)) line(o.p); ctx.stroke(); ctx.setLineDash([]);
   }
   drawBuildings(vx0,vy0,vx1,vy1,(S.t/3600)%24);
-  const minCls = cam.k<.035?1:0;
-  const vis=[];
-  for(const e of E){ if(e.cls<minCls&&e!==sel)continue; if(!V(e.bb))continue; vis.push(e); }
-  const widthOf=e=>Math.max(e.cls>=2?1.4:.8,Math.min(14,(e.w*(.6+.4*e.lanes))*cam.k*1.1));
   if(cam.k>.12){ ctx.lineCap='butt'; for(const b of EXTRA.bridges){ const p=b.p; ctx.beginPath(); line(p); const w=Math.max(3,(b.h==='primary'||b.h==='trunk'||b.h==='secondary'?14:9)*cam.k*1.1); ctx.strokeStyle='#05080d'; ctx.lineWidth=w+3.5; ctx.stroke(); ctx.strokeStyle='#8c9bb0'; ctx.lineWidth=w+1.2; ctx.stroke(); ctx.strokeStyle='#4a5568'; ctx.lineWidth=w-.8; ctx.stroke(); } ctx.lineCap='round'; }
   if(cam.k>=.1){ ctx.strokeStyle='#05080d'; for(const e of vis){ ctx.lineWidth=widthOf(e)+1.8; ctx.beginPath(); pathOf(e); ctx.stroke(); } }
   if(cam.k>.26){ ctx.strokeStyle='#3b475a'; for(const e of vis){ if(e.cls<1) continue; ctx.lineWidth=widthOf(e)+.6; ctx.beginPath(); pathOf(e); ctx.stroke(); } }
-  for(const e of vis){ ctx.strokeStyle=edgeColor(e); ctx.lineWidth=Math.max(.8,widthOf(e)*(cam.k>.26?.55:.8)); ctx.beginPath(); pathOf(e); ctx.stroke(); }
+    ctx=mainCtx; }
+  ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(BASEC,0,0); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.lineCap='round'; ctx.lineJoin='round';
+  { const bk=new Map(); const f=cam.k>.26?.55:.8; for(const e of vis){ const c=edgeColor(e), w=Math.max(.8,widthOf(e)*f), k=c+'|'+(Math.round(w*2)/2); let o=bk.get(k); if(!o){ o={c,w:Math.round(w*2)/2,l:[]}; bk.set(k,o); } o.l.push(e); }
+    for(const o of bk.values()){ ctx.strokeStyle=o.c; ctx.lineWidth=o.w; ctx.beginPath(); for(const e of o.l) pathOf(e); ctx.stroke(); } }
   { const cset=layer==='fc'?closedSet(+$('fch').value):null; ctx.setLineDash([7,6]); ctx.strokeStyle='#ff3b3b'; for(const e of vis){ if(cset?cset.has(e.id):e.closed){ ctx.lineWidth=widthOf(e)+2; ctx.beginPath(); pathOf(e); ctx.stroke(); } } ctx.setLineDash([]); }
   if(hover&&hover.group){ ctx.strokeStyle='#ffffff'; ctx.globalAlpha=.55; ctx.lineWidth=2.2; for(const e of hover.group){ if(!V(e.bb))continue; ctx.beginPath(); pathOf(e); ctx.stroke(); } ctx.globalAlpha=1; }
   // дрібниці вулиці з OSM: пішохідні переходи, зупинки, дерева, ліхтарі
