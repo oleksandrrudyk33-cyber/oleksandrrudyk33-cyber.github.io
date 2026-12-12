@@ -267,12 +267,17 @@ const SPR2 = (() => {
       let lean = 0, armA = 125, wpA = 35;
       if (!pose.moving && pose.idle && atkT == null) armA += [0, 2, 4, 2][pose.idle & 3];
       if (atkT != null) {
-        const K = [[0, 125, 35, 0], [.3, 40, -45, -2.5], [.55, 100, 108, 5], [.8, 115, 70, 2.5], [1, 125, 35, 0]];
+        const wt = look.wType, grp = /^(spear|trident|javelin|pitchfork|halberd)$/.test(wt) ? 1 : /^(club|mace|hammer|warpick|axe|handaxe|flail|hoe|greatsword|claymore|scythe)$/.test(wt) ? 2 : /^(dagger|shortsword)$/.test(wt) ? 3 : 0;
+        const K = grp === 1 ? [[0, 125, 35, 0], [.3, 100, 62, -2], [.55, 78, 88, 5.5], [.8, 98, 72, 2.5], [1, 125, 35, 0]]
+          : grp === 2 ? [[0, 125, 35, 0], [.35, 32, -78, -3.8], [.55, 108, 118, 6.5], [.8, 116, 78, 3], [1, 125, 35, 0]]
+          : grp === 3 ? [[0, 125, 35, 0], [.18, 72, -8, -1.2], [.36, 104, 102, 3.2], [.58, 72, -8, -1.2], [.78, 100, 98, 2.8], [1, 125, 35, 0]]
+          : [[0, 125, 35, 0], [.3, 40, -45, -2.5], [.55, 100, 108, 5], [.8, 115, 70, 2.5], [1, 125, 35, 0]];
         for (let i = 0; i < K.length - 1; i++) if (atkT >= K[i][0] && atkT <= K[i + 1][0]) {
           const u = (atkT - K[i][0]) / (K[i + 1][0] - K[i][0]);
           armA = K[i][1] + (K[i + 1][1] - K[i][1]) * u; wpA = K[i][2] + (K[i + 1][2] - K[i][2]) * u; lean = K[i][3] + (K[i + 1][3] - K[i][3]) * u; break;
         }
       }
+      if (pose.block) { armA = 68; wpA = -18; lean = -1.8; } else if (pose.dodge) { armA = 112; wpA = 50; lean = -4; }
       const rg = look.wType === 'bow' || look.wType === 'crossbow';
       BOWP = -1;
       if (rg && atkT != null) {
