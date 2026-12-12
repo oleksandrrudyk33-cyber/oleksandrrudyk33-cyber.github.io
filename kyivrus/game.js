@@ -771,7 +771,7 @@ const REALG = typeof SPR2 !== 'undefined' && SPR2.REAL && !/gfx=old/.test(locati
 const cv = $('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = REALG; ctx.imageSmoothingQuality = 'high';
 // вигляд: у вертикальному режимі сцена займає весь екран (зверху додаткове небо, знизу додаткова земля)
 // висока щільність пікселів: логіка світу 320×180, малюємо у K разів щільніше (K=4 → 1280×720)
-const HI = typeof SPR2 !== 'undefined' && !/gfx=old/.test(location.search), K = HI ? 4 : 1;
+const HI = typeof SPR2 !== 'undefined' && !/gfx=old/.test(location.search), K0 = HI ? 4 : 1; let K = K0;
 if (HI) { SPR2.setScale(K); SPR.humanoid = SPR2.humanoid; SPR.beast = SPR2.beast; SPR.drawBg = SPR2.drawBg; SPR.chestSprite = SPR2.chestSprite; SPR.propSprite = SPR2.propSprite; SPR.drawTown = SPR2.drawTown; SPR.iconCanvas = SPR2.iconCanvas; SPR.itemIcon = SPR2.itemIcon; SPR.dropIcon = SPR2.dropIcon; }
 let view = { w: 320, h: 180, x: 0, top: 0, bot: 0 }, TS = 1;
 cv.width = view.w * K; cv.height = view.h * K; ctx.imageSmoothingEnabled = REALG;
@@ -780,9 +780,12 @@ function resizeView() {
   const portrait = matchMedia('(orientation:portrait) and (max-width:900px)').matches;
   let v;
   if (!portrait || !rc.width || !rc.height) v = { w: 320, h: 180, x: 0, top: 0, bot: 0 };
-  else { const w = 60, h = Math.round(w * rc.height / rc.width), ex = h - 180, top = ex >= 0 ? Math.round(ex * .55) : ex - 8, bot = ex >= 0 ? ex - top : 8; v = { w, h, x: Math.round(HERO_X - w * .3), top, bot }; }
-  if (v.w === view.w && v.h === view.h && v.x === view.x) return;
-  view = v; TS = v.w < 100 ? .6 : 1; cv.width = v.w * K; cv.height = v.h * K; ctx.imageSmoothingEnabled = REALG;
+  else { const w = 78, h = Math.round(w * rc.height / rc.width), ex = h - 180, top = ex >= 0 ? Math.round(ex * .55) : ex - 8, bot = ex >= 0 ? ex - top : 8; v = { w, h, x: Math.round(HERO_X - w * .3), top, bot }; }
+  let kk = K0;
+  if (HI && portrait && rc.width) kk = Math.max(K0, Math.min(7, Math.round(rc.width * Math.min(3, window.devicePixelRatio || 1) / v.w)));
+  if (v.w === view.w && v.h === view.h && v.x === view.x && kk === K) return;
+  if (kk !== K) { K = kk; SPR2.setScale(K); }
+  view = v; TS = v.w < 100 ? .7 : 1; cv.width = v.w * K; cv.height = v.h * K; ctx.imageSmoothingEnabled = REALG;
 }
 function drawExtra(B, t, cam) {
   const x0 = view.x, w = view.w;
@@ -847,7 +850,7 @@ function drawAtmos(bk, B, t) {
     for (let i = 0; i < 4; i++) { const sp = 7 + i * 2.2, bx = x0 + ((((i * 97 + t * sp - cam * .05) % (w + 60)) + w + 60) % (w + 60)) - 30, by = y0 + 14 + (i * 31) % Math.max(20, Math.min(110, hh * .35)) + Math.sin(t * .8 + i) * 4, fl = Math.sin(t * 9 + i * 2) * 2.4; ctx.beginPath(); ctx.moveTo(bx - 4, by - fl); ctx.quadraticCurveTo(bx - 2, by - 1.5, bx, by); ctx.quadraticCurveTo(bx + 2, by - 1.5, bx + 4, by - fl); ctx.stroke(); }
   }
   if (!wt) return;
-  const n = wt === 'mist' ? (P.gfx > 1 ? 9 : 5) : (P.gfx > 1 ? 90 : 46);
+  const n = Math.ceil((wt === 'mist' ? (P.gfx > 1 ? 9 : 5) : (P.gfx > 1 ? 90 : 46)) * (view.w < 100 ? .5 : 1));
   for (let i = 0; i < n; i++) {
     if (wt === 'mist') { ctx.globalAlpha = .06; ctx.fillStyle = '#dfe9df'; const mx = x0 + ((((i * 71 - t * (4 + i) - cam * .4) % (w + 160)) + w + 160) % (w + 160)) - 80; ctx.beginPath(); ctx.ellipse(mx, GY + 5 - (i % 3) * 3, 70, 5, 0, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; continue; }
     const sx = wt === 'snow' ? 9 : wt === 'leaf' ? 16 : wt === 'dust' ? 34 : 3, sy = wt === 'snow' ? 22 : wt === 'leaf' ? 14 : wt === 'dust' ? 2 : -20;
@@ -869,7 +872,7 @@ function postFx() {
   if (REALG) {   // кінематографічний градинг: тепле світло зверху, холодні тіні знизу
     ctx.globalCompositeOperation = 'soft-light'; const cg = ctx.createLinearGradient(0, 0, 0, H); cg.addColorStop(0, 'rgba(255,214,160,.42)'); cg.addColorStop(.55, 'rgba(128,128,128,.0)'); cg.addColorStop(1, 'rgba(40,56,110,.45)'); ctx.fillStyle = cg; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over';
-    if (P.gfx > 1) { if (!gfxGrain) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); gfxGrain = c; } ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = .16; ctx.fillStyle = ctx.createPattern(gfxGrain, 'repeat'); ctx.translate(Math.random() * 128 | 0, Math.random() * 128 | 0); ctx.fillRect(-128, -128, W + 256, H + 256); ctx.translate(0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(1, 0, 0, 1, 0, 0); }
+    if (P.gfx > 1 && view.w >= 100) { if (!gfxGrain) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); gfxGrain = c; } ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = .16; ctx.fillStyle = ctx.createPattern(gfxGrain, 'repeat'); ctx.translate(Math.random() * 128 | 0, Math.random() * 128 | 0); ctx.fillRect(-128, -128, W + 256, H + 256); ctx.translate(0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(1, 0, 0, 1, 0, 0); }
   }
   const gr = ctx.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .35, W / 2, H * .55, Math.max(W, H) * .75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(10,6,16,.38)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   ctx.restore();
