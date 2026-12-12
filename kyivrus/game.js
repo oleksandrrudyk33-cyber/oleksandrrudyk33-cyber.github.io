@@ -1102,12 +1102,13 @@ function showHowto() {
     li('Досягнення', 'кожне дає назавжди невеликий бонус до атаки й здоров\'я.') +
     '</ul><div class="btns"><button class="btn" data-a="menu">Назад</button></div>');
 }
+const VER = ((document.querySelector('script[src*="game.js"]') || {}).src || '').split('v=')[1] || '?';
 function showMenu() {
   const sellOpts = [['-1', 'нічого'], ['0', 'звичайне'], ['1', 'до добротного']].map(o => '<option value="' + o[0] + '"' + (String(P.autoSell) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
-  openModal('<h2>Меню</h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button>' + (P.maxStage > NS ? '<button class="btn big" data-a="ngask">Нова гра+</button>' : '') + '</div><h3>Вигляд героя</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="look" data-k="s">Колір шкіри</button><button class="btn" data-a="look" data-k="h">Колір волосся</button><button class="btn" data-a="look" data-k="b">Борода</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+  openModal('<h2>Меню <small class="ver">v' + VER + '</small></h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button>' + (P.maxStage > NS ? '<button class="btn big" data-a="ngask">Нова гра+</button>' : '') + '</div><h3>Вигляд героя</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="look" data-k="s">Колір шкіри</button><button class="btn" data-a="look" data-k="h">Колір волосся</button><button class="btn" data-a="look" data-k="b">Борода</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
     '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
     EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
@@ -1120,7 +1121,7 @@ function showMenu() {
 let offlineMsg = '';
 function showTitle() {
   const cont = P.seen;
-  openModal('<div class="title"><div class="logo">ЗОЛОТИЙ СТІЛ</div><div class="sub">Шлях від смерда до князя Київського</div></div><p class="story">' + ACTS[actIdx(P.maxStage)].story + '</p>' +
+  openModal('<div class="title"><div class="logo">ЗОЛОТИЙ СТІЛ</div><div class="sub">Шлях від смерда до князя Київського · <span class="ver">v' + VER + '</span></div></div><p class="story">' + ACTS[actIdx(P.maxStage)].story + '</p>' +
     (offlineMsg ? '<div class="offl">' + offlineMsg + '</div>' : '') + '<div class="btns"><button class="btn big" data-a="play">' + (cont ? 'Продовжити шлях' : 'Розпочати шлях') + '</button></div><p class="hint">Герой іде й б\'ється сам. Твій вибір: спорядження, підсилення в дорозі та розвилки.</p>', 'title');
 }
 
@@ -1164,7 +1165,7 @@ function modText(m, mul) { return Object.keys(m).map(k => '+' + (Math.round(m[k]
 let campTimer = 0;
 function showCamp() {
   const sc = $('modalBox'), keep = sc.scrollTop, T = Math.round(campTotal() * .75);
-  let html = '<div class="invhead"><h2>Табір · ' + townName(T) + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
+  let html = '<div class="invhead"><h2>Табір · ' + townName(T) + ' <small class="ver">v' + VER + '</small></h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
     '<div class="tz"><button class="btn" data-a="tzoom" data-d="-1">−</button><span>Табір · ' + Math.round(tzv() * 100) + '% · щипок — масштаб</span><button class="btn" data-a="tzoom" data-d="1">+</button></div><div id="townWrap"><canvas id="townCv" style="width:' + Math.round(tzv() * 100) + '%" width="' + (TOWN.w * K) + '" height="' + (TOWN.h * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">';
   for (const b of BUILDINGS) {
     const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
