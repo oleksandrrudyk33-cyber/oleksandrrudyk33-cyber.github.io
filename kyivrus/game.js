@@ -905,11 +905,11 @@ function showMap() {
   let html = '<h2>Карта шляху</h2><p class="hint">Обери рівень. Нові відкриваються після перемоги над босом.</p><div class="map">';
   const total = Math.max(NS, P.maxStage + 2);
   for (let a = 0; a * PER_ACT < Math.min(total, NS + PER_ACT); a++) {
-    html += '<div class="act"><h3>' + (a < 5 ? ACTS[a].rank : 'Нове коло') + '</h3>';
+    html += '<div class="act"><h3>' + (a < 5 ? 'Розділ ' + (a + 1) + ' · ' + ACTS[a].title : 'Нове коло') + '</h3>';
     for (let i = 1; i <= PER_ACT; i++) {
       const n = a * PER_ACT + i; if (n > Math.max(NS, P.maxStage + 1)) break;
       const lock = n > P.maxStage || !gateOk(n);
-      html += '<button class="lvl' + (n === R.n ? ' cur' : '') + '" ' + (lock ? 'disabled' : 'data-a="again" data-n="' + n + '"') + '><b>' + n + '</b> ' + stageName(n) + (n < P.maxStage ? ' <i>✓</i>' : '') + '</button>';
+      html += '<button class="lvl' + (n === R.n ? ' cur' : '') + '" ' + (lock ? 'disabled' : 'data-a="again" data-n="' + n + '"') + '><b>' + n + '</b> ' + stageName(n) + (n < P.maxStage ? ' <i>✓</i>' : n <= P.maxStage + 1 && !gateOk(n) ? ' <i style="color:#e0a060">чин: ' + RANKS[rankReq(n)].n + '</i>' : '') + '</button>';
     }
     html += '</div>';
   }

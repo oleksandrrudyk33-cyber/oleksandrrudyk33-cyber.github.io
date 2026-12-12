@@ -630,6 +630,17 @@ const SPR2 = (() => {
     for (let i = 0; i < 3; i++) ell(x, cx - w * .25 + i * w * .25, by - 3, 1, 1, 'rgba(255,130,30,.7)');
   }
   function fgFor(B) { return B.obj; }
+  function ruinChurchV(x, cx, by) {   // розбита обпалена церква: зубчасті стіни, закіптявлений барабан без бані, дим
+    const wall = lg(x, cx - 12, by - 30, cx + 12, by, '#8a8070', '#3e362e');
+    path(x, [[cx - 12, by], [cx - 12, by - 12], [cx - 9, by - 15], [cx - 6, by - 11], [cx - 1, by - 14], [cx + 3, by - 9], [cx + 8, by - 13], [cx + 12, by - 9], [cx + 12, by]], wall);
+    path(x, [[cx - 7, by - 11], [cx - 7, by - 24], [cx - 4, by - 27], [cx - 2, by - 23], [cx + 2, by - 26], [cx + 5, by - 21], [cx + 7, by - 22], [cx + 7, by - 11]], wall);
+    for (const dx of [-8, -2.5, 3, 8]) path(x, [[cx + dx - 1.3, by], [cx + dx - 1.3, by - 6], [cx + dx, by - 7.6], [cx + dx + 1.3, by - 6], [cx + dx + 1.3, by]], '#150f0c');
+    path(x, [[cx - 3, by - 14], [cx - 3, by - 20], [cx, by - 22], [cx + 3, by - 20], [cx + 3, by - 14]], '#1a120e');
+    path(x, [[cx - 12, by - 3], [cx - 12, by - 12], [cx - 6, by - 6], [cx, by - 8], [cx + 6, by - 5], [cx + 12, by - 10], [cx + 12, by - 3]], 'rgba(0,0,0,.35)');
+    line(x, [cx + 1, by - 27], [cx + 4, by - 33], '#2a1a12', 1.1); line(x, [cx + 2, by - 31], [cx + 5, by - 31.6], '#2a1a12', .9);
+    for (let i = 0; i < 6; i++) ell(x, cx + 2 + Math.sin(i) * 2 + i * .6, by - 28 - i * 5, 2.4 + i * .9, 2 + i * .5, 'rgba(70,60,60,' + (.34 - i * .04) + ')');
+    for (let i = 0; i < 7; i++) ell(x, cx - 11 + hs(i, 3) * 22, by - 1 - hs(i, 4) * 2, 1.4 + hs(i, 5) * 1.6, 1, '#2a231e');
+  }
   function drawObj(x, B, kind, cx, by, a, b) {
     if (kind === 'pine') pineV(x, cx, by, 24 + a * 16, '#2f5a3f');
     else if (kind === 'birch') birchV(x, cx, by, 18 + a * 9, '#c8a43c');
@@ -637,7 +648,7 @@ const SPR2 = (() => {
     else if (kind === 'dead') { if (b > .6) reedsV(x, cx, by); else deadV(x, cx, by + 2, 24 + a * 12); }
     else if (kind === 'kurgan') kurganV(x, cx, by + 4, 8 + a * 8);
     else if (kind === 'hut') { if (b > .55) hutV(x, cx, by + 2); else oakV(x, cx, by, 12 + a * 7, '#4d8a3f'); }
-    else if (kind === 'wall') { if (b > .5) burntV(x, cx, by + 3, 22 + a * 9); else wallV(x, cx, by + 4, 22 + a * 9); }
+    else if (kind === 'wall') { if (B.fog) { if (b > .3) burntV(x, cx, by + 3, 22 + a * 9); else { for (let i = 0; i < 7; i++) { const px = cx - 12 + i * 4, hh = 5 + hs(i, Math.round(cx)) * 12; path(x, [[px, by + 4], [px, by + 4 - hh], [px + 1.2, by + 4 - hh - 2], [px + 2.4, by + 4 - hh], [px + 2.4, by + 4]], lg(x, px, 0, px + 2.4, 0, '#3a2a22', '#120a08')); } } } else if (b > .5) burntV(x, cx, by + 3, 22 + a * 9); else wallV(x, cx, by + 4, 22 + a * 9); }
   }
   let bgKey = '';
   function bgStrips(B, id) {
@@ -651,7 +662,7 @@ const SPR2 = (() => {
           x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= 160; i++) { const px = i * 4, y = H - 26 - Math.sin(px / 640 * 6.2832 * 2 + sd) * 9 - Math.sin(px / 640 * 6.2832 * 5 + sd * 2) * 4 - 6; x.lineTo(px, y); } x.lineTo(640, H); x.closePath(); x.fillStyle = lg(x, 0, H - 44, 0, H, shade(B.far, 16), shade(B.far, -14)); x.fill();
           if (B.obj === 'pine') for (let i = 0; i < 70; i++) { const px = i * 9.14, y = H - 31 - Math.sin(px / 640 * 6.2832 * 2 + sd) * 9 - Math.sin(px / 640 * 6.2832 * 5 + sd * 2) * 4; poly(x, [[px, y - 12], [px + 4, y + 2], [px - 4, y + 2]], shade(B.far, -18)); }
         }
-        if (B.obj === 'wall') for (let i = 0; i < 6; i++) churchV(x, i * 107 + 40 + hs(i, 8) * 30, H - 10);
+        if (B.obj === 'wall') for (let i = 0; i < 6; i++) { if (B.fog) { if (i % 2 === 0) ruinChurchV(x, i * 107 + 40 + hs(i, 8) * 30, H - 10); } else churchV(x, i * 107 + 40 + hs(i, 8) * 30, H - 10); }
       }),
       mid: strip(P + 'mid', 640, 60, 12, (x, W, H) => {
         const n = B.obj === 'hut' ? 12 : 20, gap = W / n;
