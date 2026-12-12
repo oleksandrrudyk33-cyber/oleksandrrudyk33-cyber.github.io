@@ -207,6 +207,33 @@ label.btn{display:inline-block}
 h2{text-shadow:0 2px 0 #000,0 0 12px rgba(255,200,90,.3)}
 h2:after{content:"";display:block;height:2px;margin:6px auto 0;width:40%;background:linear-gradient(90deg,transparent,#c9a04a,transparent)}
 .card{box-shadow:inset 0 1px 0 rgba(255,230,160,.1),0 3px 8px rgba(0,0,0,.4)}
+/* --- Стиль епохи: кіновар, золото, темне дерево, пергамент, візерунок-плетінка --- */
+:root{--ink:#f1e2b8;--gold:#d2a94a;--cin:#9a2616;--wood:#4a2e18;--wood2:#2c1a0c}
+html,body{font-family:"Palatino Linotype",Palatino,"Book Antiqua","Iowan Old Style",Cambria,Georgia,"Times New Roman",serif;color:var(--ink);background:#0f0a08 radial-gradient(circle at 50% 0,#2a1810,#0f0a08 70%)}
+.btn{font-family:inherit;font-weight:700;color:#f6e2a0;text-shadow:0 1px 0 #1a0c04;background:linear-gradient(#6a4526 0,#4a2e18 50%,#38210f 52%,#44290f 100%);border:1px solid #1a0c04;border-radius:3px;box-shadow:inset 0 0 0 2px #2c1a0c,inset 0 0 0 3px rgba(210,169,74,.75),inset 0 6px 8px rgba(255,220,150,.08),0 3px 0 #120904,0 5px 8px rgba(0,0,0,.5);letter-spacing:.04em}
+.btn:hover{filter:brightness(1.18)}
+.btn:active{box-shadow:inset 0 0 0 2px #2c1a0c,inset 0 0 0 3px rgba(210,169,74,.75),inset 0 3px 6px rgba(0,0,0,.6),0 0 0 #120904}
+.btn.big{color:#ffefb8;background:linear-gradient(#b8381f 0,#8e2412 50%,#74190c 52%,#82200f 100%)}
+.btn.danger{color:#ffe0d0;background:linear-gradient(#5a1a14 0,#3a0e0a 52%,#2a0806 100%)}
+.btn:disabled{filter:grayscale(.9) brightness(.6)}
+#bar{background:linear-gradient(#2c1a0c,#150b05);border-top:3px solid #7a5a2a;box-shadow:inset 0 2px 0 #4a3418,inset 0 5px 0 #1a0c04,0 -4px 12px rgba(0,0,0,.5);position:relative}
+#bar:before{content:"";position:absolute;left:0;right:0;top:-3px;height:3px;background:repeating-linear-gradient(90deg,var(--gold) 0 6px,var(--cin) 6px 12px)}
+.box{background:linear-gradient(135deg,rgba(255,235,180,.05),transparent 40%),radial-gradient(130% 90% at 50% 0,#3a2416,#1c110a 75%);border:3px solid #7a5a2a;border-radius:4px;box-shadow:0 0 0 2px #0a0604,inset 0 0 0 3px #1a0c04,inset 0 0 0 5px #a98238,inset 0 0 40px rgba(0,0,0,.5),0 18px 60px #000e;color:var(--ink)}
+.box h2{font-family:inherit;font-variant:small-caps;letter-spacing:.12em;color:#f2d98c;text-shadow:0 2px 0 #000;position:relative;padding-bottom:12px}
+.box h2:after{height:7px;width:60%;margin:8px auto 0;background:linear-gradient(135deg,var(--cin) 25%,transparent 25%) -3.5px 0,linear-gradient(225deg,var(--cin) 25%,transparent 25%) -3.5px 0,linear-gradient(315deg,var(--cin) 25%,transparent 25%),linear-gradient(45deg,var(--cin) 25%,transparent 25%);background-size:7px 7px;background-color:var(--gold);border:1px solid #5a3e14;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
+.card{background:linear-gradient(#3a2616,#24160b);border:2px solid #7a5a2a;border-radius:4px;box-shadow:inset 0 0 0 2px #140904,inset 0 0 0 3px rgba(210,169,74,.35),0 3px 8px rgba(0,0,0,.5);color:#eadbb0}
+.card b{color:#f4d98a}.card:hover{border-color:#e0b850}
+.toast{font-family:inherit;border-radius:3px;border:1px solid #9a7a3a;background:linear-gradient(#3a2616ee,#1c110aee);color:var(--ink)}
+.bar{border-radius:2px;border:1px solid #0a0604;box-shadow:inset 0 0 0 1px #9a7a3a,inset 0 2px 3px rgba(0,0,0,.7),0 1px 2px #000a;background:linear-gradient(#0e0806,#1e120a)}
+.hp>div{background:linear-gradient(#d4402a,#8a1a10)}
+.xp>div{background:linear-gradient(#6aa0d8,#2a5a98)}
+.pk{border-radius:3px;border:1px solid #b08a3a;background:linear-gradient(#3a2616,#1a0f08)}
+#rankTxt,#stageTxt{font-family:inherit;letter-spacing:.06em}
+#stageTxt{color:#ffe9b0}
+.qrow,.branch,.jset{background:linear-gradient(#2a1a10,#1a0f08);border-color:#6a4a22;border-radius:3px}
+.sk{border-radius:3px}
+.dim{color:#b9a47c}
 </style>
 </head>
 <body>
@@ -232,12 +259,12 @@ h2:after{content:"";display:block;height:2px;margin:6px auto 0;width:40%;backgro
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=31"></script>
-<script src="audio.js?v=31"></script>
-<script src="sprites.js?v=31"></script>
-<script src="sprites2.js?v=31"></script>
-<script src="extras.js?v=31"></script>
-<script src="game.js?v=31"></script>
+<script src="data.js?v=32"></script>
+<script src="audio.js?v=32"></script>
+<script src="sprites.js?v=32"></script>
+<script src="sprites2.js?v=32"></script>
+<script src="extras.js?v=32"></script>
+<script src="game.js?v=32"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
