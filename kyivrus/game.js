@@ -311,6 +311,7 @@ function heroLook() {
   const wb_ = e.weapon && BASE[e.weapon.base];
   if (e.shield && !(wb_ && wb_.hands === 2)) { const sb = BASE[e.shield.base]; if (sb.off) { L.off = { type: sb.look.type, tier: sb.tier }; L.acc.off = acc(e.shield); } else { L.shield = sb.look.style; L.acc.shield = acc(e.shield); } }
   if (e.amulet) { L.amulet = BASE[e.amulet.base].tier; L.acc.amulet = acc(e.amulet); }
+  const rk = P.rk | 0; if (rk >= 3) L.cloak = rk >= 9 ? '#a82a30' : rk >= 7 ? '#2f4a8a' : rk >= 5 ? '#3f6a3a' : '#6a5a46';
   return L;
 }
 function perkMods(list) {
