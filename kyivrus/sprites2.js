@@ -849,6 +849,26 @@ const SPR2 = (() => {
   };
   function building(name, l) {
     if (!l) return bld(name + 0, 30, 10, (x) => { rect(x, -12, -4, 24, 1.2, '#b99a68'); for (const dx of [-12, 11]) rect(x, dx, -7, 1.2, 7, '#8a6238'); rect(x, -12, -2.5, 24, 2.5, '#5a4630'); });
+    if (name === 'mill') return bld(name + l, 70, 56, (x, m) => {   // вітряк-«козел» на опорах
+      const bw = 14 + Math.min(l, 6) * 1.2, bh = 12 + Math.min(l, 6) * 1.5, by = -9 - Math.min(l, 6) * .6;
+      poly(x, [[-bw / 2 - 2, 0], [-1.5, by], [1.5, by], [bw / 2 + 2, 0]], '#5a3c20'); line(x, [-bw / 2, -2], [bw / 2, -2], '#4a3018', 1.2); line(x, [-bw / 2 + 3, -1], [3, by + 2], '#4a3018', .8);
+      logWall(x, -bw / 2, by - bh, bw, bh, l >= 4 ? '#8a6a44' : '#7a5632');
+      roofV(x, 0, by - bh - 7, bw + 4, 7, l >= 5 ? '#8a3a2a' : '#a8843a'); winV(x, -2, by - bh + 4); if (l >= 3) rect(x, bw / 2 - 1, by - 5, 3, 5, '#3a2a1a');
+      const sl = 15 + l * 1.4, cxm = -bw / 2 - 1, cym = by - bh / 2;
+      for (let a = 0; a < 4; a++) { const an = a * Math.PI / 2 + .42, ex = cxm + Math.cos(an) * sl, ey = cym + Math.sin(an) * sl; line(x, [cxm, cym], [ex, ey], '#4a3018', 1.1); const nx = -Math.sin(an) * 3.2, ny = Math.cos(an) * 3.2; poly(x, [[cxm + Math.cos(an) * 4, cym + Math.sin(an) * 4], [ex, ey], [ex + nx, ey + ny], [cxm + Math.cos(an) * 4 + nx, cym + Math.sin(an) * 4 + ny]], 'rgba(235,225,195,.9)'); }
+      ell(x, cxm, cym, 1.6, 1.6, '#2a1c10');
+      if (l >= 2) for (let i = 0; i < Math.min(5, l); i++) rect(x, bw / 2 + 3 + (i % 2) * 2.4, -3 - Math.floor(i / 2) * 3, 3.2, 3, '#d8c690');
+      if (l >= 8) m.flags.push([0, by - bh - 16, '#e0b93b']);
+    });
+    if (name === 'watch') return bld(name + l, 56, 70, (x, m) => {   // сторожова вежа
+      const st = l >= 5, w = 12 + Math.min(l, 6) * .8, h = 22 + l * 2.2;
+      if (!st) { for (const d of [-1, 1]) line(x, [d * (w / 2 + 2), 0], [d * w / 2.6, -h], '#5a3c20', 2.2); line(x, [-w / 2 - 1, -h * .4], [w / 2 + 1, -h * .4], '#4a3018', 1); line(x, [-w / 2 - 1, -h * .4], [w / 2 / 1.2, -h * .75], '#4a3018', .8);
+        logWall(x, -w / 2 - 2, -h - 8, w + 4, 8, '#7a5632'); roofV(x, 0, -h - 16, w + 8, 8, '#6a4a2a'); rect(x, -1, -h - 6, 2, 3.4, '#140c08'); line(x, [3, 0], [w / 2 - 1, -h * .4], '#8a6238', .8); }
+      else { stoneWall(x, -w / 2, -h, w, h, '#8d8a96'); rect(x, -w / 2 - 1.5, -h - 2.5, w + 3, 3, '#a5a2ae'); for (let k = 0; k < w + 3; k += 4.2) rect(x, -w / 2 - 1.5 + k, -h - 5.5, 2.4, 3.4, '#a5a2ae'); rect(x, -1, -h * .7, 2, 4.4, '#140c08'); rect(x, -1, -h * .35, 2, 4.4, '#140c08'); doorV(x, -2, -7, 7);
+        if (l >= 7) roofV(x, 0, -h - 15, w + 2, 9, '#b0392b'); }
+      m.flags.push([0, -h - (st ? 24 : 26) + (l >= 7 && st ? -2 : 6), '#c0392b']); if (l >= 6) m.fire.push([w / 2 + 3, -4, 1.4]);
+      if (l >= 8) rect(x, -w / 2 - 1.5, -h - 3, w + 3, 1, '#c9a043');
+    });
     if (name === 'hunt') return bld(name + l, 60, 36, (x, m) => {
       const w = 14 + l * 1.5, h = 9 + Math.min(l, 6), up = Math.floor(l / 3);
       logWall(x, -w / 2, -h, w, h, '#6a4a2c'); roofV(x, 0, -h - 7 - up, w + 7, 7 + up, l >= 5 ? '#4a6a3a' : '#a8843a'); doorV(x, -2, -7, 7); if (l >= 2) winV(x, w / 2 - 6, -h + 3);
@@ -933,6 +953,12 @@ const SPR2 = (() => {
     g.drawImage(back, 0, 0, W, H);
     // центр (початок): намет
     if (T === 0) { roofV(g, 160, GY - 13, 26, 13, '#b8ad92'); rect(g, 158, GY - 6, 4, 6, '#3a2e22'); rect(g, 178, GY - 2, 8, 2, '#4a3a2a'); ell(g, 182, GY - 4, 2.4 + Math.sin(t * 9) * .5, 2.6, '#ff9a2a'); }
+    for (const [name, cx] of [['mill', 92], ['watch', 244]]) {   // другий ряд, трохи далі
+      const l = L[name] | 0, b = building(name, l), sc2 = .82, bw2 = b.w * sc2, bh2 = b.h * sc2, by2 = GY - 6;
+      g.globalAlpha = .93; g.drawImage(b.c, cx - bw2 / 2, by2 - bh2, bw2, bh2); g.globalAlpha = 1;
+      for (const [fx, fy, col] of b.flags) { rect(g, cx + fx * sc2, by2 + fy * sc2, 1, 9, '#3a2a1a'); const w = Math.sin(t * 5 + cx) * 1.2; poly(g, [[cx + fx * sc2 + 1, by2 + fy * sc2], [cx + fx * sc2 + 6, by2 + fy * sc2 + 1.5 + w * .3], [cx + fx * sc2 + 1, by2 + fy * sc2 + 3.6]], col); }
+      for (const [fx, fy, r] of b.fire) { const fl = 1 + Math.sin(t * 17 + cx) * .15; ell(g, cx + fx * sc2, by2 + fy * sc2, r * fl, r * fl * 1.1, '#e0561e'); ell(g, cx + fx * sc2, by2 + fy * sc2 + .6, r * .62 * fl, r * .7 * fl, '#ffb040'); }
+    }
     const sites = [['hunt', 24], ['forge', 64], ['market', 106], ['barracks', 156], ['terem', 214], ['church', 282]];
     for (const [name, cx] of sites) {
       const l = L[name] | 0, b = building(name, l);
