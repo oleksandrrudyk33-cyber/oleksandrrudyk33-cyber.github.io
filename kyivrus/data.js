@@ -326,11 +326,23 @@ const STAGES_B = [
   { n: 'Чорний ліс', biome: 'forest', pool: { upyr: 3, leshy: 2, rusalka: 2, shaman: 1 }, boss: { n: 'Тугарин Змій', kind: 'dragon', big: 1 } },
   { n: 'Тронна зала', biome: 'ruins', pool: { rebel: 2, berserk: 2, shaman: 2, archer: 2 }, boss: { n: 'Зрадник-воєвода', kind: 'human', big: 2, e: 'rebel', look: { body: 'royal', bodyMain: '#6a2a3a', helm: 'royal', boots: 'royal', wType: 'royal', wTier: 5, shield: 'royal', skin: '#e3b48e', hair: '#2f2418', beard: 1 } } }
 ];
-/* порядок рівнів: по 6 на кожен акт; фінал — «Київ» */
+const STAGES_C = [
+  { n: 'Бортницький бір', biome: 'forest', pool: { wolf: 2, lynx: 2, bandit: 2 }, boss: { n: 'Кудеяр-розбійник', kind: 'human', big: 2, e: 'bandit', look: { body: 'leather', bodyMain: '#3a4a2a', helm: 'cap', boots: 'shoes', wType: 'axe', wTier: 2, skin: '#d6a07a', hair: '#2f2418', beard: 1 } } },
+  { n: 'Рибальське село', biome: 'village', pool: { boar: 2, bandit: 2, wolf: 2 }, boss: { n: 'Ватажок ватаги', kind: 'human', big: 2, e: 'bandit', look: { body: 'leather', bodyMain: '#5a4a38', helm: 'cap', boots: 'shoes', wType: 'club', wTier: 2, skin: '#d6a07a', hair: '#4a3020', beard: 1 } } },
+  { n: 'Печерний монастир', biome: 'city', pool: { upyr: 3, shaman: 2, bandit: 1 }, boss: { n: 'Чорний чернець', kind: 'human', big: 2, e: 'shaman', look: { body: 'rags', bodyMain: '#1e1a22', helm: 'cap', boots: 'lapti', wType: 'club', wTier: 2, skin: '#cdbfa8', hair: '#8a8a8a', beard: 1 } } },
+  { n: 'Броди Дніпра', biome: 'river', pool: { pecheneg: 3, archer: 2, bandit: 1 }, boss: { n: 'Хан-лучник', kind: 'human', big: 2, e: 'archer', look: { body: 'leather', bodyMain: '#7a5a2e', helm: 'fur', boots: 'shoes', wType: 'bow', wTier: 3, skin: '#c99a68', hair: '#1c1410', beard: 1 } } },
+  { n: 'Туровські болота', biome: 'swamp', pool: { rusalka: 2, bog: 3, upyr: 1 }, boss: { n: 'Болотний король', kind: 'bog', big: 2 } },
+  { n: 'Кам\'яна гряда', biome: 'mountain', pool: { wolf: 2, bear: 2, archer: 2 }, boss: { n: 'Горний ведмідь', kind: 'bear', big: 2, pal: 'werebear' } },
+  { n: 'Нічний обоз', biome: 'road', pool: { tat: 3, bandit: 2, archer: 2 }, boss: { n: 'Король татів', kind: 'human', big: 2, e: 'tat', look: { body: 'leather', bodyMain: '#22222c', helm: 'cap', boots: 'shoes', wType: 'sword', wTier: 4, skin: '#d9a98a', hair: '#1c1410', beard: 1 } } },
+  { n: 'Ковальська слобода', biome: 'ruins', pool: { berserk: 2, rebel: 2, shieldman: 2 }, boss: { n: 'Бунтівний коваль', kind: 'human', big: 2, e: 'berserk', look: { body: 'leather', bodyMain: '#4a3a30', helm: 'cap', boots: 'boots', wType: 'axe', wTier: 4, skin: '#d6a07a', hair: '#6a3a1c', beard: 1 } } },
+  { n: 'Дорога до Золотих воріт', biome: 'steppe', pool: { polovets: 3, varyag: 2, pecheneg: 2 }, boss: { n: 'Хан-вершник', kind: 'human', big: 2, e: 'polovets', look: { body: 'lamellar', bodyMain: '#8a5a2a', helm: 'cone', boots: 'boots', wType: 'saber', wTier: 4, shield: 'round', skin: '#c99a68', hair: '#1c1410', beard: 1 } } },
+  { n: 'Київська облога', biome: 'city', pool: { varyag: 2, shieldman: 2, archer: 2, shaman: 1 }, boss: { n: 'Королевич-зрадник', kind: 'human', big: 2, e: 'rebel', look: { body: 'royal', bodyMain: '#3a2a6a', helm: 'royal', boots: 'royal', wType: 'sword', wTier: 5, shield: 'royal', skin: '#e3b48e', hair: '#2f2418', beard: 1 } } }
+];
+/* порядок рівнів: по 8 на кожен акт (3+3+2); фінал — «Київ». Порядок усередині акту різний у кожній новій грі (P.ord). */
 const STAGES = [];
 for (let a = 0; a < 5; a++) {
-  const A = STAGES_A.slice(a * 3, a * 3 + 3), B = STAGES_B.slice(a * 3, a * 3 + 3);
-  STAGES.push(...(a < 4 ? [A[0], B[0], A[1], B[1], B[2], A[2]] : [B[0], A[0], B[1], A[1], B[2], A[2]]));
+  const A = STAGES_A.slice(a * 3, a * 3 + 3), B = STAGES_B.slice(a * 3, a * 3 + 3), C = STAGES_C.slice(a * 2, a * 2 + 2);
+  STAGES.push(...(a < 4 ? [A[0], B[0], C[0], A[1], B[1], B[2], C[1], A[2]] : [B[0], C[0], A[0], B[1], A[1], C[1], B[2], A[2]]));
 }
 const PER_ACT = STAGES.length / 5;
 
