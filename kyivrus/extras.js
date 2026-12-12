@@ -5,7 +5,7 @@ const EXT = (() => {
   /* ---------- типи шкоди: рубальна / колюча / дробильна ---------- */
   const WTYPE = { club: 'blunt', mace: 'blunt', hammer: 'blunt', flail: 'blunt', hoe: 'blunt', scythe: 'slash', sickle: 'slash',
     spear: 'pierce', halberd: 'pierce', pitchfork: 'pierce', bow: 'pierce', crossbow: 'pierce', dagger: 'pierce',
-    sword: 'slash', saber: 'slash', royal: 'slash', axe: 'slash', axe2: 'slash', handaxe: 'slash', shortsword: 'slash', claymore: 'slash' };
+    trident: 'pierce', warpick: 'pierce', javelin: 'pierce', sword: 'slash', saber: 'slash', royal: 'slash', axe: 'slash', axe2: 'slash', handaxe: 'slash', shortsword: 'slash', claymore: 'slash' };
   const TNAME = { blunt: 'дробильна', pierce: 'колюча', slash: 'рубальна' };
   const TDESC = { blunt: 'сильна проти броні, може оглушити', pierce: 'сильна проти звірів, пробиває половину броні', slash: 'сильна проти легкоброньованих, спричиняє кровотечу' };
   /* майстерність: убивства зброєю певного типу відкривають бонус до атаки */
