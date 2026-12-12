@@ -31,7 +31,7 @@ const EXT = (() => {
     x.tries = x.tries && typeof x.tries === 'object' ? x.tries : {};
     x.ss = x.ss && typeof x.ss === 'object' ? x.ss : {};
     x.stat = x.stat && typeof x.stat === 'object' ? x.stat : {};
-    if (x.day !== dayKey()) { x.day = dayKey(); x.q = genQuests(false); x.tries = { dice: 0, arch: 0, fort: 0 }; }
+    if (x.day !== dayKey()) { x.day = dayKey(); x.q = genQuests(false); x.tries = { dice: 0, arch: 0, fort: 0, anvil: 0 }; }
     if (x.wk !== weekKey()) { x.wk = weekKey(); x.wq = genQuests(true); }
     return x;
   }
@@ -41,7 +41,7 @@ const EXT = (() => {
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
-      o.tries = {}; for (const k of ['dice', 'arch', 'fort']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.tries = {}; for (const k of ['dice', 'arch', 'fort', 'anvil']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.ss = {}; if (s.ss && typeof s.ss === 'object') { let c = 0; for (const k in s.ss) if (c++ < 80 && s.ss[k]) o.ss[String(k).slice(0, 40)] = 1; }
       o.sc = []; for (let i = 0; i < 6; i++) o.sc.push(s.sc && (s.sc[i] === 0 || s.sc[i] === 1) ? s.sc[i] : -1);
@@ -326,6 +326,7 @@ const EXT = (() => {
       '<button class="btn" data-a="fqu">Завдання князя' + (claimable() ? ' <i class="dot"></i>' : '') + '</button>' +
       '<button class="btn" data-a="fdice">Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
       '<button class="btn" data-a="farch">Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
+      '<button class="btn" data-a="fanvil">Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
       '<button class="btn" data-a="ffort">Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
   }
   function frame(title, body) { openModal('<div class="invhead"><h2>' + title + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="camp">✕</button></div>' + body, 'invbox'); ui.inv = true; ui.panel = 'fun'; }
@@ -359,6 +360,25 @@ const EXT = (() => {
     }, 90);
   }
   /* --- стрільба --- */
+  let anv = null;
+  function showAnvil(first) {
+    ensure(); const left = triesLeft('anvil', 2);
+    if (first && left < 1) { frame('Ковальня: гартування', '<p class="flavor">Горн остигає: завтра коваль знову стане до роботи.</p>'); return; }
+    anv = { hit: 0, score: 0, pos: 0, dir: 1, sp: 2.2 + Math.random() * .6, run: 1 };
+    frame('Ковальня: гартування', '<p class="flavor">Коваль простягає тобі молот: «Бий, коли залізо найжаркіше!» Шість ударів: тисни «Бити!», коли маркер у центрі розжареної смуги.</p><div class="arch" id="aBar"><i class="z3"></i><i class="z2"></i><i class="z1"></i><b id="aMk"></b></div><p class="gold" id="aMsg">Удар 1 з 6</p><div class="btns"><button class="btn big" data-a="anhit">Бити!</button></div><p class="hint">Спроб на сьогодні: ' + left + ' з 2. Чим точніше — тим рідкісніший виріб.</p>');
+    clearInterval(anv.tm); anv.tm = setInterval(() => { const mk = $('aMk'); if (!mk || !anv || ui.panel !== 'fun') { if (anv) clearInterval(anv.tm); return; } anv.pos += anv.dir * anv.sp; if (anv.pos > 100) { anv.pos = 100; anv.dir = -1; } if (anv.pos < 0) { anv.pos = 0; anv.dir = 1; } mk.style.left = anv.pos + '%'; }, 16);
+    ensure().tries.anvil++; save();
+  }
+  function doAnvil() {
+    if (!anv || !anv.run) return; const d = Math.abs(anv.pos - 50), pts = d < 4 ? 10 : d < 11 ? 7 : d < 22 ? 4 : d < 38 ? 1 : 0;
+    anv.score += pts; anv.hit++; snd('anvil'); const m = $('aMsg');
+    if (anv.hit >= 6) {
+      anv.run = 0; clearInterval(anv.tm); const sc = anv.score, ms = Math.max(1, P.maxStage), mn = sc >= 50 ? 3 : sc >= 36 ? 2 : sc >= 20 ? 1 : 0;
+      const it = genItem(ms, { min: mn, boost: sc / 40 }); let tx = 'Підсумок: ' + sc + ' з 60. ';
+      if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += 'Виріб: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx += 'Сумка повна: виріб продано за ' + fmt(sellPrice(it)) + ' з.'; }
+      save(); frame('Ковальня: гартування', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('anvil', 2) > 0 ? '<button class="btn big" data-a="fanvil">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
+    } else { if (m) m.textContent = 'Удар ' + (anv.hit + 1) + ' з 6 · очок: ' + anv.score + (pts ? ' (+' + pts + ')' : ' (повз)'); anv.sp += .22; }
+  }
   let arch = null;
   function showArch(first) {
     ensure(); const left = triesLeft('arch', 3);
@@ -456,7 +476,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdice() { showDice(); }, farch() { showArch(true); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
