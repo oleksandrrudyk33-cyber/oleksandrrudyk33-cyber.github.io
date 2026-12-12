@@ -160,6 +160,57 @@ BASES.push(
   { id: 'rtrysub', slot: 'weapon', n: 'Княжий тризуб', tier: 5, mod: 1.5, cd: .8, reach: 31, look: { type: 'trident' } },
   { id: 'rdagger', slot: 'weapon', n: 'Княжий стилет', tier: 5, mod: 1.2, cd: .55, reach: 18, look: { type: 'dagger' } }
 );
+BASES.push(
+  { id: 'sulytsia1', slot: 'weapon', n: 'Мисливська сулиця', tier: 1, mod: 0.9, cd: 0.85, reach: 30, look: { type: 'javelin' } },
+  { id: 'palytsia', slot: 'weapon', n: 'Київська паличка', tier: 1, mod: 0.95, cd: 0.9, reach: 19, look: { type: 'club' } },
+  { id: 'cep2', slot: 'weapon', n: 'Молотильний ціп', tier: 1, mod: 1.1, cd: 1.1, reach: 22, look: { type: 'flail' } },
+  { id: 'hatchet3', slot: 'weapon', n: 'Тесло', tier: 2, mod: 1.0, cd: 0.9, reach: 19, look: { type: 'handaxe' } },
+  { id: 'mech2', slot: 'weapon', n: 'Дружинний меч', tier: 3, mod: 1.25, cd: 0.9, reach: 21, look: { type: 'sword' } },
+  { id: 'shabla2', slot: 'weapon', n: 'Козацька шабля', tier: 3, mod: 1.2, cd: 0.8, reach: 22, look: { type: 'saber' } },
+  { id: 'spys2', slot: 'weapon', n: 'Списисько', tier: 2, mod: 1.15, cd: 1.0, reach: 31, look: { type: 'spear' } },
+  { id: 'pernach', slot: 'weapon', n: 'Пернач', tier: 4, mod: 1.45, cd: 1.0, reach: 21, look: { type: 'mace' } },
+  { id: 'chekan2', slot: 'weapon', n: 'Дружинний чекан', tier: 4, mod: 1.4, cd: 0.85, reach: 21, look: { type: 'warpick' } },
+  { id: 'sulytsia3', slot: 'weapon', n: 'Метальна сулиця', tier: 3, mod: 1.15, cd: 0.8, reach: 32, look: { type: 'javelin' } },
+  { id: 'tryzub3', slot: 'weapon', n: 'Рибальський тризуб', tier: 2, mod: 1.1, cd: 0.95, reach: 29, look: { type: 'trident' } },
+  { id: 'bohatyr', slot: 'weapon', n: 'Богатирський меч', tier: 5, mod: 1.7, cd: 1.0, reach: 25, look: { type: 'sword' } },
+  { id: 'shabla3', slot: 'weapon', n: 'Княжа шабля', tier: 5, mod: 1.55, cd: 0.75, reach: 23, look: { type: 'saber' } },
+  { id: 'kyi', slot: 'weapon', n: 'Палиця-кий', tier: 2, mod: 1.15, cd: 1.05, reach: 20, look: { type: 'club' } },
+  { id: 'sokyra3', slot: 'weapon', n: 'Гридева сокира', tier: 4, mod: 1.5, cd: 0.95, reach: 22, look: { type: 'axe' } },
+  { id: 'kropylo', slot: 'weapon', n: 'Кропило', tier: 3, mod: 1.3, cd: 1.1, reach: 21, look: { type: 'flail' } },
+  { id: 'bulava3', slot: 'weapon', n: 'Київська булава', tier: 5, mod: 1.7, cd: 1.05, reach: 23, look: { type: 'mace' } },
+  { id: 'dagger3', slot: 'weapon', n: 'Булатний кинджал', tier: 4, mod: 1.0, cd: 0.55, reach: 17, look: { type: 'dagger' } },
+  { id: 'zvytyazh', slot: 'weapon', n: 'Дворучний шестопер', tier: 3, mod: 1.95, cd: 1.35, reach: 27, hands: 2, look: { type: 'hammer' } },
+  { id: 'dvoruch2', slot: 'weapon', n: 'Дворучна алебарда', tier: 5, mod: 2.35, cd: 1.4, reach: 33, hands: 2, look: { type: 'halberd' } },
+  { id: 'claymore3', slot: 'weapon', n: 'Бойовий дворучник', tier: 5, mod: 2.3, cd: 1.3, reach: 32, hands: 2, look: { type: 'claymore' } },
+  { id: 'molot', slot: 'weapon', n: 'Бойовий довгий молот', tier: 3, mod: 1.9, cd: 1.4, reach: 26, hands: 2, look: { type: 'hammer' } },
+  { id: 'lukh', slot: 'weapon', n: 'Лук із рогу', tier: 3, mod: 1.2, cd: 0.95, reach: 90, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'lukh2', slot: 'weapon', n: 'Складний лук', tier: 5, mod: 1.8, cd: 0.85, reach: 96, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'arbalet3', slot: 'weapon', n: 'Мисливський арбалет', tier: 2, mod: 1.5, cd: 1.5, reach: 98, hands: 2, ranged: 1, look: { type: 'crossbow' } },
+  { id: 'lukh3', slot: 'weapon', n: 'Тисовий лук', tier: 4, mod: 1.55, cd: 0.9, reach: 94, hands: 2, ranged: 1, look: { type: 'bow' } },
+  { id: 'sh_ox', slot: 'shield', n: 'Бичача шкіра', tier: 1, mod: 1, look: { style: 'wicker' } },
+  { id: 'sh_birch', slot: 'shield', n: 'Березовий щит', tier: 2, mod: 1, look: { style: 'round' } },
+  { id: 'sh_boyar', slot: 'shield', n: 'Боярський щит', tier: 4, mod: 1, look: { style: 'rimmed' } },
+  { id: 'sh_gold', slot: 'shield', n: 'Золотий умбон', tier: 5, mod: 1, look: { style: 'rimmed' } },
+  { id: 'h_fur', slot: 'helm', n: 'Хутряна шапка', tier: 2, mod: 1, look: { style: 'cap' } },
+  { id: 'h_stal', slot: 'helm', n: 'Стальний шишак', tier: 3, mod: 1, look: { style: 'cone' } },
+  { id: 'h_varyag', slot: 'helm', n: 'Варязький шолом', tier: 4, mod: 1, look: { style: 'nasal' } },
+  { id: 'h_boyar', slot: 'helm', n: 'Боярська мисюрка', tier: 5, mod: 1, look: { style: 'aventail' } },
+  { id: 'b_kozh', slot: 'body', n: 'Кожушок', tier: 2, mod: 1, look: { style: 'leather' } },
+  { id: 'b_gambeson', slot: 'body', n: 'Тягиляй', tier: 2, mod: 1, look: { style: 'leather' } },
+  { id: 'b_kolch2', slot: 'body', n: 'Довга кольчуга', tier: 4, mod: 1, look: { style: 'chain' } },
+  { id: 'b_dospekh', slot: 'body', n: 'Дружинний обладунок', tier: 5, mod: 1, look: { style: 'lamellar' } },
+  { id: 'b_bryn', slot: 'body', n: 'Бригантина', tier: 4, mod: 1, look: { style: 'lamellar' } },
+  { id: 'b_royal2', slot: 'body', n: 'Мономахова броня', tier: 5, mod: 1, look: { style: 'royal' } },
+  { id: 'bt_ch', slot: 'boots', n: 'Чоботи-чоботята', tier: 2, mod: 1, look: { style: 'shoes' } },
+  { id: 'bt_steel', slot: 'boots', n: 'Сталеві наноги', tier: 4, mod: 1, look: { style: 'iron' } },
+  { id: 'bt_boyar', slot: 'boots', n: 'Боярські чоботи', tier: 5, mod: 1, look: { style: 'boots' } },
+  { id: 'am6', slot: 'amulet', n: 'Сонячний оберіг', tier: 2, mod: 1, look: {} },
+  { id: 'am7', slot: 'amulet', n: 'Ведмежий кіготь', tier: 3, mod: 1, look: {} },
+  { id: 'am8', slot: 'amulet', n: 'Срібна гривна', tier: 4, mod: 1, look: {} },
+  { id: 'am9', slot: 'amulet', n: 'Перуновий кремінь', tier: 5, mod: 1, look: {} },
+  { id: 'am10', slot: 'amulet', n: 'Змієвик', tier: 5, mod: 1, look: {} },
+  { id: 'am11', slot: 'amulet', n: 'Купальський вінок', tier: 1, mod: 1, look: {} }
+);
 const BASE = {}; BASES.forEach(b => BASE[b.id] = b);
 
 /* основні характеристики за слотом: (a + b*ilvl) * mod * рідкість */
@@ -335,6 +386,104 @@ const ACTS = [
   { rank: 'Князь', tier: 5, title: 'Князь', story: 'Бояри й дружина кличуть тебе на золотий стіл. Лишилося здолати суперників і чудовисько, що тримає Київ у страху.' }
 ];
 
+
+/* ===== Нові вороги для розширених 100 рівнів ===== */
+Object.assign(ENEMIES, {
+  derevlyanyn: { n: 'Деревлянин', kind: 'human', hp: 1.15, atk: 1.15, spd: 32, rng: 17, cd: 1.1,
+    look: { body: 'leather', bodyMain: '#5a4a2e', helm: 'fur', boots: 'lapti', wType: 'club', wTier: 2, shield: 'wicker', skin: '#e0b088', hair: '#7a4a22', beard: 1, gait: 'stride' } },
+  yatvyag: { n: 'Ятвяг', kind: 'human', hp: 1.25, atk: 1.2, spd: 34, rng: 26, cd: 1.15,
+    look: { body: 'rags', bodyMain: '#5a5a3a', boots: 'lapti', wType: 'spear', wTier: 2, skin: '#e8c4a0', hair: '#c9a43c', beard: 1, gait: 'sneak' } },
+  khozarin: { n: 'Хозарський вершник', kind: 'human', hp: 1.3, atk: 1.3, spd: 40, rng: 20, cd: 1.0, dodge: .1,
+    look: { body: 'lamellar', bodyMain: '#2f5a6a', helm: 'cone', boots: 'boots', wType: 'saber', wTier: 3, shield: 'round', skin: '#c99a68', hair: '#111', cloak: '#c9a43c', gait: 'stride' } },
+  bulhar: { n: 'Булгарський лучник', kind: 'human', hp: .8, atk: 1.15, spd: 34, rng: 88, cd: 1.35, ranged: 1,
+    look: { body: 'leather', bodyMain: '#7a3a2a', helm: 'cone', boots: 'boots', wType: 'bow', wTier: 3, skin: '#d2a070', hair: '#2a1a10', beard: 1, gait: 'sneak' } },
+  vizantiyets: { n: 'Візантійський найманець', kind: 'human', hp: 1.6, atk: 1.25, spd: 28, rng: 24, cd: 1.2, armor: .3,
+    look: { body: 'lamellar', bodyMain: '#7a2a5a', helm: 'aventail', boots: 'iron', wType: 'spear', wTier: 4, shield: 'kite', skin: '#e3b48e', hair: '#2a1a10', beard: 1, cloak: '#6a2a7a', gait: 'heavy' } },
+  sotnyk: { n: 'Ворожий сотник', kind: 'human', hp: 1.8, atk: 1.35, spd: 30, rng: 19, cd: 1.1, armor: .25,
+    look: { body: 'chain', bodyMain: '#6a6a78', helm: 'nasal', boots: 'boots', wType: 'sword', wTier: 4, shield: 'rimmed', skin: '#e3b48e', hair: '#4a3020', beard: 1, cloak: '#8a2a2a', gait: 'heavy' } },
+  vodianyk: { n: 'Водяник', kind: 'human', hp: 1.5, atk: 1.1, spd: 28, rng: 16, cd: 1.3, regen: .02,
+    look: { body: 'rags', bodyMain: '#3a6a5a', boots: null, skin: '#7fb0a0', hair: '#2a5a4a', claws: 1, beard: 1 } },
+  poludnytsia: { n: 'Полудниця', kind: 'human', hp: .85, atk: 1.3, spd: 44, rng: 70, cd: 1.5, ranged: 1, dodge: .25,
+    look: { body: 'shirt', bodyMain: '#f0ead8', boots: null, skin: '#f0d8c8', hair: '#e8e0b0', claws: 1 } },
+  lykho: { n: 'Лихо одноокеє', kind: 'human', hp: 2.1, atk: 1.5, spd: 26, rng: 18, cd: 1.3, enrage: 1,
+    look: { body: 'rags', bodyMain: '#5a3a4a', boots: null, wType: 'club', wTier: 3, skin: '#a8b49a', hair: '#1a1a22', claws: 1, beard: 1 } },
+  oprychnyk: { n: 'Князівський гридень-зрадник', kind: 'human', hp: 2.0, atk: 1.5, spd: 31, rng: 20, cd: 1.0, armor: .35,
+    look: { body: 'chain', bodyMain: '#2a2a3a', helm: 'aventail', boots: 'iron', wType: 'sword', wTier: 5, shield: 'kite', skin: '#e3b48e', hair: '#d8d8c8', cloak: '#1c1c28', gait: 'heavy' } },
+  ashwolf: { n: 'Попелястий вовк', kind: 'wolf', pal: 'ashwolf', hp: .95, atk: 1.0, spd: 50, rng: 11, cd: .95 },
+  whitewolf: { n: 'Білий вовк', kind: 'wolf', pal: 'whitewolf', hp: 1.1, atk: 1.1, spd: 52, rng: 11, cd: .95 },
+  blackbear: { n: 'Чорний ведмідь', kind: 'bear', pal: 'blackbear', hp: 2.3, atk: 1.55, spd: 28, rng: 16, cd: 1.5 },
+  werebear: { n: 'Ведмедолак', kind: 'bear', pal: 'werebear', hp: 2.6, atk: 1.75, spd: 30, rng: 17, cd: 1.4 },
+  ironboar: { n: 'Залізний вепр', kind: 'boar', pal: 'ironboar', hp: 1.8, atk: 1.3, spd: 38, rng: 12, cd: 1.2 }
+});
+
+const STAGES_N = [
+  // --- акт ---
+  {"nw":1,"n": "Пасовисько", "biome": "meadow", "pool": {"wolf": 3, "boar": 1, "hunter": 1}, "boss": {"n": "Старий вовчисько", "kind": "wolf", "big": 2, "pal": "ashwolf"}},
+  {"nw":1,"n": "Вирубка", "biome": "forest", "pool": {"bandit": 2, "wolf": 2, "tat": 1}, "boss": {"n": "Дроворуб-душогуб", "kind": "human", "big": 2, "e": "bandit", "mech": "charge", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#6a3a1a", "beard": 1, "body": "leather", "bodyMain": "#5a4a30", "helm": "cap", "wType": "axe", "wTier": 2}}},
+  {"nw":1,"n": "Млин на Ірпені", "biome": "river", "pool": {"utoplenyk": 2, "bandit": 1, "wolf": 1}, "boss": {"n": "Водяник із греблі", "kind": "human", "big": 2, "e": "vodianyk", "mech": "thorns", "look": {"boots": null, "skin": "#7fb0a0", "hair": "#2a5a4a", "beard": 1, "body": "rags", "bodyMain": "#3a6a5a", "claws": 1, "wType": "club", "wTier": 2}}},
+  {"nw":1,"n": "Стара криниця", "biome": "village", "pool": {"boar": 2, "wolf": 2, "hunter": 1}, "boss": {"n": "Кнур-одинак", "kind": "boar", "big": 2, "pal": "ironboar", "mech": "quake"}},
+  {"nw":1,"n": "Дощовий шлях", "biome": "storm", "pool": {"bandit": 3, "wolf": 1, "tat": 1}, "boss": {"n": "Ватажок злодіїв", "kind": "human", "big": 2, "e": "tat", "mech": "summon", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "leather", "bodyMain": "#2a3a4a", "helm": "cone", "wType": "shortsword", "wTier": 2, "cloak": "#2a2a2a"}}},
+  {"nw":1,"n": "Хутір за пущею", "biome": "autumn", "pool": {"wolf": 2, "boar": 2, "bandit": 1}, "boss": {"n": "Бурий шатун", "kind": "bear", "big": 1, "pal": "blackbear", "mech": "quake"}},
+  {"nw":1,"n": "Заплава", "biome": "lake", "pool": {"bog": 2, "utoplenyk": 2, "mara": 1}, "boss": {"n": "Болотна цариця", "kind": "bog", "big": 2, "pal": "deepbog", "mech": "shell"}},
+  {"nw":1,"n": "Мисливська стежка", "biome": "forest", "pool": {"hunter": 2, "wolf": 2, "lynx": 1}, "boss": {"n": "Рись-володарка", "kind": "wolf", "big": 2, "pal": "lynx", "mech": "charge"}},
+  {"nw":1,"n": "Бортницький ліс", "biome": "forest", "pool": {"bandit": 2, "boar": 2, "leshy": 1}, "boss": {"n": "Лісовий дід", "kind": "human", "big": 2, "e": "leshy", "mech": "thorns", "look": {"boots": null, "skin": "#a9c4a0", "hair": "#d8e0c8", "beard": 1, "body": "rags", "bodyMain": "#4a6a3a", "helm": null, "wType": "club", "wTier": 2}}},
+  {"nw":1,"n": "Крива балка", "biome": "dusk", "pool": {"wolf": 2, "tat": 2, "bandit": 1}, "boss": {"n": "Вовчий князь", "kind": "wolf", "big": 2, "pal": "bloodwolf", "mech": "summon"}},
+  {"nw":1,"n": "Громовиця", "biome": "storm", "pool": {"bandit": 2, "mara": 1, "wolf": 2}, "boss": {"n": "Грозовий ведмідь", "kind": "bear", "big": 2, "pal": "werebear", "mech": "quake"}},
+  {"nw":1,"n": "Прадавній дуб", "biome": "forest", "pool": {"leshy": 2, "wolf": 2, "hunter": 1}, "boss": {"n": "Дух дуба", "kind": "human", "big": 2, "e": "leshy", "mech": "drain", "look": {"boots": null, "skin": "#8ab090", "hair": "#6a8a4a", "beard": 1, "body": "rags", "bodyMain": "#3a5a3a", "helm": null, "wType": "club", "wTier": 3, "claws": 1}}},
+  // --- акт ---
+  {"nw":1,"n": "Дніпровські пороги", "biome": "river", "pool": {"pecheneg": 2, "varyag": 1, "utoplenyk": 1}, "boss": {"n": "Порожистий розбійник", "kind": "human", "big": 2, "e": "pecheneg", "mech": "summon", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "leather", "bodyMain": "#4a3a2a", "helm": "fur", "wType": "axe", "wTier": 3, "shield": "round"}}},
+  {"nw":1,"n": "Печенізьке кочовище", "biome": "steppe", "pool": {"pecheneg": 3, "luchnyk": 1}, "boss": {"n": "Хан Куря", "kind": "human", "big": 2, "e": "pecheneg", "mech": "charge", "look": {"boots": "boots", "skin": "#c99a68", "hair": "#111", "beard": 1, "body": "lamellar", "bodyMain": "#7a3a22", "helm": "cone", "wType": "saber", "wTier": 4, "cloak": "#8a2a20"}}},
+  {"nw":1,"n": "Переправа", "biome": "river", "pool": {"khozarin": 2, "bandit": 2}, "boss": {"n": "Хозарський беклярибек", "kind": "human", "big": 2, "e": "khozarin", "mech": "shell", "look": {"boots": "boots", "skin": "#c99a68", "hair": "#111", "beard": 1, "body": "lamellar", "bodyMain": "#2f5a6a", "helm": "aventail", "wType": "saber", "wTier": 4, "shield": "kite", "cloak": "#c9a43c"}}},
+  {"nw":1,"n": "Скіфський курган", "biome": "steppe", "pool": {"polovets": 2, "pecheneg": 1, "upyr": 1}, "boss": {"n": "Дух кургану", "kind": "human", "big": 2, "e": "upyr", "mech": "drain", "look": {"boots": "lapti", "skin": "#b9c9c2", "hair": "#1a1a22", "beard": 1, "body": "rags", "bodyMain": "#4a4350", "wType": "mace", "wTier": 3, "claws": 1}}},
+  {"nw":1,"n": "Торговий шлях", "biome": "road", "pool": {"bulhar": 2, "bandit": 2, "torchyn": 1}, "boss": {"n": "Купець-шахрай", "kind": "human", "big": 2, "e": "bandit", "mech": "summon", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "shirt", "bodyMain": "#6a2a4a", "helm": "cap", "wType": "shortsword", "wTier": 3, "cloak": "#4a2a6a"}}},
+  {"nw":1,"n": "Ятвязька пуща", "biome": "forest", "pool": {"yatvyag": 3, "wolf": 2}, "boss": {"n": "Ятвязький князь", "kind": "human", "big": 2, "e": "yatvyag", "mech": "charge", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#c9a43c", "beard": 1, "body": "leather", "bodyMain": "#4a5a3a", "helm": "fur", "wType": "spear", "wTier": 3}}},
+  {"nw":1,"n": "Деревлянська земля", "biome": "forest", "pool": {"derevlyanyn": 3, "hunter": 2}, "boss": {"n": "Князь Мал", "kind": "human", "big": 2, "e": "derevlyanyn", "mech": "shell", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#7a4a22", "beard": 1, "body": "chain", "bodyMain": "#5a4a2e", "helm": "nasal", "wType": "club", "wTier": 3, "shield": "rimmed"}}},
+  {"nw":1,"n": "Іскоростень", "biome": "ruins", "pool": {"derevlyanyn": 2, "rebel": 1, "mara": 1}, "boss": {"n": "Деревлянський волхв", "kind": "human", "big": 2, "e": "chornyi", "mech": "drain", "look": {"boots": null, "skin": "#d9a98a", "hair": "#e8e8e8", "beard": 1, "body": "rags", "bodyMain": "#3a2a4a", "helm": null, "wType": "club", "wTier": 3, "cloak": "#2a1a3a"}}},
+  {"nw":1,"n": "Зимова переправа", "biome": "winter", "pool": {"whitewolf": 2, "wolf": 1, "bandit": 1}, "boss": {"n": "Білий вовк", "kind": "wolf", "big": 2, "pal": "whitewolf", "mech": "charge"}},
+  {"nw":1,"n": "Гірський перевал", "biome": "mountain", "pool": {"bear": 2, "bandit": 2}, "boss": {"n": "Ведмідь-людожер", "kind": "bear", "big": 2, "pal": "blackbear", "mech": "quake"}},
+  {"nw":1,"n": "Облога Білгорода", "biome": "city", "pool": {"pecheneg": 3, "bulhar": 2}, "boss": {"n": "Печенізький воєвода", "kind": "human", "big": 2, "e": "polovets", "mech": "summon", "look": {"boots": "boots", "skin": "#c99a68", "hair": "#1c1410", "beard": 1, "body": "lamellar", "bodyMain": "#6a5a2a", "helm": "cone", "wType": "saber", "wTier": 4, "shield": "round"}}},
+  {"nw":1,"n": "Ліс над Россю", "biome": "autumn", "pool": {"yatvyag": 2, "derevlyanyn": 2, "wolf": 1}, "boss": {"n": "Лісовий оборотень", "kind": "wolf", "big": 2, "pal": "werewolf", "mech": "summon"}},
+  // --- акт ---
+  {"nw":1,"n": "Половецький шлях", "biome": "steppe", "pool": {"polovets": 3, "luchnyk": 2, "torchyn": 1}, "boss": {"n": "Хан Гзак", "kind": "human", "big": 2, "e": "polovets", "mech": "charge", "look": {"boots": "boots", "skin": "#c99a68", "hair": "#111", "beard": 1, "body": "lamellar", "bodyMain": "#6a2a30", "helm": "aventail", "wType": "saber", "wTier": 5, "shield": "kite", "cloak": "#7a2a20"}}},
+  {"nw":1,"n": "Тмутаракань", "biome": "coast", "pool": {"khozarin": 2, "varyag": 2, "vizantiyets": 1}, "boss": {"n": "Тмутараканський князь", "kind": "human", "big": 2, "e": "sotnyk", "mech": "shell", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "chain", "bodyMain": "#4a5a7a", "helm": "aventail", "wType": "sword", "wTier": 5, "shield": "royal", "cloak": "#2f4a8a"}}},
+  {"nw":1,"n": "Корсунь", "biome": "coast", "pool": {"vizantiyets": 2, "varyag": 1, "monk": 1}, "boss": {"n": "Корсунський стратиг", "kind": "human", "big": 2, "e": "vizantiyets", "mech": "shell", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "lamellar", "bodyMain": "#7a2a5a", "helm": "aventail", "wType": "spear", "wTier": 5, "shield": "kite", "cloak": "#6a2a7a"}}},
+  {"nw":1,"n": "Олешшя", "biome": "river", "pool": {"utoplenyk": 2, "pecheneg": 2, "kikimora": 1}, "boss": {"n": "Річковий цар", "kind": "human", "big": 2, "e": "vodianyk", "mech": "thorns", "look": {"boots": null, "skin": "#7fb0a0", "hair": "#2a5a4a", "beard": 1, "body": "rags", "bodyMain": "#2a5a6a", "wType": "trident", "wTier": 5, "claws": 1}}},
+  {"nw":1,"n": "Хозарська фортеця", "biome": "ruins", "pool": {"khozarin": 3, "monk": 1, "chornyi": 1}, "boss": {"n": "Хозарський каган", "kind": "human", "big": 2, "e": "khozarin", "mech": "summon", "look": {"boots": "boots", "skin": "#c99a68", "hair": "#111", "beard": 1, "body": "royal", "helm": "royal", "wType": "saber", "wTier": 5, "shield": "kite", "cloak": "#c9a43c"}}},
+  {"nw":1,"n": "Печера мовчання", "biome": "cave", "pool": {"upyr": 2, "mara": 2, "kikimora": 1}, "boss": {"n": "Володар печери", "kind": "human", "big": 2, "e": "lykho", "mech": "drain", "look": {"boots": null, "skin": "#a8b49a", "hair": "#1a1a22", "beard": 1, "body": "rags", "bodyMain": "#3a2a3a", "wType": "club", "wTier": 4, "claws": 1}}},
+  {"nw":1,"n": "Ніч Купала", "biome": "night", "pool": {"mara": 2, "rusalka": 2, "poludnytsia": 1}, "boss": {"n": "Мавка-цариця", "kind": "human", "big": 2, "e": "poludnytsia", "mech": "thorns", "look": {"boots": null, "skin": "#d8f0e0", "hair": "#4a9a6a", "beard": 1, "body": "shirt", "bodyMain": "#e8f0e0", "claws": 1, "cloak": "#3f6a3a"}}},
+  {"nw":1,"n": "Сіверський похід", "biome": "steppe", "pool": {"polovets": 2, "luchnyk": 2, "torchyn": 1}, "boss": {"n": "Ярославів воєвода-зрадник", "kind": "human", "big": 2, "e": "sotnyk", "mech": "summon", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "chain", "helm": "nasal", "wType": "sword", "wTier": 4, "shield": "round", "cloak": "#4a1a1a"}}},
+  {"nw":1,"n": "Половецька рівнина", "biome": "steppe", "pool": {"luchnyk": 3, "polovets": 2}, "boss": {"n": "Хан Бонякт", "kind": "human", "big": 2, "e": "polovets", "mech": "charge", "look": {"boots": "boots", "skin": "#c99a68", "hair": "#111", "beard": 1, "body": "lamellar", "bodyMain": "#5a3a22", "helm": "cone", "wType": "saber", "wTier": 5, "cloak": "#9a4a20"}}},
+  {"nw":1,"n": "Каяла", "biome": "river", "pool": {"polovets": 2, "vitiaz": 1, "utoplenyk": 2}, "boss": {"n": "Каяльський змій", "kind": "dragon", "big": 2, "mech": "charge"}},
+  {"nw":1,"n": "Вечірній стан", "biome": "dusk", "pool": {"polovets": 2, "torchyn": 2, "bandit": 1}, "boss": {"n": "Сторожовий воєвода", "kind": "human", "big": 2, "e": "torchyn", "mech": "charge", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "leather", "bodyMain": "#5a3a2a", "helm": "cone", "wType": "javelin", "wTier": 4, "cloak": "#8a3a22"}}},
+  {"nw":1,"n": "Берегова варта", "biome": "coast", "pool": {"varyag": 2, "vitiaz": 2, "slinger": 1}, "boss": {"n": "Морський ярл", "kind": "human", "big": 2, "e": "varyag", "mech": "quake", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#c9a43c", "beard": 1, "body": "chain", "helm": "nasal", "wType": "axe", "wTier": 5, "shield": "rimmed"}}},
+  // --- акт ---
+  {"nw":1,"n": "Карпатський перевал", "biome": "mountain", "pool": {"werewolf": 2, "vbogatyr": 1, "bandit": 1}, "boss": {"n": "Лютий перевертень", "kind": "wolf", "big": 2, "pal": "werewolf", "mech": "summon"}},
+  {"nw":1,"n": "Галицькі гори", "biome": "mountain", "pool": {"berserk": 2, "bear": 1, "vitiaz": 1}, "boss": {"n": "Ведмедолак", "kind": "bear", "big": 2, "pal": "werebear", "mech": "quake"}},
+  {"nw":1,"n": "Холодна вежа", "biome": "winter", "pool": {"whitewolf": 2, "vbogatyr": 1, "monk": 1}, "boss": {"n": "Зимовий воєвода", "kind": "human", "big": 2, "e": "sotnyk", "mech": "shell", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "chain", "bodyMain": "#8a9ab8", "helm": "aventail", "wType": "sword", "wTier": 5, "shield": "kite", "cloak": "#cfe0f0"}}},
+  {"nw":1,"n": "Волинські болота", "biome": "swamp", "pool": {"kikimora": 2, "vodianyk": 2, "mara": 1}, "boss": {"n": "Болотяний воєвода", "kind": "human", "big": 2, "e": "vodianyk", "mech": "thorns", "look": {"boots": null, "skin": "#7fb0a0", "hair": "#2a5a4a", "beard": 1, "body": "rags", "bodyMain": "#3a5a4a", "wType": "trident", "wTier": 4, "claws": 1}}},
+  {"nw":1,"n": "Спалене городище", "biome": "burnt", "pool": {"oprychnyk": 1, "berserk": 2, "chornyi": 1}, "boss": {"n": "Погоріле Лихо", "kind": "human", "big": 2, "e": "lykho", "mech": "quake", "look": {"boots": null, "skin": "#a89a8a", "hair": "#222", "beard": 1, "body": "rags", "bodyMain": "#5a2a2a", "wType": "club", "wTier": 5, "claws": 1}}},
+  {"nw":1,"n": "Облога Чернігова", "biome": "city", "pool": {"sotnyk": 2, "bulhar": 2, "monk": 1}, "boss": {"n": "Облоговий воєвода", "kind": "human", "big": 2, "e": "sotnyk", "mech": "summon", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "lamellar", "bodyMain": "#4a4a5a", "helm": "aventail", "wType": "axe", "wTier": 5, "shield": "kite", "cloak": "#3a2a2a"}}},
+  {"nw":1,"n": "Битва на льоду", "biome": "winter", "pool": {"varyag": 2, "vitiaz": 2, "whitewolf": 1}, "boss": {"n": "Лицар-хрестоносець", "kind": "human", "big": 2, "e": "vitiaz", "mech": "shell", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "chain", "bodyMain": "#d8d8e0", "helm": "aventail", "wType": "sword", "wTier": 5, "shield": "kite", "cloak": "#e8e8f0"}}},
+  {"nw":1,"n": "Вовче село", "biome": "night", "pool": {"werewolf": 2, "upyr": 2, "ashwolf": 1}, "boss": {"n": "Вовчий цар", "kind": "wolf", "big": 2, "pal": "darkwolf", "mech": "summon"}},
+  {"nw":1,"n": "Яр перевертнів", "biome": "cave", "pool": {"werewolf": 2, "upyr": 1, "kikimora": 1}, "boss": {"n": "Печерний ведмедолак", "kind": "bear", "big": 2, "pal": "werebear", "mech": "quake"}},
+  {"nw":1,"n": "Чорний бір", "biome": "forest", "pool": {"chornyi": 2, "leshy": 2, "lykho": 1}, "boss": {"n": "Бірюк-чорнокнижник", "kind": "human", "big": 2, "e": "chornyi", "mech": "drain", "look": {"boots": null, "skin": "#b9c9c2", "hair": "#e8e8e8", "beard": 1, "body": "rags", "bodyMain": "#1a1a2a", "wType": "club", "wTier": 5, "cloak": "#1a1a28"}}},
+  {"nw":1,"n": "Зруйнований детинець", "biome": "ruins", "pool": {"oprychnyk": 1, "sotnyk": 1, "chornyi": 2}, "boss": {"n": "Гридень-перевертень", "kind": "human", "big": 2, "e": "oprychnyk", "mech": "drain", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "chain", "bodyMain": "#2a2a3a", "helm": "aventail", "wType": "sword", "wTier": 5, "cloak": "#4a1a1a"}}},
+  {"nw":1,"n": "Нічна варта", "biome": "night", "pool": {"mara": 2, "monk": 2, "vbogatyr": 1}, "boss": {"n": "Темний ключник", "kind": "human", "big": 2, "e": "chornyi", "mech": "summon", "look": {"boots": "boots", "skin": "#c9b9b2", "hair": "#222", "beard": 1, "body": "rags", "bodyMain": "#2a1a3a", "helm": "cone", "wType": "mace", "wTier": 5, "cloak": "#2a1a3a"}}},
+  // --- акт ---
+  {"nw":1,"n": "Княжий двір", "biome": "city", "pool": {"druzhyna": 2, "sotnyk": 2, "monk": 1}, "boss": {"n": "Тисяцький-інтриган", "kind": "human", "big": 2, "e": "sotnyk", "mech": "summon", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "royal", "helm": "nasal", "wType": "sword", "wTier": 5, "shield": "royal", "cloak": "#a82a30"}}},
+  {"nw":1,"n": "Брама Золотих воріт", "biome": "city", "pool": {"oprychnyk": 2, "vitiaz": 2, "archer": 1}, "boss": {"n": "Воротар-зрадник", "kind": "human", "big": 2, "e": "oprychnyk", "mech": "shell", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "lamellar", "bodyMain": "#d8b04a", "helm": "royal", "wType": "axe", "wTier": 5, "shield": "kite", "cloak": "#6a1a1a"}}},
+  {"nw":1,"n": "Софійський собор", "biome": "city", "pool": {"monk": 3, "druzhyna": 2}, "boss": {"n": "Єпископ-запроданець", "kind": "human", "big": 2, "e": "monk", "mech": "drain", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "royal", "bodyMain": "#4a2a6a", "helm": "royal", "wType": "mace", "wTier": 5, "cloak": "#5a2a7a"}}},
+  {"nw":1,"n": "Боярська змова", "biome": "dusk", "pool": {"oprychnyk": 2, "sotnyk": 1, "tat": 2}, "boss": {"n": "Старший боярин", "kind": "human", "big": 2, "e": "oprychnyk", "mech": "summon", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "royal", "helm": "aventail", "wType": "sword", "wTier": 5, "shield": "royal", "cloak": "#3a1a4a"}}},
+  {"nw":1,"n": "Київ палає", "biome": "burnt", "pool": {"berserk": 2, "oprychnyk": 2, "chornyi": 1}, "boss": {"n": "Підпалювач", "kind": "human", "big": 2, "e": "berserk", "mech": "charge", "look": {"boots": "iron", "skin": "#d9a98a", "hair": "#c9a43c", "beard": 1, "body": "rags", "bodyMain": "#8a2a1a", "wType": "axe", "wTier": 5, "cloak": "#6a1a1a"}}},
+  {"nw":1,"n": "Печерська лавра", "biome": "ruins", "pool": {"monk": 2, "chornyi": 2, "upyr": 1}, "boss": {"n": "Темний чернець", "kind": "human", "big": 2, "e": "monk", "mech": "drain", "look": {"boots": "boots", "skin": "#e8d8c8", "hair": "#111", "beard": 1, "body": "rags", "bodyMain": "#1a1a1a", "helm": null, "wType": "club", "wTier": 5}}},
+  {"nw":1,"n": "Лядські брами", "biome": "city", "pool": {"vbogatyr": 2, "sotnyk": 2, "bulhar": 1}, "boss": {"n": "Лядський воєвода", "kind": "human", "big": 2, "e": "sotnyk", "mech": "shell", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "lamellar", "bodyMain": "#8a2a2a", "helm": "aventail", "wType": "sword", "wTier": 5, "shield": "kite", "cloak": "#d8d8d8"}}},
+  {"nw":1,"n": "Віче на Подолі", "biome": "dusk", "pool": {"rebel": 2, "druzhyna": 2, "tat": 1}, "boss": {"n": "Бунтівний тисяцький", "kind": "human", "big": 2, "e": "rebel", "mech": "summon", "look": {"boots": "boots", "skin": "#d9a98a", "hair": "#3a2a18", "beard": 1, "body": "chain", "helm": "nasal", "wType": "axe", "wTier": 5, "shield": "rimmed", "cloak": "#2f4a8a"}}},
+  {"nw":1,"n": "Київські гори", "biome": "autumn", "pool": {"vbogatyr": 2, "oprychnyk": 1, "ashwolf": 2}, "boss": {"n": "Лютий вовк Київських гір", "kind": "wolf", "big": 2, "pal": "darkwolf", "mech": "summon"}},
+  {"nw":1,"n": "Облога Києва", "biome": "city", "pool": {"khozarin": 2, "polovets": 2, "sotnyk": 2}, "boss": {"n": "Хан-облогник", "kind": "human", "big": 2, "e": "polovets", "mech": "charge", "look": {"boots": "boots", "skin": "#c99a68", "hair": "#111", "beard": 1, "body": "lamellar", "bodyMain": "#6a1a20", "helm": "aventail", "wType": "saber", "wTier": 5, "shield": "kite", "cloak": "#a82a30"}}},
+  {"nw":1,"n": "Змієва нора", "biome": "cave", "pool": {"werewolf": 2, "upyr": 2, "lykho": 1}, "boss": {"n": "Змій Горинич", "kind": "dragon", "big": 2, "mech": "charge"}},
+  {"nw":1,"n": "Вежа ханів", "biome": "steppe", "pool": {"polovets": 3, "luchnyk": 2, "vbogatyr": 1}, "boss": {"n": "Великий хан", "kind": "human", "big": 2, "e": "polovets", "mech": "shell", "look": {"boots": "boots", "skin": "#c99a68", "hair": "#111", "beard": 1, "body": "royal", "helm": "royal", "wType": "saber", "wTier": 5, "shield": "royal", "cloak": "#a82a30"}}},
+];
+
 const STAGES_A = [
   { n: 'Рідне село', biome: 'village', pool: { wolf: 3, boar: 2 }, boss: { n: 'Вожак вовків', kind: 'wolf', big: 2, pal: 'darkwolf' } },
   { n: 'Дрімучий ліс', biome: 'forest', pool: { wolf: 3, boar: 2, bandit: 2 }, boss: { n: 'Ведмідь-шатун', kind: 'bear', big: 1 } },
@@ -394,8 +543,10 @@ const STAGES_C = [
 /* порядок рівнів: по 8 на кожен акт (3+3+2); фінал — «Київ». Порядок усередині акту різний у кожній новій грі (P.ord). */
 const STAGES = [];
 for (let a = 0; a < 5; a++) {
-  const A = STAGES_A.slice(a * 3, a * 3 + 3), B = STAGES_B.slice(a * 3, a * 3 + 3), C = STAGES_C.slice(a * 2, a * 2 + 2);
-  STAGES.push(...(a < 4 ? [A[0], B[0], C[0], A[1], B[1], B[2], C[1], A[2]] : [B[0], C[0], A[0], B[1], A[1], C[1], B[2], A[2]]));
+  const A = STAGES_A.slice(a * 3, a * 3 + 3), B = STAGES_B.slice(a * 3, a * 3 + 3), C = STAGES_C.slice(a * 2, a * 2 + 2), N = STAGES_N.slice(a * 12, a * 12 + 12);
+  const o = a < 4 ? [A[0], B[0], C[0], A[1], B[1], B[2], C[1], A[2]] : [B[0], C[0], A[0], B[1], A[1], C[1], B[2], A[2]];
+  const fin = a === 4 ? o.pop() : null;
+  STAGES.push(...o, ...N); if (fin) STAGES.push(fin);
 }
 const PER_ACT = STAGES.length / 5;
 
@@ -441,6 +592,11 @@ const BIOMES = {
   night: { sky: ['#0e1a3a', '#3a4a78'], far: '#1c2a44', mid: '#16223a', ground: '#27402f', ground2: '#1c3226', path: '#4a4234', obj: 'hut', tree: 'night', dark: .55, fog: 1 },
   cave: { sky: ['#120c10', '#2e2026'], far: '#2a1e22', mid: '#1e161a', ground: '#3a2c2a', ground2: '#2a1f1e', path: '#4e3e36', obj: 'stalag', tree: 'cave', cave: 1, dark: .2, fog: 1 },
   coast: { sky: ['#6aa8d8', '#e8f2f8'], far: '#7fb0c8', mid: '#c9b27a', ground: '#d8c48a', ground2: '#c4ae74', path: '#b89a62', obj: 'kurgan', tree: 'coast', river: 1, coast: 1 },
+  meadow: { sky: ['#6fc0f0', '#e6f6ff'], far: '#9fcf86', mid: '#7fbf6a', ground: '#6bb04f', ground2: '#58a040', path: '#c4a46a', obj: 'birch', tree: 'birch' },
+  storm: { sky: ['#2a3446', '#6a7a90'], far: '#3e4c56', mid: '#2e3c46', ground: '#3a5238', ground2: '#2c4230', path: '#5a5040', obj: 'oak', tree: 'oak', dark: .3, fog: 1 },
+  dusk: { sky: ['#5a2a56', '#f08a52'], far: '#6a3a50', mid: '#4a2c40', ground: '#5a4a3a', ground2: '#463a2e', path: '#7a5a40', obj: 'birch', tree: 'birch', dark: .2 },
+  burnt: { sky: ['#3a2a28', '#b8603a'], far: '#3a2a26', mid: '#2e211e', ground: '#3a3028', ground2: '#2a221c', path: '#5a4638', obj: 'dead', tree: 'dead', dark: .2, fog: 1 },
+  lake: { sky: ['#7ec8f0', '#eaf6ff'], far: '#7fb0c0', mid: '#5d9a70', ground: '#6aa858', ground2: '#548c46', path: '#b8a070', obj: 'birch', tree: 'birch', river: 1 },
   city: { sky: ['#f2a65a', '#ffe3ae'], far: '#c79868', mid: '#a67c52', ground: '#8a7a62', ground2: '#75664f', path: '#9b8a70', obj: 'wall', tree: 'wall' }
 };
 
@@ -547,19 +703,19 @@ const MOD_LABEL = { forge: 'знижка на кування', atkPct: 'атак
 /* ================= ЧИНИ: щоб іти далі, треба здобути звання ================= */
 const RANKS = [
   { n: 'Смерд', d: 'Вільний хлібороб під рукою князя.' },
-  { n: 'Наймит', d: 'Найнятий на службу за плату.', req: { lv: 3, gold: 80 } },
-  { n: 'Ратник', d: 'Воїн громадського ополчення.', req: { lv: 5, gold: 200, bld: { forge: 1 } } },
-  { n: 'Отрок', d: 'Молодший дружинник при князеві.', req: { lv: 8, gold: 450, camp: 4, wt: 2 } },
-  { n: 'Гридь', d: 'Охоронець княжого двору.', req: { lv: 11, gold: 900, bld: { barracks: 2 }, at: 2, boss: 4 } },
-  { n: 'Дружинник', d: 'Повноправний воїн княжої дружини.', req: { lv: 15, gold: 1800, camp: 10, bld: { church: 2 }, wt: 3, at: 3 } },
-  { n: 'Тіун', d: 'Управитель княжого господарства.', req: { lv: 19, gold: 3200, camp: 16, bld: { market: 4 }, boss: 9 } },
-  { n: 'Боярин', d: 'Старший дружинник із власною землею.', req: { lv: 24, gold: 6000, camp: 22, bld: { terem: 3 }, at: 3 } },
-  { n: 'Воєвода', d: 'Вождь княжих полків.', req: { lv: 29, gold: 11000, camp: 30, bld: { barracks: 5 }, wt: 4, boss: 20 } },
-  { n: 'Князь', d: 'Володар Києва, що сидить на золотому столі.', req: { lv: 33, gold: 20000, camp: 36, bld: { terem: 6 }, wt: 4, at: 4, boss: 30 } }
+  { n: 'Наймит', d: 'Найнятий на службу за плату.', req: { lv: 4, gold: 80 } },
+  { n: 'Ратник', d: 'Воїн громадського ополчення.', req: { lv: 7, gold: 200, bld: { forge: 1 } } },
+  { n: 'Отрок', d: 'Молодший дружинник при князеві.', req: { lv: 16, gold: 450, camp: 4, wt: 2 } },
+  { n: 'Гридь', d: 'Охоронець княжого двору.', req: { lv: 11, gold: 900, bld: { barracks: 2 }, at: 2, boss: 20 } },
+  { n: 'Дружинник', d: 'Повноправний воїн княжої дружини.', req: { lv: 21, gold: 1800, camp: 10, bld: { church: 2 }, wt: 3, at: 3 } },
+  { n: 'Тіун', d: 'Управитель княжого господарства.', req: { lv: 27, gold: 3200, camp: 16, bld: { market: 4 }, boss: 38 } },
+  { n: 'Боярин', d: 'Старший дружинник із власною землею.', req: { lv: 45, gold: 6000, camp: 22, bld: { terem: 3 }, at: 3 } },
+  { n: 'Воєвода', d: 'Вождь княжих полків.', req: { lv: 39, gold: 11000, camp: 30, bld: { barracks: 5 }, wt: 4, boss: 55 } },
+  { n: 'Князь', d: 'Володар Києва, що сидить на золотому столі.', req: { lv: 33, gold: 20000, camp: 36, bld: { terem: 6 }, wt: 4, at: 4, boss: 70 } }
 ];
 /* нові вороги додаються до пулів за біомом: ширше різноманіття боїв */
 (() => { const add = { forest: ['hunter'], river: ['hunter', 'slinger', 'utoplenyk', 'torchyn'], swamp: ['mara', 'utoplenyk', 'kikimora'], ruins: ['mara', 'monk', 'chornyi'], road: ['druzhyna', 'slinger', 'luchnyk', 'torchyn', 'pickman'], city: ['druzhyna', 'monk', 'vbogatyr', 'vitiaz', 'pickman'], steppe: ['slinger', 'luchnyk', 'torchyn'], mountain: ['slinger', 'werewolf', 'vbogatyr'], winter: ['werewolf', 'hunter'], village: [], autumn: ['hunter'], cave: ['upyr', 'mara'], coast: ['slinger', 'varyag', 'utoplenyk', 'vitiaz'], night: ['mara', 'monk', 'druzhyna', 'chornyi', 'kikimora', 'pickman'] };
-  STAGES.forEach((s, i) => { if (i % 8 < 2 && i < 8) return; (add[s.biome] || []).forEach((id, k) => { if (!(id in s.pool) && (i + k) % 2 === 0) s.pool[id] = 1; }); }); })();
+  STAGES.forEach((s, i) => { if (s.nw || (i % 20 < 2 && i < 20)) return; (add[s.biome] || []).forEach((id, k) => { if (!(id in s.pool) && (i + k) % 2 === 0) s.pool[id] = 1; }); }); })();
 (() => {   // унікальні вигляд і прийоми для босів, що ділили одну модель
   const L = (o) => Object.assign({ boots: 'boots', skin: '#d9a98a', hair: '#3a2a18', beard: 1 }, o);
   const V = {
@@ -576,4 +732,4 @@ const RANKS = [
   STAGES.forEach(s => { const v = V[s.boss.n]; if (v) Object.assign(s.boss, v); });
 })();
 (g => { for (const k in g) if (ENEMIES[k] && ENEMIES[k].look) ENEMIES[k].look.gait = g[k]; })({ bandit: 'sneak', tat: 'sneak', rusalka: 'sneak', hunter: 'sneak', varyag: 'heavy', shieldman: 'heavy', leshy: 'heavy', monk: 'heavy', pecheneg: 'stride', polovets: 'stride', berserk: 'stride', rebel: 'stride' });
-const rankReq = n => Math.min(RANKS.length - 1, Math.floor((n - 1) / 4));   // чин, потрібний для рівня n
+const rankReq = n => Math.min(RANKS.length - 1, Math.floor((n - 1) / 10));   // чин, потрібний для рівня n

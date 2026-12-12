@@ -19,6 +19,9 @@ const stageDef = n => STAGES[stIdx(n)];
 const makeOrder = () => { const L = STAGES.length, pa = L / 5, o = []; for (let a = 0; a < 5; a++) { const idx = []; for (let i = 0; i < pa; i++) idx.push(a * pa + i); const fixed = a === 4 ? idx.pop() : null; for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } if (fixed != null) idx.push(fixed); o.push(...idx); } return o; };
 const validOrder = o => { const L = STAGES.length; if (!Array.isArray(o) || o.length !== L) return null; const seen = new Set(); for (const v of o) { if (!Number.isInteger(v) || v < 0 || v >= L || seen.has(v)) return null; seen.add(v); } const pa = L / 5; for (let i = 0; i < L; i++) if (Math.floor(o[i] / pa) !== Math.floor(i / pa)) return null; return o.slice(); };
 const NS = STAGES.length;
+const DNK = 75 / (NS - 1);   // 100 рівнів = ріст складності до «76-го» старого
+const dn = n => 1 + (Math.max(1, n) - 1) * DNK;
+const lvOfDn = d => Math.round((d - 1) / DNK + 1);
 const actIdx = n => n > NS ? 4 : Math.floor((n - 1) / PER_ACT);
 const lap = n => Math.floor((n - 1) / NS) + 1;
 const stageName = n => stageDef(n).n + (n > NS ? ' · коло ' + lap(n) : '');
@@ -70,7 +73,7 @@ const slotOf = it => BASE[it.base].slot;
 const sUp = it => (P.slotUp && P.slotUp[slotOf(it)]) | 0;
 const slotCap = () => Math.min(MAXUP, 5 + 4 * actIdx(P.maxStage));
 const slotLv = s => (P.slotUp && P.slotUp[s]) | 0;
-const upCost = sl => Math.round(25 * Math.pow(slotLv(sl) + 1, 1.75) * (1 + P.maxStage * .12) * (1 - Math.min(.5, skillMods().forge || 0)));
+const upCost = sl => Math.round(25 * Math.pow(slotLv(sl) + 1, 1.75) * (1 + dn(P.maxStage) * .12) * (1 - Math.min(.5, skillMods().forge || 0)));
 const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * .8) * (1 + (skillMods().sell || 0)));
 
 /* ---------- збереження ---------- */
@@ -374,7 +377,7 @@ function startRun(n, opts) {
   opts = opts || {};
   const lvl = buildLevel(n);
   R = {
-    n, def: lvl.def, L: lvl.L, ev: lvl.ev, ei: 0,
+    n, dn: dn(n), def: lvl.def, L: lvl.L, ev: lvl.ev, ei: 0,
     t: 0, state: 'run', hero: { x: 40, hp: 1, max: 1, cd: 0, atk: null, state: 'walk', open: 0, tx: 0 },
     en: [], drops: [], fx: [], perks: [], flagsOn: {}, mod: { enemy: 1, gold: 1, drop: 1, boost: 0 },
     streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0
@@ -419,7 +422,7 @@ function spawnEnemy(id, n, x, boss, bdef, elite) {
   R.en.push(e); return e;
 }
 function spawnPack(ev) {
-  const n = R.n, pool = Object.entries(R.def.pool);
+  const n = R.dn, pool = Object.entries(R.def.pool);
   let cnt = ri(1, 3) + (ev.big ? 1 : 0);
   cnt = Math.max(1, Math.round(cnt * R.mod.enemy));
   const ech = Math.min(.2, .05 + n * .004);
@@ -434,14 +437,14 @@ function rollRarity(luck, boost, minR) {
 function genItem(n, opt) {
   opt = opt || {};
   const rar = rollRarity(R ? R.stats.luck : 0, (opt.boost || 0) + (R ? R.mod.boost * .3 : 0), opt.min || 0);
-  const act = ACTS[actIdx(n)].tier;
+  const lv0 = lvOfDn(n), act = ACTS[actIdx(lv0)].tier;
   const tier = Math.random() < .65 ? act : Math.max(1, act - 1);
   const slot = wpick([['weapon', 1.4], ['shield', 1], ['helm', 1], ['body', 1], ['boots', 1], ['amulet', .8]]);
   const bases = BASES.filter(b => b.slot === slot && b.tier === tier);
   const base = (bases.length ? pick(bases) : pick(BASES.filter(b => b.slot === slot)));
-  const ilvl = Math.max(1, n + (Math.random() < .3 ? -1 : 0) + (rar >= 3 ? 1 : 0));
+  const ilvl = Math.max(1, Math.round(n) + (Math.random() < .3 ? -1 : 0) + (rar >= 3 ? 1 : 0));
   let setId = null;
-  if (rar >= 2 && !base.off && !base.ranged && Math.random() < [0, 0, .28, .4, .55][rar]) { const av = SETS.filter(s => s.act <= actIdx(n)); if (av.length) setId = pick(av).id; }
+  if (rar >= 2 && !base.off && !base.ranged && Math.random() < [0, 0, .28, .4, .55][rar]) { const av = SETS.filter(s => s.act <= actIdx(lv0)); if (av.length) setId = pick(av).id; }
   return mkItem(base.id, rar, ilvl, setId);
 }
 function giveItem(it, x) {
@@ -464,7 +467,7 @@ function pickupItem(it) {
 }
 function addGold(g, x) { const v = Math.round(g * (1 + R.stats.goldPct)); P.gold += v; R.gold += v; EXT.qEv('gold', v); P.st.gold = (P.st.gold || 0) + v; return v; }
 function addXp(x) {
-  const v = Math.round(x * (1 + R.stats.xpPct) * ((R.om && R.om.xp) || 1)); P.xp += v; R.xp += v;
+  const v = Math.round(x * .5 * (1 + R.stats.xpPct) * ((R.om && R.om.xp) || 1)); P.xp += v; R.xp += v;
   while (P.xp >= xpNeed(P.lv) && P.lv < 99) {
     P.xp -= xpNeed(P.lv); P.lv++; R.lvUps++;
     const oldMax = R.hero.max; refreshStats(); R.hero.hp = Math.min(R.hero.max, R.hero.hp + R.hero.max * .35 + (R.hero.max - oldMax));
@@ -477,7 +480,7 @@ function onKill(e) {
   if (e.dead) return; e.dead = true; (R.corp = R.corp || []).push({ e, t: 0, rot: Math.random() < .5 ? 1 : .75 }); if (e.boss || e.elite) R.hs = Math.max(R.hs || 0, e.boss ? .16 : .08); if (e.boss) shake(2.4); EXT.mastKill(R.stats.wtype);
   EXT.qEv('kill'); if (e.kind && e.kind !== 'human') EXT.qEv('beast'); if (e.elite) EXT.qEv('elite'); if (e.boss) EXT.qEv('boss');
   const bk = e.boss ? 'b' + stIdx(R.n) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
-  const n = R.n;
+  const n = R.dn;
   const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * R.mod.gold * (e.boss ? 10 : 1) * (e.elite ? (e.elite.gold || 3) : 1);
   const gv = addGold(g * (1 + (R.stats.fx.greed || 0)), e.x);
   if (R.stats.fx.vamp) { const hh = R.hero; hh.hp = Math.min(hh.max, hh.hp + hh.max * R.stats.fx.vamp); }
@@ -497,8 +500,8 @@ function openChest(ev) {
   const bst = R.flagsOn.rarBoost && R.boostN < R.flagsOn.rarBoost;
   if (bst) R.boostN++;
   const cnt = ri(1, 2) + (ev.tier === 2 ? 1 : 0);
-  for (let i = 0; i < cnt; i++) giveItem(genItem(R.n, { min: ev.tier > 1 ? 1 : 0, boost: (bst ? 1.2 : 0) + ev.tier * .9 }), ev.x + (i - .5) * 10);
-  const gv = addGold((6 + 3 * R.n) * (1 + ev.tier) * rnd(.8, 1.2) * R.mod.gold);
+  for (let i = 0; i < cnt; i++) giveItem(genItem(R.dn, { min: ev.tier > 1 ? 1 : 0, boost: (bst ? 1.2 : 0) + ev.tier * .9 }), ev.x + (i - .5) * 10);
+  const gv = addGold((6 + 3 * R.dn) * (1 + ev.tier) * rnd(.8, 1.2) * R.mod.gold);
   fx(ev.x, GY - 30, 'gold', '+' + gv, '#ffd84a');
   for (let i = 0; i < 14; i++) R.fx.push({ k: 'p', x: ev.x, y: GY - 12, vx: rnd(-50, 50), vy: rnd(-110, -30), c: '#ffe27a', t: 0, life: .7 });
 }
@@ -531,7 +534,7 @@ function step(dt) {
   while (r.ei < r.ev.length) {
     const ev = r.ev[r.ei];
     if (ev.t === 'pack') { if (h.x >= ev.x) { spawnPack(ev); ev.done = true; r.ei++; continue; } break; }
-    if (ev.t === 'boss') { if (h.x >= ev.x - 70 && !r.bossSpawned) { r.bossSpawned = true; const bd = r.def.boss; spawnEnemy(bd.e || bd.kind, r.n, h.x + 190, true, bd); ev.done = true; r.ei++; toast('<b>' + bd.n + '</b> заступає шлях!', 'big'); snd('boss'); continue; } break; }
+    if (ev.t === 'boss') { if (h.x >= ev.x - 70 && !r.bossSpawned) { r.bossSpawned = true; const bd = r.def.boss; spawnEnemy(bd.e || bd.kind, r.dn, h.x + 190, true, bd); ev.done = true; r.ei++; toast('<b>' + bd.n + '</b> заступає шлях!', 'big'); snd('boss'); continue; } break; }
     if (ev.done) { r.ei++; continue; }
     const near = r.en.some(e => e.x - h.x < 130);
     if (h.x >= ev.x - evOff(ev) && !near && !ev.started) { ev.started = true; startEvent(ev); if (r.state !== 'run') return; break; }
@@ -583,11 +586,11 @@ function step(dt) {
     if (e.ranged && e.rng > 15) e.rng = Math.max(15, e.rng - 16 * dt);   // стрільці поступово зближуються
     if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
     if (e.bleed) { e.bleed.t -= dt; e.hp -= e.bleed.dps * dt; e.flash = Math.max(e.flash || 0, .02); if (Math.random() < dt * 6) R.fx.push({ k: 'p', x: e.x, y: GY - 14 * e.sc, vx: rnd(-8, 8), vy: rnd(-10, 10), c: '#b02a2a', t: 0, life: .35 }); if (e.bleed.t <= 0) e.bleed = null; if (e.hp <= 0) { onKill(e); continue; } }
-    if (e.heal) { e.healT = (e.healT == null ? 2 : e.healT) - dt; if (e.healT <= 0) { e.healT = 3; let tt = null; for (const a of r.en) if (a.hp > 0 && !a.boss && a.hp < a.max * .85 && (!tt || a.hp / a.max < tt.hp / tt.max)) tt = a; if (tt) { const v = tt.max * .12; tt.hp = Math.min(tt.max, tt.hp + v); fx(tt.x, GY - 26 * tt.sc, 'text', '+' + fmt(v), '#7fe38a'); } } }
+    if (e.heal) { e.healT = (e.healT == null ? 2 : e.healT) - dt; if (e.healT <= 0) { e.healT = 4; let tt = null; for (const a of r.en) if (a.hp > 0 && !a.boss && a.hp < a.max * .85 && (!tt || a.hp / a.max < tt.hp / tt.max)) tt = a; if (tt) { const v = tt.max * .05; tt.hp = Math.min(tt.max, tt.hp + v); fx(tt.x, GY - 26 * tt.sc, 'text', '+' + fmt(v), '#7fe38a'); } } }
     if (e.enrage && !e.enr && e.hp > 0 && e.hp < e.max * .5) { e.enr = true; e.atk *= 1.5; e.spd *= 1.4; e.cd *= .75; fx(e.x, GY - 34 * e.sc, 'text', 'Лють!', '#ff6a4a'); }
     if (e.boss && !e.phase2 && e.hp > 0 && e.hp < e.max * .5) {
       e.phase2 = true; e.atk *= 1.25; fx(e.x, GY - 38 * e.sc, 'text', 'Розлючений!', '#ff6a4a'); toast('<b>' + e.name + '</b> кличе підмогу!', 'big');
-      const pl = Object.entries(r.def.pool); for (let k = 0; k < 2; k++) spawnEnemy(wpick(pl), r.n, e.x + 26 + k * 24, false);
+      const pl = Object.entries(r.def.pool); for (let k = 0; k < 2; k++) spawnEnemy(wpick(pl), r.dn, e.x + 26 + k * 24, false);
     }
     if (e.boss && e.mech && e.hp > 0) {
       if (e.mT == null) { e.mT = 4; toast('<b>' + e.name + '</b>: ' + MECH_N[e.mech], 'big'); }
@@ -606,7 +609,7 @@ function step(dt) {
         else if (e.mT <= 0) { e.mT = 11; e.mW = 3.5; fx(e.x, GY - 40 * e.sc, 'text', 'Шипи!', '#9ad86a'); ringFx(e.x, GY - 24 * e.sc, '#9ad86a', 18); }
       } else if (e.mech === 'summon') {
         e.sm = e.sm | 0;
-        if ((e.hp < e.max * .75 && e.sm < 1) || (e.hp < e.max * .3 && e.sm < 2)) { e.sm++; fx(e.x, GY - 40 * e.sc, 'text', 'Підмога!', '#ffe27a'); const pl = Object.entries(r.def.pool); for (let k = 0; k < 2; k++) spawnEnemy(wpick(pl), r.n, e.x + 26 + k * 24, false); }
+        if ((e.hp < e.max * .75 && e.sm < 1) || (e.hp < e.max * .3 && e.sm < 2)) { e.sm++; fx(e.x, GY - 40 * e.sc, 'text', 'Підмога!', '#ffe27a'); const pl = Object.entries(r.def.pool); for (let k = 0; k < 2; k++) spawnEnemy(wpick(pl), r.dn, e.x + 26 + k * 24, false); }
       }
     }
     if (e.atkT >= 0) {
@@ -681,7 +684,7 @@ function enemyHit(e) {
   if (e.ranged) { const life = Math.max(.12, (e.x - h.x) / 300); r.fx.push({ k: 'a', x: e.x - 6, y: GY - 26, vx: -(e.x - h.x - 8) / life, c: e.poison ? '#7fe0d0' : '#e8d8a8', t: 0, life }); }
   if (Math.random() < S.dodge) { EXT.qEv('dodge'); h.dodgeT = .3; snd('dodge'); fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
   if (S.fx.block && Math.random() < S.fx.block) { EXT.qEv('dodge'); h.blockT = .3; snd('block'); ringFx(h.x + 8, GY - 26, '#ffe27a', 9); fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
-  const K = 14 + 9 * r.n;
+  const K = 14 + 9 * r.dn;
   const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed);
   snd('hurt');
   fx(h.x, GY - 30, 'dmg', fmt(dmg), '#ff6a5a');
@@ -734,7 +737,7 @@ function choosePerk(id, silent) {
   r.perks.push(id); snd('perk'); P.st.perks = (P.st.perks || 0) + 1; if (!silent) { EXT.qEv('perk'); EXT.hint('perk'); }
   refreshStats(false);
   if (p.heal) r.hero.hp = Math.min(r.hero.max, r.hero.hp + r.hero.max * p.heal);
-  if (p.gold) { const g = addGold((25 + 10 * r.n) * rnd(.9, 1.2)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); }
+  if (p.gold) { const g = addGold((25 + 10 * r.dn) * rnd(.9, 1.2)); fx(r.hero.x, GY - 40, 'gold', '+' + g, '#ffd84a'); }
   r.state = 'run';
   if (!silent) { closeModal(); toast('Підсилення: <b>' + p.n + '</b>', 'big'); }
   updateHud(true);
@@ -1000,7 +1003,7 @@ function showVictory() {
   if (first) P.maxStage = n + 1;
   P.stage = n + 1;
   let trophy = '';
-  if (R.hard) { P.x.hc = P.x.hc || {}; if (!P.x.hc[n]) { P.x.hc[n] = 1; P.st.trials = (P.st.trials | 0) + 1; const rw = Math.round(120 + 70 * n); P.gold += rw; const ti = genItem(n + 1, { min: 3, boost: 1.4 }); if (P.bag.length < MAXBAG) { P.bag.push(ti); noteItem(ti); } trophy = '<p class="gold" style="justify-content:center;width:100%">★ Випробування пройдено вперше: +' + fmt(rw) + ' золота та ' + ti.name + '</p>'; } else trophy = '<p class="hint">Випробування повторено.</p>'; checkAch(); }
+  if (R.hard) { P.x.hc = P.x.hc || {}; if (!P.x.hc[n]) { P.x.hc[n] = 1; P.st.trials = (P.st.trials | 0) + 1; const rw = Math.round(120 + 70 * R.dn); P.gold += rw; const ti = genItem(R.dn + 1, { min: 3, boost: 1.4 }); if (P.bag.length < MAXBAG) { P.bag.push(ti); noteItem(ti); } trophy = '<p class="gold" style="justify-content:center;width:100%">★ Випробування пройдено вперше: +' + fmt(rw) + ' золота та ' + ti.name + '</p>'; } else trophy = '<p class="hint">Випробування повторено.</p>'; checkAch(); }
   save();
   const best = items.map(it => '<img class="mini" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '" src="' + itemURL(it) + '">').join('');
   const bd = R.def.boss.n;
@@ -1098,7 +1101,7 @@ function showRank(note) {
   const r = P.rk | 0, nx = r + 1 < RANKS.length ? r + 1 : -1;
   let html = '<h2>Чин: ' + RANKS[r].n + '</h2><p class="flavor">' + RANKS[r].d + '</p>' + (note ? '<p class="gold" style="justify-content:center;width:100%">' + note + '</p>' : '');
   if (nx >= 0) {
-    html += '<h3>Щоб стати: ' + RANKS[nx].n + '</h3><p class="hint" style="text-align:left">' + RANKS[nx].d + ' Відкриває рівні з ' + (nx * 4 + 1) + '-го.</p><div class="rk">' +
+    html += '<h3>Щоб стати: ' + RANKS[nx].n + '</h3><p class="hint" style="text-align:left">' + RANKS[nx].d + ' Відкриває рівні з ' + (nx * 10 + 1) + '-го.</p><div class="rk">' +
       rankItems(nx).map(x => '<div class="rq' + (x[1] ? ' ok' : '') + '"><span>' + (x[1] ? '✔' : '✖') + ' ' + x[0] + '</span><i>' + x[2] + '</i></div>').join('') + '</div>' +
       '<div class="btns"><button class="btn big" data-a="promote"' + (rankOk(nx) ? '' : ' disabled') + '>Отримати чин</button><button class="btn" data-a="camp">Табір</button><button class="btn" data-a="inv">Спорядження</button></div>';
   } else html += '<p class="story">Ти досяг найвищого чину. Золотий стіл — твій.</p>';
@@ -1150,6 +1153,7 @@ function bossPortrait(i) {
   const bd = STAGES[i].boss, E = ENEMIES[bd.e] || {};
   return portrait('b' + i, () => bd.kind === 'human' ? SPR.humanoid(bd.look || E.look, { idle: 0 }) : SPR.beast(bd.kind, bd.pal || bd.kind, { leg: 1, lunge: 0 }), bd.kind === 'human' ? 3 : 1);
 }
+const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function showJournal() {
   const sc = $('modalBox'), keep = sc.scrollTop, na = achCount();
   const tabs = [['bestiary', 'Звіринець'], ['items', 'Скарбниця'], ['ach', 'Досягнення'], ['chron', 'Похід']].map(t => '<button class="btn tab' + (jtab === t[0] ? ' on' : '') + '" data-a="jtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
@@ -1158,7 +1162,7 @@ function showJournal() {
     const seen = Object.keys(P.bestiary).filter(k => /^b\d+$/.test(k) || BEST_ENEMIES.includes(k)).length;
     body = '<p class="hint" style="margin:0 0 8px">Відкрито: <b>' + seen + ' / ' + BEST_TOTAL + '</b></p><h3>Вороги</h3><div class="jg">' +
       BEST_ENEMIES.map(id => { const k = P.bestiary[id] | 0; return '<div class="jc' + (k ? '' : ' unk') + '"><img src="' + enemyPortrait(id) + '"><b>' + (k ? ENEMIES[id].n : '???') + '</b><span>' + (k ? 'переможено: ' + fmt(k) : 'не зустрінуто') + '</span></div>'; }).join('') +
-      '</div><h3>Боси</h3><div class="jg">' + STAGES.map((s, i) => { const k = P.bestiary['b' + i] | 0; return '<div class="jc' + (k ? ' boss' : ' unk') + '"><img src="' + bossPortrait(i) + '"><b>' + (k ? s.boss.n : '???') + '</b><span>' + (k ? s.n + ' · ×' + fmt(k) : 'не переможено') + '</span></div>'; }).join('') + '</div>';
+      '</div><h3>Боси</h3><div class="jg">' + STAGES.map((s, i) => { const k = P.bestiary['b' + i] | 0; return '<div class="jc' + (k ? ' boss' : ' unk') + '"><img src="' + (k ? bossPortrait(i) : BLANK_IMG) + '"><b>' + (k ? s.boss.n : '???') + '</b><span>' + (k ? s.n + ' · ×' + fmt(k) : 'не переможено') + '</span></div>'; }).join('') + '</div>';
   } else if (jtab === 'chron') {
     body = chronicleHtml() + '<p class="hint">Пройдено рівнів: <b>' + Math.max(0, P.maxStage - 1) + ' / ' + NS + '</b></p>';
   } else if (jtab === 'items') {
