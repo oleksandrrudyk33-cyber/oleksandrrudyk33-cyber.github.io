@@ -251,8 +251,9 @@ const SPR2 = (() => {
       const walk = pose.walk | 0, atkT = pose.atk;
       let bob = 0, swing = 0, lift = 0;
       if (pose.moving) { swing = [10, 0, -10, 0][walk]; bob = [0, -2, 0, -2][walk]; lift = walk === 1 ? 1 : walk === 3 ? -1 : 0; }
-      else if (pose.idle) bob = pose.idle & 1 ? -1.6 : 0;
+      else if (pose.idle) bob = [0, -.7, -1.5, -.7][pose.idle & 3];
       let lean = 0, armA = 125, wpA = 35;
+      if (!pose.moving && pose.idle && atkT == null) armA += [0, 2, 4, 2][pose.idle & 3];
       if (atkT != null) {
         const K = [[0, 125, 35, 0], [.3, 40, -45, -2.5], [.55, 100, 108, 5], [.8, 115, 70, 2.5], [1, 125, 35, 0]];
         for (let i = 0; i < K.length - 1; i++) if (atkT >= K[i][0] && atkT <= K[i + 1][0]) {

@@ -808,7 +808,7 @@ function renderScene() {
     if (Math.abs(ev.x - h.x) > 260) continue;
     if (ev.t === 'chest') { shadow(ev.x, 16); drawSpr(SPR.chestSprite(ev.tier, !!ev.opened), ev.x, GY, false, 1); }
     else if (ev.t === 'fork') { drawSpr(SPR.propSprite('sign'), ev.x, GY, false, 1); }
-    else if (ev.ev) { if (ev.ev.prop === 'volkhv') { shadow(ev.x, 14); drawSpr(SPR.humanoid({ body: 'shirt', bodyMain: '#e8e4d8', boots: 'lapti', wType: 'club', wTier: 1, hair: '#f0f0f0', skin: '#d9a98a', beard: 1, helm: null }, { idle: Math.floor(r.t * 2) % 2 }), ev.x, GY, true, 1); } else drawSpr(SPR.propSprite(ev.ev.prop), ev.x, GY, false, 1); }
+    else if (ev.ev) { if (ev.ev.prop === 'volkhv') { shadow(ev.x, 14); drawSpr(SPR.humanoid({ body: 'shirt', bodyMain: '#e8e4d8', boots: 'lapti', wType: 'club', wTier: 1, hair: '#f0f0f0', skin: '#d9a98a', beard: 1, helm: null }, { idle: Math.floor(r.t * 3) % 4 }), ev.x, GY, true, 1); } else drawSpr(SPR.propSprite(ev.ev.prop), ev.x, GY, false, 1); }
   }
   // зникаючі переможені вороги
   for (const c of r.corp || []) { const e = c.e, u = c.t / .5; ctx.globalAlpha = Math.max(0, 1 - u); const s = e.kind === 'human' ? SPR.humanoid(e.look, { idle: 0 }) : SPR.beast(e.kind, e.pal, { leg: 1, lunge: 0 }); drawSpr(s, e.x + u * 10, GY + u * 2, true, e.sc, c.t < .09); ctx.globalAlpha = 1; }
@@ -819,7 +819,7 @@ function renderScene() {
     const leg = e.moving ? Math.floor((r.t + e.seed) * 9) % 4 : 1;
     let s;
     const lunge = e.atkT >= 0 && e.atkT > e.dur * .25 && e.atkT < e.dur * .75 ? 2 : 0;
-    if (e.kind === 'human') s = SPR.humanoid(e.look, e.atkT >= 0 ? { atk: Math.round(e.atkT / e.dur * 8) / 8 } : e.moving ? { moving: 1, walk: leg } : { idle: Math.floor((r.t + e.seed) * 2) % 2 });
+    if (e.kind === 'human') s = SPR.humanoid(e.look, e.atkT >= 0 ? { atk: Math.round(e.atkT / e.dur * 8) / 8 } : e.moving ? { moving: 1, walk: leg } : { idle: Math.floor((r.t + e.seed) * 3) % 4 });
     else s = SPR.beast(e.kind, e.pal, { leg, lunge });
     if (e.elite) { ctx.fillStyle = e.elite.c; ctx.globalAlpha = .28 + .12 * Math.sin(r.t * 6); ctx.fillRect(Math.round(e.x - r.cam) - 12 * e.sc, GY - 2, 24 * e.sc, 3); ctx.globalAlpha = 1; }
     drawSpr(s, e.x, GY, true, e.sc, e.flash > 0);
@@ -831,7 +831,7 @@ function renderScene() {
   let pose;
   if (h.atk) pose = { atk: Math.round(h.atk.t / h.atk.dur * 8) / 8 };
   else if (h.state === 'walk') pose = { moving: 1, walk: Math.floor(r.t * 9) % 4 };
-  else pose = { idle: Math.floor(r.t * 2) % 2 };
+  else pose = { idle: Math.floor(r.t * 3) % 4 };
   if (r.state === 'dead') pose = { idle: 1 };
   drawSpr(SPR.humanoid(looks, pose), h.x, GY, false, 1, false);
   if (r.streak >= 3) { ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; const sx = Math.round(h.x - r.cam), sy = GY - 52; ctx.fillStyle = '#000'; ctx.fillText('Запал ×' + r.streak, sx + 1, sy + 1); ctx.fillStyle = r.streak >= 10 ? '#ff9a3a' : '#ffe27a'; ctx.fillText('Запал ×' + r.streak, sx, sy); }
