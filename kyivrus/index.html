@@ -338,6 +338,7 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   #toasts{left:2cqw;right:2cqw;top:15cqw;max-width:none;align-items:stretch}
   .toast{text-align:left;width:auto;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   #toasts .toast:nth-child(n+4){display:none}
+  #bossBar[style*="block"]~#toasts{top:25cqw}
 }
 
 /* табір: велика панорама з прокруткою й масштабом */
@@ -349,6 +350,8 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
 .rr{font:inherit;font-size:.92em;margin-left:8px;padding:4px 9px;min-height:30px;color:#f6e2a0;background:#3a2616;border:1px solid #8a6a30;border-radius:4px;cursor:pointer;touch-action:manipulation}.rr:disabled{opacity:.45;cursor:default}
 .cntr{font-size:1.15em!important;color:var(--c);min-width:1.6em;text-align:right}
 .ver{font-size:.6em;opacity:.55;font-weight:400;letter-spacing:0;font-variant:normal}
+html.g3 #stage{background:#9cc4dc}html.g3 #cv{position:absolute;inset:0;z-index:1;image-rendering:auto}html.g3 #hud,html.g3 #bossBar,html.g3 #perkRow,html.g3 #toasts,html.g3 #btnSnd{z-index:2}
+html.g3 #stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 55%,transparent 55%,rgba(24,12,20,.42))}
 </style>
 </head>
 <body>
@@ -374,12 +377,12 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=99"></script>
-<script src="audio.js?v=99"></script>
-<script src="sprites.js?v=99"></script>
-<script src="sprites2.js?v=99"></script>
-<script src="extras.js?v=99"></script>
-<script src="game.js?v=99"></script>
+<script src="data.js?v=100"></script>
+<script src="audio.js?v=100"></script>
+<script src="sprites.js?v=100"></script>
+<script src="sprites2.js?v=100"></script>
+<script src="extras.js?v=100"></script>
+<script src="game.js?v=100"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   (function () {   /* самоперевірка: якщо на сервері новіша версія — скидаємо кеші й завантажуємо заново */

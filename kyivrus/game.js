@@ -113,7 +113,7 @@ function normalizeSave(s) {
   n.lv = Math.round(num(s.lv, 1, MAXLV, 1)); n.xp = num(s.xp, 0, 1e12, 0); n.gold = Math.round(num(s.gold, 0, 1e12, 0));
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
-  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
+  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.g3 = s.g3 ? 1 : 0; n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
   n.ng = Math.max(0, Math.min(99, Math.round(+s.ng) || 0));
   n.look = s.look && typeof s.look === 'object' ? { s: Math.max(0, Math.min(3, Math.round(+s.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+s.look.h) || 0)), b: s.look.b ? 1 : 0 } : { s: 0, h: 0, b: 0 };
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false), vol: Math.max(.1, Math.min(1, +(s.snd && s.snd.vol) || 1)) };
@@ -712,7 +712,7 @@ function enemyHit(e) {
   const K = defK(r.dn);
   const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed);
   snd('hurt'); r.foe = e.name; r.took = (r.took || 0) + dmg;
-  fx(h.x, GY - 30, 'dmg', '−' + fmt(dmg), '#ff6a5a');
+  if (dmg >= .5) fx(h.x, GY - 30, 'dmg', '−' + fmt(dmg), '#ff6a5a');
   if (e.vamp) e.hp = Math.min(e.max, e.hp + dmg * e.vamp);
   if (e.poison) h.poison = { t: 4, dps: dmg * .22 };
   if (S.thorns) { e.hp -= dmg * S.thorns; if (e.hp <= 0) onKill(e); }
@@ -843,6 +843,7 @@ function softShadow(x, w) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); 
 function shadow(wx, w) { softShadow(Math.round(wx - R.cam), w); }
 function shadow0(x) { softShadow(x, 16); }
 function render() {
+  if (typeof G3 !== 'undefined' && G3 && G3.frame(R, P, performance.now())) return;
   ctx.setTransform(K, 0, 0, K, 0, 0);
   const B = BIOMES[R ? R.def.biome : 'village'], t = R ? R.t : performance.now() / 1000;
   ctx.save(); const sh = R && R.shake > 0 ? R.shake : 0; ctx.translate(-view.x + (sh ? (Math.random() - .5) * sh * 2 : 0), view.top + (sh ? (Math.random() - .5) * sh * 2 : 0));
@@ -1128,7 +1129,7 @@ function showMenu() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
   openModal('<h2>Меню <small class="ver">v' + VER + '</small></h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button>' + (P.maxStage > NS ? '<button class="btn big" data-a="ngask">Нова гра+</button>' : '') + '</div><h3>Вигляд героя</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="look" data-k="s">Колір шкіри</button><button class="btn" data-a="look" data-k="h">Колір волосся</button><button class="btn" data-a="look" data-k="b">Борода</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
-    '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label></div>' +
+    '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label><label><input type="checkbox" data-a="g3"' + (P.g3 ? ' checked' : '') + '> 3D-графіка (проба): «Рідне село» і «Стара криниця»</label></div>' +
     EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
     '<textarea id="impBox" rows="3" placeholder="Вставте сюди код збереження (починається з ZS1.)" spellcheck="false"></textarea>' +
@@ -1429,7 +1430,7 @@ const actions = {
   reset() { if (confirm('Видалити весь прогрес і почати спочатку?')) { localStorage.removeItem(SAVE_KEY); P = newGame(); EXT.ensure(); closeModal(); R = null; looks = null; gv = null; $('goldTxt').textContent = '0'; ui.sel = null; applySnd(); updateSp(); showTitle(); } }
 };
 $('modalBox').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.tagName === 'SELECT' || el.tagName === 'INPUT') return; const a = actions[el.dataset.a]; if (a) { if (!['sell', 'upg', 'equip', 'perk', 'fork', 'reroll'].includes(el.dataset.a)) snd('click'); a(el.dataset); } });
-$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'gfxQ') { P.gfx = +el.value; save(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'vol') { P.snd.vol = +el.value / 100; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
+$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'gfxQ') { P.gfx = +el.value; save(); } else if (el.dataset.a === 'g3') { P.g3 = el.checked ? 1 : 0; save(); if (P.g3) load3d(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'vol') { P.snd.vol = +el.value / 100; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
 $('btnInv').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'inv' ? closeModal() : renderInv(); };
 $('btnSkills').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'skills' ? closeModal() : showSkills(); };
 $('btnCamp').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'camp' ? closeModal() : showCamp(); };
@@ -1448,6 +1449,14 @@ window.addEventListener('keydown', e => {
 
 /* ---------- головний цикл ---------- */
 let last = performance.now(), acc = 0, saveT = 0, achT = 0;
+/* 3D вантажиться лише тоді, коли його ввімкнули: three.js і сцена не потрібні звичайній графіці */
+let g3Load = null;
+function load3d() {
+  if (typeof G3 !== 'undefined' && G3) return Promise.resolve();
+  if (g3Load) return g3Load; const one = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + (VER === '?' ? '' : '?v=' + VER); s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  return g3Load = one('three.min.js').then(() => one('scene3d.js')).then(() => { if (typeof G3 === 'undefined' || !G3) throw new Error('webgl'); }).catch(() => { P.g3 = 0; g3Load = null; save(); toast('3D на цьому пристрої не запустилося: лишаю звичайну графіку', 'dim'); });
+}
+function snapPos() { if (typeof G3 !== 'undefined' && G3 && G3.on) G3.snap(R); }
 let perfN = 0, perfSum = 0, perfDone = false;
 let moodT = 0, stepT = 0, idleN = 0;
 function curMood() {
@@ -1462,10 +1471,10 @@ function curMood() {
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   /* автоналаштування: якщо на пристрої вже перші секунди гри важко (<~22 кадр/с), знижуємо якість графіки */
-  if (!perfDone && R && !ui.modal && !document.hidden && P.gfx > 0 && dt > 0) { perfN++; if (perfN > 40) { perfSum += dt; if (perfN === 220) { const av = perfSum / 180; perfN = 0; perfSum = 0; if (av > (P.gfx > 1 ? .036 : .046)) { P.gfx--; save(); toast('Пристрій слабкий: якість графіки знижено до «' + ['Звичайна', 'Висока'][P.gfx] + '». Змінити можна в меню.', 'dim'); if (P.gfx === 0) perfDone = true; } else perfDone = true; } } }
+  if (!perfDone && R && !ui.modal && !document.hidden && P.gfx > 0 && dt > 0 && !(typeof G3 !== 'undefined' && G3 && G3.on)) { perfN++; if (perfN > 40) { perfSum += dt; if (perfN === 220) { const av = perfSum / 180; perfN = 0; perfSum = 0; if (av > (P.gfx > 1 ? .036 : .046)) { P.gfx--; save(); toast('Пристрій слабкий: якість графіки знижено до «' + ['Звичайна', 'Висока'][P.gfx] + '». Змінити можна в меню.', 'dim'); if (P.gfx === 0) perfDone = true; } else perfDone = true; } } }
   if (R && !ui.modal && !document.hidden) {
     acc += dt * ui.speed;
-    let g = 0; while (acc >= TICK && g++ < 12) { step(TICK); acc -= TICK; }
+    let g = 0; while (acc >= TICK && g++ < 12) { if (R && P.g3) snapPos(); step(TICK); acc -= TICK; }
     if (acc > TICK * 12) acc = 0;
   }
   moodT -= dt; if (moodT <= 0) { moodT = .5; try { SND.mood(curMood()); } catch (e) {} }
@@ -1478,6 +1487,7 @@ function frame(now) {
 /* ---------- запуск ---------- */
 resizeView(); window.addEventListener('resize', resizeView); window.addEventListener('orientationchange', () => setTimeout(resizeView, 200));
 if (window.ResizeObserver) new ResizeObserver(resizeView).observe($('stage'));
+if (P.g3 && !window.__TEST) load3d();
 ui.speed = P.speed || 1; applySnd(); updateSp();
 window.addEventListener('beforeunload', save); window.addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
