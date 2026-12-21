@@ -97,7 +97,7 @@ select{font:inherit;background:#150f19;color:#eadfc8;border:1px solid #5a4630;bo
 .stats{font-size:.88em}.stats div{display:flex;justify-content:space-between;border-bottom:1px solid #2f2438;padding:2px 0}.stats span{color:#a99a80}.stats b{color:#ffe9a8}
 .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.tools .btn{padding:6px 10px;font-size:.88em}.tools .dim{margin-left:auto}
 .bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;max-height:190px;overflow:auto;padding:2px;margin-bottom:10px;min-height:56px}
-\.forgep{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;order:4}.forgep .dim{grid-column:1/-1;font-size:.8em}.forgep .btn{padding:4px 3px;font-size:.74em;line-height:1.2;white-space:nowrap}
+.forgep{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;order:4}.forgep .dim{grid-column:1/-1;font-size:.8em}.forgep .btn{padding:4px 3px;font-size:.74em;line-height:1.2;white-space:nowrap}
 .detail .btns{margin-top:8px}.detail .btn{padding:7px 11px;font-size:.9em}
 .ic{border:2px solid;border-radius:9px;padding:8px 10px;background:#150f19}
 .in{font-weight:800;font-size:1.05em}.up{color:#ffe9a8}.im{color:#a99a80;font-size:.82em;margin-bottom:5px}
@@ -332,7 +332,7 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
 
 /* портрет: рівні кнопки, охайні сповіщення */
 @media (orientation:portrait) and (max-width:900px){
-  #bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))}
+  #bar{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1.2fr) minmax(0,.95fr) minmax(0,.62fr) minmax(0,.95fr);gap:6px;padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))}
   #bar .btn,#bar #btnInv,#bar #btnSkills,#bar #btnCamp,#bar #btnSpeed{flex:none;width:100%;min-width:0;padding:13px 1px;font-size:clamp(9.5px,2.8vw,11.5px);letter-spacing:0;text-align:center;overflow:visible}
   #spBadge{top:2px;right:2px;min-width:16px;height:16px;font:700 10px/16px system-ui;padding:0 3px;border-radius:8px}
   #toasts{left:2cqw;right:2cqw;top:15cqw;max-width:none;align-items:stretch}
@@ -346,6 +346,8 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
 .tz{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px;font-size:.85em;color:#bda878}
 .tz .btn{padding:4px 14px;font-size:1.1em;line-height:1}
 @media(orientation:portrait) and (max-width:900px){.box.invbox{padding-left:8px;padding-right:8px}#townWrap{border-left:0;border-right:0;margin:0 -8px;border-radius:0}}
+.rr{font:inherit;font-size:.92em;margin-left:8px;padding:4px 9px;min-height:30px;color:#f6e2a0;background:#3a2616;border:1px solid #8a6a30;border-radius:4px;cursor:pointer;touch-action:manipulation}.rr:disabled{opacity:.45;cursor:default}
+.cntr{font-size:1.15em!important;color:var(--c);min-width:1.6em;text-align:right}
 .ver{font-size:.6em;opacity:.55;font-weight:400;letter-spacing:0;font-variant:normal}
 </style>
 </head>
@@ -372,12 +374,12 @@ h3{font-variant:small-caps;letter-spacing:.08em;color:#e2bd6a}
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=98"></script>
-<script src="audio.js?v=98"></script>
-<script src="sprites.js?v=98"></script>
-<script src="sprites2.js?v=98"></script>
-<script src="extras.js?v=98"></script>
-<script src="game.js?v=98"></script>
+<script src="data.js?v=99"></script>
+<script src="audio.js?v=99"></script>
+<script src="sprites.js?v=99"></script>
+<script src="sprites2.js?v=99"></script>
+<script src="extras.js?v=99"></script>
+<script src="game.js?v=99"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   (function () {   /* самоперевірка: якщо на сервері новіша версія — скидаємо кеші й завантажуємо заново */
@@ -387,8 +389,8 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       if (m[1] === cur) { try { sessionStorage.removeItem("zsr"); } catch (e) {} return; }
       try { if (sessionStorage.getItem("zsr") === m[1]) return; sessionStorage.setItem("zsr", m[1]); } catch (e) {}
       var jobs = [];
-      if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }));
-      jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (x) { return x.unregister(); })); }));
+      if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf("zolotyi-stil") === 0; }).map(function (x) { return caches.delete(x); }));   /* лише кеш цієї гри: на сайті є й інші */ }));
+      jobs.push(navigator.serviceWorker.getRegistration("./").then(function (x) { return x && x.scope.indexOf("/kyivrus/") > 0 ? x.unregister() : null; }));
       Promise.all(jobs).catch(function () {}).then(function () { location.replace(location.pathname + "?r=" + m[1] + "&t=" + Date.now()); });
     }).catch(function () {});
   })();
