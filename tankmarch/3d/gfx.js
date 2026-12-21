@@ -70,7 +70,7 @@ function wmat(opt = {}, vert = '', frag = '', key = '') {
  #endif
  vWp=(modelMatrix*wpp).xyz;`);
     sh.fragmentShader = 'varying vec3 vWp; uniform vec3 uCam; uniform float uT; uniform sampler2D uN,uCells;\n' + SKY + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag)
-      .replace('#include <dithering_fragment>', `vec3 dv=vWp-uCam; float ds=length(dv); dv.y=max(dv.y,0.); gl_FragColor.rgb=mix(gl_FragColor.rgb,skyc(normalize(dv)),fogf(ds));`);
+      .replace('#include <dithering_fragment>', `vec3 dv=vWp-uCam; float ds=length(dv);${frag ? '' : ' if(ds<11.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(ds-3.)/8.) discard;'} dv.y=max(dv.y,0.); gl_FragColor.rgb=mix(gl_FragColor.rgb,skyc(normalize(dv)),fogf(ds));`);
   };
   m.customProgramCacheKey = () => vert + frag + key;
   return m;
