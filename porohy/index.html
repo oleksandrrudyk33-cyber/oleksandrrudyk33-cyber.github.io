@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Дев’ять порогів</title>
+<meta name="description" content="Браузерна 3D-гра про козацьку чайку на дніпровських порогах.">
+<meta name="theme-color" content="#0b2a35">
+<meta property="og:title" content="Дев’ять порогів">
+<meta property="og:description" content="Проведіть козацьку чайку Дніпром від Кодака до Хортиці.">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Alegreya:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff8ea;--river:#0b2a35;--red:#c2203f;--red2:#8f1430;--gold:#ffcf5a;--dim:#d5e3e2}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--river);color:var(--ink);font:500 17px/1.4 "Alegreya Sans","Segoe UI",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#view{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .6s}
+.ready #view{opacity:1}
+h1,h2,#score,#overScore{font-family:"Alegreya",Georgia,serif;font-weight:900;margin:0;line-height:1.02}
+p{margin:0}
+button{font:800 19px/1.1 "Alegreya Sans","Segoe UI",system-ui,sans-serif;color:var(--ink);border:0;border-radius:6px;min-height:52px;padding:12px 26px;background:var(--red);box-shadow:0 4px 0 var(--red2);cursor:pointer;touch-action:manipulation}
+button:hover{background:#d42a4a}button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red2)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button.alt{background:rgba(255,248,234,.14);box-shadow:none}button.alt:hover{background:rgba(255,248,234,.24)}
+/* під час гри */
+#hud{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;text-shadow:0 1px 3px rgba(6,24,32,.75),0 0 14px rgba(6,24,32,.45)}
+#hud button{pointer-events:auto}
+#topl{position:absolute;left:18px;top:12px;display:flex;align-items:baseline;gap:10px}
+#score{font-size:40px;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums}
+#combo{font-weight:800;font-size:24px;color:var(--gold);opacity:0;transition:opacity .2s}#combo.on{opacity:1}
+#topr{position:absolute;right:14px;top:12px;display:flex;gap:8px}
+#topr button{width:48px;height:48px;min-height:48px;padding:0;background:rgba(8,34,44,.5);box-shadow:none;border-radius:50%}
+#topr svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#mute .x{display:none}#mute.off .x{display:inline}#mute.off .w{display:none}
+#beads{position:absolute;left:50%;top:30px;width:340px;margin-left:-170px;display:flex;gap:6px}
+#beads i{--k:0;flex:1;height:7px;border-radius:4px;background:rgba(8,34,44,.55);position:relative;overflow:hidden}
+#beads i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--ink);transform:scaleX(var(--k));transform-origin:0 0}
+#beads i.now{height:11px;margin-top:-2px}#beads i.now::after{background:var(--gold)}
+#botl{position:absolute;left:18px;bottom:20px;width:172px}
+#hull{display:flex;gap:6px;margin-bottom:9px}
+#hull i{width:28px;height:15px;background:var(--gold);border-radius:3px 3px 14px 14px;box-shadow:0 1px 4px rgba(6,24,32,.6)}
+#hull i.lost{background:rgba(8,34,44,.6)}
+#power{height:9px;border-radius:5px;background:rgba(8,34,44,.6);overflow:hidden}
+#pw{height:100%;background:var(--ink);transform-origin:0 0}
+#botl span{display:block;font-size:15px;font-weight:700;margin-top:4px}
+#dash{display:none;position:absolute;right:18px;bottom:22px;width:112px;height:112px;border-radius:50%;padding:0;font-size:21px;touch-action:none}
+#dash.on{transform:translateY(3px);box-shadow:0 1px 0 var(--red2);background:#e23b5a}
+#card{position:absolute;left:20px;right:20px;top:17%;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s}
+#card.show{opacity:1;transform:none}
+#card h2{font-size:62px}#card p{font-size:20px;font-weight:700;margin-top:4px}
+#pops b{position:absolute;top:45%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:25px;color:var(--gold);animation:pop 1.1s ease-out forwards}
+#pops b.big{color:var(--ink);font-size:27px}
+@keyframes pop{0%{opacity:0;margin-top:14px}15%{opacity:1;margin-top:0}70%{opacity:1}100%{opacity:0;margin-top:-52px}}
+#hurt{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(194,32,63,0) 45%,rgba(194,32,63,.75) 100%)}
+#hurt.on{animation:hurt .6s ease-out}@keyframes hurt{0%{opacity:1}100%{opacity:0}}
+/* заставка */
+#title{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;padding:24px 6vw;background:linear-gradient(90deg,rgba(9,36,47,.86) 0%,rgba(9,36,47,.62) 34%,rgba(9,36,47,0) 62%)}
+#title>div{max-width:430px}
+h1{font-size:78px}
+#title p{font-size:20px;margin:16px 0 24px;color:var(--ink)}
+#title .keys{font-size:17px;margin:20px 0 0;color:var(--dim)}
+.tch{display:none}
+/* кінець і пауза */
+.veil{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(8,32,42,.72)}
+.veil>div{max-width:520px;width:100%}
+.veil h2{font-size:54px}.veil p{font-size:19px;margin:10px auto 0;color:var(--dim);max-width:440px}
+body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba(6,24,32,.8)}
+#overScore{font-size:92px;color:var(--gold);margin-top:14px;font-variant-numeric:lining-nums}
+#overBest{font-weight:800;font-size:20px;color:var(--ink)!important;margin-top:0!important}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+.nums{display:flex;gap:34px;justify-content:center;margin-top:14px;font-weight:700;font-size:18px}
+.nums b{color:var(--gold);font-size:22px}
+#fatal{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center;background:var(--river);font-size:19px}
+#wait{position:fixed;left:0;right:0;top:46%;text-align:center;font:900 40px/1.1 "Alegreya",Georgia,serif}.ready #wait{display:none}
+@media (pointer:coarse){#dash{display:block}.kbd{display:none}.tch{display:inline}}
+@media (max-width:760px){#beads{left:18px;right:18px;top:72px;width:auto;margin-left:0;gap:4px}#card h2{font-size:48px}h1{font-size:62px}}
+@media (max-aspect-ratio:1/1){#title{align-items:flex-end;padding:24px 22px 34px;background:linear-gradient(0deg,rgba(9,36,47,.94) 0%,rgba(9,36,47,.8) 36%,rgba(9,36,47,0) 62%)}#title>div{max-width:none;width:100%}h1{font-size:62px;font-size:min(12.2vw,72px)}#title p{margin:10px 0 18px;font-size:19px}#title .keys{margin:16px 0 0;font-size:16px}#title button{width:100%}#card{top:19%}}
+@media (max-height:480px){h1{font-size:42px}#title{padding:12px 32px}#title>div{max-width:330px}#title p{margin:8px 0 14px;font-size:18px}#title .keys{margin-top:12px;font-size:16px}.veil h2{font-size:36px}#overScore{font-size:56px;margin-top:4px}.row{margin-top:14px}.nums{margin-top:6px}.veil p{font-size:17px;margin-top:6px}#dash{width:96px;height:96px}#card{top:14%}#card h2{font-size:42px}}
+@media (prefers-reduced-motion:reduce){#card,#view{transition:none}#pops b{animation-timing-function:steps(1)}}
+</style>
+</head>
+<body data-mode="title">
+<canvas id="view" aria-label="Козацька чайка на Дніпрі"></canvas>
+<div id="wait">Дев’ять порогів</div>
+<div id="hurt"></div>
+<div id="hud" hidden>
+  <div id="topl"><div id="score">0</div><div id="combo">×1</div></div>
+  <div id="beads" aria-hidden="true"></div>
+  <div id="topr">
+    <button id="mute" type="button" aria-label="Вимкнути звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    <button id="pauseBtn" type="button" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
+  </div>
+  <div id="card" aria-live="polite"><h2 id="cardName"></h2><p id="cardText"></p></div>
+  <div id="pops"></div>
+  <div id="botl"><div id="hull" role="img" aria-label="Міцність човна"></div><div id="power"><div id="pw"></div></div><span>Сила веслярів</span></div>
+  <button id="dash" type="button">Веслуй!</button>
+</div>
+<div id="title">
+  <div>
+    <h1>Дев’ять порогів</h1>
+    <p>Проведіть козацьку чайку Дніпром від Кодака до Хортиці: між камінням, вирами й колодами, крізь грозу та ніч.</p>
+    <button id="go" type="button">Відчалити</button>
+    <p class="keys"><span class="tch">Ведіть пальцем ліворуч або праворуч, і човен поверне. «Веслуй!» додає ходу. Бочка смоли лагодить борти.</span><span class="kbd">Стрілки або A і D повертають, пробіл додає ходу, P ставить паузу, M вимикає звук. Бочка смоли лагодить борти.</span></p>
+  </div>
+</div>
+<div id="over" class="veil" hidden>
+  <div>
+    <h2 id="overTitle"></h2><p id="overText"></p>
+    <div id="overScore">0</div><p id="overBest"></p>
+    <div class="nums"><span>Дукати <b id="overCoins">0</b></span><span>Впритул <b id="overNear">0</b></span></div>
+    <div class="row"><button id="again" type="button">Ще раз</button><button id="cont" class="alt" type="button">Продовжити</button></div>
+  </div>
+</div>
+<div id="pause" class="veil" hidden>
+  <div><h2>Пауза</h2><p>Чайка чекає на плесі.</p><div class="row"><button id="resume" type="button">Пливемо далі</button><button id="restart" class="alt" type="button">Спочатку</button></div></div>
+</div>
+<div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
