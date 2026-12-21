@@ -613,7 +613,7 @@ const SKILL_TREE = [
   { id: 'def', n: 'Захисник', d: 'Живучість і захист', color: '#4aa3ff', skills: [
     { id: 'skin', n: 'Товста шкіра', ic: 'shield', max: 5, tier: 0, m: { defPct: .03 }, d: '+3% до захисту' },
     { id: 'vital', n: 'Міцне здоров\'я', ic: 'heart', max: 5, tier: 0, m: { hpPct: .03 }, d: '+3% до здоров\'я' },
-    { id: 'recover', n: 'Відновлення', ic: 'drop', max: 5, tier: 1, m: { regenPct: .003 }, d: '+0,3% здоров\'я щосекунди' },
+    { id: 'recover', n: 'Відновлення', ic: 'drop', max: 5, tier: 1, m: { regenPct: .003 }, d: '+0,3% здоров\'я щосекунди (у бою — менше)' },
     { id: 'thorns', n: 'Колючий щит', ic: 'shield', max: 5, tier: 1, m: { thorns: .04 }, d: 'Повертає +4% шкоди нападнику' },
     { id: 'iron', n: 'Незламність', ic: 'shield', max: 5, tier: 2, m: { dmgRed: .02 }, d: '−2% отриманої шкоди' },
     { id: 'phoenix', n: 'Друге життя', ic: 'cup', max: 1, tier: 3, flag: 'revive', d: 'Раз за рівень: смертельний удар лишає живим і лікує 40%' }
@@ -633,6 +633,9 @@ const SKILL_TREE = [
     { id: 'wolf', n: 'Вовча прудкість', ic: 'bolt', max: 5, tier: 1, m: { spd: .02, move: .02 }, d: '+2% швидкості атаки та ходьби' },
     { id: 'trail', n: 'Слід звіра', ic: 'clover', max: 5, tier: 2, m: { luck: .02, drop: .03 }, d: '+2% удачі, +3% шансу здобичі' },
     { id: 'ghost', n: 'Привид лісу', ic: 'star', max: 3, tier: 3, m: { dodge: .03, crit: .03 }, d: '+3% ухилення та крит. шансу' }
+  ] },
+  { id: 'gart', n: 'Гарт богатиря', d: 'Відкривається, коли всі інші навички вивчено до кінця', color: '#e8a24a', skills: [
+    { id: 'might', n: 'Незборима сила', ic: 'sword', max: 89, tier: 0, all: 1, m: { atkPct: .008, hpPct: .008, defPct: .008 }, d: '+0,8% до атаки, здоров\'я та захисту за кожне очко' }
   ] }
 ];
 const SKILL = {}; SKILL_TREE.forEach(b => b.skills.forEach(s => { s.branch = b.id; SKILL[s.id] = s; }));
@@ -705,13 +708,13 @@ const RANKS = [
   { n: 'Смерд', d: 'Вільний хлібороб під рукою князя.' },
   { n: 'Наймит', d: 'Найнятий на службу за плату.', req: { lv: 4, gold: 80 } },
   { n: 'Ратник', d: 'Воїн громадського ополчення.', req: { lv: 7, gold: 200, bld: { forge: 1 } } },
-  { n: 'Отрок', d: 'Молодший дружинник при князеві.', req: { lv: 16, gold: 450, camp: 4, wt: 2 } },
-  { n: 'Гридь', d: 'Охоронець княжого двору.', req: { lv: 11, gold: 900, bld: { barracks: 2 }, at: 2, boss: 20 } },
+  { n: 'Отрок', d: 'Молодший дружинник при князеві.', req: { lv: 11, gold: 450, camp: 4, wt: 2 } },
+  { n: 'Гридь', d: 'Охоронець княжого двору.', req: { lv: 16, gold: 900, bld: { barracks: 2 }, at: 2, boss: 20 } },
   { n: 'Дружинник', d: 'Повноправний воїн княжої дружини.', req: { lv: 21, gold: 1800, camp: 10, bld: { church: 2 }, wt: 3, at: 3 } },
   { n: 'Тіун', d: 'Управитель княжого господарства.', req: { lv: 27, gold: 3200, camp: 16, bld: { market: 4 }, boss: 38 } },
-  { n: 'Боярин', d: 'Старший дружинник із власною землею.', req: { lv: 45, gold: 6000, camp: 22, bld: { terem: 3 }, at: 3 } },
+  { n: 'Боярин', d: 'Старший дружинник із власною землею.', req: { lv: 33, gold: 6000, camp: 22, bld: { terem: 3 }, at: 3 } },
   { n: 'Воєвода', d: 'Вождь княжих полків.', req: { lv: 39, gold: 11000, camp: 30, bld: { barracks: 5 }, wt: 4, boss: 55 } },
-  { n: 'Князь', d: 'Володар Києва, що сидить на золотому столі.', req: { lv: 33, gold: 20000, camp: 36, bld: { terem: 6 }, wt: 4, at: 4, boss: 70 } }
+  { n: 'Князь', d: 'Володар Києва, що сидить на золотому столі.', req: { lv: 45, gold: 20000, camp: 36, bld: { terem: 6 }, wt: 4, at: 4, boss: 70 } }
 ];
 /* нові вороги додаються до пулів за біомом: ширше різноманіття боїв */
 (() => { const add = { forest: ['hunter'], river: ['hunter', 'slinger', 'utoplenyk', 'torchyn'], swamp: ['mara', 'utoplenyk', 'kikimora'], ruins: ['mara', 'monk', 'chornyi'], road: ['druzhyna', 'slinger', 'luchnyk', 'torchyn', 'pickman'], city: ['druzhyna', 'monk', 'vbogatyr', 'vitiaz', 'pickman'], steppe: ['slinger', 'luchnyk', 'torchyn'], mountain: ['slinger', 'werewolf', 'vbogatyr'], winter: ['werewolf', 'hunter'], village: [], autumn: ['hunter'], cave: ['upyr', 'mara'], coast: ['slinger', 'varyag', 'utoplenyk', 'vitiaz'], night: ['mara', 'monk', 'druzhyna', 'chornyi', 'kikimora', 'pickman'] };

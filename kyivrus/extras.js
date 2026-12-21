@@ -73,7 +73,7 @@ const EXT = (() => {
     hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 }
   };
   function genQuests(weekly) {
-    const keys = Object.keys(QT).filter(k => weekly || (k !== 'boss')); const out = [], cnt = weekly ? 3 : 3, ms = dn(Math.max(1, P.maxStage | 0));
+    const keys = Object.keys(QT).filter(k => weekly || (k !== 'boss')); const out = [], cnt = weekly ? 3 : 3, ms = pdn();
     while (out.length < cnt) {
       const t = keys.splice(ri(0, keys.length - 1), 1)[0], d = QT[t];
       let need = Math.round((d.base + d.sc * ms * (t === 'kill' ? 1.2 : 1)) * (weekly ? 4.5 : 1) * (t === 'gold' ? (1 + ms * .35) : 1));
@@ -94,12 +94,12 @@ const EXT = (() => {
     { n: 'Залізна присяга', tx: ['Коваль бере тебе в учні.', 'Прокачай зброю й обладунки.', 'Доведи, що вмієш битися.'], st: [['forge', 1], ['elite', 1.2], ['boss', .8]] },
     { n: 'Київська змова', tx: ['Хтось шепоче про зраду при дворі.', 'Усуни зрадницьких ватажків.', 'Покажи князеві докази.'], st: [['elite', 1.3], ['boss', 1], ['stage', 1.3]] }
   ];
-  const chNeed = (c, s) => { const d = CH[c].st[s], q = QT[d[0]], ms = Math.max(1, P.maxStage | 0); return Math.max(2, Math.round((q.base + q.sc * dn(ms)) * d[1] * (1 + s * .25) * (d[0] === 'gold' ? (1 + dn(ms) * .35) : 1) * (d[0] === 'boss' ? 1 : 1))); };
-  const chRw = (s) => Math.round((90 + 40 * dn(Math.max(1, P.maxStage | 0))) * (1 + s * .8));
+  const chNeed = (c, s) => { const d = CH[c].st[s], q = QT[d[0]], ms = pdn(); return Math.max(2, Math.round((q.base + q.sc * ms) * d[1] * (1 + s * .25) * (d[0] === 'gold' ? (1 + ms * .35) : 1))); };
+  const chRw = (s) => Math.round((90 + 40 * pdn()) * (1 + s * .8));
   function chStep() { const x = ensure(); if (!x.ch) x.ch = { i: 0, s: 0, h: 0, d: 0 }; const c = x.ch; return c.i < CH.length ? c : null; }
   function chClaim() {
     const x = ensure(), c = chStep(); if (!c || !c.d) return; const rw = chRw(c.s); P.gold += rw; let tx = '+' + fmt(rw) + ' з.';
-    if (c.s === 2) { const it = genItem(dn(Math.max(1, P.maxStage | 0)), { min: 2, boost: 1.2 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' і ' + it.name; } else P.gold += sellPrice(it); }
+    if (c.s === 2) { const it = genItem(pdn(), { min: 2, boost: 1.2 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' і ' + it.name; } else P.gold += sellPrice(it); }
     c.d = 0; c.h = 0; c.s++; if (c.s > 2) { c.s = 0; c.i++; tx += '. Ланцюжок завершено!'; }
     snd('perk'); save(); toast('Ланцюжок завдань: <b>' + tx + '</b>', 'big'); showQuests();
   }
@@ -118,7 +118,7 @@ const EXT = (() => {
   function claim(i, weekly) {
     const q = (weekly ? P.x.wq : P.x.q)[i]; if (!q || q.done !== 1) return; q.done = 2; P.gold += q.rw;
     let tx = '+' + fmt(q.rw) + ' з.';
-    if (q.item) { const it = genItem(dn(Math.max(1, P.maxStage)), { min: weekly ? 2 : 1, boost: weekly ? 1.5 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' + ' + it.name; } else { P.gold += sellPrice(it); tx += ' + ' + fmt(sellPrice(it)) + ' з. (торба повна)'; } }
+    if (q.item) { const it = genItem(pdn(), { min: weekly ? 2 : 1, boost: weekly ? 1.5 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' + ' + it.name; } else { P.gold += sellPrice(it); tx += ' + ' + fmt(sellPrice(it)) + ' з. (торба повна)'; } }
     snd('coin'); toast('Нагорода: <b>' + tx + '</b>', 'big'); save();
   }
   function questHtml() {
@@ -498,18 +498,18 @@ const EXT = (() => {
     frame('Щоденна нагорода', '<p class="flavor">Князь не забуває вірних воїнів. Заходь щодня: на сьомий день — особливий дар.</p><p style="text-align:center">' + row + '</p><p class="gold" style="justify-content:center">Серія: ' + (ready ? streak : x.dr.n) + ' дн.</p><div class="btns">' + (ready ? '<button class="btn big" data-a="fdrc">Забрати нагороду (день ' + (day + 1) + ')</button>' : '<p class="hint">Сьогоднішню нагороду вже забрано. Повертайся завтра!</p>') + '<button class="btn" data-a="camp">До табору</button></div>');
   }
   function claimDaily() {
-    const x = ensure(), t = dnum(); if (x.dr.ld === t) return; const streak = x.dr.ld === t - 1 ? x.dr.n : 0, day = streak % 7, ms = dn(Math.max(1, P.maxStage | 0));
+    const x = ensure(), t = dnum(); if (x.dr.ld === t) return; const streak = x.dr.ld === t - 1 ? x.dr.n : 0, day = streak % 7, ms = pdn();
     x.dr.ld = t; x.dr.n = streak + 1; const g = Math.round((60 + 25 * ms) * (1 + day * .35)); P.gold += g; let tx = '+' + fmt(g) + ' золота';
     if (day === 6 || day === 3) { const it = genItem(ms, { min: day === 6 ? 3 : 2, boost: day === 6 ? 1.5 : .8 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' і ' + it.name; } else P.gold += sellPrice(it); }
     snd('perk'); save(); toast('Щоденна нагорода: <b>' + tx + '</b>', 'big'); showDaily();
   }
   function showHunt(res) {
-    ensure(); const left = triesLeft('hunt', 3), ms = dn(Math.max(1, P.maxStage | 0)), c1 = 20 + 6 * ms, c2 = 50 + 14 * ms;
+    ensure(); const left = triesLeft('hunt', 3), ms = pdn(), c1 = 20 + 6 * ms, c2 = 50 + 14 * ms;
     const b = (id, t, c) => '<button class="btn' + (id === 'h2' ? ' big' : '') + '" data-a="hunt" data-k="' + id + '"' + (left < 1 || P.gold < c ? ' disabled' : '') + '>' + t + ' (' + fmt(c) + ' з.)</button>';
     frame('Полювання в лісі', '<p class="flavor">Мисливці йдуть до лісу. Чим більше спорядження візьмеш, тим багатшою буде здобич.</p>' + (res ? '<p class="gold">' + res + '</p>' : '') + '<div class="btns">' + b('h1', 'Рогатина і пастки', c1) + b('h2', 'Повний виїзд зі псами', c2) + '</div><p class="hint">Спроб на сьогодні: ' + left + ' з 3. Невдача можлива.</p>');
   }
   function doHunt(k) {
-    ensure(); if (triesLeft('hunt', 3) < 1) return; const ms = dn(Math.max(1, P.maxStage | 0)), full = k === 'h2', c = full ? 50 + 14 * ms : 20 + 6 * ms; if (P.gold < c) return;
+    ensure(); if (triesLeft('hunt', 3) < 1) return; const ms = pdn(), full = k === 'h2', c = full ? 50 + 14 * ms : 20 + 6 * ms; if (P.gold < c) return;
     P.gold -= c; ensure().tries.hunt++; qEv('hunt'); const x = Math.random(); let tx;
     if (x < (full ? .12 : .3)) tx = 'Лише старий слід: жодної здобичі.';
     else if (x < (full ? .6 : .85)) { const g = Math.round(c * rnd(1.5, 2.4)); P.gold += g; tx = 'Здобуто шкури й м\'ясо: +' + fmt(g) + ' з.'; }
@@ -537,7 +537,7 @@ const EXT = (() => {
     if (!anv || !anv.run) return; const d = Math.abs(anv.pos - 50), pts = d < 4 ? 10 : d < 11 ? 7 : d < 22 ? 4 : d < 38 ? 1 : 0;
     anv.score += pts; anv.hit++; snd('anvil'); const m = $('aMsg');
     if (anv.hit >= 6) {
-      anv.run = 0; clearInterval(anv.tm); const sc = anv.score, ms = dn(Math.max(1, P.maxStage)), mn = sc >= 50 ? 3 : sc >= 36 ? 2 : sc >= 20 ? 1 : 0;
+      anv.run = 0; clearInterval(anv.tm); const sc = anv.score, ms = pdn(), mn = sc >= 50 ? 3 : sc >= 36 ? 2 : sc >= 20 ? 1 : 0;
       const it = genItem(ms, { min: mn, boost: sc / 40 }); let tx = 'Підсумок: ' + sc + ' з 60. ';
       if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += 'Виріб: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx += 'Сумка повна: виріб продано за ' + fmt(sellPrice(it)) + ' з.'; }
       save(); frame('Ковальня: гартування', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('anvil', 2) > 0 ? '<button class="btn big" data-a="fanvil">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
@@ -556,7 +556,7 @@ const EXT = (() => {
     if (!arch || !arch.run) return; const d = Math.abs(arch.pos - 50), pts = d < 5 ? 10 : d < 13 ? 7 : d < 26 ? 4 : d < 42 ? 1 : 0;
     arch.score += pts; arch.shot++; snd(pts >= 7 ? 'crit' : 'hit'); const m = $('aMsg');
     if (arch.shot >= 5) {
-      arch.run = 0; clearInterval(arch.tm); const sc = arch.score, ms = dn(Math.max(1, P.maxStage)), g = sc >= 15 ? Math.round(sc * (10 + 5 * ms)) : 0; P.gold += g;
+      arch.run = 0; clearInterval(arch.tm); const sc = arch.score, ms = pdn(), g = sc >= 15 ? Math.round(sc * (10 + 5 * ms)) : 0; P.gold += g;
       let tx = 'Підсумок: ' + sc + ' з 50 очок. ' + (g ? 'Приз: +' + fmt(g) + ' з.' : 'Без призу — цілься краще!');
       if (sc >= 40) { const it = genItem(ms, { min: 2, boost: 1 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' Скарб: ' + it.name + '!'; } else { P.gold += sellPrice(it); } }
       save(); frame('Ярмарок: стрільба', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('arch', 3) > 0 ? '<button class="btn big" data-a="farch">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
