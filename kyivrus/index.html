@@ -490,6 +490,9 @@ p.gold,b.gold{display:block;text-align:center;margin:10px 0}p.gold:before,b.gold
   .stats{font-size:.96em}
 }
 @media(max-width:560px){.box{padding:26px 14px 16px;background-size:auto}.box h2{font-size:1.55em}.invhead h2{font-size:1.32em}.invhead .gold{font-size:1em}.map{grid-template-columns:1fr}.lvl{font-size:1em}.fun{grid-template-columns:repeat(2,minmax(0,1fr))}.fun .btn{font-size:.95em;padding:8px 8px 8px 6px;gap:6px}.fun .ib .it{width:32px;height:32px}.tab{font-size:.94em}.btns .btn{flex:1 1 42%}.jg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lookbox{display:flex;gap:14px;align-items:center}#lookPrev{flex:none;width:130px;height:170px;border:2px solid var(--gold2);border-radius:14px;background:radial-gradient(circle at 50% 36%,#4a96a5,#14404b 74%);touch-action:pan-y;cursor:grab}
+.lookopt{flex:1;min-width:0}.lookopt>b{display:block;margin:0 0 5px;color:var(--pearl)}.sws{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.sw{width:40px;height:40px;padding:0;border-radius:50%;border:2px solid #071a21;background:var(--sw);box-shadow:0 0 0 1.5px var(--gold2);cursor:pointer}.sw.on{box-shadow:0 0 0 2px #071a21,0 0 0 5px var(--gold)}
 </style>
 </head>
 <body>
@@ -515,13 +518,13 @@ p.gold,b.gold{display:block;text-align:center;margin:10px 0}p.gold:before,b.gold
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=102"></script>
-<script src="audio.js?v=102"></script>
-<script src="sprites.js?v=102"></script>
-<script src="sprites2.js?v=102"></script>
-<script src="extras.js?v=102"></script>
-<script src="icons.js?v=102"></script>
-<script src="game.js?v=102"></script>
+<script src="data.js?v=103"></script>
+<script src="audio.js?v=103"></script>
+<script src="sprites.js?v=103"></script>
+<script src="sprites2.js?v=103"></script>
+<script src="extras.js?v=103"></script>
+<script src="icons.js?v=103"></script>
+<script src="game.js?v=103"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   (function () {   /* самоперевірка: якщо на сервері новіша версія — скидаємо кеші й завантажуємо заново */

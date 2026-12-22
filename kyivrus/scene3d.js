@@ -590,8 +590,8 @@ uniform float uIce; void main(){ vec3 V=uCam-vW; float D=length(V); V/=D; vec2 p
   const FBOX = { human: [-.62, 0, -.62, .62, 2.25, .62], dragon: [-1.6, 0, -2.1, 2.2, 3.9, 2.1], wolf: [-1, -.05, -.4, 1.05, 1.25, .4], bear: [-.85, -.05, -.45, 1.2, 1.45, .45], bog: [-.85, -.05, -.45, 1.2, 1.6, .45], boar: [-.75, -.05, -.4, 1.15, 1.1, .4] };
   function portrait3(e, w = 110, h = 120) { const f = figure(e), b = FBOX[e.kind] || FBOX.wolf, g = new T.Group(); g.add(f.root); f.root.rotation.y = e.kind === 'human' ? -PI / 2 + .55 : -.5; const c = shoot(g, { w, h, rx: .1, pad: 1.02, box: new T.Box3(V3(b[0], b[1], b[2]), V3(b[3], b[4], b[5])) }), u = c.toDataURL('image/webp', .9); f.dispose(); return u; }
   /* герой у вікні спорядження: дихає й поволі обертається */
-  let pvH = null, pvK = '', pvA = -PI / 2 + .5; const pvBox = new T.Box3(V3(-.6, -.02, -.6), V3(.6, 2.42, .6));
-  function preview(cv, look, dt, drag) { const k = JSON.stringify(look); if (k !== pvK) { if (pvH) pvH.dispose(); pvH = human(look); pvH.ph = 0; pvK = k; pvH.g = new T.Group(); pvH.g.add(pvH.root); } U.uT.value += dt; animHuman(pvH, {}, dt); pvA += drag || 0; pvH.root.rotation.y = pvA + .25 * Math.sin(U.uT.value * .5); const g = cv.getContext('2d'), c = shoot(pvH.g, { w: cv.width, h: cv.height, rx: .13, pad: .98, box: pvBox }); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); }
+  let pvH = null, pvK = '', pvA = -PI / 2 + .5; const pvBox = new T.Box3(V3(-.6, -.02, -.6), V3(.6, 2.42, .6)), faceBox = new T.Box3(V3(-.3, 1.2, -.3), V3(.3, 1.96, .3));
+  function preview(cv, look, dt, drag, face) { const k = JSON.stringify(look); if (k !== pvK) { if (pvH) pvH.dispose(); pvH = human(look); pvH.ph = 0; pvK = k; pvH.g = new T.Group(); pvH.g.add(pvH.root); } U.uT.value += dt; animHuman(pvH, {}, dt); pvA += drag || 0; pvH.root.rotation.y = pvA + .25 * Math.sin(U.uT.value * .5); const g = cv.getContext('2d'), c = shoot(pvH.g, { w: cv.width, h: cv.height, rx: .13, pad: .98, box: face ? faceBox : pvBox }); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c, 0, 0); }
 
   /* ---------- сцени історії ---------- */
   let tab = null;
