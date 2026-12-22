@@ -86,7 +86,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 
 /* ---------- збереження ---------- */
 function newGame() {
-  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, g3: 1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, g3: 1, g3v: 2, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
   p.ord = makeOrder(); p.rk = 0;
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
@@ -113,7 +113,7 @@ function normalizeSave(s) {
   n.lv = Math.round(num(s.lv, 1, MAXLV, 1)); n.xp = num(s.xp, 0, 1e12, 0); n.gold = Math.round(num(s.gold, 0, 1e12, 0));
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
-  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.g3 = s.g3 === 0 ? 0 : 1; n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
+  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.g3 = s.g3 === 0 && s.g3v === 2 ? 0 : 1; n.g3v = 2; n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
   n.ng = Math.max(0, Math.min(99, Math.round(+s.ng) || 0));
   n.look = s.look && typeof s.look === 'object' ? { s: Math.max(0, Math.min(3, Math.round(+s.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+s.look.h) || 0)), b: s.look.b ? 1 : 0 } : { s: 0, h: 0, b: 0 };
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false), vol: Math.max(.1, Math.min(1, +(s.snd && s.snd.vol) || 1)) };
@@ -176,6 +176,7 @@ const branchPts = b => b.skills.reduce((a, s) => a + skillRank(s.id), 0);
 function migrateUp(p) { if (p && !p.slotUp) { p.slotUp = {}; for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it && it.up) p.slotUp[sl] = Math.min(MAXUP, it.up | 0); } } if (p) { for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it) delete it.up; } (p.bag || []).forEach(i => delete i.up); } return p; }
 function hardenSave(p) {
   if (!p || typeof p !== 'object') return p;
+  if (p.g3v !== 2) { p.g3 = 1; p.g3v = 2; }   // збереження до v102 не мали g3, тож 3D у давніх гравців не вмикалося
   p.rk = Math.max(0, Math.min(RANKS.length - 1, Math.round(+p.rk) || 0)); if (p.maxStage != null && !(p.rk > 0) && +p.maxStage > 1) p.rk = Math.max(p.rk, Math.min(rankReq(Math.max(1, +p.maxStage | 0)), RANKS.length - 1));
   p.ng = Math.max(0, Math.min(99, Math.round(+p.ng) || 0));
   if (p.snd && typeof p.snd === 'object') p.snd.vol = Math.max(.1, Math.min(1, +p.snd.vol || 1));
@@ -1483,8 +1484,10 @@ let last = performance.now(), acc = 0, saveT = 0, achT = 0;
 let g3Load = null;
 function load3d() {
   if (typeof G3 !== 'undefined' && G3) return Promise.resolve();
-  if (g3Load) return g3Load; const one = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + (VER === '?' ? '' : '?v=' + VER); s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-  return g3Load = one('three.min.js').then(() => one('biomes3d.js')).then(() => one('scene3d.js')).then(() => { if (typeof G3 === 'undefined' || !G3) throw new Error('webgl'); }).catch(() => { P.g3 = 0; g3Load = null; save(); toast('3D на цьому пристрої не запустилося: лишаю звичайну графіку', 'dim'); });
+  if (g3Load) return g3Load; const one = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + (VER === '?' ? '' : '?v=' + VER); s.onload = ok; s.onerror = () => { s.remove(); no(new Error('net')); }; document.head.appendChild(s); });
+  const get = (src, n = 0) => one(src).catch(e => { if (n > 2) throw e; return new Promise(ok => setTimeout(ok, 1500 * (n + 1))).then(() => get(src, n + 1)); });
+  /* збій не чіпає вибір гравця (P.g3): 3D спробує запуститися наступного разу */
+  return g3Load = get('three.min.js').then(() => get('biomes3d.js')).then(() => get('scene3d.js')).then(() => { if (typeof G3 === 'undefined' || !G3) throw new Error('webgl'); }).catch(e => { const net = e && e.message === 'net'; if (net) g3Load = null; toast(net ? '3D не завантажилося через зв’язок: поки що звичайна графіка' : '3D на цьому пристрої не запустилося: лишаю звичайну графіку', 'dim'); });
 }
 function snapPos() { if (typeof G3 !== 'undefined' && G3 && G3.on) G3.snap(R); }
 let perfN = 0, perfSum = 0, perfDone = false;

@@ -21,6 +21,7 @@ const G3 = (() => {
   const cv2 = document.getElementById('cv'); cv2.parentNode.insertBefore(cv3, cv2);
   let ren; try { ren = new T.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); } catch (e) { cv3.remove(); return null; }
   let lost = false; cv3.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+  cv3.addEventListener('webglcontextrestored', () => { lost = false; });   // телефон повернув відеопам'ять після згортання
   ren.outputEncoding = T.LinearEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(48, 1, .2, 700);
   const coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
