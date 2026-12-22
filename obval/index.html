@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Лінія обвалу</title>
+<meta name="description" content="3D-аркада: знайдіть слабке місце споруди, влучте й подивіться, як вона складається. Десять локацій, тридцять метальників.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1c2430">
+<meta property="og:title" content="Лінія обвалу">
+<meta property="og:description" content="3D-аркада про влучні кидки й гарні обвали.">
+<meta property="og:image" content="https://oleksandrrudyk33-cyber.github.io/menu/obval.webp">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/dela-gothic-one-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Dela;src:url(fonts/dela-gothic-one-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap}
+@font-face{font-family:Dela;src:url(fonts/dela-gothic-one-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
+@font-face{font-family:Golos;font-weight:400 900;src:url(fonts/golos-text-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap}
+@font-face{font-family:Golos;font-weight:400 900;src:url(fonts/golos-text-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
+:root{color-scheme:dark;--ink:#fff6e6;--dim:#cfd3d6;--slab:rgba(24,30,40,.82);--slab2:rgba(255,246,230,.1);--hot:#ffa22e;--hot2:#c4600c;--dark:#2a1503;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#1c2430;color:var(--ink);font:500 16px/1.35 Golos,"Segoe UI",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .5s}.ready canvas{opacity:1}
+h1,h2,h3{font-family:Dela,Golos,sans-serif;font-weight:400;margin:0;line-height:1.08}p{margin:0}
+button{font:700 16px/1.1 Golos,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--slab2);border:0;border-radius:5px;min-height:48px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}button:disabled{opacity:.5;cursor:default;transform:none}
+button.main{font:400 19px/1 Dela,Golos,sans-serif;color:var(--dark);background:var(--hot);box-shadow:0 5px 0 var(--hot2)}button.main:active{transform:translateY(4px);box-shadow:0 1px 0 var(--hot2)}
+.wrap{position:fixed;inset:0;max-width:620px;margin:0 auto;pointer-events:none}
+.wrap>*{pointer-events:auto}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(10px + var(--st)) 14px 0;display:flex;gap:10px;align-items:flex-start;pointer-events:none;text-shadow:0 1px 3px rgba(10,14,20,.8),0 0 16px rgba(10,14,20,.5)}
+#top>div:first-child{flex:1}#top h2{font-size:19px;margin-top:2px;text-wrap:balance}#num{font-size:13px;font-weight:700}
+.ico{width:46px;height:46px;min-height:46px;padding:0;background:var(--slab);pointer-events:auto;flex:none}.ico svg{width:23px;height:23px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#snd.off .w{display:none}#snd:not(.off) .x{display:none}
+#bar{position:relative;height:10px;margin:9px 0 0;background:rgba(18,23,31,.62);border-radius:2px;max-width:330px}
+#bar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--hot);border-radius:2px;transform-origin:0 0;transform:scaleX(0);transition:transform .35s}
+#bar b{position:absolute;top:-6px;width:22px;height:22px;margin-left:-11px}
+.star{display:block;width:100%;height:100%;fill:#59606b;stroke:#161b23;stroke-width:1.6;stroke-linejoin:round}.on>.star,.star.on{fill:#ffd23f}
+#cnt{font-size:14px;font-weight:600;margin-top:9px;font-variant-numeric:tabular-nums}
+#pops b{position:absolute;left:0;top:0;font:400 24px/1 Dela,sans-serif;white-space:nowrap;color:var(--ink);-webkit-text-stroke:5px #1d140c;paint-order:stroke fill;pointer-events:none;animation:pop 1.15s ease-out forwards}
+#pops b.big{font-size:34px;color:#ffc24a;animation-duration:1.7s}#pops b.cr{font-size:18px;color:#ffd9a8}
+@keyframes pop{0%{opacity:0;margin-top:18px}14%{opacity:1;margin-top:0}65%{opacity:1}100%{opacity:0;margin-top:-54px}}
+#bot{position:absolute;left:12px;right:12px;bottom:calc(16px + var(--sb));display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px}
+#bot button{min-height:62px}#shopB{background:var(--slab);text-align:left;padding:8px 14px;position:relative}#shopB span{display:block;font-size:14px;font-weight:600;color:#ffcf7a;margin-top:5px;font-variant-numeric:tabular-nums}
+#shopB.can::after{content:"";position:absolute;right:10px;top:10px;width:11px;height:11px;border-radius:50%;background:var(--hot)}
+#fire{font-size:21px;touch-action:none}
+#hint{position:absolute;left:12px;right:12px;bottom:calc(90px + var(--sb));display:flex;gap:8px;align-items:center;pointer-events:none}
+#hint p{flex:1;font-size:15px;font-weight:600;line-height:1.25;text-shadow:0 1px 3px rgba(10,14,20,.9),0 0 14px rgba(10,14,20,.6)}#hint .hot{color:#ffc24a}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1e2632;border-radius:12px 12px 0 0;padding:16px 14px calc(16px + var(--sb));max-height:100%;overflow:auto;overscroll-behavior:contain;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}.head h3{font-size:22px}.head .ico{background:var(--slab2)}
+#strip{display:flex;gap:7px;overflow-x:auto;margin:12px -14px 0;padding:2px 14px 8px;scrollbar-width:none;touch-action:pan-x}#strip::-webkit-scrollbar{display:none}
+#strip button{flex:none;width:50px;height:50px;padding:0;font:400 16px/1 Dela,sans-serif;font-variant-numeric:tabular-nums}#strip button.sel{background:var(--ink);color:#1e2632}#strip button.lock{opacity:.45}#strip button.use{box-shadow:inset 0 -4px 0 var(--hot)}
+#mName{font-size:20px;margin-top:8px}#mInfo{font-size:14.5px;color:var(--dim);margin-top:4px}
+#take{width:100%;margin-top:12px}
+.up{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;margin-top:7px;min-height:54px;padding:8px 14px}.up small{font-size:13.5px;font-weight:500;color:var(--dim);grid-column:1}.up em{font:400 17px/1 Dela,sans-serif;font-style:normal;grid-column:2;grid-row:1/3;color:#ffcf7a;white-space:nowrap}
+.up span{font-size:16px}.up i{display:inline-block;width:11px;height:8px;margin-left:3px;border-radius:1px;background:rgba(255,246,230,.2)}.up i.f{background:var(--hot)}
+#upT{margin-top:14px;font-size:14.5px;font-weight:600;color:var(--dim)}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#list button{min-height:84px;text-align:left;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-size:15.5px;line-height:1.15;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75)}#list button:disabled{opacity:.42;filter:saturate(.35)}#list button.cur{outline:3px solid var(--hot);outline-offset:-3px}
+.stars{display:flex;gap:3px}.stars>*{width:20px;height:20px}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(34px + var(--st)) 20px calc(26px + var(--sb));pointer-events:none}#title button{pointer-events:auto}
+.logo{position:relative;font-size:min(15.2vw,84px);line-height:.96;letter-spacing:-.01em;text-shadow:0 2px 14px rgba(20,14,8,.45)}
+.logo span{display:block}.logo .b{color:#ffb648;transform:translate(16px,10px) rotate(3deg);transform-origin:0 0}.logo svg{position:absolute;left:0;top:.82em;width:5.6em;height:.42em;fill:none}
+#title p{font-size:18px;font-weight:600;line-height:1.35;text-shadow:0 1px 3px rgba(10,14,20,.9),0 0 18px rgba(10,14,20,.7);max-width:420px;margin-bottom:16px}
+#title .row{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}#title .row button{min-height:62px}#title .alt{background:var(--slab)}
+#win{text-align:center;padding-top:22px}#win h3{font-size:27px}#win .stars{justify-content:center;gap:10px;margin:14px 0 6px}#win .stars>*{width:58px;height:58px}#win .stars .on{animation:st .5s backwards cubic-bezier(.2,1.6,.4,1)}@keyframes st{from{transform:scale(0) rotate(-60deg)}}
+#winT{font-size:16px;color:var(--dim);max-width:400px;margin:8px auto 0}#win .row{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:18px}
+#toast{position:absolute;left:14px;right:14px;top:calc(124px + var(--st));text-align:center;font:400 19px/1.2 Dela,sans-serif;color:#ffd98a;-webkit-text-stroke:5px #1d140c;paint-order:stroke fill;pointer-events:none;opacity:0;transition:opacity .3s}#toast.on{opacity:1}
+#msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px}.ready #msg{display:none}
+@media (max-height:700px){#strip button{width:44px;height:44px;min-height:44px}.up{min-height:46px;padding:5px 12px;margin-top:5px}#mInfo{font-size:13.5px}#upT{margin-top:9px;font-size:13.5px}.sheet{padding-top:10px}#strip{margin-top:6px}#take{margin-top:8px;min-height:44px}#list button{min-height:70px}}
+@media (max-height:560px) and (min-width:700px){.wrap{max-width:none}#bot{left:auto;width:360px}#hint{left:auto;width:360px}.sheet{left:auto;width:400px;height:100%;border-radius:0}#title{max-width:420px}.logo{font-size:52px}#title p{font-size:15px}}
+@media (min-width:900px) and (min-height:561px){.sheet{bottom:20px;border-radius:12px}}
+@media (prefers-reduced-motion:reduce){.sheet,#win .stars .on{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Гра «Лінія обвалу»"></canvas>
+<div id="msg">Складаємо камінь до каменя…</div>
+<div class="wrap" id="ui" hidden>
+  <div id="play" hidden>
+    <div id="top">
+      <div><div id="num"></div><h2 id="name"></h2><div id="bar"><i></i><b id="s2"></b><b id="s3"></b></div><div id="cnt"></div></div>
+      <button class="ico" id="mapB" aria-label="Локації"><svg viewBox="0 0 24 24"><path d="M9 4 3.5 6.5v13L9 17l6 3 5.5-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/></svg></button>
+      <button class="ico" id="snd" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="w" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+    </div>
+    <div id="hint"><p id="tip" aria-live="polite"></p><button class="ico" id="find" aria-label="Наступна деталь"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg></button><button class="ico" id="cam" aria-label="Інший ракурс"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.800M20 3v4.5h-4.5"/></svg></button></div>
+    <div id="bot"><button id="shopB">Майстерня<span id="coins"></span></button><button id="fire" class="main">Запустити</button></div>
+  </div>
+  <div id="title">
+    <h1 class="logo" aria-label="Лінія обвалу"><span aria-hidden="true">Лінія</span><span class="b" aria-hidden="true">обвалу</span></h1>
+    <div><p>Влучте в опору, і решта складеться сама. Десять споруд, тридцять метальників.</p><div class="row"><button id="go" class="main">Грати</button><button id="go2" class="alt">Локації</button></div></div>
+  </div>
+  <div id="shop" class="sheet" hidden>
+    <div class="head"><h3>Майстерня <span id="sc"></span></h3><button class="ico" data-close aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div id="strip"></div><h3 id="mName"></h3><p id="mInfo"></p><button id="take" class="main"></button>
+    <p id="upT"></p><div id="ups"></div>
+  </div>
+  <div id="maps" class="sheet" hidden>
+    <div class="head"><h3>Локації</h3><button class="ico" data-close aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div id="list"></div><button id="again" style="width:100%;margin-top:10px">Почати цю локацію знову</button>
+  </div>
+  <div id="win" class="sheet" hidden><h3 id="winH"></h3><div class="stars" id="winS"></div><p id="winT"></p><div class="row"><button id="wAgain">Ще раз</button><button id="wNext" class="main">Далі</button></div></div>
+  <div id="toast"></div><div id="pops"></div>
+</div>
+<script src="game.js?v=1"></script>
+</body>
+</html>
