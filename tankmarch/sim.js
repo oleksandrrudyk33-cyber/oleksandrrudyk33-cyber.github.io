@@ -91,6 +91,11 @@ const ABIL={
 const EVO={t84:{cost:150,tier:1},leo4:{cost:190,tier:1},m1a1:{cost:260,tier:2},leo6:{cost:280,tier:2}};
 const TIER={t64:0,t84:1,leo4:1,m1a1:2,leo6:2};
 
+/* плавніша складність за локаціями: dot множить паузу між пострілами ДОТів, arty паузу між обстрілами, n кількість снарядів у обстрілі.
+   Підібрано прогонами ботів: без цього Курськ, де вперше з’являються арта й танки, був важчий за три наступні локації. */
+const EASE=[{},{},{dot:1.2,arty:1.7,n:3},{arty:1.25},{},{},{}];
+const ease=(k,d)=>{const v=EASE[G.loc][k];return v===undefined?d:v;};
+
 /* дорога петляє однаково в правилах і в малюнку */
 const roadX=y=>70*Math.sin(y/900)+35*Math.sin(y/310+1);
 /* ================= стан ================= */
@@ -388,7 +393,7 @@ function updateEnemies(dt,S){
     break;}
    case'bunker':{
     e.tur=ang;e.cd-=dt;
-    if(d<560&&e.cd<=0&&!sm){e.cd=rnd(4,5.5);const t2=d/780,a=Math.atan2(dy+Math.sin(th)*tv*t2,dx+Math.cos(th)*tv*t2)+rnd(-.05,.05);
+    if(d<560&&e.cd<=0&&!sm){e.cd=rnd(4,5.5)*ease('dot',1);const t2=d/780,a=Math.atan2(dy+Math.sin(th)*tv*t2,dx+Math.cos(th)*tv*t2)+rnd(-.05,.05);
      G.proj.push({k:'ap',own:0,x:e.x+Math.cos(a)*34,y:e.y+Math.sin(a)*34,vx:Math.cos(a)*780,vy:Math.sin(a)*780,life:1.4,dmg:55,pen:380,kind:'kin',r:5,src:'ap'});
      fxExp(e.x+Math.cos(a)*34,e.y+Math.sin(a)*34,12,'#ffe0a0');SFX.shot();say(cmdr(),'ДОТ б’є прямою наводкою!','y','dot');}
     break;}
@@ -626,7 +631,7 @@ function updateDirector(dt){
    else if(t==='hog'){const c=aheadPos(780,950,.3),n=rint(5,8),gap=rint(0,n-1);for(let i=0;i<n;i++){if(i===gap||i===gap+1)continue;spawnEnemy('hog',clamp(c.x+(i-n/2)*40,-620,620),c.y+rnd(-10,10));}}
   }
  }
- if(L>=2){G.artyT-=dt;if(G.artyT<=0){G.artyT=rnd(13,20);const n=3+Math.floor(L/2),px=T.x+Math.cos(T.hull)*T.v*2,py=T.y+Math.sin(T.hull)*T.v*2;
+ if(L>=2){G.artyT-=dt;if(G.artyT<=0){G.artyT=rnd(13,20)*ease('arty',1);const n=ease('n',3+Math.floor(L/2)),px=T.x+Math.cos(T.hull)*T.v*2,py=T.y+Math.sin(T.hull)*T.v*2;
   for(let i=0;i<n;i++)G.arty.push({x:clamp(px+rnd(-130,130),-620,620),y:py+rnd(-130,130),t:1.7+i*.35,r:85});say(cmdr(),'Арта! Вивалюймо з-під обстрілу!','w','arty');banner('АРТОБСТРІЛ!','#ff6040');SFX.warn();}}
 }
 function checkProgress(dt){
@@ -651,7 +656,7 @@ function update(dt){
 
 /* ================= етапи гри ================= */
 function enterLoc(i){
- G.loc=i;G.enemies=[];G.proj=[];G.mines=[];G.arty=[];G.smokes=[];G.crates=[];G.fires=[];G.drones=[];G.spawnT=3;G.artyT=14;G.locKills=0;G.minesSeen=false;
+ G.loc=i;G.enemies=[];G.proj=[];G.mines=[];G.arty=[];G.smokes=[];G.crates=[];G.fires=[];G.drones=[];G.spawnT=3;G.artyT=14*ease('arty',1);G.locKills=0;G.minesSeen=false;
  G.lineBuilt=false;G.lineBroken=false;G.lineObjs=[];G.lineEndY=-(i+1)*LEN+90;G.objTotal=0;G.objLeft=0;G.endT=2.5;formUp();
  const L=LOCS[i];say('Маршрут',`${L.reg}: ${L.n}. Вперед!`,'y');banner(`${L.n.toUpperCase()}`,'#e8f0a0');
 }

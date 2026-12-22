@@ -151,12 +151,13 @@ function updDecor(z) {
     for (const k in dpool) if (k !== 'tuft' && k !== 'sunfl') dpool[k].instanceMatrix.needsUpdate = true; for (const m of farPools) m.instanceMatrix.needsUpdate = true; for (const k in dpool) dpool[k].visible = dpool[k].count > 0 || k === 'tuft' || k === 'sunfl';
   }
 }
+let grassK = 1; // частка трави, менша на слабких телефонах
 function updGrass(x, z) {
   const S = 2.7, kx = Math.round(x / 6), kz = Math.round(z / 6), key = kx * 9973 + kz; if (key === tufKey) return; tufKey = key; const t = dpool.tuft, f = dpool.sunfl; t.count = f.count = 0; const L = G.loc;
   for (let j = Math.floor((kz * 6 - 62) / S); j <= (kz * 6 + 12) / S; j++) for (let i = Math.floor((kx * 6 - 44) / S); i <= (kx * 6 + 44) / S; i++) {
     const q = h2(i, j), X = (i + h2(i, j + 5e3)) * S, Z = (j + h2(i + 5e3, j)) * S; if (Math.abs(X - roadW(Z)) < lk().rw + 1.5 || Math.abs(X) > 90) continue; const ty = cellType(Math.floor(X / CM), Math.floor(Z / CM), L);
     if (ty === 3 && q < .8) { if (crushed(X, Z)) continue; put(f, m4.compose(v1.set(X, H(X, Z) - .05, Z), qt.setFromEuler(eu.set(0, q * 9, 0)), v2.setScalar(.85 + q * .4))); }
-    else if (ty === 0 && q < (lk().city ? .3 : lk().snow ? .45 : .72)) put(t, m4.compose(v1.set(X, H(X, Z) - .06, Z), qt.setFromEuler(eu.set(0, q * 9, 0)), v2.set(1.2 + q, .8 + h2(i, j + 9e3) * .8, 1.2 + q)));
+    else if (ty === 0 && q < (lk().city ? .3 : lk().snow ? .45 : .72) * grassK) put(t, m4.compose(v1.set(X, H(X, Z) - .06, Z), qt.setFromEuler(eu.set(0, q * 9, 0)), v2.set(1.2 + q, .8 + h2(i, j + 9e3) * .8, 1.2 + q)));
   }
   t.instanceMatrix.needsUpdate = f.instanceMatrix.needsUpdate = true;
 }

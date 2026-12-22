@@ -180,8 +180,11 @@ function marks() {
 }
 
 /* ---------- кадр ---------- */
-let dpr = Math.min(window.devicePixelRatio || 1, touchMode ? 1.6 : 2);
-function resize() { W = canvas.clientWidth || innerWidth; Hh = canvas.clientHeight || innerHeight; ren.setPixelRatio(dpr); ren.setSize(W, Hh, false); eye.aspect = W / Math.max(1, Hh); eye.updateProjectionMatrix(); hd = Math.min(window.devicePixelRatio || 1, 1.5); hc.width = Math.round(W * hd); hc.height = Math.round(Hh * hd); }
+const DPR0 = Math.min(window.devicePixelRatio || 1, touchMode ? 1.6 : 2); let dpr = DPR0, hdMax = 1.5;
+/* щаблі якості від повної до найлегшої: [частка роздільності, тінь раз на N кадрів (0 без тіні), трава, різкість позначок] */
+const QL = [[1, 1, 1, 1.5], [.85, 2, 1, 1.5], [.74, 2, .7, 1.25], [.64, 2, .5, 1], [.55, 3, .4, 1], [.46, 0, .3, 1]]; let qLvl = 0, shN = 1, shI = 0;
+function setQ(n) { qLvl = clamp(n, 0, QL.length - 1); const q = QL[qLvl]; dpr = Math.min(DPR0, Math.max(.7, DPR0 * q[0])); shN = q[1]; sun.castShadow = shN > 0; grassK = q[2]; tufKey = null; hdMax = q[3]; resize(); }
+function resize() { W = canvas.clientWidth || innerWidth; Hh = canvas.clientHeight || innerHeight; ren.setPixelRatio(dpr); ren.setSize(W, Hh, false); eye.aspect = W / Math.max(1, Hh); eye.updateProjectionMatrix(); hd = Math.min(window.devicePixelRatio || 1, hdMax); hc.width = Math.round(W * hd); hc.height = Math.round(Hh * hd); }
 const mouse = { x: 0, y: 0, seen: false };
 function frame3(dt) {
   clock += dt; U.uT.value = clock; const T0 = G.T;
@@ -205,7 +208,7 @@ function frame3(dt) {
   // фари вночі та в туман
   { const n = lk().night ? 1 : lk().rain ? .25 : 0; U.uHeadI.value = G.state === 'over' ? 0 : n; if (n) { const co = Math.cos(T.hull), si = Math.sin(T.hull); U.uHeadP.value.set(hero.g.position.x - co * 1, hero.g.position.y + 2.6, hero.g.position.z - si * 1); U.uHeadD.value.set(co, -.1, si).normalize(); if (lk().night) for (const s of [-1, 1]) glow(hero.g.position.x + co * 3.3 - si * s * 1.1, hero.g.position.y + 1.4, hero.g.position.z + si * 3.3 + co * s * 1.1, 2.2, [1, .9, .65], .8); } }
   if (skyline.visible) skyline.position.set(roadW(X(G.T.y) - 160) * .5 + 8, -6, X(G.T.y) - 430);
-  camera(dt); ren.setViewport(0, 0, W, Hh); ren.clear(); ren.render(scene, eye);
+  camera(dt); if (shN) { ren.shadowMap.autoUpdate = false; if (shI++ % shN === 0) ren.shadowMap.needsUpdate = true; } ren.setViewport(0, 0, W, Hh); ren.clear(); ren.render(scene, eye);
   const box = $('cutBox'); if (!box.offsetParent) { /* сховано */ } else cut.draw(box.getBoundingClientRect(), document.body.classList.contains('big'), clock, dt);
   marks(); snd.tick(G.state === 'play' && !paused, clamp(Math.abs(T.v) / 105, 0, 1), clamp(Math.abs(T.v) / 105 + (T.v ? .1 : 0), 0, 1), G.lineBuilt && !G.lineBroken ? 1 : .2);
 }
