@@ -264,33 +264,33 @@ const LEGEND_NAMES = {
 
 /* ===== Підсилення в дорозі (діють до кінця рівня) ===== */
 const PERKS = [
-  { id: 'perun', n: 'Благословення Перуна', d: '+25% до атаки', ic: 'sword', rar: 0, m: { atkPct: .25 } },
-  { id: 'dazh', n: 'Захист Дажбога', d: '+30% до захисту', ic: 'shield', rar: 0, m: { defPct: .30 } },
-  { id: 'oak', n: 'Дубова міць', d: '+25% до здоров\'я', ic: 'heart', rar: 0, m: { hpPct: .25 }, heal: .25 },
-  { id: 'strib', n: 'Вітер Стрибога', d: '+20% до швидкості атаки', ic: 'bolt', rar: 0, m: { spd: .20 } },
-  { id: 'wolf', n: 'Вовче чуття', d: '+12% до шансу крит. удару', ic: 'star', rar: 0, m: { crit: .12 } },
+  { id: 'perun', n: 'Благословення Перуна', d: '+25% до атаки', ic: 'swords', rar: 0, m: { atkPct: .25 } },
+  { id: 'dazh', n: 'Захист Дажбога', d: '+30% до захисту', ic: 'sun', rar: 0, m: { defPct: .30 } },
+  { id: 'oak', n: 'Дубова міць', d: '+25% до здоров\'я', ic: 'tree', rar: 0, m: { hpPct: .25 }, heal: .25 },
+  { id: 'strib', n: 'Вітер Стрибога', d: '+20% до швидкості атаки', ic: 'wind', rar: 0, m: { spd: .20 } },
+  { id: 'wolf', n: 'Вовче чуття', d: '+12% до шансу крит. удару', ic: 'wolf', rar: 0, m: { crit: .12 } },
   { id: 'march', n: 'Прудкий хід', d: '+30% до швидкості ходьби', ic: 'boot', rar: 0, m: { move: .30 } },
-  { id: 'honey', n: 'Хмільний мед', d: 'Миттєво відновлює 50% здоров\'я', ic: 'cup', rar: 0, heal: .5 },
-  { id: 'wagon', n: 'Купецька винагорода', d: 'Одразу додає золото', ic: 'coin', rar: 0, gold: 1 },
-  { id: 'wisdom', n: 'Мудрість волхва', d: '+60% до досвіду', ic: 'star', rar: 0, m: { xp: .6 } },
+  { id: 'honey', n: 'Хмільний мед', d: 'Миттєво відновлює 50% здоров\'я', ic: 'honey', rar: 0, heal: .5 },
+  { id: 'wagon', n: 'Купецька винагорода', d: 'Одразу додає золото', ic: 'coins', rar: 0, gold: 1 },
+  { id: 'wisdom', n: 'Мудрість волхва', d: '+60% до досвіду', ic: 'book', rar: 0, m: { xp: .6 } },
   { id: 'veles', n: 'Дари Велеса', d: '+40% золота та +15% удачі', ic: 'clover', rar: 1, m: { goldPct: .4, luck: .15 } },
   { id: 'mokosh', n: 'Милість Мокоші', d: 'Відновлює 2% здоров\'я щосекунди', ic: 'drop', rar: 1, m: { regenPct: .02 } },
-  { id: 'blood', n: 'Жага крові', d: '+8% життєкрадіжки', ic: 'heart', rar: 1, m: { lifesteal: .08 } },
-  { id: 'rage', n: 'Лють берсерка', d: '+60% до крит. шкоди', ic: 'sword', rar: 1, m: { critDmg: .6 } },
-  { id: 'thorn', n: 'Колючі обладунки', d: 'Повертає 30% отриманої шкоди', ic: 'shield', rar: 1, m: { thorns: .3 } },
-  { id: 'song', n: 'Бойова пісня дружини', d: '+12% до атаки, захисту й здоров\'я', ic: 'star', rar: 1, m: { atkPct: .12, defPct: .12, hpPct: .12 }, heal: .12 },
-  { id: 'charm', n: 'Щасливий оберіг', d: 'Наступні скриня й бос дадуть кращу здобич', ic: 'clover', rar: 1, flag: 'rarBoost' },
-  { id: 'swarog', n: 'Дар Сварога', d: '+50% до атаки, +30% до захисту', ic: 'sword', rar: 2, m: { atkPct: .5, defPct: .3 } },
-  { id: 'second', n: 'Друге дихання', d: 'Раз за рівень: смертельний удар лишає тебе живим і лікує 40%', ic: 'heart', rar: 2, flag: 'revive' },
-  { id: 'storm', n: 'Грім і блискавка', d: '+35% до швидкості атаки, +15% до крит. шансу', ic: 'bolt', rar: 2, m: { spd: .35, crit: .15 } },
-  { id: 'swift', n: 'Стрімкий натиск', d: '+25% до швидкості атаки, +20% до швидкості ходьби', ic: 'boot', rar: 0, m: { spd: .25, move: .2 } },
-  { id: 'vein', n: 'Золота жила', d: '+80% до здобутого золота', ic: 'coin', rar: 0, m: { goldPct: .8 } },
-  { id: 'fury', n: 'Гнів предків', d: '+40% до крит. шкоди, +8% до крит. шансу', ic: 'sword', rar: 1, m: { critDmg: .4, crit: .08 } },
-  { id: 'will', n: 'Залізна воля', d: '+45% до захисту, +10% до здоров\'я', ic: 'shield', rar: 1, m: { defPct: .45, hpPct: .1 }, heal: .1 },
-  { id: 'grip', n: 'Вовча хватка', d: '+15% до атаки, +5% життєкрадіжки', ic: 'heart', rar: 1, m: { atkPct: .15, lifesteal: .05 } },
-  { id: 'chron', n: 'Книга літописця', d: '+100% до досвіду, +10% удачі', ic: 'star', rar: 1, m: { xp: 1, luck: .1 } },
-  { id: 'dragon', n: 'Дух змієборця', d: '+35% атаки, +35% крит. шкоди, +10% життєкрадіжки', ic: 'sword', rar: 2, m: { atkPct: .35, critDmg: .35, lifesteal: .1 } },
-  { id: 'kin', n: 'Заступництво предків', d: '+40% здоров\'я, +20% захисту, 1% відновлення за секунду', ic: 'heart', rar: 2, m: { hpPct: .4, defPct: .2, regenPct: .01 }, heal: .4 }
+  { id: 'blood', n: 'Жага крові', d: '+8% життєкрадіжки', ic: 'blood', rar: 1, m: { lifesteal: .08 } },
+  { id: 'rage', n: 'Лють берсерка', d: '+60% до крит. шкоди', ic: 'rage', rar: 1, m: { critDmg: .6 } },
+  { id: 'thorn', n: 'Колючі обладунки', d: 'Повертає 30% отриманої шкоди', ic: 'thorn', rar: 1, m: { thorns: .3 } },
+  { id: 'song', n: 'Бойова пісня дружини', d: '+12% до атаки, захисту й здоров\'я', ic: 'horn', rar: 1, m: { atkPct: .12, defPct: .12, hpPct: .12 }, heal: .12 },
+  { id: 'charm', n: 'Щасливий оберіг', d: 'Наступні скриня й бос дадуть кращу здобич', ic: 'rune', rar: 1, flag: 'rarBoost' },
+  { id: 'swarog', n: 'Дар Сварога', d: '+50% до атаки, +30% до захисту', ic: 'anvil', rar: 2, m: { atkPct: .5, defPct: .3 } },
+  { id: 'second', n: 'Друге дихання', d: 'Раз за рівень: смертельний удар лишає тебе живим і лікує 40%', ic: 'phoenix', rar: 2, flag: 'revive' },
+  { id: 'storm', n: 'Грім і блискавка', d: '+35% до швидкості атаки, +15% до крит. шансу', ic: 'storm', rar: 2, m: { spd: .35, crit: .15 } },
+  { id: 'swift', n: 'Стрімкий натиск', d: '+25% до швидкості атаки, +20% до швидкості ходьби', ic: 'swift', rar: 0, m: { spd: .25, move: .2 } },
+  { id: 'vein', n: 'Золота жила', d: '+80% до здобутого золота', ic: 'vein', rar: 0, m: { goldPct: .8 } },
+  { id: 'fury', n: 'Гнів предків', d: '+40% до крит. шкоди, +8% до крит. шансу', ic: 'fang', rar: 1, m: { critDmg: .4, crit: .08 } },
+  { id: 'will', n: 'Залізна воля', d: '+45% до захисту, +10% до здоров\'я', ic: 'will', rar: 1, m: { defPct: .45, hpPct: .1 }, heal: .1 },
+  { id: 'grip', n: 'Вовча хватка', d: '+15% до атаки, +5% життєкрадіжки', ic: 'paw', rar: 1, m: { atkPct: .15, lifesteal: .05 } },
+  { id: 'chron', n: 'Книга літописця', d: '+100% до досвіду, +10% удачі', ic: 'chron', rar: 1, m: { xp: 1, luck: .1 } },
+  { id: 'dragon', n: 'Дух змієборця', d: '+35% атаки, +35% крит. шкоди, +10% життєкрадіжки', ic: 'flame', rar: 2, m: { atkPct: .35, critDmg: .35, lifesteal: .1 } },
+  { id: 'kin', n: 'Заступництво предків', d: '+40% здоров\'я, +20% захисту, 1% відновлення за секунду', ic: 'banner', rar: 2, m: { hpPct: .4, defPct: .2, regenPct: .01 }, heal: .4 }
 ];
 const PERK_RAR = [
   { name: 'Дар', color: '#d8c9a3' },
@@ -306,11 +306,11 @@ const PERK_EVENTS = [
 ];
 
 const FORK_OPTIONS = [
-  { n: 'Битий шлях', d: 'Менше ворогів. Здобич звичайна.', enemyMul: .7, goldMul: 1, drop: 1, chests: 0, boost: 0, ic: 'boot' },
-  { n: 'Глуха стежка', d: 'Більше ворогів, але +60% золота й частіший лут.', enemyMul: 1.4, goldMul: 1.6, drop: 1.7, chests: 0, boost: 0, ic: 'clover' },
-  { n: 'Курган зі скарбом', d: 'Дві додаткові скрині, та сторожа лютує.', enemyMul: 1.3, goldMul: 1, drop: 1, chests: 2, boost: 1, ic: 'coin' },
-  { n: 'Вовче лігво', d: 'Багато ворогів, але +50% золота й подвійний лут.', enemyMul: 1.8, goldMul: 1.5, drop: 2, chests: 0, boost: 1, ic: 'sword' },
-  { n: 'Тиха переправа', d: 'Мало ворогів і відпочинок: +35% здоров\'я.', enemyMul: .55, goldMul: .8, drop: 1, chests: 0, boost: 0, heal: .35, ic: 'drop' }
+  { n: 'Битий шлях', d: 'Менше ворогів. Здобич звичайна.', enemyMul: .7, goldMul: 1, drop: 1, chests: 0, boost: 0, ic: 'crossroad' },
+  { n: 'Глуха стежка', d: 'Більше ворогів, але +60% золота й частіший лут.', enemyMul: 1.4, goldMul: 1.6, drop: 1.7, chests: 0, boost: 0, ic: 'tree' },
+  { n: 'Курган зі скарбом', d: 'Дві додаткові скрині, та сторожа лютує.', enemyMul: 1.3, goldMul: 1, drop: 1, chests: 2, boost: 1, ic: 'kurgan' },
+  { n: 'Вовче лігво', d: 'Багато ворогів, але +50% золота й подвійний лут.', enemyMul: 1.8, goldMul: 1.5, drop: 2, chests: 0, boost: 1, ic: 'wolf' },
+  { n: 'Тиха переправа', d: 'Мало ворогів і відпочинок: +35% здоров\'я.', enemyMul: .55, goldMul: .8, drop: 1, chests: 0, boost: 0, heal: .35, ic: 'raft' }
 ];
 
 /* ===== Вороги ===== */
@@ -603,39 +603,39 @@ const BIOMES = {
 /* ===== Дерево навичок: 1 очко за кожен рівень героя ===== */
 const SKILL_TREE = [
   { id: 'war', n: 'Воїн', d: 'Атака, швидкість і крит', color: '#e0504a', skills: [
-    { id: 'str', n: 'Міцна рука', ic: 'sword', max: 5, tier: 0, m: { atkPct: .03 }, d: '+3% до атаки' },
-    { id: 'aim', n: 'Влучний удар', ic: 'star', max: 5, tier: 0, m: { crit: .015 }, d: '+1,5% до шансу крит. удару' },
-    { id: 'fury', n: 'Лють', ic: 'sword', max: 5, tier: 1, m: { critDmg: .06 }, d: '+6% до крит. шкоди' },
+    { id: 'str', n: 'Міцна рука', ic: 'might', max: 5, tier: 0, m: { atkPct: .03 }, d: '+3% до атаки' },
+    { id: 'aim', n: 'Влучний удар', ic: 'target', max: 5, tier: 0, m: { crit: .015 }, d: '+1,5% до шансу крит. удару' },
+    { id: 'fury', n: 'Лють', ic: 'rage', max: 5, tier: 1, m: { critDmg: .06 }, d: '+6% до крит. шкоди' },
     { id: 'haste', n: 'Швидкі руки', ic: 'bolt', max: 5, tier: 1, m: { spd: .025 }, d: '+2,5% до швидкості атаки' },
-    { id: 'blood', n: 'Кров ворога', ic: 'heart', max: 5, tier: 2, m: { lifesteal: .008 }, d: '+0,8% життєкрадіжки' },
-    { id: 'wrath', n: 'Перунів гнів', ic: 'bolt', max: 3, tier: 3, m: { atkPct: .08, critDmg: .08 }, d: '+8% до атаки та крит. шкоди' }
+    { id: 'blood', n: 'Кров ворога', ic: 'blood', max: 5, tier: 2, m: { lifesteal: .008 }, d: '+0,8% життєкрадіжки' },
+    { id: 'wrath', n: 'Перунів гнів', ic: 'storm', max: 3, tier: 3, m: { atkPct: .08, critDmg: .08 }, d: '+8% до атаки та крит. шкоди' }
   ] },
   { id: 'def', n: 'Захисник', d: 'Живучість і захист', color: '#4aa3ff', skills: [
-    { id: 'skin', n: 'Товста шкіра', ic: 'shield', max: 5, tier: 0, m: { defPct: .03 }, d: '+3% до захисту' },
-    { id: 'vital', n: 'Міцне здоров\'я', ic: 'heart', max: 5, tier: 0, m: { hpPct: .03 }, d: '+3% до здоров\'я' },
-    { id: 'recover', n: 'Відновлення', ic: 'drop', max: 5, tier: 1, m: { regenPct: .003 }, d: '+0,3% здоров\'я щосекунди (у бою — менше)' },
-    { id: 'thorns', n: 'Колючий щит', ic: 'shield', max: 5, tier: 1, m: { thorns: .04 }, d: 'Повертає +4% шкоди нападнику' },
-    { id: 'iron', n: 'Незламність', ic: 'shield', max: 5, tier: 2, m: { dmgRed: .02 }, d: '−2% отриманої шкоди' },
-    { id: 'phoenix', n: 'Друге життя', ic: 'cup', max: 1, tier: 3, flag: 'revive', d: 'Раз за рівень: смертельний удар лишає живим і лікує 40%' }
+    { id: 'skin', n: 'Товста шкіра', ic: 'skin', max: 5, tier: 0, m: { defPct: .03 }, d: '+3% до захисту' },
+    { id: 'vital', n: 'Міцне здоров\'я', ic: 'vital', max: 5, tier: 0, m: { hpPct: .03 }, d: '+3% до здоров\'я' },
+    { id: 'recover', n: 'Відновлення', ic: 'regen', max: 5, tier: 1, m: { regenPct: .003 }, d: '+0,3% здоров\'я щосекунди (у бою — менше)' },
+    { id: 'thorns', n: 'Колючий щит', ic: 'thorn', max: 5, tier: 1, m: { thorns: .04 }, d: 'Повертає +4% шкоди нападнику' },
+    { id: 'iron', n: 'Незламність', ic: 'will', max: 5, tier: 2, m: { dmgRed: .02 }, d: '−2% отриманої шкоди' },
+    { id: 'phoenix', n: 'Друге життя', ic: 'phoenix', max: 1, tier: 3, flag: 'revive', d: 'Раз за рівень: смертельний удар лишає живим і лікує 40%' }
   ] },
   { id: 'loot', n: 'Здобич', d: 'Золото, досвід і лут', color: '#e0b93b', skills: [
-    { id: 'gold', n: 'Золота жилка', ic: 'coin', max: 5, tier: 0, m: { goldPct: .04 }, d: '+4% золота' },
-    { id: 'learn', n: 'Допитливість', ic: 'star', max: 5, tier: 0, m: { xp: .04 }, d: '+4% досвіду' },
+    { id: 'gold', n: 'Золота жилка', ic: 'coins', max: 5, tier: 0, m: { goldPct: .04 }, d: '+4% золота' },
+    { id: 'learn', n: 'Допитливість', ic: 'book', max: 5, tier: 0, m: { xp: .04 }, d: '+4% досвіду' },
     { id: 'lucky', n: 'Щасливчик', ic: 'clover', max: 5, tier: 1, m: { luck: .03 }, d: '+3% удачі (рідкісніший лут)' },
     { id: 'walk', n: 'Швидка хода', ic: 'boot', max: 5, tier: 1, m: { move: .03 }, d: '+3% до швидкості ходьби' },
-    { id: 'trade', n: 'Торговець', ic: 'coin', max: 5, tier: 2, m: { sell: .04, forge: .03 }, d: '+4% ціни продажу, −3% вартості кування' },
-    { id: 'hoard', n: 'Скарбничий', ic: 'clover', max: 3, tier: 3, m: { drop: .15 }, d: '+15% шансу, що ворог залишить предмет' }
+    { id: 'trade', n: 'Торговець', ic: 'trade', max: 5, tier: 2, m: { sell: .04, forge: .03 }, d: '+4% ціни продажу, −3% вартості кування' },
+    { id: 'hoard', n: 'Скарбничий', ic: 'chest', max: 3, tier: 3, m: { drop: .15 }, d: '+15% шансу, що ворог залишить предмет' }
   ] },
   { id: 'hunt', n: 'Мисливець', d: 'Спритність, тінь і витривалість', color: '#5fcf7a', skills: [
-    { id: 'evade', n: 'Спритність', ic: 'boot', max: 5, tier: 0, m: { dodge: .012 }, d: '+1,2% шансу ухилитися' },
-    { id: 'keen', n: 'Влучне око', ic: 'star', max: 5, tier: 0, m: { critDmg: .04, crit: .005 }, d: '+4% крит. шкоди, +0,5% крит. шансу' },
-    { id: 'flask', n: 'Баклага з медом', ic: 'drop', max: 5, tier: 1, m: { regenPct: .002, hpPct: .01 }, d: '+0,2% здоров\'я щосекунди, +1% здоров\'я' },
-    { id: 'wolf', n: 'Вовча прудкість', ic: 'bolt', max: 5, tier: 1, m: { spd: .02, move: .02 }, d: '+2% швидкості атаки та ходьби' },
-    { id: 'trail', n: 'Слід звіра', ic: 'clover', max: 5, tier: 2, m: { luck: .02, drop: .03 }, d: '+2% удачі, +3% шансу здобичі' },
-    { id: 'ghost', n: 'Привид лісу', ic: 'star', max: 3, tier: 3, m: { dodge: .03, crit: .03 }, d: '+3% ухилення та крит. шансу' }
+    { id: 'evade', n: 'Спритність', ic: 'swift', max: 5, tier: 0, m: { dodge: .012 }, d: '+1,2% шансу ухилитися' },
+    { id: 'keen', n: 'Влучне око', ic: 'eye', max: 5, tier: 0, m: { critDmg: .04, crit: .005 }, d: '+4% крит. шкоди, +0,5% крит. шансу' },
+    { id: 'flask', n: 'Баклага з медом', ic: 'potion', max: 5, tier: 1, m: { regenPct: .002, hpPct: .01 }, d: '+0,2% здоров\'я щосекунди, +1% здоров\'я' },
+    { id: 'wolf', n: 'Вовча прудкість', ic: 'wolf', max: 5, tier: 1, m: { spd: .02, move: .02 }, d: '+2% швидкості атаки та ходьби' },
+    { id: 'trail', n: 'Слід звіра', ic: 'paw', max: 5, tier: 2, m: { luck: .02, drop: .03 }, d: '+2% удачі, +3% шансу здобичі' },
+    { id: 'ghost', n: 'Привид лісу', ic: 'ghost', max: 3, tier: 3, m: { dodge: .03, crit: .03 }, d: '+3% ухилення та крит. шансу' }
   ] },
   { id: 'gart', n: 'Гарт богатиря', d: 'Відкривається, коли всі інші навички вивчено до кінця', color: '#e8a24a', skills: [
-    { id: 'might', n: 'Незборима сила', ic: 'sword', max: 89, tier: 0, all: 1, m: { atkPct: .008, hpPct: .008, defPct: .008 }, d: '+0,8% до атаки, здоров\'я та захисту за кожне очко' }
+    { id: 'might', n: 'Незборима сила', ic: 'crown', max: 89, tier: 0, all: 1, m: { atkPct: .008, hpPct: .008, defPct: .008 }, d: '+0,8% до атаки, здоров\'я та захисту за кожне очко' }
   ] }
 ];
 const SKILL = {}; SKILL_TREE.forEach(b => b.skills.forEach(s => { s.branch = b.id; SKILL[s.id] = s; }));

@@ -160,8 +160,8 @@ const EXT = (() => {
     { id: 'f_hp', n: 'Міцне здоров\'я', d: '+15% здоров\'я на наступному рівні', m: { hpPct: .15 } }
   ];
   function registerPerks() {
-    for (const f of FORT) if (!PERKS.some(p => p.id === f.id)) PERKS.push({ id: f.id, n: f.n, d: f.d, ic: 'star', rar: 1, m: f.m, hid: 1 });
-    for (const h of [{ id: 'whet', n: 'Нагострена зброя', d: '+14% до атаки', ic: 'sword', m: { atkPct: .14 } }, { id: 'meal', n: 'Ситна вечеря', d: '+18% до здоров\'я', ic: 'heart', m: { hpPct: .18 }, heal: .3 }])
+    for (const f of FORT) if (!PERKS.some(p => p.id === f.id)) PERKS.push({ id: f.id, n: f.n, d: f.d, ic: 'rune', rar: 1, m: f.m, hid: 1 });
+    for (const h of [{ id: 'whet', n: 'Нагострена зброя', d: '+14% до атаки', ic: 'hammer', m: { atkPct: .14 } }, { id: 'meal', n: 'Ситна вечеря', d: '+18% до здоров\'я', ic: 'honey', m: { hpPct: .18 }, heal: .3 }])
       if (!PERKS.some(p => p.id === h.id)) PERKS.push(Object.assign({ rar: 0, hid: 1 }, h));
   }
   /* ---------- сюжетні рівні: розповідь перед боєм і вибір, що впливає на рівень ---------- */
@@ -436,7 +436,7 @@ const EXT = (() => {
   }
   /* --- привал --- */
   function showRest() {
-    const cards = [['whet', 'Нагострити зброю', '+14% до атаки до кінця рівня', 'sword'], ['meal', 'Ситна вечеря', '+18% до здоров\'я й трохи сил одразу', 'heart'], ['loot', 'Пошукати припаси', 'Золото й досвід одразу', 'coin']]
+    const cards = [['whet', 'Нагострити зброю', '+14% до атаки до кінця рівня', 'hammer'], ['meal', 'Ситна вечеря', '+18% до здоров\'я й трохи сил одразу', 'honey'], ['loot', 'Пошукати припаси', 'Золото й досвід одразу', 'coin']]
       .map((c, i) => '<button class="card" data-a="rest" data-i="' + i + '"><img src="' + iconURL(c[3]) + '"><b>' + c[1] + '</b><span>' + c[2] + '</span><kbd>' + (i + 1) + '</kbd></button>').join('');
     openModal('<h2>' + EVT.rest.t + '</h2><p class="flavor">' + EVT.rest.d + '</p><div class="cards">' + cards + '</div>', 'wide');
   }
@@ -449,17 +449,17 @@ const EXT = (() => {
     const x = ensure(), fortCur = FORT.find(f => f.id === x.fort);
     const nxr = (P.rk | 0) + 1, canR = nxr < RANKS.length && rankOk(nxr);
     return '<h3>Розваги й заняття</h3><div class="fun">' +
-      '<button class="btn" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + (canR ? ' <i class="dot"></i>' : '') + '</button>' +
-      '<button class="btn" data-a="fdr">Щоденна нагорода' + (drReady() ? ' <i class="dot"></i>' : '') + '</button>' +
-      '<button class="btn" data-a="fqu">Завдання князя' + (claimable() ? ' <i class="dot"></i>' : '') + '</button>' +
-      '<button class="btn" data-a="fdice">Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
-      '<button class="btn" data-a="farch">Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
-      '<button class="btn" data-a="fanvil">Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
-      '<button class="btn" data-a="fcm">Дружинник-супутник' + ((P.rk | 0) >= 5 ? ' <small>(рів. ' + (x.cm | 0) + ')</small>' : ' <small>(з чину Дружинник)</small>') + '</button>' +
-      '<button class="btn" data-a="fhunt">Полювання в лісі <small>(' + triesLeft('hunt', 3) + '/3)</small></button>' +
-      '<button class="btn" data-a="ffort">Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
+      '<button class="btn ib" data-a="rank">' + icT('crown') + 'Чин: ' + RANKS[P.rk | 0].n + (canR ? ' <i class="dot"></i>' : '') + '</button>' +
+      '<button class="btn ib" data-a="fdr">' + icT('chest') + 'Щоденна нагорода' + (drReady() ? ' <i class="dot"></i>' : '') + '</button>' +
+      '<button class="btn ib" data-a="fqu">' + icT('scroll') + 'Завдання князя' + (claimable() ? ' <i class="dot"></i>' : '') + '</button>' +
+      '<button class="btn ib" data-a="fdice">' + icT('dice') + 'Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
+      '<button class="btn ib" data-a="farch">' + icT('target') + 'Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
+      '<button class="btn ib" data-a="fanvil">' + icT('anvil') + 'Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
+      '<button class="btn ib" data-a="fcm">' + icT('swords') + 'Дружинник-супутник' + ((P.rk | 0) >= 5 ? ' <small>(рів. ' + (x.cm | 0) + ')</small>' : ' <small>(з чину Дружинник)</small>') + '</button>' +
+      '<button class="btn ib" data-a="fhunt">' + icT('bow') + 'Полювання в лісі <small>(' + triesLeft('hunt', 3) + '/3)</small></button>' +
+      '<button class="btn ib" data-a="ffort">' + icT('rune') + 'Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
   }
-  function frame(title, body) { openModal('<div class="invhead"><h2>' + title + '</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="camp">✕</button></div>' + body, 'invbox'); ui.inv = true; ui.panel = 'fun'; }
+  function frame(title, body) { openModal('<div class="invhead"><h2>' + title + '</h2><div class="gold" title="Золото"><b>' + fmt(P.gold) + '</b></div><button class="x" data-a="camp">✕</button></div>' + body, 'invbox'); ui.inv = true; ui.panel = 'fun'; }
   function showQuests() { frame('Завдання князя', questHtml()); }
   function showFort() {
     const x = ensure(), cur = FORT.find(f => f.id === x.fort);
@@ -590,7 +590,9 @@ const EXT = (() => {
   function sceneSeen(i) { ensure(); return P.x.sc[i] !== undefined && P.x.sc[i] !== null && P.x.sc[i] >= 0; }
   let sceneTimer = 0;
   function drawScene(sc) {
-    const cv_ = $('sceneCv'); if (!cv_) return; const g = cv_.getContext('2d'); g.imageSmoothingEnabled = REALG;
+    const cv_ = $('sceneCv'); if (!cv_) return;
+    if (use3d()) { try { const cast3 = sc.cast.map(([k]) => k === 'wolf' ? { k, beast: 1 } : { k, look: NPC[k] }), t1 = performance.now(), look = heroLook(); cv_.width = Math.min(1100, cv_.clientWidth * Math.min(2, devicePixelRatio || 1)) || 640; cv_.height = Math.round(cv_.width * .5); const d3 = () => G3.tableau(cv_, sc.b, cast3, look, (performance.now() - t1) / 1000); d3(); clearInterval(sceneTimer); sceneTimer = setInterval(() => { if (!document.body.contains(cv_)) { clearInterval(sceneTimer); return; } if (!document.hidden) d3(); }, 40); return; } catch (err) { console.warn(err); } }
+    const g = cv_.getContext('2d'); g.imageSmoothingEnabled = REALG;
     const cast = sc.cast.map(([k, x]) => {
       if (k === 'wolf') return { s: SPR.beast('wolf', 'wolf', { leg: 1, lunge: 0 }), x, f: 1 };
       return { s: SPR.humanoid(NPC[k], { idle: 0 }), x, f: 1 };
