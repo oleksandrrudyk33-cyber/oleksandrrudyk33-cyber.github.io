@@ -33,23 +33,17 @@ const mode = m => { document.body.className = (document.body.classList.contains(
 function showOv(h, m) { const o = $('ov'); o.innerHTML = `<div class="p">${h}</div>`; o.style.display = 'flex'; mode(m); }
 function hideOv() { $('ov').style.display = 'none'; $('ov').innerHTML = ''; mode(''); }
 const timeTxt = () => `${Math.floor(G.t / 60)} хв ${Math.floor(G.t % 60)} с`;
+const GEN = ['Вовчанська', 'Шебекіна', 'Курська', 'Орла', 'Тули', 'Серпухова', 'Москви'];
 function showShop(first, reset) {
-  if (G.nextLoc >= READY) { showEnd(); return; }
   const old = document.querySelector('#ov .list'), st = old && !reset ? old.scrollTop : 0, tab = G.tab || 0;
   const notes = G.restNotes && G.restNotes.length && !first ? `<p>${G.restNotes.join('<br>')}</p>` : '';
   const tabs = ['Колона', 'Засоби ураження', 'Танк'].map((t, i) => `<button type="button" data-tab="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
-  const title = first ? 'Збір колони' : `Штаб постачання · лінію біля ${LOCS[G.nextLoc - 1].n} прорвано`;
+  const title = first ? 'Збір колони' : `Штаб постачання · лінію біля ${GEN[G.nextLoc - 1]} прорвано`;
   showOv(`<div class="hd"><h2>${title}</h2><button type="button" class="go" id="goon">${first ? 'Вирушити' : 'Вперед: ' + LOCS[G.nextLoc].n}</button></div><div class="stats"><span>Кредити: <b>${G.credits}</b></span><span>Знищено: <b>${G.kills}</b></span><span>Колона: <b>${G.allies.length}/${MAXA}</b></span></div>${notes}<div class="tabs">${tabs}</div><div class="list">${shopItems(tab)}</div>`, 'shop');
   const lst = document.querySelector('#ov .list'); lst.scrollTop = st;
   document.querySelectorAll('#ov [data-tab]').forEach(b => b.onclick = () => { G.tab = +b.dataset.tab; showShop(first, true); });
   lst.onclick = e => { const b = e.target.closest('[data-unit],[data-abil],[data-evo],[data-up]'); if (!b || b.disabled) return; shopBuy(b); SFX.kaz(); showShop(first, false); };
   $('goon').onclick = () => { G.cp = snapshot(); saveGame('level'); hideOv(); G.state = 'play'; enterLoc(G.nextLoc); };
-}
-/* поки у 3D готова лише перша локація: підсумок замість наступного штабу */
-function showEnd() {
-  const n = LOCS[G.nextLoc - 1].n, nx = LOCS[G.nextLoc];
-  showOv(`<h2>${n} позаду!</h2><p>Лінію оборони прорвано, колона вийшла на ${nx.reg.replace('щина', 'щину')}. Локації «${nx.n}» у 3D ще немає, далі колона піде, щойно вона з’явиться.</p><div class="stats"><span>Знищено: <b>${G.kills}</b></span><span>Час: <b>${timeTxt()}</b></span><span>Кредити: <b>${G.credits}</b></span><span>Колона: <b>${G.allies.length}</b></span></div><div class="row"><button type="button" class="go" id="retry">Пройти ще раз</button><button type="button" class="alt" id="again">Нова гра</button></div>`, 'end');
-  $('retry').onclick = () => { if (G.cp) restartLevel(); else { hideOv(); startRun(); } }; $('again').onclick = () => { hideOv(); startRun(); };
 }
 function gameOver(reason) {
   if (G.state === 'over') return; G.state = 'over'; bigBoom(G.T.x, G.T.y, 70);
@@ -58,10 +52,10 @@ function gameOver(reason) {
     $('retry').onclick = restartLevel; $('hq').onclick = backToShop; $('again').onclick = () => { hideOv(); startRun(); };
   }, 1900);
 }
-function victory() { if (G.state !== 'play') return; G.state = 'won'; clearSave(); showOv(`<h2>Місію виконано!</h2><p>Т-14 знищено, дорога на МКАД відкрита. Екіпаж повертається додому героями.</p><div class="row"><button type="button" class="go" id="again">Грати знову</button></div>`, 'end'); $('again').onclick = () => { hideOv(); startRun(); }; }
+function victory() { if (G.state !== 'play') return; G.state = 'won'; clearSave(); showOv(`<h2>Місію виконано!</h2><p>Т-14 знищено, дорога на МКАД відкрита. Екіпаж повертається додому героями.</p><div class="row"><button type="button" class="go" id="again">Грати знову</button></div>`, 'end won'); $('again').onclick = () => { hideOv(); startRun(); }; }
 function showTitle() {
-  const sv = loadSave(), sn = sv ? (sv.phase === 'shop' ? (sv.cur || sv.shopSnap) : sv.cp) : null, can = sv && sn && sn.loc < READY;
-  showOv(`<h1>Танковий марш</h1><p>Ведіть колону через Вовчанськ, прорвіть лінію оборони й бережіть екіпаж. Кулемет і гармата стріляють самі, за вами маневр, дим і закупівлі у штабі.</p><div class="row">${can ? `<button type="button" class="go" id="cont">Продовжити: ${sn.credits} кр.</button><button type="button" class="alt" id="go">Нова гра</button>` : '<button type="button" class="go" id="go">Вперед на Москву</button>'}</div><p class="keys"><span class="tch">Лівий палець веде танк, дотик праворуч б’є гарматою в це місце. Дим зриває наведення ракет.</span><span class="kbd"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ведуть танк, миша цілить, ліва кнопка стріляє вручну, <kbd>Q</kbd> ставить дим, <kbd>P</kbd> паузу.</span></p><p id="turn">Зручніше грати, коли телефон лежить горизонтально.</p>`, 'title');
+  const sv = loadSave(), sn = sv ? (sv.phase === 'shop' ? (sv.cur || sv.shopSnap) : sv.cp) : null, can = sv && sn;
+  showOv(`<h1>Танковий марш</h1><p>Сім ліній оборони від Вовчанська до Москви. Ведіть колону й бережіть екіпаж. Кулемет і гармата стріляють самі, за вами маневр, дим і закупівлі у штабі.</p><div class="row">${can ? `<button type="button" class="go" id="cont">Продовжити: ${sn.credits} кр.</button><button type="button" class="alt" id="go">Нова гра</button>` : '<button type="button" class="go" id="go">Вперед на Москву</button>'}</div><p class="keys"><span class="tch">Лівий палець веде танк, дотик праворуч б’є гарматою в це місце. Дим зриває наведення ракет.</span><span class="kbd"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ведуть танк, миша цілить, ліва кнопка стріляє вручну, <kbd>Q</kbd> пускає дим, <kbd>G</kbd> показує мапу, <kbd>P</kbd> ставить паузу.</span></p><p id="turn">Зручніше грати, коли телефон лежить горизонтально.</p>`, 'title');
   const start = f => () => { snd.init(); if (touchMode) goFull(true); hideOv(); f(); };
   if (can) $('cont').onclick = start(() => continueRun(sv)); $('go').onclick = start(startRun);
 }
@@ -97,7 +91,7 @@ function panel(dt) {
 /* великий розріз: гра стоїть, підписи тримаються модулів */
 let big = false;
 function setBig(v) {
-  if (v && G.state !== 'play') return; big = v; paused = v; document.body.classList.toggle('big', v); if (!v) return; const T = G.T, S = G.S, Kd = TANKS[T.kind];
+  if (v && (G.state !== 'play' || mapOn)) return; big = v; paused = v; document.body.classList.toggle('big', v); if (!v) return; const T = G.T, S = G.S, Kd = TANKS[T.kind];
   const mm = (k, n, e) => `<dt>${n}</dt><dd>${Math.round(S.arm[k])} мм${e ? `, ДЗ ×${e}` : ''}</dd>`;
   $('cutInfo').innerHTML = `<h2>${Kd.name}</h2><p>${Kd.note}</p><dl>${mm('f', 'Лоб', T.era.f)}${mm('s', 'Борт', T.era.s)}${mm('r', 'Корма')}${mm('t', 'Дах')}</dl><dl>${T.crew.map(c => `<dt>${ROLE_UA[c.role]} «${c.cs}»</dt><dd>${c.alive ? 'рівень ' + c.lvl : 'вибув'}</dd>`).join('')}</dl><button type="button" class="go" id="back">Далі в бій</button>`;
   $('back').onclick = () => setBig(false);
@@ -113,10 +107,10 @@ function placeTags() {
 
 /* ---------- керування ---------- */
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
-function togglePause(v) { if (G.state !== 'play') return; if (big) { setBig(false); return; } paused = v === undefined ? !paused : v; $('stop').hidden = !paused; if (paused) { input.fire = false; joyRaw.on = false; } }
+function togglePause(v) { if (G.state !== 'play') return; if (big) { setBig(false); return; } if (mapOn) { setMap(false); return; } paused = v === undefined ? !paused : v; $('stop').hidden = !paused; if (paused) { input.fire = false; joyRaw.on = false; } }
 addEventListener('keydown', e => {
   const on = e.target && e.target.tagName === 'BUTTON'; if (KEYS[e.code]) { input[KEYS[e.code]] = 1; if (G.state === 'play') e.preventDefault(); return; } if (e.repeat) return;
-  if (e.code === 'Space') { if (on && G.state !== 'play') return; input.fire = true; e.preventDefault(); } else if (e.code === 'KeyQ') smoke(); else if (e.code === 'Digit1') G.T.shell = 0; else if (e.code === 'Digit2') G.T.shell = 1; else if (e.code === 'KeyE') G.T.shell = 1 - G.T.shell; else if (e.code === 'KeyP' || e.code === 'Escape') togglePause(); else if (e.code === 'KeyM') $('mute').onclick(); else if (e.code === 'KeyT') autoGun = !autoGun; else if (e.code === 'KeyF') launchMlrs(); else if (e.code === 'KeyV') launchFpv(); else if (e.code === 'KeyR') setBig(!big);
+  if (e.code === 'Space') { if (on && G.state !== 'play') return; input.fire = true; e.preventDefault(); } else if (e.code === 'KeyQ') smoke(); else if (e.code === 'Digit1') G.T.shell = 0; else if (e.code === 'Digit2') G.T.shell = 1; else if (e.code === 'KeyE') G.T.shell = 1 - G.T.shell; else if (e.code === 'KeyP' || e.code === 'Escape') togglePause(); else if (e.code === 'KeyM') $('mute').onclick(); else if (e.code === 'KeyT') autoGun = !autoGun; else if (e.code === 'KeyF') launchMlrs(); else if (e.code === 'KeyV') launchFpv(); else if (e.code === 'KeyR') setBig(!big); else if (e.code === 'KeyG') setMap(!mapOn);
 });
 addEventListener('keyup', e => { if (KEYS[e.code]) input[KEYS[e.code]] = 0; if (e.code === 'Space') input.fire = false; });
 let joyId = null, aimId = null;
@@ -134,9 +128,10 @@ const tap = (id, f) => { const b = $(id); b.addEventListener('click', e => { snd
 tap('bSmoke', smoke); tap('bShell', () => { G.T.shell = 1 - G.T.shell; panelT = 0; }); tap('bAuto', () => { autoGun = !autoGun; panelT = 0; say('Навідник', autoGun ? 'Гармата веде цілі сама.' : 'Гармата чекає на вашу команду.', 'y'); }); tap('bMlrs', launchMlrs); tap('bFpv', launchFpv); tap('bPause', () => togglePause()); tap('bFull', () => goFull());
 $('resume').onclick = () => togglePause(false); $('relvl').onclick = () => { togglePause(false); restartLevel(); };
 $('cutBox').onclick = () => { if (!big) setBig(true); }; $('cutBox').onkeydown = e => { if (e.code === 'Enter') setBig(!big); };
+$('mini').onclick = () => setMap(true); $('mapBack').onclick = () => setMap(false);
 const muteUi = () => $('mute').classList.toggle('off', snd.muted); $('mute').onclick = () => { snd.init(); snd.mute(!snd.muted); muteUi(); }; muteUi();
 function goFull(force) { try { const d = document, el = d.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (!d.fullscreenElement && f) { const r = f.call(el); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } else if (d.fullscreenElement && !force) d.exitFullscreen(); } catch (e) { } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'play' && !big) togglePause(true); snd.sleep(1); } else snd.sleep(0); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'play' && !big && !mapOn) togglePause(true); snd.sleep(1); } else snd.sleep(0); });
 addEventListener('blur', () => { input.up = input.down = input.left = input.right = 0; input.fire = false; });
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('fatal').hidden = false; });
 
@@ -144,8 +139,8 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 resize(); newGame('title'); showTitle(); frame3(.016); document.body.classList.add('ready');
 let last = 0, acc = 0, nf = 0;
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; if (paused && !big && $('stop').dataset.d) return; $('stop').dataset.d = paused && !big ? '1' : '';
-  const dt = clamp(raw, .001, .05); frame3(dt); panel(dt); placeTags();
+  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; const idle = paused && !big; if (idle && $('stop').dataset.d) return; $('stop').dataset.d = idle ? '1' : '';
+  const dt = clamp(raw, .001, .05); frame3(dt); panel(dt); placeTags(); mini.draw(dt);
   // підлаштування якості під пристрій
   if (raw < .2 && !paused) { acc += raw; if (++nf >= 50) { const f = acc / nf; acc = nf = 0; if (f > .0225) { if (dpr > 1) { dpr = Math.max(1, dpr * .82); resize(); } else if (sun.castShadow && f > .028) sun.castShadow = false; else if (dpr > .7 && f > .028) { dpr *= .85; resize(); } } } }
 }

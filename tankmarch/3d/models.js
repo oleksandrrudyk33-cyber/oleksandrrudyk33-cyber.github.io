@@ -147,15 +147,15 @@ const DECOR = {
   sunfl: [model([...Array(4)].flatMap((_, i) => { const x = (h2(i, 11) - .5) * 1.5, z = (h2(i, 12) - .5) * 1.5, H = 1 + h2(i, 13) * .4; return [[Cyl(.03, .045, H, 3, true), 0x7c6d3e, TR(x, H / 2, z)], [Cyl(.21, .15, .08, 6), 0x5a4029, TR(x, H, z - .08, 1.1, i)], [new T3.PlaneGeometry(.5, .22), 0x9a8d50, TR(x, H * .5, z, 1.2, 0, i)]]; })), 420],
   tuft: [model([...Array(6)].map((_, i) => { const a = i * 1.05; return [new T3.ConeGeometry(.07, .75 + h2(i, 3) * .35, 3, 1, true), [0xb8a65a, 0x9a9a4c, 0xcab56a][i % 3], TR(Math.cos(a) * .16, .32, Math.sin(a) * .16, Math.sin(a) * .5, 0, -Math.cos(a) * .5), .12]; })), 900]
 };
-function hutG(ruin) {
-  const p = [], W = 6, D = 4.4, H = 2.5, wall = 0xeee3cb;
+function hutG(ruin, wall = 0xeee3cb, trim = 0x2f6fa8, tile = 0x8d5a3e, glass = 0x8fb6c9) {
+  const p = [], W = 6, D = 4.4, H = 2.5;
   p.push([Box(W + .3, .5, D + .3), 0x8a8175, TR(0, .1, 0)]);
   const w = (x, y, z, sx, sy, sz, c = wall) => p.push([Box(sx, sy, sz, 1), c, TR(x, y, z), .06]);
   w(-W / 2 + .1, H / 2 + .3, 0, .2, H, D); w(W / 2 - .1, ruin ? .9 : H / 2 + .3, 0, .2, ruin ? 1.5 : H, D); w(0, H / 2 + .3, -D / 2 + .1, W, H, .2);
   if (ruin) { w(-1.9, H / 2 + .3, D / 2 - .1, 2.2, H, .2); w(1.6, .8, D / 2 - .1, 2.4, 1.1, .2); } else w(0, H / 2 + .3, D / 2 - .1, W, H, .2);
-  for (const x of ruin ? [-2] : [-2, 2]) p.push([Box(.95, 1, .08), 0x2f6fa8, TR(x, 1.65, D / 2 + .02)], [Box(.7, .76, .1), ruin ? 0x1b1814 : 0x8fb6c9, TR(x, 1.65, D / 2 + .03)]);
-  if (!ruin) p.push([Box(1, 1.9, .1), 0x2f6fa8, TR(0, 1.2, D / 2 + .02)]);
-  const roof = ruin ? 0x5b4a3c : 0x8d5a3e;
+  for (const x of ruin ? [-2] : [-2, 2]) p.push([Box(.95, 1, .08), trim, TR(x, 1.65, D / 2 + .02)], [Box(.7, .76, .1), ruin ? 0x1b1814 : glass, TR(x, 1.65, D / 2 + .03)]);
+  if (!ruin) p.push([Box(1, 1.9, .1), trim, TR(0, 1.2, D / 2 + .02)]);
+  const roof = ruin ? 0x5b4a3c : tile;
   p.push([Box(W + .7, .14, D * .72, .9), roof, TR(0, H + 1.05, -D * .27, -.62), .1]); if (!ruin) p.push([Box(W + .7, .14, D * .72, .9), roof, TR(0, H + 1.05, D * .27, .62), .1], [Box(.6, 1.3, .6), 0xa35f42, TR(1.6, H + 1.8, -.5)]); else for (let i = 0; i < 5; i++) p.push([Box(.12, .12, D * .7), 0x3a2c22, TR(-W / 2 + .5 + i * 1.2, H + 1.0, D * .26, .62)]);
   for (const s of ruin ? [-1] : [-1, 1]) { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute([s * (W / 2 - .02), H + .3, -D / 2, s * (W / 2 - .02), H + .3, D / 2, s * (W / 2 - .02), H + 1.7, 0].concat([s * (W / 2 - .2), H + .3, D / 2, s * (W / 2 - .2), H + .3, -D / 2, s * (W / 2 - .2), H + 1.7, 0]), 3)); if (s > 0) { const a = g.attributes.position.array; for (let i = 0; i < 18; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + k]; a[i + k] = a[i + 3 + k]; a[i + 3 + k] = t; } } p.push([g, wall]); }
   return model(p);
@@ -169,3 +169,51 @@ function blockG() { // розбита багатоповерхівка
   return model(p);
 }
 links.castShadow = false;
+
+/* ---------- декор наступних локацій ---------- */
+const LIT = [3.2, 2.5, 1.35], DUSK = [2.1, 1.5, .8]; // світлі вікна: колір понад одиницю світиться і вночі
+const flat3 = (w, h) => new T3.PlaneGeometry(w, h);
+/* фасад: вікна лише там, де їх видно, по дві грані на вікно */
+function towerG(W, D, F, seed, wall, lit, band = 0) {
+  const p = [], c = rgb(wall), H = F * 2.9, w2 = mixc(c, [.2, .2, .24], .35); p.push([Box(W, H, D), wall, TR(0, H / 2, 0), 0], [Box(W + .5, .7, D + .5), band || w2, TR(0, H + .3, 0)], [Box(3, 2.2, 3), 0x6b6d70, TR(W * .2, H + 1.4, 0)], [Box(W + .3, 2.6, D + .3), 0x55575c, TR(0, 1.2, 0)]);
+  const n = Math.floor(W / 2.2), m = Math.floor(D / 2.4); for (let f = 1; f < F; f++) { for (let i = 0; i < n; i++) for (const s of [1, -1]) p.push([flat3(1.2, 1.45), h2(i + seed * 31, f * 7 + s) < lit ? (h2(i, f + seed) < .7 ? LIT : [2.2, 2.5, 2.7]) : [.13, .15, .2], TR(-W / 2 + (i + .5) * W / n, f * 2.9 + 1.5, s * (D / 2 + .03), 0, s > 0 ? 0 : PI), 0]); for (let i = 0; i < m; i++) for (const s of [1, -1]) p.push([flat3(1.2, 1.45), h2(i + seed * 17, f * 5 + s) < lit ? LIT : [.13, .15, .2], TR(s * (W / 2 + .03), f * 2.9 + 1.5, -D / 2 + (i + .5) * D / m, 0, s * PI / 2), 0]); if (band && f % 3 === 0) p.push([Box(W + .12, .5, D + .12), band, TR(0, f * 2.9, 0), 0]); }
+  return modelC(p);
+}
+/* як model(), але колір можна дати трійкою, зокрема яскравішою за одиницю */
+function modelC(p) { return model(p.map(([g, c, m, j]) => [g, Array.isArray(c) ? () => c : c, m, j])); }
+function factoryG(lit) {
+  const p = [[Box(30, 8, 15, 5), (x, y, z, i) => mixc(rgb(0x9a5a42), rgb(0x7f4a39), h2(i, 3)), TR(0, 4, 0)], [Box(30.4, .5, 15.4), 0x5b4a42, TR(0, 8, 0)]]; for (let i = 0; i < 5; i++) p.push([Stack([[8, [[-15 + i * 6, -7.5], [-9 + i * 6, -7.5], [-9 + i * 6, 7.5], [-15 + i * 6, 7.5]]], [11, [[-15 + i * 6, -7.5], [-14.6 + i * 6, -7.5], [-14.6 + i * 6, 7.5], [-15 + i * 6, 7.5]]]]), 0x6d6f70]);
+  for (let i = 0; i < 9; i++) for (const s of [1, -1]) p.push([flat3(2, 3.6), h2(i, s) < lit ? DUSK : [.16, .17, .2], TR(-13 + i * 3.25, 4.4, s * 7.54, 0, s > 0 ? 0 : PI), 0]); for (const s of [1, -1]) for (let i = 0; i < 3; i++) p.push([flat3(2.4, 3.6), h2(i, s + 5) < lit ? DUSK : [.16, .17, .2], TR(s * 15.04, 4.4, -4.5 + i * 4.5, 0, s * PI / 2), 0]); p.push([Box(5, 4, 5), 0x7b7d7c, TR(-19, 2, 2)]); return modelC(p);
+}
+function pylonG() { const p = [], C = 0x8b9094; for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.push([Box(.16, 17.2, .16), C, TR(x * 1.05, 8.5, z * 1.05, z * -.1, 0, x * .1)]); for (let i = 0; i < 6; i++) { const w = 3.6 - i * .55, y = 1.6 + i * 2.6; for (const s of [-1, 1]) p.push([Box(w * 1.12, .1, .1), C, TR(0, y, s * w / 2, 0, 0, i % 2 ? .6 : -.6)], [Box(.1, .1, w * 1.12), C, TR(s * w / 2, y, 0, i % 2 ? .6 : -.6)]); } for (const [y, w] of [[12.5, 7.5], [15.3, 5.6]]) { p.push([Box(w, .16, .3), C, TR(0, y, 0)]); for (const s of [-1, 1]) p.push([Cyl(.1, .1, 1, 5), 0x6f4a3a, TR(s * w / 2, y - .55, 0)]); } return model(p); }
+function birchG() { return model([[Cyl(.1, .17, 5, 6), (x, y, z, i) => h2(i, 6) < .24 ? rgb(0x3a3834) : rgb(0xefece2), TR(0, 2.5, 0)], [Cyl(.03, .07, 1.6, 4), 0xe2ded0, TR(.5, 4, 0, 0, 0, -.8)], [Ball(1, 1), leaf(0xd8b64a, 0xc7a53d, 0xe3c862), TR(0, 5.3, 0, 0, 0, 0, 1.15, 1.75, 1.15), .1], [Ball(.8, 1), leaf(0xc7a53d, 0xb9a048), TR(.75, 4.2, .3, 0, 1, 0, 1, 1.15, 1), .1]]); }
+const boxG = c => model([[Box(6, 2.6, 2.5, 1.2), c, TR(0, 1.35, 0), .06], ...[...Array(9)].map((_, i) => [Box(.12, 2.4, 2.6), mixInt(c, .8), TR(-2.7 + i * .675, 1.35, 0)]), [Box(6.1, .14, 2.6), mixInt(c, .7), TR(0, 2.65, 0)]]);
+function mixInt(c, k) { return ((c >> 16 & 255) * k | 0) << 16 | ((c >> 8 & 255) * k | 0) << 8 | ((c & 255) * k | 0); }
+Object.assign(DECOR, {
+  birch: [birchG(), 260],
+  izba: [hutG(false, 0x7d5535, 0xf2efe2, 0x5f7466), 40], brick: [hutG(false, 0xa8604a, 0xefe9da, 0x6d7378), 40], izbaN: [hutG(false, 0x5f5a58, 0xb9bcc2, 0x4c525c, 0xffd27a), 20],
+  shed: [model([[Box(5, 2.5, 5.4, 1.3), 0x8d8f8a, TR(0, 1.3, 0)], [Box(5.4, .2, 5.8), 0x5e6466, TR(0, 2.65, 0, .06)], [Box(2.7, 2, .1), 0x3f6f58, TR(0, 1.1, 2.75)], [Box(.1, 2, .14), 0x2e4a3e, TR(0, 1.1, 2.76)]]), 40],
+  contA: [boxG(0xa8442f), 24], contB: [boxG(0x2f6d8c), 24],
+  wtower: [model([[Cyl(.95, 1.05, 11, 10), 0xa9b0ae, TR(0, 5.5, 0)], [Cyl(2, 1.7, 3.4, 10), 0xb7bdba, TR(0, 12.4, 0)], [Cone(2.15, 1.4, 10), 0x8e5b44, TR(0, 14.8, 0)], [Box(.4, 11, .08), 0x6f7674, TR(0, 5.5, 1.08)]]), 14],
+  silo: [model([...[0, 1, 2, 3].flatMap(i => [[Cyl(3, 3, 15, 12), 0xc9ccc6, TR(-9 + i * 6.1, 7.5, 0)], [Cone(3.2, 2, 12), 0x9da39f, TR(-9 + i * 6.1, 16, 0)], [Cyl(3.05, 3.05, .3, 12), 0x8f9592, TR(-9 + i * 6.1, 5, 0)], [Cyl(3.05, 3.05, .3, 12), 0x8f9592, TR(-9 + i * 6.1, 10, 0)]]), [Box(4.4, 23, 4.4, 4), 0xb9b4a4, TR(-14.5, 11.5, 0)], [Box(21, 1.3, 1.6), 0x7c8a86, TR(-3, 18, 0)], [Box(8, 5, 8, 3), 0xa89f8c, TR(12.5, 2.5, 3)]]), 8],
+  factory: [factoryG(.35), 14], chimney: [model([[Cyl(1, 1.7, 30, 10), (x, y, z, i) => y > 25 && Math.floor(y / 1.8) % 2 ? rgb(0xe9e4da) : y > 25 ? rgb(0xc23b2c) : mixc(rgb(0x9b5640), rgb(0x84483a), h2(i, 2)), TR(0, 15, 0)], [Cyl(1.05, 1, 6, 10), (x, y) => Math.floor((y - 24) / 1.5) % 2 ? rgb(0xe9e4da) : rgb(0xc23b2c), TR(0, 27.2, 0)], [Box(5, 4, 5), 0x7f4a39, TR(0, 2, 0)]]), 14],
+  cooler: [model([[Stack([[0, ell(17, 17, 0, 18)], [9, ell(14, 14, 0, 18)], [20, ell(11, 11, 0, 18)], [29, ell(10.4, 10.4, 0, 18)], [38, ell(11.6, 11.6, 0, 18)]]), (x, y, z, i) => y > 33 ? rgb(0xc65a4a) : mixc(rgb(0xc3c1b9), rgb(0xaeb0ac), h2(i, 5))], [Cyl(9.8, 9.8, .2, 18), 0x4a4c4e, TR(0, 38.05, 0)]]), 6],
+  reactor: [model([[Box(34, 22, 24, 6), 0xb7b9b4, TR(0, 11, 0)], [Box(12, 12, 14, 4), 0xa3a7a4, TR(20, 6, 2)], [Cyl(1.3, 1.8, 34, 9), (x, y) => Math.floor(y / 4) % 2 ? rgb(0xeeeae0) : rgb(0xc8412f), TR(-8, 30, 0)], [Box(34.4, 2, 24.4), 0x4a86a8, TR(0, 18, 0)]]), 3],
+  pylon: [pylonG(), 16],
+  samovar: [model([[Box(6, 1.4, 6), 0x8a8175, TR(0, .7, 0)], [Box(4.6, .8, 4.6), 0x9c9284, TR(0, 1.7, 0)], [Stack([[2.1, ell(.9, .9, 0, 14)], [2.5, ell(.8, .8, 0, 14)], [2.9, ell(1.2, 1.2, 0, 14)], [4, ell(1.75, 1.75, 0, 14)], [5.4, ell(1.8, 1.8, 0, 14)], [6.1, ell(1.4, 1.4, 0, 14)], [6.3, ell(1.7, 1.7, 0, 14)], [6.6, ell(1.1, 1.1, 0, 14)], [7.3, ell(.6, .6, 0, 14)]]), 0xe0a93a], [Cyl(.75, .5, .8, 10), 0xc98d2a, TR(0, 7.7, 0)], [Ball(.5, 1), 0xf4efe2, TR(0, 8.4, 0)], [Cyl(.14, .14, 1.4, 6), 0xc98d2a, TR(0, 3.4, 2, PI / 2)], [Box(.7, .16, .16), 0x3b2a1c, TR(0, 3.75, 2.3)], [new T3.TorusGeometry(.6, .13, 6, 12), 0xc98d2a, TR(1.95, 5, 0)], [new T3.TorusGeometry(.6, .13, 6, 12), 0xc98d2a, TR(-1.95, 5, 0)]]), 2],
+  lampost: [modelC([[Cyl(.09, .15, 9, 6), 0x8a8f95, TR(0, 4.5, 0)], [Box(2.6, .12, .14), 0x8a8f95, TR(-1.2, 9, 0, 0, 0, -.08)], [Box(1, .16, .4), 0x5b6066, TR(-2.3, 9.12, 0)], [Box(.9, .06, .34), [3.2, 2.7, 1.8], TR(-2.3, 9.0, 0), 0]]), 26],
+  barrier: [model([[Stack([[0, sym([[.45, -1.9], [.45, 1.9]])], [.35, sym([[.4, -1.9], [.4, 1.9]])], [1, sym([[.14, -1.9], [.14, 1.9]])]]), 0xb9bab4], [Box(.32, .3, .5), 0xc8412f, TR(0, .75, -1)], [Box(.32, .3, .5), 0xc8412f, TR(0, .75, 1)]]), 60],
+  kiosk: [modelC([[Box(5, 3, 3.4, 1.2), 0x8b9098, TR(0, 1.5, 0)], [Box(5.4, .7, 3.8), 0xb23a30, TR(0, 3.1, 0)], [flat3(4.2, 1.5), [2.3, 2.1, 1.5], TR(0, 1.7, 1.73), 0], [Box(5.2, .3, .3), 0x5a5f66, TR(0, .85, 1.75)]]), 24],
+  panel: [towerG(22, 11, 9, 1, 0x8d93a0, .3, 0x5f7fa0), 26], tower: [towerG(16, 13, 16, 2, 0x9a93a0, .34, 0xa8685a), 22]
+});
+/* обрій Москви: силуети хмарочосів */
+const skylineG = (() => { const p = []; const b = (x, w, h, t, s) => { p.push([Stack([[0, sym([[w / 2, -w / 2], [w / 2, w / 2]])], [h, sym([[w / 2 * t, -w / 2 * t], [w / 2 * t, w / 2 * t]])]]), [.2, .24, .36], TR(x, 0, 0), .05]); for (let i = 0; i < h * w / 34; i++) p.push([flat3(1.5, 1.5), h2(i, s) < .6 ? LIT : [1.6, 2.2, 3], TR(x + (h2(i, s + 1) - .5) * w * .8 * t, 4 + h2(i, s + 2) * (h - 8), w / 2 + .3), 0]); }; b(-46, 16, 78, .8, 3); b(-26, 17, 112, .55, 4); b(-4, 18, 96, .9, 5); b(17, 15, 130, .3, 6); b(37, 17, 88, .75, 7); b(56, 14, 62, 1, 8); b(-70, 16, 50, 1, 9); b(78, 18, 44, 1, 10); b(-98, 24, 34, 1, 11); b(104, 24, 38, 1, 12); return modelC(p); })();
+/* Т-14: видовжений корпус, сім катків, безлюдна гранчаста башта */
+RUN.boss = { x: 2.05, w: 1, path: trackPath({ zf: -3.45, zr: 3.4, yf: .78, yr: .8, r: .4, b: .9 }), wheels: [-2.7, -1.8, -.9, 0, .9, 1.8, 2.7], wr: .4 };
+function bossModel() {
+  const c = camo(0x6b3a46, 0x7f5a52, 0x3f252c, 1.1, 70), y0 = 1.6, p = [[Stack([[.5, sym([[1.5, -2.9], [1.5, 3.3]])], [.95, sym([[1.5, -3.8], [1.5, 3.6]])], [1.6, sym([[1.5, -2.3], [1.5, 3.55]])]], 4), c], [Box(2.4, .2, 1.2, .5), 0x3d3a3a, TR(0, 1.7, 2.7)]];
+  for (const s of [-1, 1]) p.push([Box(1.06, .1, 7.4, .6), c, TR(s * 2.05, 1.42, 0)], [Box(.16, .62, 5, .6), c, TR(s * 2.6, 1.1, -.9)], [Box(.8, .4, 2.2, .6), c, TR(s * 2.05, 1.66, 1.6)], ...[...Array(5)].map((_, i) => [Box(.06, .55, .1), 0x2c2a2a, TR(s * 2.62, 1.05, 1.9 + i * .4)]), [Box(.5, .14, .1), [1.8, 1.7, 1.4], TR(s * 1.5, 1.42, -3.35), 0]);
+  const t = [[Stack([[y0, sym([[.55, -2.1], [1.3, -1.5], [1.45, .8], [1.1, 2.1]])], [y0 + .85, sym([[.4, -1.6], [.95, -1.2], [1.05, .7], [.85, 1.9]])]], 3), c], [Box(.7, .5, .7), 0x3b3638, TR(.45, y0 + 1.05, .1)], [Box(.44, .3, .05), 0xd84a3c, TR(.45, y0 + 1.1, -.27)], [Cyl(.05, .05, 1.2, 5), DARK, TR(-.4, y0 + 1.15, -.5, PI / 2)], [Box(.4, .3, .6), 0x4b4042, TR(-.4, y0 + 1, .2)], [Cyl(.014, .02, 2.2, 4), DARK, TR(-.8, y0 + 1.9, 1.5, .1)]];
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) t.push([Cyl(.12, .12, .8, 7), 0x57494b, TR(s * 1.38, y0 + .28, -.9 + i * .34, PI / 2 - .2, s * -.35)]);
+  return { hull: modelC(p), tur: model(t), gun: gunGeo(3.9, .15, 1.8), y: y0 + .42, mz: 5.7, run: RUN.boss };
+}

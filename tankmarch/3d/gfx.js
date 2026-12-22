@@ -21,7 +21,7 @@ try { ren = new T3.WebGLRenderer({ canvas, antialias: true, powerPreference: 'hi
 ren.outputEncoding = T3.LinearEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T3.PCFShadowMap; ren.autoClear = false;
 const scene = new T3.Scene(), eye = new T3.PerspectiveCamera(50, 1, .4, 700);
 const calmMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-const U = { uT: { value: 0 }, uTop: { value: V3() }, uHor: { value: V3() }, uGlow: { value: V3() }, uSun: { value: V3(0, 1, 0) }, uFogD: { value: .006 }, uCam: { value: V3() }, uAmb: { value: V3() }, uLight: { value: V3() }, uN: { value: null }, uPx: { value: 800 }, uCells: { value: null }, uCloud: { value: .4 } };
+const U = { uT: { value: 0 }, uTop: { value: V3() }, uHor: { value: V3() }, uGlow: { value: V3() }, uSun: { value: V3(0, 1, 0) }, uFogD: { value: .006 }, uCam: { value: V3() }, uAmb: { value: V3() }, uLight: { value: V3() }, uN: { value: null }, uPx: { value: 800 }, uCells: { value: null }, uCloud: { value: .4 }, uSnow: { value: 0 }, uHeadP: { value: V3() }, uHeadD: { value: V3(0, 0, -1) }, uHeadI: { value: 0 } };
 
 /* безшовний шум: r дрібний, g середній, b хмарний */
 {
@@ -62,23 +62,26 @@ let lampT = 0; function lampAt(x, y, z, p) { if (p < lamp.intensity * .6) return
 function wmat(opt = {}, vert = '', frag = '', key = '') {
   const m = new T3.MeshLambertMaterial(Object.assign({ vertexColors: true, flatShading: true }, opt));
   m.onBeforeCompile = sh => {
-    for (const k of ['uTop', 'uHor', 'uGlow', 'uSun', 'uFogD', 'uT', 'uCam', 'uN', 'uCells']) sh.uniforms[k] = U[k];
+    for (const k of ['uTop', 'uHor', 'uGlow', 'uSun', 'uFogD', 'uT', 'uCam', 'uN', 'uCells', 'uSnow', 'uHeadP', 'uHeadD', 'uHeadI']) sh.uniforms[k] = U[k];
     sh.vertexShader = 'uniform float uT;\nvarying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert).replace('#include <project_vertex>', `#include <project_vertex>
  vec4 wpp=vec4(transformed,1.);
  #ifdef USE_INSTANCING
  wpp=instanceMatrix*wpp;
  #endif
  vWp=(modelMatrix*wpp).xyz;`);
-    sh.fragmentShader = 'varying vec3 vWp; uniform vec3 uCam; uniform float uT; uniform sampler2D uN,uCells;\n' + SKY + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag)
-      .replace('#include <dithering_fragment>', `vec3 dv=vWp-uCam; float ds=length(dv);${frag ? '' : ' if(ds<11.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(ds-3.)/8.) discard;'} dv.y=max(dv.y,0.); gl_FragColor.rgb=mix(gl_FragColor.rgb,skyc(normalize(dv)),fogf(ds));`);
+    sh.fragmentShader = 'varying vec3 vWp; uniform vec3 uCam,uHeadP,uHeadD; uniform float uSnow,uHeadI; uniform float uT; uniform sampler2D uN,uCells;\n' + SKY + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag)
+      .replace('#include <dithering_fragment>', `if(uHeadI>0.){ vec3 hv=vWp-uHeadP; float hd=length(hv); float cq=dot(hv/hd,uHeadD); gl_FragColor.rgb+=diffuseColor.rgb*vec3(1.,.86,.6)*uHeadI*smoothstep(.8,.97,cq)*smoothstep(58.,8.,hd)*smoothstep(1.,6.,hd); }
+ vec3 dv=vWp-uCam; float ds=length(dv);${key === 'ground' ? '' : ' if(ds<11.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(ds-3.)/8.) discard;'} dv.y=max(dv.y,0.); gl_FragColor.rgb=mix(gl_FragColor.rgb,skyc(normalize(dv)),${key === 'big' ? 'fogf(ds*mix(1.,.4,smoothstep(8.,34.,vWp.y)))' : key === 'sky' ? '.5+.45*smoothstep(75.,-5.,vWp.y)' : 'fogf(ds)'});`);
   };
   m.customProgramCacheKey = () => vert + frag + key;
   return m;
 }
-const M = wmat(), MD = wmat({ side: T3.DoubleSide }), MSway = wmat({ side: T3.DoubleSide }, `
+/* декор узимку вкривається снігом зверху */
+const SNOWF = ` { vec3 sn=normalize(cross(dFdx(vWp),dFdy(vWp))); if(dot(sn,uCam-vWp)<0.) sn=-sn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,.99),uSnow*smoothstep(.25,.6,sn.y)); }`;
+const M = wmat(), MBIG = wmat({ side: T3.DoubleSide }, '', SNOWF, 'big'), MS = wmat({}, '', SNOWF, 'snow'), MD = wmat({ side: T3.DoubleSide }, '', SNOWF, 'snow'), MSway = wmat({ side: T3.DoubleSide }, `
  #ifdef USE_INSTANCING
  { float ph=instanceMatrix[3].x*.3+instanceMatrix[3].z*.2; float q=max(position.y-.2,0.); transformed.x+=sin(uT*1.6+ph)*q*q*.02; transformed.z+=cos(uT*1.2+ph)*q*q*.012; }
- #endif`);
+ #endif`, SNOWF, 'snow');
 
 /* ---------- збирання моделей ---------- */
 const m4 = new T3.Matrix4(), m5 = new T3.Matrix4(), qt = new T3.Quaternion(), eu = new T3.Euler(), v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3();
@@ -176,3 +179,13 @@ function markPool(N, frag, blend) {
 const zones = markPool(40, `float e=smoothstep(1.,.985,d); float rim=smoothstep(.93,.965,d)*e; float k=vC.a; float inn=smoothstep(k-.05,k,d)*smoothstep(k+.012,k,d); o=vec4(vC.rgb,(rim*.95+inn*.8+e*(.12+.2*(1.-k)))*(.75+.25*sin(uT*12.)));`);
 const scars = markPool(120, `float n=texture2D(uN,vW.xz*.09).g; float e=smoothstep(1.,.55,d+(n-.5)*.7); o=vec4(vC.rgb*(.7+.6*n),e*vC.a);`);
 const ruts = markPool(520, `float s=.55+.45*sin(vP.y*9.); o=vec4(vC.rgb,smoothstep(1.,.75,abs(vP.x))*(.25+.35*s)*vC.a);`);
+
+/* ---------- дощ і сніг навколо камери ---------- */
+const rainM = (() => {
+  const n = touchMode ? 420 : 700, p = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); p.set([x, y, z, x, y, z + 2], i * 6); } const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(p, 3));
+  const m = new T3.LineSegments(g, new T3.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `uniform float uT; varying float vA; void main(){ float e=step(1.5,position.z); vec3 p=vec3(position.xy,position.z-e*2.); vec3 b=vec3(52.,30.,52.),v=vec3(5.,-36.,9.); vec3 w=p*b+v*uT; w=mod(w-cameraPosition+b*.5,b)-b*.5+cameraPosition; w-=v*e*.024; vA=1.-e; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`, fragmentShader: `varying float vA; void main(){ gl_FragColor=vec4(.86,.92,.96,.4*vA); }` })); m.frustumCulled = false; m.renderOrder = 10; m.visible = false; scene.add(m); return m;
+})();
+const snowM = (() => {
+  const n = touchMode ? 600 : 1000, p = new Float32Array(n * 3).map(() => Math.random()), g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(p, 3));
+  const m = new T3.Points(g, new T3.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `uniform float uT,uPx; void main(){ vec3 b=vec3(60.,32.,60.); vec3 w=position*b+vec3(1.6,-3.4,.8)*uT; w.x+=sin(uT*1.1+position.y*40.)*.7; w=mod(w-cameraPosition+b*.5,b)-b*.5+cameraPosition; vec4 q=viewMatrix*vec4(w,1.); gl_Position=projectionMatrix*q; gl_PointSize=min(.13*uPx/max(-q.z,1.),12.); }`, fragmentShader: `void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(1.,1.,1.,smoothstep(1.,.4,d)*.85); }` })); m.frustumCulled = false; m.renderOrder = 10; m.visible = false; scene.add(m); return m;
+})();
