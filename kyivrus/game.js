@@ -86,7 +86,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 
 /* ---------- збереження ---------- */
 function newGame() {
-  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, g3: 1, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
   p.ord = makeOrder(); p.rk = 0;
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
@@ -113,7 +113,7 @@ function normalizeSave(s) {
   n.lv = Math.round(num(s.lv, 1, MAXLV, 1)); n.xp = num(s.xp, 0, 1e12, 0); n.gold = Math.round(num(s.gold, 0, 1e12, 0));
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
-  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.g3 = s.g3 ? 1 : 0; n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
+  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.g3 = s.g3 === 0 ? 0 : 1; n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
   n.ng = Math.max(0, Math.min(99, Math.round(+s.ng) || 0));
   n.look = s.look && typeof s.look === 'object' ? { s: Math.max(0, Math.min(3, Math.round(+s.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+s.look.h) || 0)), b: s.look.b ? 1 : 0 } : { s: 0, h: 0, b: 0 };
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false), vol: Math.max(.1, Math.min(1, +(s.snd && s.snd.vol) || 1)) };
@@ -988,7 +988,7 @@ function updateHud(force) {
   if (!R) return;
   const now = performance.now(); if (!force && now - hudT < 90) return; hudT = now;
   const h = R.hero, ai = actIdx(P.maxStage);
-  $('rankTxt').textContent = RANKS[P.rk | 0].n + ' · рів. ' + P.lv;
+  $('rankTxt').textContent = RANKS[P.rk | 0].n; $('lvN').textContent = P.lv; $('lvRing').style.setProperty('--xp', clamp(P.xp / xpNeed(P.lv) * 100, 0, 100) + '%');
   $('hpFill').style.width = clamp(h.hp / h.max * 100, 0, 100) + '%';
   $('hpTxt').textContent = fmt(h.hp) + ' / ' + fmt(h.max);
   $('xpFill').style.width = clamp(P.xp / xpNeed(P.lv) * 100, 0, 100) + '%';
@@ -1001,12 +1001,15 @@ function updateHud(force) {
   let ph = ''; const cnt = {}; R.perks.forEach(id => cnt[id] = (cnt[id] || 0) + 1);
   for (const id in cnt) { const p = PERKS.find(x => x.id === id); ph += '<span class="pk" title="' + p.n + ': ' + p.d + '"><img src="' + iconURL(p.ic) + '">' + (cnt[id] > 1 ? '<i>' + cnt[id] + '</i>' : '') + '</span>'; }
   if ($('perkRow').dataset.k !== ph) { $('perkRow').innerHTML = ph; $('perkRow').dataset.k = ph; }
-  $('btnSpeed').textContent = '×' + ui.speed;
+  $('spdTxt').textContent = '×' + ui.speed;
   const cb = $('cpBadge'), af = campAfford() || EXT.claimable(); if (cb.style.display !== (af ? 'flex' : 'none')) cb.style.display = af ? 'flex' : 'none';
 }
 const urlCache = {};
-function iconURL(kind) { return urlCache['i' + kind] || (urlCache['i' + kind] = SPR.iconCanvas(kind).toDataURL()); }
-function itemURL(it) { const k = 't' + it.base + it.rar; return urlCache[k] || (urlCache[k] = SPR.itemIcon(it, BASE).toDataURL()); }
+const HAS_ICO = typeof ICO !== 'undefined';
+const icT = (k, c) => HAS_ICO && ICO.ui[k] ? '<img class="it ' + (c || '') + '" alt="" src="' + ICO.ui[k] + '">' : '';   // значок для кнопки чи заголовка
+const use3d = () => !!(P && P.g3 && typeof G3 !== 'undefined' && G3 && G3.camp);
+function iconURL(kind) { if (HAS_ICO && ICO.ui[kind]) return ICO.ui[kind]; return urlCache['i' + kind] || (urlCache['i' + kind] = SPR.iconCanvas(kind).toDataURL()); }
+function itemURL(it) { if (HAS_ICO && ICO.it[it.base]) return ICO.it[it.base]; const k = 't' + it.base + it.rar; return urlCache[k] || (urlCache[k] = SPR.itemIcon(it, BASE).toDataURL()); }
 
 let modalOut = 0;
 function openModal(html, cls) {
@@ -1064,14 +1067,14 @@ function showVictory() {
   let trophy = '';
   if (R.hard) { P.x.hc = P.x.hc || {}; if (!P.x.hc[n]) { P.x.hc[n] = 1; P.st.trials = (P.st.trials | 0) + 1; const rw = Math.round(120 + 70 * R.dn); P.gold += rw; const ti = genItem(R.dn + 1, { min: 3, boost: 1.4 }); if (P.bag.length < MAXBAG) { P.bag.push(ti); noteItem(ti); } trophy = '<p class="gold" style="justify-content:center;width:100%">★ Випробування пройдено вперше: +' + fmt(rw) + ' золота та ' + ti.name + '</p>'; } else trophy = '<p class="hint">Випробування повторено.</p>'; checkAch(); }
   save();
-  const best = items.map(it => '<img class="mini" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '" src="' + itemURL(it) + '">').join('');
+  const best = items.map(it => '<img class="mini" style="--r:' + RARITY[it.rar].color + ';border-color:' + RARITY[it.rar].color + '" title="' + it.name + '" src="' + itemURL(it) + '">').join('');
   const bd = R.def.boss.n;
   let html = '<h2>Перемога!</h2><p class="flavor">«' + bd + '» переможено. Рівень «' + stageName(n) + '» пройдено.</p>' +
     '<div class="sum"><div><b>' + R.kills + '</b>ворогів</div><div><b>' + fmt(R.gold) + '</b>золота</div><div><b>' + fmt(R.xp) + '</b>досвіду</div><div><b>' + R.loot.length + '</b>предметів</div></div>' +
     (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '') + trophy;
   const endOfAct = n <= NS && n % PER_ACT === 0;
   if (n === NS && first && (P.ng | 0) > 0) { const ti = genItem(dn(NS) + ngAdd() + 2, { min: 3, boost: 1.6 }); if (P.bag.length < MAXBAG) { P.bag.push(ti); noteItem(ti); html += '<p class="gold" style="justify-content:center;width:100%">Нагорода за коло: ' + ti.name + '</p>'; } else P.gold += sellPrice(ti); }
-  if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>' + chronicleHtml() + '<div class="btns"><button class="btn big" data-a="ngask">Нова гра+</button></div>';
+  if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>' + chronicleHtml() + '<div class="btns"><button class="btn ib" data-a="ngask">' + icT('phoenix') + 'Нова гра+</button></div>';
   else if (endOfAct && first) html += '<p class="story"><b>Нова глава: ' + ACTS[actIdx(n + 1)].rank + '.</b> ' + ACTS[actIdx(n + 1)].story + '</p>';
   if (n < NS && rankReq(n + 1) > P.rk) html += '<p class="gold" style="justify-content:center;width:100%">Щоб іти далі, потрібен чин: ' + RANKS[rankReq(n + 1)].n + '</p>';
   else if (P.rk < RANKS.length - 1 && rankOk(P.rk + 1)) html += '<p class="gold" style="justify-content:center;width:100%">Можна отримати чин: ' + RANKS[P.rk + 1].n + '</p>';
@@ -1128,8 +1131,8 @@ function showMenu() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const app = standalone ? '' : installEv ? '<button class="btn" data-a="install">Установити як застосунок</button>' : ios ? '<p class="hint">Щоб установити: «Поділитися» → «На початковий екран».</p>' : '';
-  openModal('<h2>Меню <small class="ver">v' + VER + '</small></h2><div class="btns" style="margin-top:0"><button class="btn big" data-a="rank">Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn big" data-a="map">Карта шляху</button><button class="btn big" data-a="journal">Літопис</button><button class="btn big" data-a="howto">Як грати</button>' + (P.maxStage > NS ? '<button class="btn big" data-a="ngask">Нова гра+</button>' : '') + '</div><h3>Вигляд героя</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="look" data-k="s">Колір шкіри</button><button class="btn" data-a="look" data-k="h">Колір волосся</button><button class="btn" data-a="look" data-k="b">Борода</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
-    '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label><label><input type="checkbox" data-a="g3"' + (P.g3 ? ' checked' : '') + '> 3D-графіка (проба): «Рідне село» і «Стара криниця»</label></div>' +
+  openModal('<h2>Меню <small class="ver">v' + VER + '</small></h2><div class="btns" style="margin-top:0"><button class="btn ib" data-a="rank">' + icT('crown') + 'Чин: ' + RANKS[P.rk | 0].n + '</button><button class="btn ib" data-a="map">' + icT('map') + 'Карта шляху</button><button class="btn ib" data-a="journal">' + icT('book') + 'Літопис</button><button class="btn ib" data-a="howto">' + icT('scroll') + 'Як грати</button>' + (P.maxStage > NS ? '<button class="btn ib" data-a="ngask">' + icT('phoenix') + 'Нова гра+</button>' : '') + '</div><h3>Вигляд героя</h3><div class="btns" style="margin-top:0"><button class="btn" data-a="look" data-k="s">Колір шкіри</button><button class="btn" data-a="look" data-k="h">Колір волосся</button><button class="btn" data-a="look" data-k="b">Борода</button></div><h3>Налаштування</h3><div class="set"><label><input type="checkbox" data-a="toggleSfx"' + (P.snd.sfx ? ' checked' : '') + '> Звукові ефекти</label><label><input type="checkbox" data-a="toggleMusic"' + (P.snd.music ? ' checked' : '') + '> Музика</label><label>Гучність <input type="range" min="10" max="100" step="5" value="' + Math.round((P.snd.vol || 1) * 100) + '" data-a="vol"></label><label><input type="checkbox" data-a="toggleAuto"' + (P.auto ? ' checked' : '') + '> Автоматично одягати кращі речі, що випали</label>' +
+    '<label>Автоматично продавати: <select data-a="autoSell">' + sellOpts + '</select></label><label>Якість графіки: <select data-a="gfxQ">' + [['0', 'Звичайна'], ['1', 'Висока'], ['2', 'Ультра']].map(o => '<option value="' + o[0] + '"' + (String(P.gfx) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label><label><input type="checkbox" data-a="g3"' + (P.g3 ? ' checked' : '') + '> 3D-графіка</label></div>' +
     EXT.sceneMenu() + '<h3>Збереження прогресу</h3><p class="hint" style="margin:2px 0 8px;text-align:left">Прогрес живе в браузері й зникне, якщо очистити дані сайту. Збережи код і перенесеш гру на інший пристрій.</p>' +
     '<div class="btns" style="margin-top:0"><button class="btn" data-a="exportCopy">Скопіювати код</button><button class="btn" data-a="exportFile">Зберегти у файл</button></div>' +
     '<textarea id="impBox" rows="3" placeholder="Вставте сюди код збереження (починається з ZS1.)" spellcheck="false"></textarea>' +
@@ -1185,23 +1188,41 @@ function modText(m, mul) { return Object.keys(m).map(k => '+' + (Math.round(m[k]
 let campTimer = 0;
 function showCamp() {
   const sc = $('modalBox'), keep = sc.scrollTop, T = Math.round(campTotal() * .75);
-  let html = '<div class="invhead"><h2>Табір · ' + townName(T) + ' <small class="ver">v' + VER + '</small></h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
-    '<div class="tz"><button class="btn" data-a="tzoom" data-d="-1">−</button><span>Табір · ' + Math.round(tzv() * 100) + '% · щипок — масштаб</span><button class="btn" data-a="tzoom" data-d="1">+</button></div><div id="townWrap"><canvas id="townCv" style="width:' + Math.round(tzv() * 100) + '%" width="' + (TOWN.w * K) + '" height="' + (TOWN.h * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">';
+  let html = '<div class="invhead"><h2>Табір · ' + townName(T) + ' <small class="ver">v' + VER + '</small></h2><div class="gold" title="Золото"><b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
+    (use3d() ? '<div id="townWrap" class="t3"><canvas id="townCv"></canvas><div class="t3b"><button class="btn" data-a="tzoom" data-d="-1" aria-label="Далі">−</button><button class="btn" data-a="tzoom" data-d="1" aria-label="Ближче">+</button></div></div><p class="hint" style="margin:6px 0 8px">Проведи пальцем, щоб обійти табір. Торкнись споруди, щоб розвинути її.</p>' + EXT.funHtml() + '<h3>Споруди</h3><div class="bl">' :
+    '<div class="tz"><button class="btn" data-a="tzoom" data-d="-1">−</button><span>Табір · ' + Math.round(tzv() * 100) + '% · щипок — масштаб</span><button class="btn" data-a="tzoom" data-d="1">+</button></div><div id="townWrap"><canvas id="townCv" style="width:' + Math.round(tzv() * 100) + '%" width="' + (TOWN.w * K) + '" height="' + (TOWN.h * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">');
   for (const b of BUILDINGS) {
     const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
     let pips = ''; for (let i = 0; i < CAMP_MAX; i++) pips += '<u class="' + (i < lv ? 'on' : '') + '"></u>';
-    html += '<div class="bd2' + (max ? ' maxed' : '') + '"><div class="bt"><b>' + b.n + '</b> <span class="pips">' + pips + '</span></div><div class="bdesc">' + b.d + '</div>' +
+    html += '<div class="bd2' + (max ? ' maxed' : '') + '" id="bd_' + b.id + '">' + icT('building_' + b.id, 'bic') + '<div class="bt"><b>' + b.n + '</b> <span class="pips">' + pips + '</span></div><div class="bdesc">' + b.d + '</div>' +
       '<div class="bnow">' + (lv ? 'Зараз: ' + modText(b.m, lv) : 'Ще не збудовано') + '</div>' +
       (max ? '<div class="bmax">Досконалість досягнуто</div>' : !can ? '<div class="need">Потрібно ' + campNeed(b.id) + ' рівнів інших споруд (є ' + campOthers(b.id) + ')</div>' :
         '<button class="btn" data-a="build" data-id="' + b.id + '"' + (P.gold < cost ? ' disabled' : '') + '>' + (lv ? 'Покращити до ' + (lv + 1) : 'Збудувати') + ' · ' + fmt(cost) + ' з.</button>') + '</div>';
   }
   html += '</div>';
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'camp'; sc.scrollTop = keep;
+  const lvs = {}; for (const b of BUILDINGS) lvs[b.id] = campLv(b.id);
+  if (use3d()) { clearInterval(campTimer); try { camp3d($('townCv'), lvs, T); return; } catch (e) { console.warn(e); } }
   const cv_ = $('townCv'), g2 = cv_.getContext('2d'); g2.imageSmoothingEnabled = REALG;
   { const tw = $('townWrap'); tw.scrollLeft = ui.tl == null ? 0 : ui.tl; tw.addEventListener('scroll', () => { ui.tl = tw.scrollLeft; }, { passive: true }); }
-  const lvs = {}; for (const b of BUILDINGS) lvs[b.id] = campLv(b.id);
   const draw = () => SPR.drawTown(g2, lvs, performance.now() / 1000, T);
   draw(); clearInterval(campTimer); campTimer = setInterval(() => { if (ui.panel !== 'camp' || !document.body.contains(cv_)) { clearInterval(campTimer); return; } draw(); }, 160);
+}
+/* табір у 3D: обертання пальцем, щипок чи кнопки для масштабу, табличка з рівнем над кожною спорудою */
+let c3 = { yaw: .25, zoom: 1, vy: 0 }, c3id = 0;
+function camp3d(cv, lvs, T) {
+  const id = ++c3id, q = Math.min(1.75, devicePixelRatio || 1), W = cv.parentNode.clientWidth, H = Math.round(Math.min(W * .92, innerHeight * .5)); cv.style.width = '100%'; cv.style.height = H + 'px'; cv.width = Math.round(W * q); cv.height = Math.round(H * q);
+  const g = cv.getContext('2d'); let last = performance.now(), pts = [], drag = null, moved = 0, two = null; const P2 = new Map();
+  cv.onpointerdown = e => { P2.set(e.pointerId, [e.clientX, e.clientY]); drag = e.clientX; moved = 0; if (P2.size === 2) { const [a, b] = [...P2.values()]; two = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: c3.zoom }; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} };
+  cv.onpointermove = e => { if (!P2.has(e.pointerId)) return; P2.set(e.pointerId, [e.clientX, e.clientY]); if (P2.size === 2 && two) { const [a, b] = [...P2.values()]; c3.zoom = clamp(two.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / two.d, .8, 2.2); moved = 99; return; } if (drag != null) { const d = e.clientX - drag; moved += Math.abs(d); c3.yaw -= d * .008; c3.vy = -d * .3; drag = e.clientX; } };
+  const up = e => { P2.delete(e.pointerId); if (P2.size < 2) two = null; if (drag != null && moved < 8 && e.type === 'pointerup') { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * q, y = (e.clientY - r.top) * q; let b = null, bd = 60 * q; for (const p of pts) { const d = Math.hypot(p[1] - x, p[2] - y); if (d < bd) { bd = d; b = p; } } if (b) { const el = $('bd_' + b[0]); if (el) { snd('click'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } } if (!P2.size) drag = null; };
+  cv.onpointerup = cv.onpointercancel = up;
+  const draw = now => {
+    const dt = Math.min(.06, (now - last) / 1000); last = now; if (drag == null) { c3.yaw += c3.vy * dt * .5; c3.vy *= Math.exp(-3 * dt); }
+    pts = G3.camp(cv, lvs, T, c3, dt); g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const [k, x, y0] of pts) { const lv = lvs[k], can = campCanBuild(k) && P.gold >= campCost(k), t = lv ? String(lv) : '+', r = 11 * q, y = Math.max(r + 4 * q, y0 - r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = can ? '#2f8a4a' : lv ? '#123842' : 'rgba(18,56,66,.72)'; g.fill(); g.lineWidth = 2 * q; g.strokeStyle = can ? '#fff0b0' : '#e3b34c'; g.stroke(); g.fillStyle = '#fff6de'; g.font = '800 ' + 13 * q + 'px "Alegreya Sans",sans-serif'; g.fillText(t, x, y + q); }
+  };
+  draw(last); (function f(now) { if (id !== c3id || !cv.isConnected || ui.panel !== 'camp') return; if (now - last > 30 && !document.hidden) draw(now); requestAnimationFrame(f); })(last);
 }
 const TOWN = HI ? SPR2.townSize : { w: 320, h: 112 };
 function tzv() { if (ui.tz == null) ui.tz = 1; return ui.tz; }
@@ -1226,15 +1247,17 @@ let jtab = 'bestiary';
 const portraits = {};
 function portrait(key, mk, k) { if (portraits[key]) return portraits[key]; const o = mk(), s = o.c, q = o.sc || 1, c = document.createElement('canvas'); c.width = Math.round(s.width * k / q); c.height = Math.round(s.height * k / q); const x = c.getContext('2d'); x.imageSmoothingEnabled = q > 1; x.drawImage(s, 0, 0, c.width, c.height); return portraits[key] = c.toDataURL(); }
 function enemyPortrait(id) {
-  const E = ENEMIES[id];
+  const E = ENEMIES[id]; if (typeof PORTR !== 'undefined' && PORTR.e[id]) return PORTR.e[id];
   return portrait('e' + id, () => E.kind === 'human' ? SPR.humanoid(E.look, { idle: 0 }) : SPR.beast(E.kind, E.pal || E.kind, { leg: 1, lunge: 0 }), E.kind === 'human' ? 3 : 2);
 }
 function bossPortrait(i) {
-  const bd = STAGES[i].boss, E = ENEMIES[bd.e] || {};
+  const bd = STAGES[i].boss, E = ENEMIES[bd.e] || {}; if (typeof PORTR !== 'undefined' && PORTR.b[i]) return PORTR.b[i];
   return portrait('b' + i, () => bd.kind === 'human' ? SPR.humanoid(bd.look || E.look, { idle: 0 }) : SPR.beast(bd.kind, bd.pal || bd.kind, { leg: 1, lunge: 0 }), bd.kind === 'human' ? 3 : 1);
 }
 const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+let portrLoad = 0;   // портрети важкі, тож вантажаться, коли вперше відкрито літопис
 function showJournal() {
+  if (HAS_ICO && typeof PORTR === 'undefined' && !portrLoad && !window.__TEST) { portrLoad = 1; const s = document.createElement('script'); s.src = 'portraits.js' + (VER === '?' ? '' : '?v=' + VER); s.onload = () => { if (ui.modal && document.querySelector('.jbody')) showJournal(); }; document.head.appendChild(s); }
   const sc = $('modalBox'), keep = sc.scrollTop, na = achCount();
   const tabs = [['bestiary', 'Звіринець'], ['items', 'Скарбниця'], ['ach', 'Досягнення'], ['ency', 'Енциклопедія'], ['chron', 'Похід']].map(t => '<button class="btn tab' + (jtab === t[0] ? ' on' : '') + '" data-a="jtab" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
   let body = '';
@@ -1260,7 +1283,7 @@ function showJournal() {
       SLOTS.map(sl => '<div class="jrow"><span class="jl">' + SLOT_NAME[sl] + '</span><div class="jt">' + BASES.filter(b => b.slot === sl).map(b => {
         const m = P.codex[b.id] | 0; if (!m) return '<span class="tile unk" title="???"><img src="' + itemURL({ base: b.id, rar: 0 }) + '"></span>';
         const top = 31 - Math.clz32(m);
-        return '<span class="tile" style="border-color:' + RARITY[top].color + '" title="' + b.n + ' · найкраще: ' + RARITY[top].name + '"><img src="' + itemURL({ base: b.id, rar: top }) + '"></span>';
+        return '<span class="tile" style="--r:' + RARITY[top].color + ';border-color:' + RARITY[top].color + '" title="' + b.n + ' · найкраще: ' + RARITY[top].name + '"><img src="' + itemURL({ base: b.id, rar: top }) + '"></span>';
       }).join('') + '</div></div>').join('');
   } else {
     body = '<p class="hint" style="margin:0 0 8px">Здобуто: <b>' + na + ' / ' + ACH.length + '</b> · кожне досягнення дає <b>+0,5% атаки й здоров\'я</b> назавжди (зараз +' + (na * .5).toFixed(1).replace('.', ',') + '%) та золото.</p><div class="al2">' +
@@ -1279,7 +1302,7 @@ let skScroll = 0;
 function showSkills() {
   const sc = $('modalBox'); skScroll = sc.scrollTop;
   const free = freePts(), spent = spentPts(), cost = 30 * P.lv;
-  let html = '<div class="invhead"><h2>Навички героя</h2><div class="gold">Очок: <b>' + free + '</b></div><button class="x" data-a="close">✕</button></div>' +
+  let html = '<div class="invhead"><h2>Навички героя</h2><div class="gold star">Очок: <b>' + free + '</b></div><button class="x" data-a="close">✕</button></div>' +
     '<p class="hint" style="margin:0 0 8px">Одне очко за кожен новий рівень. Глибші навички відкриваються, коли вклав очки в цю гілку.</p><div class="tree">';
   for (const b of SKILL_TREE) {
     const pts = branchPts(b);
@@ -1342,8 +1365,8 @@ let bagScroll = 0;
 function renderInv() {
   const sc = $('modalBox').querySelector('.bag'); if (sc) bagScroll = sc.scrollTop;
   const S = R ? calcStats(P.equip, {}) : calcStats(P.equip, {});
-  const slots = SLOTS.map(s => { const it = P.equip[s]; return '<button class="slot' + (ui.sel === (it && it.uid) && it ? ' sel' : '') + '" ' + (it ? 'data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '"' : 'disabled') + '>' + (it ? '<img src="' + itemURL(it) + '">' : '<span>' + SLOT_NAME[s] + '</span>') + (slotLv(s) ? '<i>+' + slotLv(s) + '</i>' : '') + (it && it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>'; }).join('');
-  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + (it.rar >= 3 ? ' hi' + it.rar : '') + '" data-a="sel" data-u="' + it.uid + '" style="border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (betterThanEquipped(it) ? '<u>▲</u>' : '') + (it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>').join('');
+  const slots = SLOTS.map(s => { const it = P.equip[s]; return '<button class="slot' + (ui.sel === (it && it.uid) && it ? ' sel' : '') + '" ' + (it ? 'data-a="sel" data-u="' + it.uid + '" style="--r:' + RARITY[it.rar].color + ';border-color:' + RARITY[it.rar].color + '"' : 'disabled') + '>' + (it ? '<img src="' + itemURL(it) + '">' : '<span>' + SLOT_NAME[s] + '</span>') + (slotLv(s) ? '<i>+' + slotLv(s) + '</i>' : '') + (it && it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>'; }).join('');
+  const bag = P.bag.slice().sort((a, b) => b.rar - a.rar || b.ilvl - a.ilvl).map(it => '<button class="tile' + (ui.sel === it.uid ? ' sel' : '') + (it.rar >= 3 ? ' hi' + it.rar : '') + '" data-a="sel" data-u="' + it.uid + '" style="--r:' + RARITY[it.rar].color + ';border-color:' + RARITY[it.rar].color + '" title="' + it.name + '"><img src="' + itemURL(it) + '">' + (betterThanEquipped(it) ? '<u>▲</u>' : '') + (it.set ? '<em class="sd" style="background:' + SETBY[it.set].color + '"></em>' : '') + '</button>').join('');
   let detail = '<p class="hint">Торкнись предмета, щоб побачити характеристики.</p>';
   const [sel, isEq] = ui.sel ? findItem(ui.sel) : [null, false];
   if (sel) {
@@ -1352,14 +1375,20 @@ function renderInv() {
       (isEq ? '' : '<button class="btn" data-a="sell" data-u="' + sel.uid + '">Продати · ' + fmt(sellPrice(sel)) + ' з.</button>') + '</div>';
   } else ui.sel = null;
   const forge = '<div class="forgep"><div class="dim">Кузня слотів (рівень діє на будь-яку річ у слоті) · ліміт +' + slotCap() + '</div>' + SLOTS.map(sl => { const lv = slotLv(sl), full = lv >= slotCap(), c = upCost(sl); return '<button class="btn" data-a="upg" data-s="' + sl + '"' + (full || P.gold < c ? ' disabled' : '') + '>' + '<b>' + SLOT_NAME[sl] + ' +' + lv + '</b><br>' + (full ? (lv >= MAXUP ? 'макс.' : 'ліміт акту') : '→ +' + (lv + 1) + ' · ' + fmt(c) + ' з.') + '</button>'; }).join('') + '</div>';
-  const html = '<div class="invhead"><h2>Спорядження</h2><div class="gold">Золото: <b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
+  const html = '<div class="invhead"><h2>Спорядження</h2><div class="gold" title="Золото"><b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
     '<div class="inv"><div class="inv-l"><div class="eq"><canvas id="prev" width="112" height="112"></canvas><div class="slots">' + slots + '</div></div>' +
     forge + '<div class="stats">' + statLines(S).map(l => '<div><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('') + '</div>' + setPanel() + '</div>' +
     '<div class="inv-r"><div class="tools"><button class="btn" data-a="best">Одягнути найкраще</button><button class="btn" data-a="junk">Продати непотріб</button><span class="dim">' + P.bag.length + ' / ' + MAXBAG + '</span></div>' +
     '<div class="bag">' + (bag || '<p class="hint" style="grid-column:1/-1;margin:8px 0">Сумка порожня. Бий ворогів і відкривай скрині.</p>') + '</div><div class="detail">' + detail + '</div></div></div>';
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'inv';
   const nb = $('modalBox').querySelector('.bag'); if (nb) nb.scrollTop = bagScroll;
-  const pv = $('prev'); if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = REALG; g.fillStyle = '#2a2230'; g.fillRect(0, 0, 112, 112); const s = SPR.humanoid(heroLook(), { idle: 0 }); g.imageSmoothingEnabled = (s.sc || 1) > 1; g.drawImage(s.c, 56 - s.ax * 3 + 4, 104 - s.ay * 3, s.c.width * 3 / (s.sc || 1), s.c.height * 3 / (s.sc || 1)); }
+  const pv = $('prev'); if (pv && use3d()) heroPreview(pv); else if (pv) { const g = pv.getContext('2d'); g.imageSmoothingEnabled = REALG; g.fillStyle = '#2a2230'; g.fillRect(0, 0, 112, 112); const s = SPR.humanoid(heroLook(), { idle: 0 }); g.imageSmoothingEnabled = (s.sc || 1) > 1; g.drawImage(s.c, 56 - s.ax * 3 + 4, 104 - s.ay * 3, s.c.width * 3 / (s.sc || 1), s.c.height * 3 / (s.sc || 1)); }
+}
+let pvT = 0, pvDrag = 0;
+function heroPreview(cv) {
+  const q = Math.min(2, devicePixelRatio || 1), rc = cv.getBoundingClientRect(); cv.width = Math.max(60, Math.round((cv.clientWidth || 112) * q)); cv.height = Math.max(60, Math.round((cv.clientHeight || 160) * q)); const look = heroLook(); let last = performance.now(), drag = null; const id = ++pvT;
+  cv.onpointerdown = e => { drag = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (x) {} }; cv.onpointermove = e => { if (drag != null) { pvDrag += (e.clientX - drag) * .02; drag = e.clientX; } }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+  (function f(now) { if (id !== pvT || !cv.isConnected) return; const dt = Math.min(.06, Math.max(.001, (now - last) / 1000)); if (dt > .024 || now === last) { last = now; const d = pvDrag; pvDrag = 0; try { G3.preview(cv, look, dt, d); } catch (e) { return; } } requestAnimationFrame(f); })(last);
 }
 function setPanel() {
   const c = setCounts(P.equip), ids = Object.keys(c);
@@ -1378,7 +1407,7 @@ const actions = {
   perk(d) { choosePerk(R.offers[+d.i].id); },
   fork(d) { applyFork(+d.i); closeModal(); R.state = 'run'; toast('Обрано: <b>' + FORK_OPTIONS[+d.i].n + '</b>', 'big'); },
   rank() { showRank(); },
-  tzoom(d) { ui.tz = clamp(tzv() * (+d.d > 0 ? 1.3 : 1 / 1.3), 1, 4.5); tzApply(); },
+  tzoom(d) { if (use3d()) { c3.zoom = clamp(c3.zoom * (+d.d > 0 ? 1.22 : 1 / 1.22), .8, 2.2); return; } ui.tz = clamp(tzv() * (+d.d > 0 ? 1.3 : 1 / 1.3), 1, 4.5); tzApply(); },
   rankback() { if (R && R.endModal && (R.state === 'victory' || R.state === 'dead')) openModal(R.endModal); else closeModal(); },
   promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); if (R) refreshStats(true); save(); checkAch(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n + '. Бонуси: ' + rankBonusTxt(nx)); },
   next() { const n = R.n; if (!gateOk(n + 1)) { showRank('Щоб іти до рівня ' + (n + 1) + ', потрібен чин: ' + RANKS[rankReq(n + 1)].n); return; } EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
@@ -1431,6 +1460,7 @@ const actions = {
 };
 $('modalBox').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.tagName === 'SELECT' || el.tagName === 'INPUT') return; const a = actions[el.dataset.a]; if (a) { if (!['sell', 'upg', 'equip', 'perk', 'fork', 'reroll'].includes(el.dataset.a)) snd('click'); a(el.dataset); } });
 $('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'gfxQ') { P.gfx = +el.value; save(); } else if (el.dataset.a === 'g3') { P.g3 = el.checked ? 1 : 0; save(); if (P.g3) load3d(); } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'vol') { P.snd.vol = +el.value / 100; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
+if (HAS_ICO) { document.querySelectorAll('[data-ic]').forEach(b => b.insertAdjacentHTML('afterbegin', icT(b.dataset.ic))); const rs = document.documentElement.style; rs.setProperty('--coin', 'url(' + ICO.ui.coin + ')'); rs.setProperty('--star', 'url(' + ICO.ui.star + ')'); rs.setProperty('--skull', 'url(' + ICO.ui.skull + ')'); }
 $('btnInv').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'inv' ? closeModal() : renderInv(); };
 $('btnSkills').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'skills' ? closeModal() : showSkills(); };
 $('btnCamp').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'camp' ? closeModal() : showCamp(); };
@@ -1454,7 +1484,7 @@ let g3Load = null;
 function load3d() {
   if (typeof G3 !== 'undefined' && G3) return Promise.resolve();
   if (g3Load) return g3Load; const one = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + (VER === '?' ? '' : '?v=' + VER); s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-  return g3Load = one('three.min.js').then(() => one('scene3d.js')).then(() => { if (typeof G3 === 'undefined' || !G3) throw new Error('webgl'); }).catch(() => { P.g3 = 0; g3Load = null; save(); toast('3D на цьому пристрої не запустилося: лишаю звичайну графіку', 'dim'); });
+  return g3Load = one('three.min.js').then(() => one('biomes3d.js')).then(() => one('scene3d.js')).then(() => { if (typeof G3 === 'undefined' || !G3) throw new Error('webgl'); }).catch(() => { P.g3 = 0; g3Load = null; save(); toast('3D на цьому пристрої не запустилося: лишаю звичайну графіку', 'dim'); });
 }
 function snapPos() { if (typeof G3 !== 'undefined' && G3 && G3.on) G3.snap(R); }
 let perfN = 0, perfSum = 0, perfDone = false;
