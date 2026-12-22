@@ -137,12 +137,25 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 
 /* ---------- запуск ---------- */
 resize(); newGame('title'); showTitle(); frame3(.016); document.body.classList.add('ready');
-let last = 0, acc = 0, nf = 0;
+let last = 0, prev = 0, acc = 0, nf = 0, warm = 90, qLoc = -1; const QKEY = 'tankmarch3d.q';
+/* Підбір якості під пристрій. Щабель нижче, коли кадр довший за норму. Якщо кілька щаблів поспіль нічого не дали
+   (телефон сам тримає 30 кадрів у режимі економії), якість повертається, бо причина не в малюванні. */
+const tune = { base: 0, f0: 0, same: 0, off: false };
+function tuneQ(f) {
+  if (tune.off) return;
+  if (tune.f0) { if (f > tune.f0 * .94) tune.same++; else { tune.same = 0; tune.base = qLvl; } tune.f0 = 0; }
+  if (f <= (qLvl < 3 ? .0225 : .028)) return keepQ();
+  if (tune.same >= 3 || qLvl === QL.length - 1) { if (tune.same >= 3) setQ(tune.base); tune.off = true; return keepQ(); }
+  tune.f0 = f; setQ(qLvl + 1);
+}
+const keepQ = () => { try { localStorage.setItem(QKEY, qLvl); } catch (e) { } };
+try { setQ(Math.max(0, (+localStorage.getItem(QKEY) || 0) - 1)); tune.base = qLvl; } catch (e) { }
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; const idle = paused && !big; if (idle && $('stop').dataset.d) return; $('stop').dataset.d = idle ? '1' : '';
+  requestAnimationFrame(loop); if (touchMode && now - prev < 10.5) return; prev = now; // на екранах 120 Гц вистачає 60 кадрів: менше гріється
+  const raw = (now - last) / 1000; last = now; if (document.hidden) return; const idle = paused && !big; if (idle && $('stop').dataset.d) return; $('stop').dataset.d = idle ? '1' : '';
   const dt = clamp(raw, .001, .05); frame3(dt); panel(dt); placeTags(); mini.draw(dt);
-  // підлаштування якості під пристрій
-  if (raw < .2 && !paused) { acc += raw; if (++nf >= 50) { const f = acc / nf; acc = nf = 0; if (f > .0225) { if (dpr > 1) { dpr = Math.max(1, dpr * .82); resize(); } else if (sun.castShadow && f > .028) sun.castShadow = false; else if (dpr > .7 && f > .028) { dpr *= .85; resize(); } } } }
+  if (G.loc !== qLoc) { qLoc = G.loc; warm = 90; } // перші кадри локації не рахуються: йде завантаження
+  if (warm > 0) { warm--; acc = nf = 0; } else if (raw < .2 && !paused && G.state === 'play') { acc += raw; if (++nf >= 50) { const f = acc / nf; acc = nf = 0; tuneQ(f); } }
 }
 if (window.__manual) window.TANK = { get G() { return G; }, input, joyRaw, mouse, frame3, panel, placeTags, update, startRun, enterLoc, shopBuy, addAlly, formUp, restartLevel, ren, setBig, groundAt, hitPlayer, get paused() { return paused; }, set auto(v) { autoGun = v; } };
 else requestAnimationFrame(n => { last = n; loop(n); });

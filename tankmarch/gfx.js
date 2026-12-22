@@ -19,6 +19,10 @@ const V3 = (x = 0, y = 0, z = 0) => new T3.Vector3(x, y, z);
 const canvas = $('view'); let ren = null;
 try { ren = new T3.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('fatal').hidden = false; throw e; }
 ren.outputEncoding = T3.LinearEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T3.PCFShadowMap; ren.autoClear = false;
+/* на телефоні тінь читає карту 4 рази замість 17: край так само м'який, а піксель удвічі-втричі дешевший */
+if (touchMode) T3.ShaderChunk.shadowmap_pars_fragment = T3.ShaderChunk.shadowmap_pars_fragment.replace(/vec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;\s*float dx0[\s\S]*?\( 1\.0 \/ 17\.0 \);/, `
+ vec2 ts=vec2(1.)/shadowMapSize, sq=shadowCoord.xy*shadowMapSize-.5, sf=fract(sq), sb=(floor(sq)+.5)*ts;
+ shadow=mix(mix(texture2DCompare(shadowMap,sb,shadowCoord.z),texture2DCompare(shadowMap,sb+vec2(ts.x,0.),shadowCoord.z),sf.x),mix(texture2DCompare(shadowMap,sb+vec2(0.,ts.y),shadowCoord.z),texture2DCompare(shadowMap,sb+ts,shadowCoord.z),sf.x),sf.y);`);
 const scene = new T3.Scene(), eye = new T3.PerspectiveCamera(50, 1, .4, 700);
 const calmMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const U = { uT: { value: 0 }, uTop: { value: V3() }, uHor: { value: V3() }, uGlow: { value: V3() }, uSun: { value: V3(0, 1, 0) }, uFogD: { value: .006 }, uCam: { value: V3() }, uAmb: { value: V3() }, uLight: { value: V3() }, uN: { value: null }, uPx: { value: 800 }, uCells: { value: null }, uCloud: { value: .4 }, uSnow: { value: 0 }, uHeadP: { value: V3() }, uHeadD: { value: V3(0, 0, -1) }, uHeadI: { value: 0 } };
