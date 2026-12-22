@@ -1,0 +1,272 @@
+// Десять локацій. Споруди складені з деталей: g форма, m матеріал, c колір, k клас міцності (0 декор … 4 камінь),
+// p центр, s розміри, r повороти, arch спільна арка. Опори між деталями рахує rules.js.
+const PI = Math.PI, TAU = PI * 2;
+export const NAMES = ['Застава над полониною', 'Гончарний двір', 'Брама у скелях', 'Міст у тумані', 'Піщана обсерваторія', 'Острів ліхтарів', 'Вежі бурі', 'Кришталевий сад', 'Мідний водоспад', 'Обрій світла'];
+export const ERA = ['Рання доба', 'Глина й цегла', 'Доба каменю', 'Дерев’яні переходи', 'Піщані куполи', 'Майстерні світла', 'Високі вежі', 'Кришталева доба', 'Мідна доба', 'Доба світла'];
+
+const mix = (a, b, k) => { let o = 0; for (const s of [16, 8, 0]) { const x = a >> s & 255, y = b >> s & 255; o |= Math.round(x + (y - x) * k) << s; } return o; };
+function kit(seed) {
+  let a = seed; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const list = []; let nArch = 0, sec = 0, nSec = 0;
+  const add = (g, m, c, k, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, extra) => {
+    if (Array.isArray(c)) c = mix(c[0], c[1], R());
+    const p = { g, m, c, k, p: [x, y, z], s: [sx, sy, sz], r: [rx, ry, rz] }; if (extra) Object.assign(p, extra); if (g === 'flag' || g === 'lamp') p.tie = 1; if (sec) p.sec = sec; list.push(p); return p;
+  };
+  const K = {
+    R, list, add, arch: () => ++nArch,
+    // частина споруди: коли від її ярусу лишається менше половини, усе вище валиться
+    sec: on => { sec = on ? ++nSec : 0; },
+    // лежачі колоди вздовж x або z, стояк
+    logX: (c, x, y, z, len, d, k = 2, m = 'wood') => add('log', m, c, k, x, y, z, d, len, d, 0, 0, PI / 2),
+    logZ: (c, x, y, z, len, d, k = 2, m = 'wood') => add('log', m, c, k, x, y, z, d, len, d, PI / 2, 0, 0),
+    post: (c, x, y, z, h, d, k = 2, m = 'wood') => add('log', m, c, k, x, y + h / 2, z, d, h, d),
+    box: (m, c, k, x, y, z, sx, sy, sz, ry = 0) => add('box', m, c, k, x, y, z, sx, sy, sz, 0, ry, 0),
+    block: (c, x, y, z, sx, sy, sz, ry = 0, k = 4) => add('block', 'stone', c, k, x, y, z, sx, sy, sz, 0, ry, 0),
+    // кільце цеглин: n штук, радіус R, низ y
+    ring: (g, m, c, k, x, y, z, n, rad, h, t, off = 0, gap = 0, skip) => {
+      for (let i = 0; i < n; i++) {
+        const f = (i + off) / n * TAU; if (skip && skip(f % TAU)) continue;
+        add(g, m, c, k, x + Math.sin(f) * rad, y + h / 2, z + Math.cos(f) * rad, 2 * (rad + t / 2) * Math.tan(PI / n) * (.985 - gap), h, t, 0, f, 0);
+      }
+    },
+    // арка з клинів у площині xy, від лівої п'яти до правої
+    archX: (m, c, k, x, y, z, rad, n, th, dep, id, a0 = 0) => {
+      const step = (PI - 2 * a0) / n;
+      for (let i = 0; i < n; i++) { const f = PI - a0 - (i + .5) * step; add('block', m, c, k, x + Math.cos(f) * rad, y + Math.sin(f) * rad, z, 2 * rad * Math.tan(step / 2) * 1.12, th, dep, 0, 0, f - PI / 2, { arch: id }); }
+    },
+    // двосхилий дах: n смуг на схил уздовж x
+    gable: (m, c, k, x, y, z, w, d, rise, n, over = .12) => {
+      const half = d / 2 + over, len = Math.hypot(half, rise), a = Math.atan2(rise, half), sw = w / n;
+      for (const s of [-1, 1]) for (let i = 0; i < n; i++) add('box', m, c, k, x + (i + .5 - n / 2) * sw, y + rise / 2, z + s * half / 2, sw * .97, .07, len, s * a, 0, 0);
+    },
+    jar: (c, x, y, z, r, k = 1) => add('jar', 'clay', c, k, x, y + r * .95, z, r * 2, r * 1.9, r * 2, 0, R() * 6, 0),
+    barrel: (c, x, y, z, r, h) => add('barrel', 'wood', c, 0, x, y + h / 2, z, r * 2, h, r * 2, 0, R() * 6, 0),
+    flag: (c, x, y, z, w, h) => add('flag', 'cloth', c, 0, x + w / 2, y, z, w, h, .03)
+  };
+  return K;
+}
+
+const L = [];
+
+/* 1. Дві зрубні вежі, частокіл і брама */
+L[0] = K => {
+  const T = [0x9a6a42, 0xb98552], D = [0x6a462e, 0x7c5436], S = [0x8d8676, 0xa59c8a], SH = [0x59483c, 0x6d5849];
+  for (const s of [-1, 1]) {
+    const x = s * 1.92, z = -1.5; K.sec(1);
+    for (const [i, j] of [[-1, 1], [0, 1], [1, 1], [-1, -1], [0, -1], [1, -1]]) K.block(S, x + i * .52, .15, z + j * .55, .5, .3, .46);
+    for (let r = 0; r < 6; r++) {
+      const y = .41 + r * .22;
+      for (const j of [-1, 1]) { K.logX(T, x, y, z + j * .56, 1.62, .22); K.logZ(T, x + j * .62, y + .11, z, 1.46, .22); }
+    }
+    for (const j of [-1, 1]) K.logX(T, x, 1.73, z + j * .56, 1.62, .22);
+    for (let i = 0; i < 4; i++) K.box('wood', T, 1, x + (i - 1.5) * .46, 1.88, z, .44, .09, 1.7);
+    for (const i of [-1, 1]) for (const j of [-1, 1]) K.post(D, x + i * .68, 1.925, z + j * .66, .76, .14, 1);
+    for (const j of [-1, 1]) K.logX(D, x, 2.2, z + j * .66, 1.4, .08, 1);
+    for (const j of [-1, 1]) K.logX(D, x, 2.74, z + j * .66, 1.8, .13, 2);
+    K.gable('wood', SH, 3, x, 2.76, z, 1.9, 1.5, .62, 4, .2);
+    K.logX(D, x, 3.47, z, 2, .13, 2);
+  }
+  K.sec(0); K.post(D, -1.92, 3.53, -1.5, .66, .07, 0); K.flag(0xd8443a, -1.89, 4.02, -1.5, .58, .34);
+  for (let i = 0; i < 9; i++) { if (i === 4 || i === 3 || i === 5) continue; const h = 1.5 + (i % 3) * .1; K.add('stake', 'wood', T, 2, (i - 4) * .245, h / 2, -.72, .235, h, .235); }
+  K.sec(1); for (const s of [-1, 1]) K.post(D, s * .4, 0, -.95, 1.95, .2);
+  for (let i = 0; i < 4; i++) K.box('wood', [0xa87446, 0xc38e58], 1, (i - 1.5) * .165, .72, -.74, .155, 1.42, .09);
+  K.logX(D, 0, 2.03, -.95, 1.25, .17);
+  K.box('wood', D, 0, 0, 1.78, -.8, .66, .26, .06);
+  K.sec(0); for (const y of [.62, 1.12]) for (const s of [-1, 1]) K.logX(D, s * .74, y, -.56, .78, .1, 1);
+  K.box('wood', T, 0, 1.18, .19, .1, .42, .38, .38, .4); K.box('wood', T, 0, 1.62, .17, .25, .36, .34, .36, -.2); K.box('wood', D, 0, 1.24, .53, .12, .32, .3, .3, .9);
+  K.barrel(D, -1.25, 0, .12, .2, .48); K.barrel(T, -1.68, 0, .22, .2, .48); K.barrel(D, -1.45, 0, .55, .18, .42);
+};
+
+/* 2. Горно, сушарня з полицями, глиняна хата */
+L[1] = K => {
+  const B = [0xb5663f, 0xcf8052], C = [0xc98a5e, 0xdaa274], W = [0x8a5f3f, 0xa3754e], J = [0xc06a42, 0xe0a070], TH = [0xc9a35a, 0xdab870];
+  // горно
+  K.sec(1);
+  [[11, .82], [11, .82], [11, .78], [10, .68], [8, .54], [6, .36]].forEach(([n, r], i) => K.ring('block', 'clay', B, 3, 0, i * .27, -1.75, n, r, .26, .28, i % 2 * .5, 0, i < 2 ? f => f < .3 || f > 5.98 : null));
+  for (let i = 0; i < 3; i++) K.add('hex', 'clay', B, 3, 0, 1.75 + i * .24, -1.75, .52 - i * .05, .24, .52 - i * .05, 0, i, 0);
+  // сушарня
+  K.sec(1);
+  for (const x of [-2.75, -1.95, -1.15]) for (const z of [-2.1, -1.05]) K.post(W, x, 0, z, 1.72, .13);
+  for (const y of [.62, 1.2]) for (const z of [-1.86, -1.29]) K.box('wood', W, 1, -1.95, y, z, 1.76, .06, .52);
+  for (const z of [-2.1, -1.05]) K.logX(W, -1.95, .55, z, 1.8, .08, 1);
+  for (const z of [-2.1, -1.05]) K.logX(W, -1.95, 1.12, z, 1.8, .08, 1);
+  for (let i = 0; i < 4; i++) K.jar(J, -2.55 + i * .4, .65, -1.25 - i % 2 * .4, .15 + i % 3 * .02);
+  for (let i = 0; i < 4; i++) K.jar(J, -2.5 + i * .37, 1.23, -1.25 - i % 2 * .4, .14 + i % 2 * .03);
+  for (const z of [-2.1, -1.05]) K.logX(W, -1.95, 1.78, z, 2.05, .13);
+  K.gable('thatch', TH, 1, -1.95, 1.8, -1.575, 2.1, 1.05, .55, 5, .2);
+  // хата
+  K.sec(1);
+  for (let r = 0; r < 5; r++) for (let j = 0; j < 4; j++) {
+    const off = r % 2 * .1; if (r < 3 && j === 1) continue;
+    K.block(C, 1.32 + j * .42 + off - .05, .15 + r * .29, -1.1, .41, .285, .34, 0, 3);
+  }
+  K.box('wood', W, 1, 1.75, .92, -1.0, .62, .09, .3);
+  for (let r = 0; r < 5; r++) for (const s of [0, 1]) for (let j = 0; j < 2; j++) K.block(C, 1.22 + s * 1.38, .15 + r * .29, -1.49 - j * .43, .34, .285, .42, 0, 3);
+  for (let r = 0; r < 5; r++) for (let j = 0; j < 4; j++) K.block(C, 1.28 + j * .42 + r % 2 * .06, .15 + r * .29, -2.28, .41, .285, .34, 0, 3);
+  for (let i = 0; i < 3; i++) K.logX(W, 1.92, 1.51, -1.1 - i * .59, 1.95, .12);
+  K.gable('clay', [0xb4543a, 0xc96a4a], 1, 1.92, 1.56, -1.69, 1.95, 1.25, .6, 5, .16);
+  K.sec(0); for (let i = 0; i < 7; i++) K.jar(J, -1.2 + i * .42 + (i > 3 ? .1 : 0), 0, -.25 + Math.sin(i * 2) * .22, .16 + i % 3 * .035);
+};
+
+/* 3. Кам'яна брама з аркою, зубцями й прибудовами */
+L[2] = K => {
+  const S = [0x7f8a80, 0x9aa399], M = [0x6f8a5c, 0x86a06c], D = [0x626c68, 0x77827c];
+  for (const s of [-1, 1]) {
+    K.sec(1);
+    for (let r = 0; r < 6; r++) for (let d = 0; d < 2; d++) for (let j = 0; j < 2; j++) {
+      const w = r % 2 ? [.62, .42] : [.42, .62], x0 = .72, x = j ? x0 + w[0] + w[1] / 2 : x0 + w[0] / 2;
+      K.block(r === 0 ? D : S, s * x, .17 + r * .335, -1.95 + d * .56, w[j] * .98, .33, .545);
+    }
+    // крила
+    K.sec(1);
+    for (let r = 0; r < 3; r++) for (let j = 0; j < 3 - (r > 1 ? 1 : 0); j++) K.block(r === 2 ? M : S, s * (2.04 + j * .5 + (r % 2 ? .06 : 0)), .17 + r * .335, -1.75, .48, .33, .5);
+    K.sec(0); K.add('stone', 'stone', M, 4, s * 2.75, .22, -.95, .6, .5, .52, 0, 1, 0);
+    K.post(D, s * 1.24, 0, -.95, 1.2, .1, 0); K.add('flag', 'cloth', 0x3f7d5a, 0, s * 1.24, .86, -.9, .42, .62, .03);
+  }
+  const id = K.arch(); K.archX('stone', D, 4, 0, 1.02, -1.67, .87, 9, .34, 1.02, id);
+  for (let i = 0; i < 5; i++) K.block(S, (i - 2) * .68, 2.2, -1.67, .66, .3, 1.12);
+  for (let i = 0; i < 7; i++) K.block(i % 2 ? M : S, (i - 3) * .5, 2.49, -1.28, .34, .28, .3);
+  for (let i = 0; i < 5; i++) K.block(S, (i - 2) * .66, 2.49, -2.06, .4, .28, .3);
+  K.block(D, 0, 2.5, -1.68, .9, .28, .42); K.block(M, 0, 2.76, -1.68, .56, .24, .38);
+  for (let i = 0; i < 4; i++) K.add('stone', 'stone', D, 4, -.62 + i * .42, .14, -.3 + (i % 2) * .22, .36, .3, .34, 0, i, 0);
+};
+
+/* 4. Дерев'яний міст на кам'яних опорах із вежею */
+L[3] = K => {
+  const T = [0x8a6a4c, 0xa58260], D = [0x5e4938, 0x725a45], S = [0x7d8d94, 0x98a8ae], I = [0xb8dce6, 0xd8f0f4];
+  const X = [-2.55, -.95, .95, 2.55];
+  K.sec(0); for (const x of X) for (const z of [-2.05, -1.05]) { K.block(S, x, .16, z, .62, .32, .58); K.block(S, x, .47, z, .5, .3, .48); }
+  for (const x of X) { for (const z of [-2.05, -1.05]) K.post(D, x, .62, z, .62, .19); K.logZ(D, x, 1.33, -1.55, 1.5, .18); K.add('log', 'wood', D, 1, x, .92, -1.55, .1, 1.05, .1, 1.05, 0, 0); }
+  for (const z of [-2.05, -1.55, -1.05]) for (const [a, b] of [[-2.55, -.95], [-.95, .95], [.95, 2.55]]) K.logX(D, (a + b) / 2, 1.5, z, b - a - .02 + .2, .17);
+  for (let i = 0; i < 17; i++) K.box('wood', T, 1, (i - 8) * .345, 1.625, -1.55, .325, .08, 1.42);
+  for (const z of [-2.16, -.94]) {
+    for (const x of [-2.6, -1.75, 1.75, 2.6]) K.post(D, x, 1.665, z, .48, .11, 1);
+    for (const s of [-1, 1]) K.logX(T, s * 2.12, 2.18, z, 1.35, .1, 1);
+  }
+  // сторожова вежа посередині
+  K.sec(1);
+  for (const x of [-.72, .72]) for (const z of [-2.05, -1.05]) K.post(D, x, 1.665, z, 1.05, .16);
+  for (const z of [-2.05, -1.05]) { K.logX(D, 0, 2.79, z, 1.75, .15); K.logX(T, 0, 2.0, z, 1.6, .1, 1); }
+  for (const x of [-.72, .72]) K.logZ(D, x, 2.93, -1.55, 1.4, .14);
+  K.gable('wood', [0x4f6470, 0x647a86], 3, 0, 2.89, -1.55, 1.95, 1.35, .6, 4, .2); K.logX(D, 0, 3.53, -1.55, 2.05, .12);
+  for (const s of [-1, 1]) { K.add('lamp', 'lamp', 0xffc46a, 0, s * .5, 2.56, -.9, .2, .3, .2); }
+  K.sec(0); for (let i = 0; i < 6; i++) K.add('stone', 'crystal', I, 1, (i - 2.5) * .78, .12, -.2 + (i % 3) * .2, .46, .24, .38, 0, i, 0);
+  for (let i = 0; i < 3; i++) K.logX(T, 1.6, .1 + (i > 1 ? .18 : 0), -.35 + (i % 2) * .22 + (i > 1 ? .11 : 0), 1, .2);
+};
+
+/* 5. Обсерваторія з куполом і двома вежами */
+L[4] = K => {
+  const S = [0xd9a860, 0xeac285], B = [0xc48d4c, 0xd59f5c], W = [0xf0dab0, 0xf8e8c8], G = [0xd99a34, 0xf0b850];
+  K.sec(1); for (let r = 0; r < 5; r++) K.ring('block', 'stone', r === 0 || r === 4 ? B : S, 4, 0, r * .3, -1.75, 12, 1.02, .295, .32, r % 2 * .5, 0, r < 3 ? f => f < .3 || f > 5.98 : null);
+  K.ring('block', 'stone', W, 3, 0, 1.5, -1.75, 12, 1.02, .16, .42);
+  [[11, .9], [9, .74], [7, .52]].forEach(([n, r], i) => K.ring('block', 'stone', W, 3, 0, 1.66 + i * .25, -1.75, n, r, .25, .3, i * .5));
+  K.add('dome', 'metal', G, 3, 0, 2.54, -1.75, .92, .32, .92);
+  K.add('log', 'metal', G, 2, 0, 2.86, -1.6, .2, .74, .2, .9, 0, 0);
+  for (const s of [-1, 1]) {
+    const x = s * 2.25, z = -1.35; K.sec(1);
+    for (let r = 0; r < 7; r++) for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) K.block(r % 3 ? S : B, x + i * .24, .15 + r * .295, z + j * .24, .47, .29, .47);
+    { K.block(W, x, 2.13, z, 1.1, .12, 1.1, 0, 3); K.add('dome', 'clay', [0x3f8f96, 0x57aab0], 3, x, 2.4, z, .9, .42, .9); K.add('cone', 'metal', G, 0, x, 2.78, z, .14, .36, .14); }
+  }
+  K.sec(0); for (let i = 0; i < 3; i++) K.block(W, 0, .08 + i * .16, -.3 - i * .24, 1.1 - i * .12, .16, .26 + 0, 0, 3);
+  for (const s of [-1, 1]) { K.jar([0x3f8f96, 0xe0b070], s * 1.05, 0, -.15, .22); K.jar(G, s * 1.5, 0, .1, .17); }
+};
+
+/* 6. Хатки на палях, ліхтарі й місточки */
+L[5] = K => {
+  const W = [0x8a5644, 0xa66a50], D = [0x4d3a48, 0x5f4a56], R = [0xb8483e, 0xd06048], P = [0xe8d4b4, 0xf5e6cc], Y = 0xffb347;
+  const house = (x, z, y, w, d, h, roof) => { K.sec(1);
+    for (const i of [-1, 0, 1]) for (const j of [-1, 1]) K.post(D, x + i * w * .42, 0, z + j * d * .4, y, .15);
+    for (const j of [-1, 1]) K.logX(D, x, y + .06, z + j * d * .4, w * 1.04, .13);
+    for (let i = 0; i < 4; i++) K.box('wood', W, 1, x + (i - 1.5) * w * .27, y + .16, z, w * .26, .08, d * 1.12);
+    for (const i of [-1, 1]) for (const j of [-1, 1]) K.post(D, x + i * w * .42, y + .2, z + j * d * .38, h, .11, 2);
+    for (const i of [-1, 0, 1]) if (i || h > .6) K.box('cloth', P, 1, x + i * w * .27, y + .2 + h / 2, z + d * .38, w * .24, h * .92, .05);
+    for (const i of [-1, 1]) K.box('cloth', P, 1, x + i * w * .42, y + .2 + h / 2, z, .05, h * .92, d * .56);
+    for (const j of [-1, 1]) K.logX(D, x, y + h + .26, z + j * d * .38, w * 1.12, .12);
+    K.gable('clay', roof, 3, x, y + h + .3, z, w * 1.2, d * .8, .46, 4, .24);
+    K.logX(D, x, y + h + .82, z, w * 1.3, .1, 2);
+    for (const i of [-1, 1]) K.add('lamp', 'lamp', Y, 0, x + i * w * .48, y + h + .13, z + d * .5, .19, .26, .19);
+  };
+  house(-1.95, -1.6, .55, 1.45, 1.2, .72, R); house(.05, -2.0, 1.0, 1.5, 1.2, .8, R); house(2.05, -1.5, .5, 1.4, 1.15, .66, R);
+  K.sec(0); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) K.box('wood', W, 1, s * (.95) + (i - 1) * .0, .74 + 0, -1.35 - i * .3 + .15, .62, .07, .27);
+  for (const s of [-1, 1]) for (const z of [-1.2, -1.85]) K.post(D, s * .95, 0, z, .7, .13);
+  for (const x of [-1.1, 0, 1.1]) { K.post(D, x, 0, -.45, 1.15, .1, 1); K.add('lamp', 'lamp', Y, 0, x, 1.32, -.45, .24, .32, .24); }
+  K.barrel(W, -2.5, 0, -.35, .2, .46); K.barrel(D, 2.3, 0, -.3, .2, .46); K.box('wood', W, 0, 1.75, .17, -.2, .36, .34, .36, .5); K.barrel(W, -1.8, 0, -.2, .17, .4);
+};
+
+/* 7. Три сланцеві вежі з флюгерами та переходами */
+L[6] = K => {
+  const S = [0x6f7090, 0x8b8cab], D = [0x55567a, 0x65668a], P = [0xa9acc4, 0xc4c6da], G = [0xe2b04a, 0xf2c868], W = [0x5a4a52, 0x6c5a62];
+  const tower = (x, z, rows, rad, n) => { K.sec(1);
+    for (let r = 0; r < rows; r++) K.ring('block', 'stone', r % 4 === 0 ? D : S, 4, x, r * .33, z, n, rad * (1 - r * .012), .325, .32, r % 2 * .5);
+    const y = rows * .33; K.ring('block', 'stone', P, 3, x, y, z, n, rad * 1.1, .15, .46, .5);
+    K.add('cone', 'clay', [0x4a4a78, 0x5c5c8e], 3, x, y + .15 + .16, z, rad * 2.7, .32, rad * 2.7); K.add('cone', 'clay', [0x54548a, 0x6464a0], 3, x, y + .15 + .56, z, rad * 1.75, .72, rad * 1.75);
+    K.post(W, x, y + .95, z, .55, .06, 0, 'metal');
+    for (let i = 0; i < 3; i++) K.add('box', 'metal', G, 0, x, y + 1.32, z + .02, .54, .08, .05, 0, 0, i * PI / 3);
+  };
+  tower(-1.95, -1.5, 6, .52, 6); tower(0, -2.0, 8, .56, 6); tower(1.95, -1.4, 5, .52, 6);
+  K.sec(0); for (const s of [-1, 1]) { for (const z of [-1.62, -1.92]) K.box('wood', W, 1, s * 1.0, 1.38, z, 1.3, .08, .28, s * .1); for (const z of [-1.77]) { K.post(D, s * 1.0, 0, z, 1.34, .2, 4, 'stone'); } }
+  for (let j = 0; j < 6; j++) K.block(j % 2 ? P : S, (j - 2.5) * .62 + (j > 2 ? .15 : -.15), .17, -.55, .56, .34, .4);
+  for (let j = 0; j < 4; j++) K.block(D, (j < 2 ? -1 : 1) * (j % 2 ? 1.05 : 1.65), .47, -.55, .5, .26, .36);
+  for (const s of [-1, 1]) K.add('lamp', 'lamp', 0xbfd0ff, 0, s * .55, .5, -.55, .2, .3, .2);
+};
+
+/* 8. Кристали на шестигранних постаментах, кришталева арка */
+L[7] = K => {
+  const A = [0x9fa8ff, 0xc4b8ff], B = [0x7fd8e6, 0xa8f0f0], V = [0xb678e8, 0xd69cf6], S = [0x6a5c86, 0x82729c], P = [0xc8bcdc, 0xe0d6ee];
+  const ped = (x, z, h, r, big, col) => { K.sec(1);
+    for (let i = 0; i < h; i++) K.add('hex', 'stone', i % 2 ? P : S, 4, x, .16 + i * .32, z, r * (2 - i * .16), .32, r * (2 - i * .16));
+    const y = h * .32, w = r * .62;
+    K.add('crystal', 'crystal', col, 3, x, y + big * .48, z, w, big, w, 0, .3, 0);
+    for (let i = 0; i < 3; i++) { const f = i / 3 * TAU + .5; K.add('crystal', 'crystal', col, 1, x + Math.sin(f) * r * .5, y + big * .24, z + Math.cos(f) * r * .5, w * .55, big * .52, w * .55, Math.cos(f) * .24, 0, -Math.sin(f) * .24); }
+  };
+  ped(-2.3, -1.2, 2, .46, 1.0, A); ped(2.3, -1.2, 2, .46, 1.05, B); ped(-1.45, -2.3, 4, .48, 1.2, V); ped(1.45, -2.3, 4, .48, 1.25, V); ped(0, -2.7, 5, .5, 1.5, A); K.sec(0);
+  for (const s of [-1, 1]) for (let r = 0; r < 3; r++) K.add('hex', 'stone', r % 2 ? P : S, 4, s * 1.06, .15 + r * .3, -1.15, .62 - r * .04, .3, .62 - r * .04);
+  const id = K.arch(); K.archX('crystal', B, 3, 0, .95, -1.15, 1.04, 11, .3, .36, id);
+  for (let i = 0; i < 5; i++) { const f = PI * (.2 + i * .15); K.add('crystal', 'crystal', V, 1, Math.cos(f) * 1.32, .95 + Math.sin(f) * 1.36, -1.15, .17, .5, .17, 0, 0, f - PI / 2); }
+  for (let i = 0; i < 9; i++) K.add('hex', 'stone', S, 4, (i - 4) * .62, .13, -.35 + (i % 2) * .28, .52, .26, .52);
+  for (let i = 0; i < 9; i += 2) K.add('crystal', 'crystal', i % 4 ? A : B, 1, (i - 4) * .62, .48, -.35 + (i % 2) * .28, .22, .5, .22, 0, i, .1);
+  for (let i = 0; i < 6; i++) { const x = [-2.85, -1.9, -.75, .75, 1.9, 2.85][i]; K.add('hex', 'stone', P, 4, x, .3, -1.85, .5, .6, .5); K.add('crystal', 'crystal', i % 2 ? V : B, 1, x, .93, -1.85, .24, .7, .24, 0, i, 0); }
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) K.add('crystal', 'crystal', i % 2 ? A : V, 1, s * (1.7 + i * .3), .3, -.75 + (i % 2) * .2, .2, .6, .2, 0, i, s * -.12);
+};
+
+/* 9. Мідний водогін: кам'яні арки, жолоб, баки й колесо (задуманий у levels.gd, але недосяжний у 0.11) */
+L[8] = K => {
+  const S = [0x9a6a54, 0xb07e66], D = [0x7a5344, 0x8c6250], C = [0xc8703a, 0xe08a4c], V = [0x5fa08c, 0x78b8a2], W = [0x6a4a38, 0x7e5a45];
+  const X = [-2.55, -.85, .85, 2.55];
+  X.forEach((x, i) => { K.sec(1); for (let r = 0; r < 5; r++) for (const z of [-2.2, -1.75]) K.block(r === 0 ? D : S, x, .16 + r * .32, z, r === 0 ? .6 : .5, .315, .44);
+    for (const z of [-2.2, -1.75]) { K.block(S, x, 1.76, z, .32, .315, .44); K.block(S, x, 2.0, z, .32, .16, .44); } });
+  K.sec(0); for (let i = 0; i < 3; i++) { const id = K.arch(); K.archX('stone', D, 4, X[i] + .85, 1.24, -1.975, .7, 7, .26, .84, id, .28); }
+  for (let i = 0; i < 9; i++) K.block(S, (i - 4) * .66, 2.18, -1.975, .64, .2, .96);
+  for (let i = 0; i < 8; i++) { const x = (i - 3.5) * .73; K.box('metal', C, 3, x, 2.32, -1.975, .71, .07, .66); for (const z of [-2.31, -1.64]) K.box('metal', i % 3 ? C : V, 1, x, 2.47, z, .71, .24, .06); }
+  for (const s of [-1, 1]) { // баки
+    const x = s * 1.72; for (let i = 0; i < 2; i++) K.block(D, x + (i - .5) * .6, .12, -.75, .5, .24, .7);
+    for (let i = 0; i < 3; i++) K.add('drum', 'metal', i === 1 ? V : C, 3, x, .42 + i * .36, -.75, .98, .35, .98); K.add('dome', 'metal', C, 3, x, 1.44, -.75, .96, .24, .96); K.add('log', 'metal', V, 1, x, 1.68, -.75, .16, .3, .16);
+    for (let i = 0; i < 2; i++) K.add('log', 'metal', C, 1, x, .98, -1.4 - i * .0, .16, .55, .16, PI / 2, 0, 0);
+  }
+  for (const z of [-1.02, -.5]) for (const s of [-1, 1]) K.add('log', 'wood', W, 2, s * .3, .5, z, .13, 1.1, .13, 0, 0, s * .4);
+  K.logZ(W, 0, 1.0, -.76, .85, .15); // колесо на осі
+  for (let i = 0; i < 8; i++) { const f = i / 8 * TAU; K.add('box', 'wood', W, 1, Math.cos(f) * .33, 1.0 + Math.sin(f) * .33, -.76, .5, .08, .1, 0, 0, f, { tie: 1 }); }
+  for (let i = 0; i < 10; i++) { const f = i / 10 * TAU; K.add('box', 'metal', C, 1, Math.cos(f) * .64, 1.0 + Math.sin(f) * .64, -.76, .12, .42, .3, 0, 0, f, { tie: 1 }); }
+  for (let i = 0; i < 4; i++) K.barrel(W, [-2.75, -2.4, 2.45, 2.8][i], 0, [-.2, .12, .1, -.25][i], .18, .42);
+};
+
+/* 10. Обсерваторія світла на шестигранних терасах (задумана в levels.gd, але недосяжна у 0.11) */
+L[9] = K => {
+  const P = [0xe6e2ee, 0xf8f4fa], S = [0xb4b6d2, 0xc8cae2], G = [0xf0b84a, 0xffd06a], B = [0x7ee2ed, 0xb0f4f8], M = [0x8a90ba, 0x9ca2ca];
+  for (let r = 0; r < 2; r++) K.ring('block', 'stone', r ? P : S, 4, 0, r * .3, -1.75, 13, 1.5 - r * .2, .295, .5, r * .5);
+  K.sec(1); K.ring('block', 'stone', P, 4, 0, .0, -1.75, 8, .82, .6, .62); K.add('hex', 'stone', S, 4, 0, .3, -1.75, 1.1, .6, 1.1);
+  for (let i = 0; i < 8; i++) { const f = (i + .5) / 8 * TAU, x = Math.sin(f) * 1.12, z = -1.75 + Math.cos(f) * 1.12; for (let r = 0; r < 3; r++) K.add('hex', 'stone', r === 1 ? S : P, 4, x, .8 + r * .4, z, .3, .4, .3); }
+  K.ring('block', 'stone', P, 3, 0, 1.8, -1.75, 8, 1.12, .2, .46); K.ring('block', 'metal', G, 3, 0, 2.0, -1.75, 8, 1.02, .16, .4, .5);
+  K.ring('block', 'stone', S, 3, 0, 2.16, -1.75, 8, .82, .24, .4); K.ring('block', 'stone', P, 3, 0, 2.4, -1.75, 6, .56, .22, .42, .5);
+  K.add('dome', 'crystal', B, 3, 0, 2.84, -1.75, 1.3, .44, 1.3); K.add('crystal', 'crystal', G, 1, 0, 3.4, -1.75, .3, .8, .3);
+  for (let i = 0; i < 3; i++) K.add('hex', 'crystal', B, 2, 0, .78 + i * .36, -1.75, .44, .36, .44);
+  for (const s of [-1, 1]) {
+    K.sec(1); for (let r = 0; r < 5; r++) K.add('hex', 'stone', r % 2 ? S : M, 4, s * 2.6, .17 + r * .34, -1.5, .62 - r * .03, .34, .62 - r * .03);
+    K.block(P, s * 2.6, 1.78, -1.5, .78, .14, .78, 0, 3); K.add('crystal', 'crystal', B, 2, s * 2.6, 2.3, -1.5, .4, .95, .4);
+    for (let i = 0; i < 3; i++) { const f = i / 3 * TAU + .5; K.add('box', 'metal', G, 1, s * 2.6 + Math.sin(f) * .3, 2.12, -1.5 + Math.cos(f) * .3, .08, .56, .08, Math.cos(f) * .25, 0, -Math.sin(f) * .25); }
+  }
+  K.sec(0); for (let i = 0; i < 4; i++) K.block(P, 0, .07 + i * .14, .35 - i * .22, 1.2 - i * .06, .14, .24, 0, 3);
+  for (const s of [-1, 1]) { K.add('hex', 'stone', M, 4, s * 1.2, .2, .15, .42, .4, .42); K.add('lamp', 'lamp', 0xfff0b8, 0, s * 1.2, .58, .15, .24, .34, .24); }
+};
+
+export function build(i) { const K = kit(7120 + 121 * i); L[i](K); return K.list; }
