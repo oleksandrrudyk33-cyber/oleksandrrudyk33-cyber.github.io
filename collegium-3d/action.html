@@ -338,7 +338,20 @@ function vaultUse(a){
  }
 }
 
-function enter(){halt();gust=null;gustCooldown=0;
+let traders=[];
+function sellAt(a){
+ const key=a.stock,qty=p[key],price=a.rate;
+ let choices=[];
+ function sell(n){
+  if(!paused||!traders.includes(a)||room||p.below||dist(p,a)>=2.15||p[key]<n||n<1)return;
+  p[key]-=n;p.coins+=n*price;save();resume();tell('Продано · +'+n*price+' мон.')
+ }
+ if(qty>0)choices.push(['Продати 1 · +'+price+' мон.',()=>sell(1)]);
+ if(qty>1)choices.push(['Продати все · +'+qty*price+' мон.',()=>sell(qty)]);
+ choices.push(['Відійти',resume]);
+ modal(a.name,(key==='wood'?'Купую дошки для возів. Їх можна дістати з ящиків.':'Плачу за трави, які лишаються після перемоги над тінями.')+'<br><br>'+a.goods+' · '+qty+' · ціна за одиницю '+price+' мон.<br>У гаманці · '+p.coins+' мон.<br>У майстерні з двох одиниць можна зробити дорожчий виріб.',choices)
+}
+function enter(){traders=[];halt();gust=null;gustCooldown=0;
  p.wood??=0;
  p.vault??={lit:[],dead:[],prize:false};
  if(p.crateChapter!==p.i){p.crateChapter=p.i;p.crateLife=[3,3,3,3]}
@@ -433,6 +446,77 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    cyl('264c3c',k*2,4,z,[2,.04,8+rand()*5]);
    crown(k*2,2,z,4,4.5,3,pick(leaves),'leaf')
   }
+ }else if(zone==='market'){
+  const snow=i===5;
+  traders=[{x:-6.15,z:4,name:'Тесля Ярема',stock:'wood',rate:4,goods:'Дошки'},{x:6.15,z:4,name:'Травниця Зоряна',stock:'herbs',rate:6,goods:'Трави'}];
+  // All solid counters are outside the walkable corridor.
+  const dark='482920',gold='bd8446',cream='f3deb1';
+  function fruit(col,x,y,z,w,h,d){list.push(['Crown',col,[w,0,0],[0,h,0],[0,0,d],[x,y,z],null])}
+  for(let j=-18;j<=16;j++)for(let s of [-1,1]){
+   box(snow?'c2d0da':'756357',s*5,.006,j,[2.38,.04,.99]);
+   box(snow?'b3c6cf':'9f8158',s*3.82,.038,j,[.12,.06,.98])
+  }
+  for(let s of [-1,1])for(let j=0;j<8;j++){
+   const z=12-4*j,x=s*7.5,c=['963e31','206365','784057','305d7a'][(j+(s>0?1:0))%4];
+   box(j%2?'ae8661':'96704c',x,2.62,z,[1,5.3,3.99]);
+   box(dark,s*6.95,3.35,z,[.19,.18,4]);
+   for(let t of [-1,1]){
+    box(dark,s*6.91,2.6,z+t*1.91,[.21,5.25,.16]);
+    box('392c29',s*6.93,4.21,z+t*.87,[.19,1.13,1.05]);
+    box('ffc475',s*6.81,4.23,z+t*.87,[.07,.88,.81]);
+    box(dark,s*6.75,4.24,z+t*.87,[.07,.94,.08]);
+    box(dark,s*6.75,4.24,z+t*.87,[.07,.08,.9]);
+    box('623620',s*6.14,1.52,z+t*1.72,[.14,3.04,.15])
+   }
+   for(let t=-3;t<=3;t++){
+    let y=z+t*.54,col=t%2?c:cream;
+    list.push(['BoxMesh',col,[.946,.324*s,0],[-.324*s,.946,0],[0,0,1],[s*6.28,3.09,y],[1.74,.095,.54]]);
+    box(col,s*5.46,2.66,y,[.075,.34,.536]);
+    if(snow)box('cad7e5',s*5.51,2.89,y,[.29,.13,.55])
+   }
+   box('70422b',s*6.53,.56,z,[1.1,1.1,3.61]);
+   box('b97b42',s*6.53,1.13,z,[1.15,.11,3.69]);
+   for(let y of [.17,.92])box('b78857',s*5.97,y,z,[.07,.09,3.62]);
+   const seller=j===2;
+   if(seller){
+    cyl(c,s*6.63,1.5,z,[.4,.28,.8]);oval('c28c64',s*6.63,2.07,z,.48,.55,.47);
+    cyl(s===1?'922f2a':'44352d',s*6.63,2.3,z,[.28,.2,.17]);
+    for(let t of [-1,1])box('38231d',s*6.407,2.09,z+t*.085,[.055,.042,.042]);
+   }
+   for(let t of [-1,1]){
+    let pos=z+t*.96;
+    if((seller&&s<0)||(!seller&&j%3===0)){
+     for(let q=0;q<3;q++)box(['8c5432','d2a26c','af7546'][q],s*(6.32+q*.04),1.25+q*.125,pos,[.54,.12,1.41])
+    }else if(seller||j%3===1){
+     for(let q=-1;q<=1;q++){
+      let a=pos+q*.42,b=['468969','805d99','b45835'][q+1];
+      cyl(b,s*6.27,1.38,a,[.157,.125,.41]);cyl(b,s*6.27,1.65,a,[.067,.067,.16]);
+      cyl(gold,s*6.27,1.76,a,[.082,.082,.067]);cyl(cream,s*6.27,1.39,a,[.15,.15,.1])
+     }
+    }else{
+     box(gold,s*6.32,1.24,pos,[.68,.11,1.56]);
+     for(let q=-2;q<=2;q++)for(let u of [-1,1])fruit(t<0?'ba3420':'d5922b',s*6.31+u*.143,1.4,pos+q*.27,.275,.27,.28)
+    }
+   }
+   if(j%2===0){
+    box('39271a',s*5.99,2.18,z+1.65,[.31,.56,.31]);box('ffc475',s*5.94,2.17,z+1.65,[.35,.38,.32])
+   }
+   box(snow?'ccd3d7':'523428',s*7.6,5.39,z,[2.58,.32,4.01])
+  }
+  for(let z of [6,-2,-10]){
+   for(let j=-10;j<=10;j++){
+    let y=4.38+.008*j*j,x=j*.58;
+    box(dark,x,y,z,[.62,.034,.04]);
+    if(j%2===0)continue;
+    shape('Cloth',['b54832','e7b95d','247281'][((j+11)/2)%3],x,y,z,[[-.25,0,0],[.25,0,0],[0,-.56,0]])
+   }
+  }
+  for(let k=-5;k<=5;k++){
+   let y=4+(k*k%3);
+   box('745340',1.86*k,y/2,-20,[1.84,y,2]);
+   box('ffc475',1.86*k,y-.94,-18.96,[.71,.89,.05]);
+   cyl(snow?'c2cfdf':'533326',1.86*k,y+.69,-20,[1.47,.04,1.55])
+  }
  }else if(zone!=='campus'){
  for(let s of [-1,1])for(let j=0;j<12;j++){
   let z=13-j*2.7,x=7*s;
@@ -442,8 +526,6 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
     for(let b=0;b<5;b++)box(['364957','734337','795e37','374c42'][(k+j+b)%4],x-s*.68,k+.8,z+b*.46-.98,[.25,.76,.4])
    }
    if(i===9)cyl('ffc475',s*5.9,.48,z,[.58,.01,1+j%3])
-  }else if(zone==='market'){
-   box('906f51',x,1.8,z,[1.9,3.6,2.72]);cyl(j%2?'78422d':'314958',x,4.3,z,[2.25,0,2]);box('ffc475',s*6,2,z,[.1,.85,.8])
   }else{
    let h=3+(j*7%5);cyl('555568',x,h/2,z,[.86,.6,h]);cyl('ad9563',x,h,z,[.9,.9,.3]);cyl('677696',x*1.9,3,z,[2.8,0,14])
   }
@@ -499,8 +581,13 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  if([0,1,3,10].includes(i))oval('b7ada1',0,1.49,-.12,.326,.317,.224,npc);
  else for(let j of [-1,1])oval('513027',j*.174,1.58,.02,.088,.52,.3,npc);
  for(let s of [-1,1]){box('a0784a',s*.26,1.2,0,[.13,.58,.23],npc);box('261d1a',s*.078,1.67,-.19,[.044,.042,.026],npc)}
- bench={x:-4.9,z:9,name:'Майстерня'};shop={x:4.9,z:9,name:'Лавка'};
+ bench={x:-4.9,z:9,name:'Майстерня'};shop={x:4.9,z:9,name:zone==='market'?'Лавка Корнія':'Лавка'};
  for(let a of [bench,shop]){box('724c33',0,.52,0,[1.8,1,1],a);box('c49752',0,1,0,[2,.15,1.16],a);cyl('4c775e',0,1.31,0,[.22,.13,.5],a)}
+ if(zone==='market'){
+  for(let t of [-1,1])box('5c3722',t*.85,1.3,-.42,[.09,2.6,.09],shop);
+  for(let k=-3;k<=3;k++)box(k%2?'21436a':'ddb052',k*.3,2.57,0,[.3,.14,1.32],shop);
+  cyl('ffc475',0,2.12,.41,[.15,.12,.32],shop)
+ }
  if(p.below){
   list.length=beforeTown;gate={x:0,z:-15.4,name:'Скриня вітру'};
   box('713b21',0,.55,-15.4,[1.9,.98,1.12]);box('b48443',0,1.06,-15.4,[1.98,.14,1.2]);
@@ -1059,6 +1146,7 @@ function interact(){
  let a=near;if(!a||paused||airborne)return;
  let c=chapters[p.i];
  if(room)return interiorUse(a);
+ if(traders.includes(a))return sellAt(a);
  if(p.below)return vaultUse(a);
  if(a===stairs){
   if(!p.talk)return tell('Спершу поговори з персонажем біля входу');
@@ -1066,7 +1154,7 @@ function interact(){
   return modal('Підземелля · Дві чаші','Під плитами чути кроки. Запали дві чаші, здолай вартового і дістань Серце вітру зі скрині. Коли в нього лишиться половина здоров’я, перестрибни вогняну хвилю за блакитною підказкою. Нагорода — бойове вміння «Подих вітру», 30 монет і +5 до удару. Люк позаду поверне тебе на поверхню.',[['Спуститися',()=>changeDepth(true)],['Залишитися',resume]])
  }
  if(a===npc){
-  function accept(h){if(h)p.house=h;p.talk=true;save();resume()}
+  function accept(h){if(h)p.house=h;p.talk=true;save();resume();if(traders.length)tell('Ринок · дошки купують ліворуч, трави праворуч')}
   let houses=['Верба · лікування','Вовк · сильніший удар','Полин · швидше відновлення сили','Грім · потужніше Слово'];
   modal(c[1],c[2],p.i===1&&!p.house?houses.map(h=>[h,()=>accept(h.split(' ')[0])]):[['У дорогу',()=>accept()]])
  }else if(a===bench||a===shop){go(a===bench?"work":"store")
@@ -1087,7 +1175,7 @@ function interact(){
 }
 function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;save();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
 function clear(){return p.talk&&sites.every(a=>a.hidden)&&!targets().length}
-function menu(){if(paused)return;save();modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br>C — стрибок через постріл. У підземеллі стрибай на блакитний сигнал хвилі, щоб послабити вартового на 1,8 с. У повітрі J — удар при приземленні за 16 сили.<br>J — клинок, K — Світи, L або пробіл — ривок, H — зілля, F — Стань. Shift — біг, Q — приціл, T або ↻ — наступна ціль, Shift + T — попередня, колесо — відстань камери. Утримуй удар для серії. Щит блокує 0,72 с. Вчасний захист оглушує нападника й повертає 18 сили. Ховайся за ящиками від пострілів. Розбий ящик трьома ударами або одним ударом згори. За дві дошки в майстерні дають 12 монет. За тіні отримуєш трави для майстерні біля входу.<br>Автозбереження після дій. Після завантаження ти з’явишся біля входу.',[['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),['До титульного екрана',start]])}
+function menu(){if(paused)return;save();modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br>C — стрибок через постріл. У підземеллі стрибай на блакитний сигнал хвилі, щоб послабити вартового на 1,8 с. У повітрі J — удар при приземленні за 16 сили.<br>J — клинок, K — Світи, L або пробіл — ривок, H — зілля, F — Стань. Shift — біг, Q — приціл, T або ↻ — наступна ціль, Shift + T — попередня, колесо — відстань камери. Утримуй удар для серії. Щит блокує 0,72 с. Вчасний захист оглушує нападника й повертає 18 сили. Ховайся за ящиками від пострілів. Розбий ящик трьома ударами або одним ударом згори. За дві дошки в майстерні дають 12 монет. На ринку Ярема купує дошки зліва, Зоряна — трави справа. За тіні отримуєш трави для майстерні біля входу.<br>Автозбереження після дій. Після завантаження ти з’явишся біля входу.',[['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),['До титульного екрана',start]])}
 function move(dt){
  ticks+=dt;focusTime-=dt;bonus-=dt;recoil-=dt;queued-=dt;
  for(let a of motes){a.age+=dt;a.vy-=14*dt;a.x+=a.vx*dt;a.z+=a.vz*dt;a.y+=a.vy*dt}
@@ -1155,7 +1243,7 @@ function move(dt){
   }else{b.x+=dt*b.vx;b.z+=dt*b.vz;if(altitude<=1.04&&dist(b,p)<.64){b.t=0;damage(16,b.owner)}}
  }
  bolts=bolts.filter(b=>b.t>0);
- near=[...(p.below?[]:[npc,shop,bench]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
+ near=[...(p.below?[]:[npc,shop,bench,...traders]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -1188,6 +1276,16 @@ function paint(){
   ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke()
  }
  if(room){label(keeper,keeper.name,2.36);label(station,station.name,2.32);label(exitDoor,"Вихід",2.4);$("danger").hidden=true}else{
+ for(let a of traders)if(dist(p,a)<10)label(a,a.name,2.62,'#ffdb8a');
+ if(!p.below&&p.i===5){
+  ctx.save();ctx.fillStyle='#e3f4ff';
+  for(let n=0;n<115;n++){
+   let x=5.75*sin(n*34.67)+.42*sin(ticks*.85+n),y=5.5-((n*4.31+ticks*(.68+n%5*.12))%5.4),z=n*7.352%33-17;
+   let [ax,ay,d]=proj(x,y,z);if(d<1.1||d>15||ax<0||ax>w||ay<0||ay>h)continue;
+   ctx.globalAlpha=.72*(1-d/16);ctx.beginPath();ctx.arc(ax,ay,clamp(h*.012/d,.65,2.5),0,Math.PI*2);ctx.fill()
+  }
+  ctx.restore()
+ }
  if(inGrove()){
   ctx.save();
   const fall=p.i===2,night=p.i===11;
@@ -1330,7 +1428,7 @@ function paint(){
  $('goal').innerHTML='<b>'+(p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+p.sy+'/7<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
  $('stats').textContent='День '+c[5]+' · Рів. '+p.level+' · '+p.coins+' мон. · '+p.pots+' зіл.';
  $('mana').value=p.mp;$('health').value=p.hp;$('use').hidden=!near||airborne;
- if(near)$('use').textContent=(navigator.maxTouchPoints?'':'E · ')+(near===bench||near===shop?'Увійти · ':'')+near.name;
+ if(near)$('use').textContent=(navigator.maxTouchPoints?'':'E · ')+(traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
  $('jump').disabled=airborne||landing>0||dash>.45||guard>0||(swing>0&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
  const hit=$('hit'),caption=airborne?'Згори · J':'Удар · J';
