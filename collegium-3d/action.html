@@ -174,7 +174,7 @@ const gear={
   bell:['Срібний дзвін','+6 сили щосекунди',0,'charm']
 };
 function equipment(){
- let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Гартування · +'+p.atk+' до удару'];
+ let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
  let items=p.items.map(id=>{
   let [name,info,,slot]=gear[id];return [(p[slot]===id?'Зняти · ':'Взяти · ')+name+' ('+info+')',()=>{p[slot]=p[slot]===id?'':id;save();equipment()}]
  });
@@ -216,7 +216,7 @@ function interiorUse(a){
   return modal('Лука Бескид',questText()+'<br>На ковадлі можна виконувати замовлення за трави.',[['Зрозуміло',resume]])
  }
  if(room==='store')return supplies();
- modal(trades[p.i%7],'Трави · '+p.herbs+'<br>Для кожного виробу потрібно дві трави.',[...(p.errand===2?[['Відлити срібний дзвін',forge]]:[]),['Виконати замовлення · +18 монет',()=>make(true)],['Зварити два зілля',()=>make(false)],['Назад',resume]])
+ modal(trades[p.i%7],'Трави · '+p.herbs+'　Дошки · '+p.wood+'<br>Розбий ящики у дворі та зроби скриньку з двох дощок.',[...(p.errand===2?[['Відлити срібний дзвін',forge]]:[]),['Зробити скриньку · 2 дошки → 12 монет',carpentry],['Виконати замовлення · 2 трави → 18 монет',()=>make(true)],['Зварити два зілля · 2 трави',()=>make(false)],['Назад',resume]])
 }
 function go(which){
  if(room)return;
@@ -284,11 +284,15 @@ function start(){$("ui").hidden=true;
  let old;try{old=JSON.parse(localStorage.getItem(key))}catch{}
  let opts=[];if(old)opts.push(['Продовжити · '+chapters[old.i][0],()=>{p=old;enter();if(p.end!=null)finish(p.end);else resume()}]);
  opts.push(['Нова подорож',()=>modal('Хто почує вітер?',old?'Нова подорож замінить збереження екшен-кампанії.':'Залиш старий світ за брамою.',[['Учениця',()=>fresh(true)],['Учень',()=>fresh(false)],['Назад',start]])]);
- modal('Ім’я вітру','Кампанія від третьої особи · 13 розділів<br>Рух — WASD або ліва частина екрана. Огляд — веди пальцем справа або тягни мишею. Біг — Shift. Стрибок — C. У повітрі натисни «Удар», щоб вразити тіні навколо себе. Клік мишею — удар, права кнопка — захист. Ривок за мить до влучання дає +50% до наступного удару. Q — утримувати ворога в прицілі. E — взаємодія. Ліворуч біля входу є майстерня, праворуч — лавка. I — спорядження. Коли з’явиться блакитна підказка, натисни «Стань» для контрудару. У бою герой сам повертається до найближчої цілі.',opts);
+ modal('Ім’я вітру','Кампанія від третьої особи · 13 розділів<br>Рух — WASD або ліва частина екрана. Огляд — веди пальцем справа або тягни мишею. Біг — Shift. Стрибок — C. У повітрі натисни «Удар», щоб вразити тіні навколо себе. Клік мишею — удар, права кнопка — захист. Ривок за мить до влучання дає +50% до наступного удару. Q — утримувати ворога в прицілі. E — взаємодія. Ящики захищають від пострілів. Із дощок можна заробити 12 монет у майстерні ліворуч від входу. Праворуч — лавка. I — спорядження. Коли з’явиться блакитна підказка, натисни «Стань» для контрудару. У бою герой сам повертається до найближчої цілі.',opts);
  $('panel').insertAdjacentHTML('beforeend','<a href="./?v=4">Класична історія · попередні збереження</a>')
 }
 function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();save();resume()}
-function enter(){halt();look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=0;near=null;guard=guardCD=chain=0;effects=[];walk=0;
+let crates=[];
+function enter(){halt();
+ p.wood??=0;
+ if(p.crateChapter!==p.i){p.crateChapter=p.i;p.crateLife=[3,3,3,3]}
+look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=0;near=null;guard=guardCD=chain=0;effects=[];walk=0;
  let i=p.i,c=chapters[i],zone=c[4];p.x=0;p.z=12;angle=p.rot=0;bolts=[];effects=[];cd=spell=dash=swing=0;inv=1;notice=0;$('msg').textContent='';
  let list=zone==='campus'?models.slice(0,-20):[models[0],...models.slice(1,421)];
  let unit=[[1,0,0],[0,1,0],[0,0,1]];
@@ -317,6 +321,25 @@ function enter(){halt();look=0;room=null;p.items??=[];p.weapon??="";p.charm??=""
  function oval(color,x,y,z,w,h,d,actor){
   list.push(['SphereMesh',color,[w,0,0],[0,h,0],[0,0,d],[x,y,z],null,actor])
  }
+ crates=[[-2.25,5.55],[2.25,.25],[-.9,-5.55],[1.25,-9.1]].map(([x,z],n)=>{
+  const a={x,z,n,hidden:p.crateLife[n]===0,flash:0,crate:true};
+  for(let j=0;j<5;j++){
+   box(['80502f','a36939','87512b','985932','774326'][j],(j-2)*.246,.7,0,[.238,1.26,1.19],a);
+   box(j%2?'906039':'ae7844',0,1.36,(j-2)*.23,[1.19,.055,.22],a)
+  }
+  for(let s of [-1,1]){
+   for(let t of [-1,1]){
+    box('462c1e',s*.57,.72,t*.57,[.16,1.34,.16],a);
+    box('604021',0,.72+s*.54,t*.61,[1.27,.142,.076],a);
+    box('704827',t*.61,.72+s*.54,0,[.076,.142,1.27],a);
+    box('495361',s*.408,.72,t*.618,[.073,1.32,.04],a);
+    for(let y of [.19,1.25])box('deb264',s*.408,y,t*.645,[.05,.05,.026],a)
+   }
+   box('bb893f',0,.74,s*.61,[.36,.32,.04],a);
+   box('ffd77a',0,.74,s*.64,[.065,.21,.02],a)
+  }
+  return a
+ });
  mainBody={x:0,z:0};
  for(let s of [-1,1]){
   oval('926c41',s*.249,1.408,0,.201,.15,.39,mainBody);
@@ -600,6 +623,7 @@ function gravity(dt){
    dealt=true;
    if(!e.hidden&&!e.boss){e.freeze=.54;e.wind=0;impulse(e,p,6)}
   }
+  for(let c of crates)if(dist(p,c)<=2.65)splinter(c,3);
   if(dealt)bonus=0;
  }
 }
@@ -617,6 +641,37 @@ function pushAway(a,b,r){
  if(d<.0001){x=0;z=1;d=1}
  a.x=b.x+x/d*r;a.z=b.z+z/d*r
 }
+// Find the nearest wooden barricade along a finite segment in the ground plane.
+function cover(a,b){
+ let best=Infinity,block=null;
+ for(let c of crates){
+  if(c.hidden)continue;
+  let lo=0,hi=1;
+  for(let axis of ['x','z']){
+   let delta=b[axis]-a[axis],v=c[axis]-a[axis];
+   if(Math.abs(delta)<1e-7){if(Math.abs(v)>.665)hi=-1;continue}
+   let t=v/delta,r=.665/Math.abs(delta);
+   lo=Math.max(lo,t-r);hi=Math.min(hi,t+r)
+  }
+  if(lo<=hi&&lo<best){best=lo;block=c}
+ }
+ return block
+}
+function splinter(c,n=1){
+ if(!c||c.hidden)return;
+ let hp=p.crateLife[c.n]=Math.max(0,p.crateLife[c.n]-n);
+ c.flash=.1;scatter(c,'#eeb974',hp?6:30,.95);
+ if(!hp){
+  c.hidden=true;p.wood++;
+  burst(c,'+1 дошка','#ffe299');
+  tell(p.wood>=2?'Віднеси дві дошки до ковадла · +12 монет':'Збери ще одну дошку для майстерні')
+ }
+ save()
+}
+function carpentry(){
+ resume();if(p.wood<2)return tell('Розбий дерев’яні ящики у дворі. Потрібні дві дошки.');
+ p.wood-=2;p.crafted++;p.coins+=12;save();tell('Скриньку для Луки зроблено · +12 монет')
+}
 function solid(a){
  const rad=a.boss?.52:.31;
  if(room){
@@ -631,6 +686,13 @@ function solid(a){
  pushAway(a,npc,rad+.32);
  for(let b of targets())if(b!==a)pushAway(a,b,rad+(b.boss?.54:.33));
  if(a!==p)pushAway(a,p,rad+.33);
+ for(let c of crates)if(!c.hidden){
+  let x=a.x-c.x,z=a.z-c.z,r=.65+rad;
+  if(Math.abs(x)<r&&Math.abs(z)<r){
+   if(Math.abs(x)>Math.abs(z))a.x=c.x+Math.sign(x)*r;
+   else a.z=c.z+(Math.sign(z)||1)*r
+  }
+ }
  a.x=clamp(a.x,-5.6,5.6);a.z=clamp(a.z,-16.4,13)
 }
 function impulse(a,from,power){
@@ -697,7 +759,9 @@ function combat(k){if(room)return;
  if(k==='hit'&&cd<=0&&guard<=0){
   queued=0;strike=true;
   combo=cd>-.52?(combo+1)%3:0;cd=.36;swing=.26;
-  if(d<3)p.rot=Math.atan2(p.x-e.x,p.z-e.z);
+  let wood=crates.filter(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.5).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+  if(wood&&!lock&&dist(wood,p)<d)p.rot=Math.atan2(p.x-wood.x,p.z-wood.z);
+  else if(d<3)p.rot=Math.atan2(p.x-e.x,p.z-e.z);
  }else if(k==='cast'&&spell<=0&&!strike){
   if(d>13)return tell('Підійди ближче до тіні');
   if(p.mp<24)return tell('Бракує сили');p.mp-=24;spell=.85;
@@ -732,7 +796,7 @@ function interact(){
 }
 function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;save();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
 function clear(){return p.talk&&sites.every(a=>a.hidden)&&!targets().length}
-function menu(){if(paused)return;save();modal(chapters[p.i][0],'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br>C — стрибок через постріл. У повітрі J — удар при приземленні за 16 сили.<br>J — клинок, K — Світи, L або пробіл — ривок, H — зілля, F — Стань. Shift — біг, Q — захопити ціль, колесо — відстань камери. Утримуй удар для серії. Щит блокує 0,72 с. Вчасний захист оглушує нападника й повертає 18 сили. Вийди з червоного кола до удару. За тіні отримуєш трави для майстерні біля входу.<br>Автозбереження після дій. Після завантаження ти з’явишся біля входу.',[['Продовжити',resume],['До титульного екрана',start]])}
+function menu(){if(paused)return;save();modal(chapters[p.i][0],'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br>C — стрибок через постріл. У повітрі J — удар при приземленні за 16 сили.<br>J — клинок, K — Світи, L або пробіл — ривок, H — зілля, F — Стань. Shift — біг, Q — захопити ціль, колесо — відстань камери. Утримуй удар для серії. Щит блокує 0,72 с. Вчасний захист оглушує нападника й повертає 18 сили. Ховайся за ящиками від пострілів. Розбий ящик трьома ударами або одним ударом згори. За дві дошки в майстерні дають 12 монет. За тіні отримуєш трави для майстерні біля входу.<br>Автозбереження після дій. Після завантаження ти з’явишся біля входу.',[['Продовжити',resume],['До титульного екрана',start]])}
 function move(dt){
  ticks+=dt;focusTime-=dt;bonus-=dt;recoil-=dt;queued-=dt;
  for(let a of motes){a.age+=dt;a.vy-=14*dt;a.x+=a.vx*dt;a.z+=a.vz*dt;a.y+=a.vy*dt}
@@ -747,9 +811,11 @@ function move(dt){
  if(paused)return;if(strike&&swing<=.13){
   strike=false;
   let boost=bonus>0?1.5:1;
-  for(let b of targets())if(dist(p,b)<2.6&&((p.x-b.x)*sin(p.rot)+(p.z-b.z)*cos(p.rot)>-.15||combo===2)){bonus=0;hurt(b,Math.round(boost*((combo===2?32:20)+p.level*3+p.atk+(p.weapon==="blade"?5:0)+(p.house==='Вовк'?5:0))))}
+  for(let b of targets())if(dist(p,b)<2.6&&!cover(p,b)&&((p.x-b.x)*sin(p.rot)+(p.z-b.z)*cos(p.rot)>-.15||combo===2)){bonus=0;hurt(b,Math.round(boost*((combo===2?32:20)+p.level*3+p.atk+(p.weapon==="blade"?5:0)+(p.house==='Вовк'?5:0))))}
+  for(let c of crates)if(!c.hidden&&dist(p,c)<2.35&&(combo===2||(p.x-c.x)*sin(p.rot)+(p.z-c.z)*cos(p.rot)>.3))splinter(c,combo===2?2:1);
  }
  if((held.KeyJ||pressHit||queued>0)&&cd<=0&&dash<=.45)combat('hit');
+ for(let c of crates)c.flash-=dt;
  for(let e of targets()){
   if(e.kx||e.kz){e.x+=e.kx*dt;e.z+=e.kz*dt;e.kx*=Math.exp(-10*dt);e.kz*=Math.exp(-10*dt)}solid(e);e.flash-=dt;e.freeze-=dt;e.cool-=dt;
   if(!p.talk||e.freeze>0)continue;
@@ -760,19 +826,30 @@ function move(dt){
     if(e.ranged||e.volley){
      const theta=Math.atan2(e.mark.x-e.x,e.mark.z-e.z);
      for(let offset of e.volley?[-.5,-.25,0,.25,.5]:[0])bolts.push({x:e.x,z:e.z,vx:sin(theta+offset)*5,vz:cos(theta+offset)*5,t:3,owner:e})
-    }else if(dist(p,e.mark)<(e.boss?2.6:1.65))damage(e.boss?29:14,e);
+    }else{
+     let wall=cover(e,e.mark);
+     if(wall)splinter(wall,e.boss?3:1);
+     else if(dist(p,e.mark)<(e.boss?2.6:1.65)&&!cover(e,p))damage(e.boss?29:14,e)
+    }
     e.cool=e.boss?.94:1.35
    }
   }else if(d<9){
    e.dir=Math.atan2(e.x-p.x,e.z-p.z);
    let volley=e.boss&&!objective()&&(e.round||0)%2===1;
-   if(d>(e.ranged||volley?6:1.48)){let v=dt*(e.boss?2.4:1.68);e.x-=sin(e.dir)*v;e.z-=cos(e.dir)*v}
+   let wall=cover(e,p);
+   if(d>(e.ranged||volley?6:1.48)&&!(wall&&dist(e,wall)<1.75)){let v=dt*(e.boss?2.4:1.68);e.x-=sin(e.dir)*v;e.z-=cos(e.dir)*v}
    else if(e.cool<=0){e.mark={x:p.x,z:p.z};e.volley=volley;e.round=(e.round||0)+1;e.wind=e.total=volley?1.16:e.boss?1.1:e.ranged?1:.94}
   }
   if(paused)return
  }
  for(let b of bolts){
   b.t-=dt;
+  let end=b.ally?b.to:{x:b.x+b.vx*dt,z:b.z+b.vz*dt};
+  if(!b.ally||!b.to.hidden){
+   let f=b.ally?Math.min(1,dt*14/(dist(b,end)||1)):1;
+   let block=cover(b,{x:b.x+(end.x-b.x)*f,z:b.z+(end.z-b.z)*f});
+   if(block){splinter(block,b.ally?2:1);b.t=0;continue}
+  }
   if(b.ally){
    let d=dist(b,b.to);if(b.to.hidden)b.t=0;
    else if(d<.65){b.t=0;hurt(b.to,35+p.level*4+(p.weapon==="staff"?14:0)+(p.house==='Грім'?15:0));b.to.freeze=.7}
@@ -806,7 +883,8 @@ function paint(){
  }
  if(room){label(keeper,keeper.name,2.36);label(station,station.name,2.32);label(exitDoor,"Вихід",2.4);$("danger").hidden=true}else{
  for(let a of [npc,bench,shop,gate])label(a,a.name,a===npc?2.2:1.9);
- for(let a of sites)if(!a.hidden)ring(a,.7,'#82e9ed');
+ for(let c of crates)if(!c.hidden&&dist(p,c)<3.25)label(c,'Укриття · '+p.crateLife[c.n]+'/3',1.68,'#ffdfac');
+ for(let a of sites)if(!a.hidden&&!cover(p,a))ring(a,.7,'#82e9ed');
  for(let e of targets()){
   let [x,y,d]=proj(e.x,e.boss?4.15:2.53,e.z);
   if(d>.3&&d<15){ctx.fillStyle='#271821';ctx.fillRect(x-27,y,54,5);ctx.fillStyle='#ff8367';ctx.fillRect(x-27,y,54*e.hp/e.max,5);if(e.boss)label(e,objective()?'Щит · Вартовий':'Вартовий',4.45)}
@@ -816,7 +894,7 @@ function paint(){
     let theta=Math.atan2(e.mark.x-e.x,e.mark.z-e.z);
     for(let f of e.volley?[-.5,-.25,0,.25,.5]:[0]){
      ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([7,6]);
-     for(let l=0;l<12;l+=.25){let [a,b,t]=proj(e.x+l*sin(theta+f),.3,e.z+l*cos(theta+f));if(t>.6)ctx.lineTo(a,b)}
+     for(let l=0;l<12;l+=.25){let point={x:e.x+l*sin(theta+f),z:e.z+l*cos(theta+f)};if(cover(point,point))break;let [a,b,t]=proj(point.x,.3,point.z);if(t>.6)ctx.lineTo(a,b)}
      ctx.stroke();ctx.setLineDash([])
     }
    }else{
