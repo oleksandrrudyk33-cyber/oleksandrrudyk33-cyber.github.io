@@ -14,9 +14,14 @@
 #cycle{position:absolute;right:123px;bottom:181px;height:44px;min-width:54px;padding:4px 8px;border-radius:22px;background:#133147ee;font-size:13px;font-weight:700}
 @media(max-height:500px){#cycle{bottom:151px;height:40px}}
 @media(max-width:360px){#cycle{right:111px;min-width:46px}#jump{font-size:12px}}
+#gust{position:absolute;left:17px;bottom:196px;width:103px;height:46px;font-size:13px;font-weight:bold;color:#ccfaff;border:1px solid #89e9ff;border-radius:24px;background:linear-gradient(90deg,#11243d var(--cool,0%),#125c73 0);box-shadow:0 0 12px #5adcff44;padding:4px}
+#gust:disabled{color:#a2b6bf;border-color:#678690;box-shadow:none}
+@media(max-height:500px){#gust{bottom:163px;height:42px;left:12px}#run{bottom:118px}}
+@media(pointer:fine){#gust{bottom:22px}}
+@media(max-width:480px) and (min-height:501px){#ui:not(.indoor) #use{bottom:249px}#msg{bottom:307px}}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
-<div id="ui"><div id="top"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></div><div id="goal"></div><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
+<div id="ui"><div id="top"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></div><div id="goal"></div><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
 <div id="overlay"><article id="panel"></article></div>
 <script>
 function courtyard(canvas,objects){
@@ -190,6 +195,7 @@ const gear={
 };
 function equipment(){
  let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
+ if(p.vault.prize)lines.push('Подих вітру · V · 30 сили · 6 с<br>Хвиля у радіусі 6 м відкидає тіні й повертає постріли стрільцям. Ящики зупиняють вітер.');
  let items=p.items.map(id=>{
   let [name,info,,slot]=gear[id];return [(p[slot]===id?'Зняти · ':'Взяти · ')+name+' ('+info+')',()=>{p[slot]=p[slot]===id?'':id;save();equipment()}]
  });
@@ -235,7 +241,7 @@ function interiorUse(a){
 }
 function go(which){
  if(room)return;
- halt();look=0;returnPoint=[p.x,p.z,p.rot,angle];room=which;
+ gust=null;halt();look=0;returnPoint=[p.x,p.z,p.rot,angle];room=which;
  ({keeper,station,exitDoor,render}=doors[room]());
  p.x=0;p.z=6.1;p.rot=angle=0;walk=swing=dash=guard=0;near=null;effects=[];notice=0;warning=0;save();paint()
 }
@@ -315,9 +321,9 @@ function vaultUse(a){
   if(p.vault.prize)return changeDepth(false);
   if(!clear())return tell('Засвіти обидві чаші й здолай охоронців');
   return modal('Серце підземелля','Під кришкою скрині тремтить уламок синього скла. Крізь нього чути голос Охріма. «Тепер навіть у тиші твій клинок пам’ятатиме вітер».',[
-   ['Загартувати клинок · +5 до удару та 30 монет',()=>{
+   ['Отримати «Подих вітру», +5 до удару та 30 монет',()=>{
     if(!p.vault.prize){p.vault.prize=true;p.atk+=5;p.coins+=30}
-    changeDepth(false)
+    changeDepth(false);tell('Відкрито «Подих вітру» · V або кнопка «Вітер»')
    }],['Залишитися',resume]])
  }
  if(sites.includes(a)&&!a.hidden){
@@ -326,7 +332,7 @@ function vaultUse(a){
  }
 }
 
-function enter(){halt();
+function enter(){halt();gust=null;gustCooldown=0;
  p.wood??=0;
  p.vault??={lit:[],dead:[],prize:false};
  if(p.crateChapter!==p.i){p.crateChapter=p.i;p.crateLife=[3,3,3,3]}
@@ -898,6 +904,38 @@ function hurt(e,n){
 }
 function damage(n,enemy){if(inv>0||paused)return;if(enemy&&shield(enemy))return;if(enemy&&p.charm==="mail")n=Math.max(0,n-4);if(enemy)impulse(p,enemy,enemy.boss?6.8:3.8);scatter(p,'#ff9459');burst(p,'−'+n,'#ff8e75');p.hp=Math.max(0,p.hp-n);inv=.58;warning=.25;
  if(!p.hp)modal('Голос із криниці','Берегиня повертає тебе до початку локації. Зібрані знаки залишаються з тобою.',[['Повернутись',()=>{p.hp=p.mp=100;enter();save();resume()}]])}
+let gust=null,gustCooldown=0;
+const gustRadius=6,gustCost=30,gustDelay=6;
+function castGust(){
+ if(paused||room||!p.vault.prize)return;
+ if(!p.talk)return tell('Спершу поговори з персонажем біля входу');
+ if(gustCooldown>0)return;
+ if(p.mp<gustCost)return tell('Подих вітру потребує 30 сили');
+ p.mp-=gustCost;gustCooldown=gustDelay;
+ gust={x:p.x,z:p.z,r:0,age:0,seen:new Set()};
+ scatter(p,'#97faff',18,.65)
+}
+function stepGust(dt){
+ gustCooldown=Math.max(0,gustCooldown-dt);
+ if(!gust)return;
+ const a=gust;a.age+=dt;a.r=Math.min(gustRadius,12*a.age);
+ if(a.age>.5){gust=null;return}
+ for(const e of targets()){
+  if(a.seen.has(e)||dist(a,e)>a.r)continue;
+  a.seen.add(e);
+  if(cover(a,e)||e.boss&&objective())continue;
+  hurt(e,18+2*p.level+Math.floor(p.atk/2));
+  if(!e.hidden&&!e.boss){
+   e.freeze=.8;e.wind=0;impulse(e,a,10)
+  }
+ }
+ for(const b of bolts){
+  if(b.ally||b.t<=0||dist(a,b)>a.r||cover(a,b))continue;
+  scatter(b,'#85eaff',7,.88);
+  if(!b.owner||b.owner.hidden){b.t=0;continue}
+  b.ally=true;b.to=b.owner;b.t=2;b.returned=true
+ }
+}
 function combat(k){if(room)return;
  if(paused)return;
  if(!p.talk&&['hit','cast'].includes(k))return tell('Поговори з '+chapters[p.i][1]+' · E');if(k==='heal'){if(p.pots&&p.hp<100){p.pots--;p.hp=Math.min(100,p.hp+55);save();tell('Зілля відновило сили')}else tell(p.pots?'Здоров’я повне':'Зілля є в лавці');return}
@@ -936,8 +974,8 @@ function interact(){
  if(p.below)return vaultUse(a);
  if(a===stairs){
   if(!p.talk)return tell('Спершу поговори з персонажем біля входу');
-  if(p.vault.prize)return tell('Скриню спорожнено · клинок загартовано');
-  return modal('Підземелля · Дві чаші','Під плитами чути кроки. Запали дві чаші, здолай вартового і дістань Серце вітру зі скрині. Коли в нього лишиться половина здоров’я, перестрибни вогняну хвилю за блакитною підказкою. Нагорода — 30 монет і +5 до удару. Люк позаду поверне тебе на поверхню.',[['Спуститися',()=>changeDepth(true)],['Залишитися',resume]])
+  if(p.vault.prize)return tell('Подих вітру вже твій · V');
+  return modal('Підземелля · Дві чаші','Під плитами чути кроки. Запали дві чаші, здолай вартового і дістань Серце вітру зі скрині. Коли в нього лишиться половина здоров’я, перестрибни вогняну хвилю за блакитною підказкою. Нагорода — бойове вміння «Подих вітру», 30 монет і +5 до удару. Люк позаду поверне тебе на поверхню.',[['Спуститися',()=>changeDepth(true)],['Залишитися',resume]])
  }
  if(a===npc){
   function accept(h){if(h)p.house=h;p.talk=true;save();resume()}
@@ -970,7 +1008,7 @@ function move(dt){
  effects=effects.filter(a=>a.age<.78);cd-=dt;spell-=dt;inv-=dt;dash-=dt;swing-=dt;warning-=dt;notice-=dt;
  p.mp=Math.min(100,p.mp+dt*(p.charm==="bell"?6:0)+dt*(p.house==='Полин'?17:10));
  let x=joy[0]+(+!!held.KeyD)-(+!!held.KeyA)+(+!!held.ArrowRight)-(+!!held.ArrowLeft),z=joy[1]+(+!!held.KeyS)-(+!!held.KeyW)+(+!!held.ArrowDown)-(+!!held.ArrowUp),l=Math.max(1,Math.hypot(x,z)),vx=(x*cos(angle)+z*sin(angle))/l,vz=(z*cos(angle)-x*sin(angle))/l;
- steer(vx,vz,dt);gravity(dt);
+ steer(vx,vz,dt);gravity(dt);stepGust(dt);
  if(room)return;
  if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&inv<=0)damage(8);
  if(paused)return;if(strike&&swing<=.13){
@@ -1015,7 +1053,7 @@ function move(dt){
   if(paused)return
  }
  for(let b of bolts){
-  b.t-=dt;
+  b.t-=dt;if(b.t<=0)continue;
   let end=b.ally?b.to:{x:b.x+b.vx*dt,z:b.z+b.vz*dt};
   if(!b.ally||!b.to.hidden){
    let f=b.ally?Math.min(1,dt*14/(dist(b,end)||1)):1;
@@ -1024,7 +1062,7 @@ function move(dt){
   }
   if(b.ally){
    let d=dist(b,b.to);if(b.to.hidden)b.t=0;
-   else if(d<.65){b.t=0;hurt(b.to,35+p.level*4+(p.weapon==="staff"?14:0)+(p.house==='Грім'?15:0));if(!b.to.pulse)b.to.freeze=.7}
+   else if(d<.65){b.t=0;hurt(b.to,b.returned?32:35+p.level*4+(p.weapon==="staff"?14:0)+(p.house==='Грім'?15:0));if(!b.to.pulse&&!(b.to.boss&&objective()))b.to.freeze=.7}
    else {b.x+=(b.to.x-b.x)*dt*14/d;b.z+=(b.to.z-b.z)*dt*14/d}
   }else{b.x+=dt*b.vx;b.z+=dt*b.vz;if(altitude<=1.04&&dist(b,p)<.64){b.t=0;damage(16,b.owner)}}
  }
@@ -1111,6 +1149,24 @@ function paint(){
   for(let j=0;j<3;j++)ring(wave,.24+2.41*Math.min(1,wave.age/.24)-.1*j,j?'#67c9fa':'#fffddd',0,Math.PI*2,.12+j*.065);
   ctx.restore()
  }
+ if(gust){
+  const a=gust;
+  ctx.save();ctx.lineCap='round';ctx.globalCompositeOperation='lighter';
+  ctx.shadowColor='#35d4ff';ctx.shadowBlur=6;
+  for(let j=0;j<4;j++){
+   let r=a.r-j*.2;if(r<=0)continue;
+   ctx.beginPath();let pen=false;
+   for(let i=0;i<=96;i++){
+    let k=i*Math.PI/48+ticks*1.3,pt={x:a.x+sin(k)*r,z:a.z+cos(k)*r};
+    let [x,y,d]=proj(pt.x,.22+j*.23+.15*sin(5*k+j*.8-ticks*8),pt.z);
+    if(d<.5||Math.abs(pt.x)>5.95||pt.z< -16.9||pt.z>15.8||cover(a,pt)){pen=false;continue}
+    if(pen)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+    pen=true
+   }
+   ctx.globalAlpha=Math.min(1,(.5-a.age)*7)*(1-.16*j);ctx.strokeStyle=j?'#3098ce':'#84ebff';ctx.lineWidth=j?2:3;ctx.stroke()
+  }
+  ctx.restore()
+ }
  if(swing>0){
   ctx.save();ctx.lineCap='round';
   for(let j=0;j<14;j++){
@@ -1177,6 +1233,14 @@ function paint(){
  hit.classList.toggle('plunge',airborne);
  $('guard').disabled=airborne||guardCD>0||p.mp<12;
  $('cast').disabled=airborne||spell>0||p.mp<24;$('dodge').disabled=airborne||dash>0||p.mp<13;$('heal').disabled=p.hp===100||!p.pots;
+ const windButton=$('gust');
+ windButton.hidden=!p.vault.prize||!!room;
+ if(!windButton.hidden){
+  windButton.disabled=gustCooldown>0||p.mp<gustCost;
+  windButton.style.setProperty('--cool',100*gustCooldown/gustDelay+'%');
+  let caption=gustCooldown>0?'Вітер · '+Math.ceil(gustCooldown)+' с':p.mp<gustCost?'Сила · '+Math.floor(p.mp)+'/30':'Вітер · V';
+  if(windButton.textContent!==caption)windButton.textContent=caption
+ }
  $('cycle').hidden=!lock||candidates().length<2;
  let title=lock?'Зняти · Q':'Приціл · Q';
  if($('face').textContent!==title)$('face').textContent=title;
@@ -1203,8 +1267,9 @@ $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId)
  if(chosen)selectEnemy(chosen.e)
 }if(tap?.joypad){joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
 $('fx').oncontextmenu=e=>e.preventDefault();
-onkeydown=e=>{if(paused)return;held[e.code]=1;if(e.repeat)return;if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
+onkeydown=e=>{if(paused)return;held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
 onkeyup=e=>delete held[e.code];onblur=()=>{touches.clear();menu()};
+$('gust').onpointerdown=e=>{e.preventDefault();castGust()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
 $('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
 for(let id of ['cast','dodge','heal','guard'])$(id).onpointerdown=e=>{e.preventDefault();combat(id)};
