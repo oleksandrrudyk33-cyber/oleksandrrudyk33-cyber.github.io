@@ -19,9 +19,16 @@
 @media(max-height:500px){#gust{bottom:163px;height:42px;left:12px}#run{bottom:118px}}
 @media(pointer:fine){#gust{bottom:22px}}
 @media(max-width:480px) and (min-height:501px){#ui:not(.indoor) #use{bottom:249px}#msg{bottom:307px}}
+#goal{color:#edf3fb;text-align:left;border:0;border-left:2px solid #cfb573;padding-right:12px;line-height:1.35}
+#goal small{float:right;font-size:11px;letter-spacing:.2px;color:#94e0ed}
+#panel canvas{position:static;display:block;width:100%;height:auto;border-radius:10px;touch-action:pan-y}
+#panel .legend{font-size:12px;line-height:1.45;margin:6px 0 12px}
+#panel .note{display:block;font-size:13px;line-height:1.5;margin:8px 0;color:#abc8df}
+#panel .track{border-color:#64ccce;background:#11384a;color:#c0fff4}
+@media(max-height:480px) and (max-width:660px){#goal{max-width:44vw;font-size:11px}#goal small{display:none}#top{width:40vw}}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
-<div id="ui"><div id="top"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></div><div id="goal"></div><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
+<div id="ui"><div id="top"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></div><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
 <div id="overlay"><article id="panel"></article></div>
 <script>
 function courtyard(canvas,objects){
@@ -225,7 +232,7 @@ function purchase(id){
 function advanceBell(from){
  if(p.errand!==from)return;
  p.errand++;
- if(from===3){p.coins+=16;p.items.push('bell');p.charm='bell'}
+ if(from===3){if(p.track==='bell')p.track='story';p.coins+=16;p.items.push('bell');p.charm='bell'}
  save();resume();tell(from===3?'Срібний дзвін · +16 монет':questText())
 }
 function forge(){
@@ -249,7 +256,7 @@ function interiorUse(a){
 }
 function go(which){
  if(room)return;
- gust=null;halt();look=0;returnPoint=[p.x,p.z,p.rot,angle];room=which;
+ if(p.track==='story')delete p.track;gust=null;halt();look=0;returnPoint=[p.x,p.z,p.rot,angle];room=which;
  ({keeper,station,exitDoor,render}=doors[room]());
  p.x=0;p.z=6.1;p.rot=angle=0;walk=swing=dash=guard=0;near=null;effects=[];notice=0;warning=0;save();paint()
 }
@@ -257,6 +264,93 @@ function leave(){
  if(!room||paused)return;
  halt();look=0;[p.x,p.z,p.rot,angle]=returnPoint;room=null;render=outside;near=null;walk=dash=swing=0;inv=1;save();paint()
 }
+function route(){
+ let key=p.track||(p.below?'vault':'story');
+ if(p.below&&key!=='vault')return [stairs,'Вийди на поверхню'];
+ if(!p.below&&key==='vault'&&!p.vault.prize){
+  if(room)return [exitDoor,'Вийди до люка'];
+  return p.talk?[stairs,'Спустись у підземелля']:[npc,'Спершу поговори · '+npc.name]
+ }
+ if(!p.below&&key==='bell'&&p.errand<4){
+  const required=p.errand===1?'store':'work';
+  if(room&&room!==required)return [exitDoor,'Вийди · '+(required==='work'?'до майстерні':'до лавки')];
+  if(!room)return required==='work'?[bench,'Срібний дзвін · Майстерня']:[shop,'Срібний дзвін · Лавка'];
+  return p.errand===2?[station,'Відлий дзвін']:[keeper,'Поговори · '+keeper.name]
+ }
+ if(!p.below&&key==='book'&&p.folio<3&&lecterns.length){
+  if(room)return [exitDoor,'Повернись до зали'];
+  return p.talk?[lecterns[p.folio],'Рукопис · '+folios[p.folio][0]]:[npc,'Поговори з Мокриною']
+ }
+ if(!p.below&&(key==='work'||key==='store')){
+  if(room&&room!==key)return [exitDoor,'Вийди надвір'];
+  if(room)return [station,station.name];
+  return key==='work'?[bench,'Майстерня · замовлення']:[shop,'Лавка · спорядження']
+ }
+ if(!p.below&&traders.length&&(key==='wood'||key==='herbs')){
+  if(room)return [exitDoor,'Вийди на ринок'];
+  let t=traders.find(a=>a.stock===key);return [t,t.name+' · '+p[key]]
+ }
+ if(room)return p.track==='story'?[exitDoor,'До основного завдання']:[localGoal(),localGoal().name];
+ return [!p.talk?npc:objective()||find()||gate,null]
+}
+function drawPlan(canvas,goal){
+ canvas.width=800;canvas.height=350;
+ const g=canvas.getContext('2d'),X=a=>room?400-(a.z-1)*38:400-(a.z+1)*21,Y=a=>175+a.x*(room?27:21);
+ g.fillStyle='#091524';g.fillRect(0,0,800,350);
+ const wash=g.createLinearGradient(28,0,772,350);
+ wash.addColorStop(0,'#15334a');wash.addColorStop(1,p.below?'#30233b':'#10343b');
+ g.fillStyle=wash;g.fillRect(28,24,744,302);
+ g.strokeStyle='#779b99';g.lineWidth=2;g.strokeRect(28,24,744,302);
+ g.strokeStyle='#355569';g.lineWidth=1;
+ for(let x=50;x<790;x+=50){g.beginPath();g.moveTo(x,24);g.lineTo(x,326);g.stroke()}
+ for(let y=25;y<330;y+=50){g.beginPath();g.moveTo(28,y);g.lineTo(772,y);g.stroke()}
+ function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
+ const places=room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,...traders,...lecterns])];
+ if(!room){
+  for(let a of crates)if(!a.hidden){g.fillStyle='#946a47';g.fillRect(X(a)-13,Y(a)-13,26,26)}
+  for(let a of sites)if(!a.hidden)dot(a,'#75e9ee',9);
+  for(let a of targets())dot(a,'#ff806f',a.boss?14:8)
+ }
+ for(let a of places)dot(a,'#f1ca81',8);
+ g.setLineDash([8,7]);g.strokeStyle='#ffde91ad';g.lineWidth=3;
+ g.beginPath();g.moveTo(X(p),Y(p));g.lineTo(X(goal),Y(goal));g.stroke();g.setLineDash([]);
+ g.fillStyle='#cde2eb';g.font='bold 21px system-ui';
+ g.fillText(room?'ВИХІД':p.below?'ЛЮК':'ВХІД',41,54);
+ g.textAlign='right';g.fillText(room?(room==='work'?'МАЙСТЕРНЯ':'ЛАВКА'):p.below?'СКРИНЯ':'БРАМА',756,54);
+ g.strokeStyle='#ffe599';g.lineWidth=3;g.beginPath();g.arc(X(goal),Y(goal),21,0,7);g.stroke();
+ g.save();g.translate(X(p),Y(p));g.rotate(-angle);g.fillStyle='#fff';g.beginPath();
+ g.moveTo(18,0);g.lineTo(-12,10);g.lineTo(-7,0);g.lineTo(-12,-10);g.closePath();g.fill();g.restore()
+}
+function journal(){
+ if(paused)return;
+ const [goal,caption]=route(),entries=[];
+ const active=p.track||(p.below?'vault':'story');
+ function add(key,text){
+  entries.push([(active===key?'◆ ':'')+text,()=>{
+   p.track=key;save();resume();
+   let [a]=route();look=0;angle=Math.atan2(p.x-a.x,p.z-a.z);
+   paint()
+  }])
+ }
+ add('story','Сюжет · '+chapters[p.i][0]+' · '+(p.below?'на поверхню':p.done.length+'/'+sites.length+' знаків'));
+ if(p.errand<4)add('bell','Срібний дзвін · '+['Лука','Корній','Ковадло','Віддай дзвін'][p.errand]);
+ if(!p.vault.prize)add('vault','Дві чаші · '+p.vault.lit.length+'/2 · '+p.vault.dead.length+'/3 ворогів');
+ if(lecterns.length&&p.folio<3)add('book','Рукопис тиші · '+folios[p.folio][0]);
+ add('work','Майстерня · дошки '+p.wood+' · трави '+p.herbs);
+ add('store','Лавка · '+p.coins+' мон.');
+ for(let t of traders)add(t.stock,t.name+' · '+t.goods+' × '+p[t.stock]);
+ const done=[p.errand===4?'Срібний дзвін':'',p.vault.prize?'Дві чаші':'',p.folio===3?'Рукопис тиші':''].filter(Boolean);
+ let captionNow=caption||(goal===gate?(p.below?'Скриня вітру':'До брами'):goal===npc?npc.name:goal.name||(goal.lastShadow?'Остання тінь':goal.boss?'Вартовий':'Тінь'));
+ modal('Журнал · '+(p.i+1)+'/13','<b>'+captionNow+'</b> · '+Math.round(dist(p,goal))+' м'+
+ '<span class="note">Стрілка — ти · кільце — ціль · червоні — вороги · блакитні — знаки · золоті — місця й люди · квадрати — ящики</span>'+
+ (done.length?'✓ '+done.join(' · ')+'<br>':'')+
+ 'Обери ціль, щоб повернути камеру до неї.',[['Повернутися до гри',resume],...entries]);
+ journalOpen=true;
+ const panel=$('panel'),plan=document.createElement('canvas');
+ panel.insertBefore(plan,panel.querySelector('p'));drawPlan(plan,goal);
+ for(let b of panel.querySelectorAll('button'))if(b.textContent.startsWith('◆'))b.classList.toggle('track',true)
+}
+
 function localGoal(){
  if(room==='store')return p.errand===1?keeper:station;
  return [0,3].includes(p.errand)?keeper:station
@@ -303,22 +397,25 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 function save(){try{localStorage.setItem(key,JSON.stringify(p))}catch{tell('Браузер не дозволив зберегти гру')}}
 function tell(s){$('msg').textContent=s;notice=2}
-function resume(){$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
-function modal(title,desc,items){halt();
+function resume(){journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
+let journalOpen=false;
+function modal(title,desc,items){journalOpen=false;halt();
  paused=true;held={};joy=[0,0];$('stick').style.transform='';$('overlay').hidden=false;
- let el=$('panel');el.innerHTML='<small>ЛИСОГІРСЬКА КОЛЕГІЯ</small><h1>'+title+'</h1><p>'+desc+'</p>';
+ let el=$('panel');el.scrollTop=0;el.innerHTML='<small>ЛИСОГІРСЬКА КОЛЕГІЯ</small><h1>'+title+'</h1><p>'+desc+'</p>';
  for(let [label,fn] of items){let b=document.createElement('button');b.textContent=label;b.onclick=fn;el.append(b)}
 }
 function start(){$("ui").hidden=true;
  let old;try{old=JSON.parse(localStorage.getItem(key))}catch{}
  let opts=[];if(old)opts.push(['Продовжити · '+(old.below?'Підземелля':chapters[old.i][0]),()=>{p=old;enter();if(p.end!=null)finish(p.end);else resume()}]);
  opts.push(['Нова подорож',()=>modal('Хто почує вітер?',old?'Нова подорож замінить збереження екшен-кампанії.':'Залиш старий світ за брамою.',[['Учениця',()=>fresh(true)],['Учень',()=>fresh(false)],['Назад',start]])]);
- modal('Ім’я вітру','13 розділів і підземелля «Дві чаші» · після розмови шукай блакитний люк ліворуч від входу.<br>Рух — WASD або ліва частина екрана. Огляд — веди пальцем справа або тягни мишею. Біг — Shift. Стрибок — C. У повітрі натисни «Удар», щоб вразити тіні навколо себе. Клік мишею — удар, права кнопка — захист. Ривок за мить до влучання дає +50% до наступного удару. Q — взяти ворога в приціл або відпустити. T — наступна ціль. На телефоні торкнися ворога або натисни ↻. E — взаємодія. Ящики захищають від пострілів. Із дощок можна заробити 12 монет у майстерні ліворуч від входу. Праворуч — лавка. I — спорядження. Коли з’явиться блакитна підказка, натисни «Стань» для контрудару. У бою герой сам повертається до найближчої цілі.',opts);
+ modal('Ім’я вітру','13 розділів і підземелля «Дві чаші» · після розмови шукай блакитний люк ліворуч від входу.<br>Рух — WASD або ліва частина екрана. Огляд — веди пальцем справа або тягни мишею. Біг — Shift. Стрибок — C. У повітрі натисни «Удар», щоб вразити тіні навколо себе. Клік мишею — удар, права кнопка — захист. Ривок за мить до влучання дає +50% до наступного удару. Q — взяти ворога в приціл або відпустити. T — наступна ціль. На телефоні торкнися ворога або натисни ↻. E — взаємодія. Ящики захищають від пострілів. Із дощок можна заробити 12 монет у майстерні ліворуч від входу. Праворуч — лавка. I — спорядження. M або натискання на завдання — журнал і карта. Коли з’явиться блакитна підказка, натисни «Стань» для контрудару. У бою герой сам повертається до найближчої цілі.',opts);
  $('panel').insertAdjacentHTML('beforeend','<a href="./?v=4">Класична історія · попередні збереження</a>')
 }
 function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();save();resume()}
 let crates=[],stairs;
 function changeDepth(below){
+ if(below)p.track='vault';
+ else if(p.track==='vault')p.track='story';
  p.below=below;enter();
  if(!below){p.x=-1.65;p.z=11.3}
  save();resume();tell(below?'Засвіти обидві чаші · зніми щит вартового':'Ти знову на поверхні')
@@ -357,7 +454,7 @@ function readFolio(a){
  modal('Рукопис тиші · '+(j+1)+'/3',story+'<br><br>'+(last?'Тепер ти відновлюєш на 3 одиниці сили більше щосекунди.':'Наступний знак · '+folios[j+1][1]),[
   [last?'Засвоїти подих':'Прочитати й запам’ятати',()=>{
     if(!paused||p.folio!==j||!lecterns.includes(a))return;
-    p.folio++;save();resume();scatter(a,'#ffdc8b',14,1.4);
+    p.folio++;if(p.folio===3&&p.track==='book')p.track='story';save();resume();scatter(a,'#ffdc8b',14,1.4);
     tell(last?'Рукопис тиші · +3 сили щосекунди':folios[p.folio][1])
   }],['Відкласти',resume]])
 }
@@ -1355,7 +1452,7 @@ function interact(){
  ['Сховати книгу · отримати три зілля',()=>{p.verdict='таємниця';p.pots+=3;save();resume();tell('Лукія залишила три зілля')}]]); 
   if(p.i===12)return modal('Явір','Сьомий склад — моє ім’я. Якщо скажеш його вголос, повернеш імена іншим. Але хто тоді пам’ятатиме тебе?', [['Вимовити ім’я й віддати своє',()=>finish(0)],['Зберегти мовчання',()=>finish(1)],['Передати склади Явору',()=>finish(2)]]);
   if([0,4,5,6,7,10].includes(p.i))p.sy++;
-  p.i++;p.talk=false;p.done=[];p.dead=[];p.hp=Math.min(100,p.hp+35);p.mp=100;enter();save();tell(chapters[p.i][0]+' · '+p.sy+'/7')
+  p.i++;p.track='story';p.talk=false;p.done=[];p.dead=[];p.hp=Math.min(100,p.hp+35);p.mp=100;enter();save();tell(chapters[p.i][0]+' · '+p.sy+'/7')
  }else if(!a.hidden){
   if(p.i===6&&a!==objective())return tell('Спочатку дзвін, на який вказує стрілка');
   if(p.i===10&&p.mp<30)return tell('Зачекай, поки відновиться сила');
@@ -1670,11 +1767,20 @@ function paint(){
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
  $("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
- let goal=room?localGoal():!p.talk?npc:objective()||find()||gate;
+ let [goal,pinned]=route();
  let bearing=Math.atan2(p.x-goal.x,p.z-goal.z)-angle;
- let arrow=['↑','↖','←','↙','↓','↘','→','↗'][(Math.round(bearing*4/Math.PI)+16)%8];
+ let arrow=['↑','↖','←','↙','↓','↘','→','↗'][((Math.round(bearing*4/Math.PI)%8)+8)%8];
  let task=p.below?(objective()?'Запали чаші · '+p.vault.lit.length+'/2':clear()?'Відкрий скриню':'Здолай охорону · '+targets().length):room?goal.name:!p.talk?'Розмова · '+c[1]:clear()?'До брами':sites.some(a=>!a.hidden)?'Знайди '+c[3]+' · '+p.done.length+'/'+sites.length:'Розвій тіні · '+targets().length;
- $('goal').innerHTML='<b>'+(p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+p.sy+'/7<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
+ if(pinned)task=pinned;
+ if(pinned&&dist(p,goal)>1.3){
+  let [x,y,d]=proj(goal.x,2.95,goal.z);
+  if(d>.4&&x>14&&x<w-14&&y>100&&y<h-40){
+   ctx.save();ctx.translate(x,y+3*sin(ticks*3));ctx.rotate(Math.PI/4);
+   ctx.fillStyle='#f8d684';ctx.strokeStyle='#3f2512';ctx.lineWidth=2;
+   ctx.fillRect(-6,-6,12,12);ctx.strokeRect(-6,-6,12,12);ctx.restore()
+  }
+ }
+ $('goal').innerHTML='<small>Журнал · M</small><b>'+(p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+p.sy+'/7<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
  $('stats').textContent='День '+c[5]+' · Рів. '+p.level+' · '+p.coins+' мон. · '+p.pots+' зіл.';
  $('mana').value=p.mp;$('health').value=p.hp;$('use').hidden=!near||airborne;
  if(near)$('use').textContent=(navigator.maxTouchPoints?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
@@ -1719,13 +1825,15 @@ $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId)
  if(chosen)selectEnemy(chosen.e)
 }if(tap?.joypad){joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
 $('fx').oncontextmenu=e=>e.preventDefault();
-onkeydown=e=>{if(paused)return;held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
+onkeydown=e=>{
+ if(journalOpen&&!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))return resume();
+ if(paused)return;if(e.code==='KeyM'&&!e.repeat)return journal();held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
 onkeyup=e=>delete held[e.code];onblur=()=>{touches.clear();menu()};
 $('gust').onpointerdown=e=>{e.preventDefault();castGust()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
 $('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
 for(let id of ['cast','dodge','heal','guard'])$(id).onpointerdown=e=>{e.preventDefault();combat(id)};
-$('bag').onclick=equipment;$('out').onclick=leave;$('hit').onpointerdown=e=>{e.preventDefault();$('hit').setPointerCapture(e.pointerId);pressHit=true;combat('hit')};
+$('goal').onclick=journal;$('bag').onclick=equipment;$('out').onclick=leave;$('hit').onpointerdown=e=>{e.preventDefault();$('hit').setPointerCapture(e.pointerId);pressHit=true;combat('hit')};
 $('hit').onlostpointercapture=$('hit').onpointerup=$('hit').onpointercancel=()=>pressHit=false;
 $('use').onclick=interact;$('pause').onclick=menu;
 p={i:0,hp:100,mp:100,level:1,coins:10,pots:3,sy:0,done:[],dead:[]};enter();start();requestAnimationFrame(loop);
