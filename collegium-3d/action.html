@@ -11,9 +11,12 @@
 @media(max-width:600px) and (min-height:501px){#ui:not(.indoor) #use{bottom:233px}#msg{bottom:291px}#jump{right:9px}}
 @media(max-height:500px){#jump{bottom:151px;height:40px}#ui:not(.indoor) #use{max-width:44vw;white-space:normal;font-size:13px}}
 @media(max-width:360px){#keys{grid-template-columns:repeat(2,70px)}#keys button{font-size:12px}#pad{left:7px}}
+#cycle{position:absolute;right:123px;bottom:181px;height:44px;min-width:54px;padding:4px 8px;border-radius:22px;background:#133147ee;font-size:13px;font-weight:700}
+@media(max-height:500px){#cycle{bottom:151px;height:40px}}
+@media(max-width:360px){#cycle{right:111px;min-width:46px}#jump{font-size:12px}}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
-<div id="ui"><div id="top"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></div><div id="goal"></div><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
+<div id="ui"><div id="top"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></div><div id="goal"></div><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
 <div id="overlay"><article id="panel"></article></div>
 <script>
 function courtyard(canvas,objects){
@@ -87,13 +90,22 @@ return function draw(state,width,height){
   }
  }
  F=min(.82*H,1.28*W)*min(1,dist/3.85);Y=(.39+look)*H;if(gpu)gpu.begin();else{pixels.set(sky);depth.fill(0)}
- const su=sin(yaw),cu=cos(yaw),sx=sin(rot),cx=cos(rot),camX=px+su*dist,camZ=pz+cu*dist,camY=2.76+.29*altitude+Math.max(0,recoil)*.33*sin(87*ticks)+.032*walkWeight*sin(2*walk);
+ const su=sin(yaw),cu=cos(yaw),sx=sin(rot),cx=cos(rot),camX=px+su*dist+cu*shoulder,camZ=pz+cu*dist-su*shoulder,camY=2.76+.29*altitude+Math.max(0,recoil)*.33*sin(87*ticks)+.032*walkWeight*sin(2*walk);
  function project(x,y,z){x-=camX;z-=camZ;let d=-x*su-z*cu;return [W/2+(x*cu-z*su)*F/d,Y+(camY-y)*F/d,d]}
  for(const part of parts){
   let {id,V,Q,T,colors,P,r,rgb}=part;
   let entity=part.actor;
-  if(entity?.hidden)continue;if(part.h==="88fafa"&&!p.charm||part.h==="61ffff"&&p.weapon!=="staff")continue;if(part.h==="88fafa"&&p.charm==="mail")rgb=0xcec4ae;
-  if(entity&&entity!==pBlade&&entity!==mainBody&&(camX-entity.x)*su+(camZ-entity.z)*cu<dist-1.5&&Math.abs((entity.x-px)*cu-(entity.z-pz)*su)<.9)continue;
+  if(entity?.hidden)continue;
+  // Cut away foreground walls when the camera backs out of a narrow corner.
+  if(id<0&&!entity&&P[1]>.11&&(P[0]-px)*su+(P[2]-pz)*cu>-.35){
+   const side=room?4.95:5.78,front=room?8.85:15.55,rear=room?-4.94:-16.62;
+   if((abs(camX)>side-.35&&P[0]*Math.sign(camX)>=side&&abs(px)<abs(P[0]))||
+      (camZ>front-.38&&P[2]>=front)||(camZ<rear+.38&&P[2]<=rear))continue
+  }if(part.h==="88fafa"&&!p.charm||part.h==="61ffff"&&p.weapon!=="staff")continue;if(part.h==="88fafa"&&p.charm==="mail")rgb=0xcec4ae;
+  if(entity&&entity!==pBlade&&entity!==mainBody){
+   let along=(entity.x-px)*su+(entity.z-pz)*cu;
+   if(along>(entity.crate ? .65:1.4)&&abs((entity.x-px)*cu-(entity.z-pz)*su-shoulder*along/dist)<(entity.crate?1.05:.85))continue
+  }
   if(id===13)rgb=parseInt(houses[p.house]||'1e3453',16);
   if(entity?.freeze>0)rgb=0x5e9cb1;
   if(entity===pBlade&&part.h==='e9f4ff'&&p.weapon)rgb=p.weapon==='blade'?0xffba51:0x815034;
@@ -158,9 +170,9 @@ return function draw(state,width,height){
  }
  ctx.putImageData(image,0,0);
  for(let v of lamps){
-  let [x,y,d]=project(...v);if(d<1||x<0||x>=W||y<0||y>=H||depth[floor(y)*W+floor(x)]>1/(d-.35))continue;
-  let r=F*1.35/d,g=ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,'#ffb54599');g.addColorStop(1,'#ff913400');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)
+  let [x,y,d]=project(...v);if(d<dist-.18||x<0||x>=W||y<0||y>=H||depth[floor(y)*W+floor(x)]>1/(d-.35))continue;
+  let r=min(W*.19,F*.88/d),g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,'#ffb54564');g.addColorStop(1,'#ff913400');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)
  }
 return (x,y,z)=>{let [a,b,d]=project(x,y,z);return [a/scale,b/scale,d]}
 }}
@@ -284,7 +296,7 @@ function start(){$("ui").hidden=true;
  let old;try{old=JSON.parse(localStorage.getItem(key))}catch{}
  let opts=[];if(old)opts.push(['Продовжити · '+chapters[old.i][0],()=>{p=old;enter();if(p.end!=null)finish(p.end);else resume()}]);
  opts.push(['Нова подорож',()=>modal('Хто почує вітер?',old?'Нова подорож замінить збереження екшен-кампанії.':'Залиш старий світ за брамою.',[['Учениця',()=>fresh(true)],['Учень',()=>fresh(false)],['Назад',start]])]);
- modal('Ім’я вітру','Кампанія від третьої особи · 13 розділів<br>Рух — WASD або ліва частина екрана. Огляд — веди пальцем справа або тягни мишею. Біг — Shift. Стрибок — C. У повітрі натисни «Удар», щоб вразити тіні навколо себе. Клік мишею — удар, права кнопка — захист. Ривок за мить до влучання дає +50% до наступного удару. Q — утримувати ворога в прицілі. E — взаємодія. Ящики захищають від пострілів. Із дощок можна заробити 12 монет у майстерні ліворуч від входу. Праворуч — лавка. I — спорядження. Коли з’явиться блакитна підказка, натисни «Стань» для контрудару. У бою герой сам повертається до найближчої цілі.',opts);
+ modal('Ім’я вітру','Кампанія від третьої особи · 13 розділів<br>Рух — WASD або ліва частина екрана. Огляд — веди пальцем справа або тягни мишею. Біг — Shift. Стрибок — C. У повітрі натисни «Удар», щоб вразити тіні навколо себе. Клік мишею — удар, права кнопка — захист. Ривок за мить до влучання дає +50% до наступного удару. Q — взяти ворога в приціл або відпустити. T — наступна ціль. На телефоні торкнися ворога або натисни ↻. E — взаємодія. Ящики захищають від пострілів. Із дощок можна заробити 12 монет у майстерні ліворуч від входу. Праворуч — лавка. I — спорядження. Коли з’явиться блакитна підказка, натисни «Стань» для контрудару. У бою герой сам повертається до найближчої цілі.',opts);
  $('panel').insertAdjacentHTML('beforeend','<a href="./?v=4">Класична історія · попередні збереження</a>')
 }
 function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();save();resume()}
@@ -445,7 +457,32 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
 paint()
 }
 let pBlade;
-function aim(){if(paused)return;if(lock){lock=null;return}if(!room&&p.talk&&find()&&dist(p,find())<=14)lock=find();look=0;const a=room?localGoal():(p.talk&&find())||(!p.talk?npc:sites.find(s=>!s.hidden)||gate);angle=p.rot=Math.atan2(p.x-a.x,p.z-a.z)}
+let shoulder=0,followDistance=4.35,hitAreas=[];
+function candidates(){
+ return room||!p.talk?[]:targets().filter(e=>dist(p,e)<=14)
+}
+function preferred(){
+ return candidates().sort((a,b)=>Number(!!cover(p,a))-Number(!!cover(p,b))||dist(p,a)-dist(p,b))[0]||null
+}
+function selectEnemy(e){
+ lock=e;look=0;
+ if(e&&swing<=0)p.rot=Math.atan2(p.x-e.x,p.z-e.z)
+}
+function nextTarget(step=1){
+ if(paused||room||!p.talk)return;
+ let list=candidates(),i=list.indexOf(lock);
+ if(i<0)return selectEnemy(preferred());
+ selectEnemy(list[(i+step+list.length)%list.length])
+}
+function aim(){
+ if(paused)return;
+ if(lock)return selectEnemy(null);
+ let e=preferred();if(e)return selectEnemy(e);
+ look=0;
+ const a=room?localGoal():(p.talk&&find())||(!p.talk?npc:sites.find(s=>!s.hidden)||gate);
+ angle=p.rot=Math.atan2(p.x-a.x,p.z-a.z)
+}
+$('cycle').onclick=()=>nextTarget();
 $('face').onclick=aim;
 function objective(){return (p.i===6?[sites[1],sites[0],sites[2]]:sites).find(a=>!a.hidden)}
 
@@ -628,6 +665,7 @@ function gravity(dt){
  }
 }
 function halt(){
+ shoulder=0;followDistance=zoom;hitAreas=[];
  altitude=rise=landing=0;airborne=plunge=false;wave=null;
  motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
@@ -720,7 +758,10 @@ function steer(vx,vz,dt){
  const length=Math.hypot(p.x-ox,p.z-oz);
  walkWeight+=(Math.min(1,length/(dt*3.6||1))-walkWeight)*(1-Math.exp(-17*dt));
  walk+=length*2.7;
- if(lock?.hidden||lock&&dist(p,lock)>14)lock=null;
+ if(lock?.hidden)selectEnemy(preferred());
+ else if(lock&&dist(p,lock)>14)selectEnemy(null);
+ shoulder+=((lock ? .89:0)-shoulder)*(1-Math.exp(-9*dt));
+ followDistance+=(zoom-followDistance)*(1-Math.exp(-10*dt));
  if(lock&&!room){
   let aimAt=Math.atan2(p.x-lock.x,p.z-lock.z);
   angle+=Math.atan2(sin(aimAt-angle),cos(aimAt-angle))*(1-Math.exp(-7*dt));
@@ -796,7 +837,7 @@ function interact(){
 }
 function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;save();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
 function clear(){return p.talk&&sites.every(a=>a.hidden)&&!targets().length}
-function menu(){if(paused)return;save();modal(chapters[p.i][0],'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br>C — стрибок через постріл. У повітрі J — удар при приземленні за 16 сили.<br>J — клинок, K — Світи, L або пробіл — ривок, H — зілля, F — Стань. Shift — біг, Q — захопити ціль, колесо — відстань камери. Утримуй удар для серії. Щит блокує 0,72 с. Вчасний захист оглушує нападника й повертає 18 сили. Ховайся за ящиками від пострілів. Розбий ящик трьома ударами або одним ударом згори. За дві дошки в майстерні дають 12 монет. За тіні отримуєш трави для майстерні біля входу.<br>Автозбереження після дій. Після завантаження ти з’явишся біля входу.',[['Продовжити',resume],['До титульного екрана',start]])}
+function menu(){if(paused)return;save();modal(chapters[p.i][0],'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br>C — стрибок через постріл. У повітрі J — удар при приземленні за 16 сили.<br>J — клинок, K — Світи, L або пробіл — ривок, H — зілля, F — Стань. Shift — біг, Q — приціл, T або ↻ — наступна ціль, Shift + T — попередня, колесо — відстань камери. Утримуй удар для серії. Щит блокує 0,72 с. Вчасний захист оглушує нападника й повертає 18 сили. Ховайся за ящиками від пострілів. Розбий ящик трьома ударами або одним ударом згори. За дві дошки в майстерні дають 12 монет. За тіні отримуєш трави для майстерні біля входу.<br>Автозбереження після дій. Після завантаження ти з’явишся біля входу.',[['Продовжити',resume],['До титульного екрана',start]])}
 function move(dt){
  ticks+=dt;focusTime-=dt;bonus-=dt;recoil-=dt;queued-=dt;
  for(let a of motes){a.age+=dt;a.vy-=14*dt;a.x+=a.vx*dt;a.z+=a.vz*dt;a.y+=a.vy*dt}
@@ -864,8 +905,8 @@ function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0
 function paint(){
  let w=innerWidth,h=innerHeight;if($('fx').width!==w||$('fx').height!==h){$('fx').width=w;$('fx').height=h}
  ctx.clearRect(0,0,w,h);
- let back=zoom;for(let [v,b,lo,hi] of room?[[p.x,sin(angle),-5.28,5.28],[p.z,cos(angle),-6,8.96]]:[[p.x,sin(angle),-6,6],[p.z,cos(angle),-16.8,15.7]])if(Math.abs(b)>.01)back=Math.min(back,((b>0?hi:lo)-v)/b);
- back=Math.max(1.35,back);
+ hitAreas=[];let back=followDistance;for(let [v,b,lo,hi] of room?[[p.x,sin(angle),-5.28,5.28],[p.z,cos(angle),-6,8.96]]:[[p.x,sin(angle),-6,6],[p.z,cos(angle),-16.8,15.7]])if(Math.abs(b)>.01)back=Math.min(back,((b>0?hi:lo)-v)/b);
+ back=Math.max(3.15,back);
  mainBody.x=p.x;mainBody.z=p.z;mainBody.dir=p.rot;mainBody.y=altitude+bodyDip()+.018*sin(3*ticks)+Math.abs(.45*walkWeight*sin(walk))*.046;
  let cut=clamp(1-swing/.26,0,1),arc=(combo===1?-1:1)*(1.5-3*cut*cut*(3-2*cut));
  let reach=guard>0?.56:swing>0?.5:.25;
@@ -887,7 +928,24 @@ function paint(){
  for(let a of sites)if(!a.hidden&&!cover(p,a))ring(a,.7,'#82e9ed');
  for(let e of targets()){
   let [x,y,d]=proj(e.x,e.boss?4.15:2.53,e.z);
-  if(d>.3&&d<15){ctx.fillStyle='#271821';ctx.fillRect(x-27,y,54,5);ctx.fillStyle='#ff8367';ctx.fillRect(x-27,y,54*e.hp/e.max,5);if(e.boss)label(e,objective()?'Щит · Вартовий':'Вартовий',4.45)}
+  if(d>.5&&dist(p,e)<=14&&p.talk){
+   let foot=proj(e.x,.15,e.z)[1],r=clamp((foot-y)*.27,21,52);
+   hitAreas.push({e,x,y,foot,r,d});
+   if(e===lock){
+    const behind=cover(p,e),col=behind?'#ffc076':'#87faff';
+    ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;
+    ctx.shadowColor='#021523';ctx.shadowBlur=5;
+    ctx.strokeRect(x-29,y-2,58,9);
+    ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-7,y-15);ctx.lineTo(x+7,y-15);ctx.lineTo(x,y-7);ctx.fill();
+    ctx.restore();
+    if(!e.boss&&y>122){
+     ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';ctx.fillStyle=col;
+     let info=(behind?'За ящиком':e.ranged?'Стрілець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
+     ctx.strokeText(info,x,y-22);ctx.fillText(info,x,y-22)
+    }
+   }
+  }
+  if(d>.3&&d<19){ctx.fillStyle='#271821';ctx.fillRect(x-27,y,54,5);ctx.fillStyle='#ff8367';ctx.fillRect(x-27,y,54*e.hp/e.max,5);if(e.boss)label(e,objective()?'Щит · Вартовий':'Вартовий',4.45)}
   if(e.wind>0&&e.freeze<=0){
    let col=e.wind<.39?'#82f7ff':'#ff7045';
    if(e.ranged||e.volley){
@@ -940,7 +998,7 @@ function paint(){
   danger.textContent=(threat.volley?'Віяло · стрибай':threat.ranged?'Постріл · стрибай':ready&&guardCD<=0&&p.mp>=12?'Стань · зараз!':'Удар · вийди з кола')+'  '+threat.wind.toFixed(1)+' с'}
  if(guard>0){for(let y of [.14,.82,1.38])ring(p,.88,'#aafaff',0,Math.PI*2,y)}
  for(let a of effects)label(a,a.text,1.8+a.age*1.6,a.color);
- if(lock&&!lock.hidden)ring(lock,.69,"#98e6ff");if(inv>0)ring(p,.6,'#a9e8ff');
+ if(lock&&!lock.hidden)ring(lock,.69,cover(p,lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
  $("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
@@ -959,6 +1017,9 @@ function paint(){
  hit.classList.toggle('plunge',airborne);
  $('guard').disabled=airborne||guardCD>0||p.mp<12;
  $('cast').disabled=airborne||spell>0||p.mp<24;$('dodge').disabled=airborne||dash>0||p.mp<13;$('heal').disabled=p.hp===100||!p.pots;
+ $('cycle').hidden=!lock||candidates().length<2;
+ let title=lock?'Зняти · Q':'Приціл · Q';
+ if($('face').textContent!==title)$('face').textContent=title;
  $('face').classList.toggle('lock',!!lock);$('run').classList.toggle('active',runHeld);
  if(notice<=0)$('msg').textContent=''
 }
@@ -975,11 +1036,14 @@ function loop(t){
 let touches=new Map();
 $('fx').onpointerdown=e=>{if(paused)return;if(e.pointerType==='mouse'&&e.button===2){combat('guard');return}let joypad=e.pointerType!=='mouse'&&e.clientX<innerWidth*.47;if(joypad){let pad=$('pad');pad.style.left=(e.clientX-53)+'px';pad.style.top=(e.clientY-53)+'px';pad.style.bottom='auto'}touches.set(e.pointerId,{ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
 $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
- if(a.joypad){let x=e.clientX-a.x,z=e.clientY-a.y,l=Math.max(42,Math.hypot(x,z));joy=[x/l,z/l];$('stick').style.transform='translate('+joy[0]*34+'px,'+joy[1]*34+'px)'}
- else{if(e.pointerType==='mouse'&&!a.drag){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)<5)return;a.drag=true}lock=null;angle-=(e.clientX-a.x)*.0055;look=clamp(look+(e.clientY-a.y)*.00086,-.13,.115);a.x=e.clientX;a.y=e.clientY}};
-$('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);if(tap&&e.type==='pointerup'&&e.pointerType==='mouse'&&e.button===0&&!tap.drag&&p.talk)combat('hit');if(tap?.joypad){joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
+ if(a.joypad){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)>8)a.drag=true;let x=e.clientX-a.x,z=e.clientY-a.y,l=Math.max(42,Math.hypot(x,z));joy=[x/l,z/l];$('stick').style.transform='translate('+joy[0]*34+'px,'+joy[1]*34+'px)'}
+ else{if(!a.drag){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)<5)return;a.drag=true}lock=null;angle-=(e.clientX-a.x)*.0055;look=clamp(look+(e.clientY-a.y)*.00086,-.13,.115);a.x=e.clientX;a.y=e.clientY}};
+$('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);if(tap&&e.type==='pointerup'&&e.pointerType==='mouse'&&e.button===0&&!tap.drag&&p.talk)combat('hit');if(tap&&!tap.drag&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<9&&e.type==='pointerup'&&e.pointerType==='touch'&&!paused&&p.talk&&!room){
+ let chosen=hitAreas.filter(a=>!a.e.hidden&&Math.abs(e.clientX-a.x)<=a.r&&e.clientY>=a.y-18&&e.clientY<=a.foot).sort((a,b)=>a.d-b.d)[0];
+ if(chosen)selectEnemy(chosen.e)
+}if(tap?.joypad){joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
 $('fx').oncontextmenu=e=>e.preventDefault();
-onkeydown=e=>{if(paused)return;held[e.code]=1;if(e.repeat)return;if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
+onkeydown=e=>{if(paused)return;held[e.code]=1;if(e.repeat)return;if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
 onkeyup=e=>delete held[e.code];onblur=()=>{touches.clear();menu()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
 $('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
