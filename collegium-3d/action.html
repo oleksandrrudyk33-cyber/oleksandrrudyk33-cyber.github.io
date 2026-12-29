@@ -373,6 +373,7 @@ return function draw(state,width,height){
      y+=lift;
      if(entity.pulse?.wait>0&&Math.abs(x)>.47&&y<2.7)y+=.42*(1-entity.pulse.wait/pulseWindup);
      if(entity.wind>0&&x>.32){z-=.2;y+=.22}
+     if(entity.sentry&&entity.stagger>0&&['c08e45','194456','d6ac5f','f6d886'].includes(part.h)){x-=.33;y-=.4;z+=.32}
      if(entity.flash>0)z+=.13
     }
     const tx=x*ca+z*sa;
@@ -911,7 +912,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Біг допоможе перестрибнути ящик. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Біг допоможе перестрибнути ящик. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -926,6 +927,8 @@ function validState(raw){
   if(!Array.isArray(a.done)||!Array.isArray(a.dead)||!Number.isFinite(a.hp)||!Number.isFinite(a.mp))return null;
   if(a.vault&&(!Array.isArray(a.vault.dead)||!Array.isArray(a.vault.lit)))return null;
   if(a.end!=null&&![0,1,2].includes(a.end))return null;
+  if(a.plus!=null&&typeof a.plus!=='boolean')return null;
+  if(a.history!=null&&(!Array.isArray(a.history)||a.history.length>3||a.history.some(n=>![0,1,2].includes(n))))return null;
   if(a.items&&!Array.isArray(a.items))return null;
   if(a.folio!=null&&![0,1,2,3].includes(a.folio))return null;
   if(a.errand!=null&&![0,1,2,3,4].includes(a.errand))return null;
@@ -965,7 +968,7 @@ function unpack(text){
   if(!['story','well','work','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,5))return null;
-  const keep='echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -1101,7 +1104,7 @@ function save(){
  }catch{storageMessage='Не вдалося зберегти прогрес у браузері.';tell(storageMessage);return false}
 }
 function summary(a){
- return (a.f?'Учениця':'Учень')+' · '+(a.end!=null?endings[a.end][0]:a.below?'Дві чаші':chapters[a.i][0])+' · рів. '+a.level
+ return (a.plus?'↻ ':'')+(a.f?'Учениця':'Учень')+' · '+(a.end!=null?endings[a.end][0]:a.below?'Дві чаші':chapters[a.i][0])+' · рів. '+a.level
 }
 function loadSlot(n,record){
  let current=readSlot(n);
@@ -2101,6 +2104,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  else{cyl('75e9ec',0,1.28,0,[.38,.02,.72],a);cyl('519fb3',0,.92,0,[.02,.38,.4],a)}return a});
  enemies=Array.from({length:p.below?3:2+Math.floor(i/3)},(_,n)=>{
  let boss=n===1&&(p.below||[3,6,9,12].includes(i)),hp=p.below?(boss?175:55):boss?140+i*10:40+5*i;
+ if(p.plus&&!training)hp=Math.round(hp*1.55)+(boss?160:65);
  let e={n,x:n===1?0:n%2?3:-2,z:n===1?-13:n===0?1:-3-(n-2)*2,hidden:(p.below?p.vault.dead:p.dead).includes(n),hp,max:hp,boss,ranged:n>1&&n%2===0,cool:1,wind:0,flash:0,freeze:0};
  if(p.below){
   if(n===0){e.x=-1;e.z=3}
@@ -2139,6 +2143,18 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   cyl('1c1c2d',side*.37*k,.89*k,-.14*k,[.115*k,.105*k,.38*k],e)
  }
  cyl('976a47',0,1.04*k,0,[.4*k,.38*k,.087*k],e);
+ if(n===0&&!p.below&&!training&&(p.plus||i>=4)){
+  e.sentry=true;e.dir=Math.PI;e.stagger=0;e.blocks=0;
+  oval('c08e45',-.26,1.03,-.51,.99,1.16,.18,e);
+  oval('194456',-.26,1.03,-.55,.88,1.05,.19,e);
+  oval('d6ac5f',-.26,1.03,-.66,.26,.29,.18,e);
+  for(let j=0;j<10;j++){
+   let a=j*Math.PI/5;
+   oval('f6d886',-.26+.377*sin(a),1.03+.45*cos(a),-.615,.055,.055,.05,e)
+  }
+  box('c08e45',-.26,1.03,-.644,[.047,.94,.026],e);
+  box('c08e45',-.26,1.03,-.644,[.79,.046,.026],e)
+ }
  if(e.ranged){cyl('694126',.49,.98,-.32,[.05,.035,1.91],e);oval('ffc475',.49,2,-.32,.22,.34,.22,e)}
  else{box('abb6ca',.41*k,1.2*k,-.46*k,[.105*k,1.09*k,.08*k],e);box('b18044',.41*k,.85*k,-.46*k,[.4*k,.09*k,.12*k],e)}
  return e});
@@ -2745,15 +2761,25 @@ function hurt(e,n,kind=0){
  }
  if(e.hidden||!p.talk)return;
  if(e.boss&&objective()){tell(p.below?'Спершу запали обидві чаші':'Щит вартового · спершу пробуди всі знаки');return}
+ if(e.sentry&&e.stagger<=0){
+  const front=(e.x-p.x)*sin(e.dir)+(e.z-p.z)*cos(e.dir)>dist(p,e)*.42;
+  if(front&&kind<2&&++e.blocks<3){
+   n=Math.max(1,Math.ceil(n*.32));burst(e,'Щит · '+e.blocks+'/3','#ffc883');
+   if(e.blocks===1)tell('Щитоносець · обійди, відбий удар або вдар згори')
+  }else{
+   e.stagger=2.6;e.freeze=1.1;e.wind=0;e.blocks=0;
+   burst(e,'Щит опущено','#91fff9');scatter(e,'#ffd590',18)
+  }
+ }
  if(e.exposed>0||e.open>0)n=Math.round(n*1.25);
  scatter(e,e.freeze>0?"#a7ffff":"#ffd691");recoil=.115;burst(e,'−'+n,'#ffdfac');if(!e.pulse)impulse(e,p,e.boss?1.4:combo===2?7:3.1);e.hp-=n;e.flash=.12;
  if(p.below&&e.boss&&e.hp>0&&e.hp<=e.max/2&&!e.enraged){
   e.enraged=true;beginPulse(e);tell('Друга фаза · перестрибни хвилю')
  }
- if(e.hp<=0){e.hidden=true;(p.below?p.vault.dead:p.dead).push(e.n);p.coins+=e.boss?18:4;p.herbs++;p.xp+=e.boss?40:15;
+ if(e.hp<=0){e.hidden=true;(p.below?p.vault.dead:p.dead).push(e.n);p.coins+=(e.boss?18:4)*(p.plus?2:1);p.herbs++;p.xp+=e.boss?40:15;
  if(p.xp>=60){p.level++;p.hp=maxHealth();p.xp-=60;tell('Рівень '+p.level+' · +1 очко талантів · P')}else tell('Тінь розвіяно · +1 трава');save()}
 }
-function damage(n,enemy){if(inv>0||paused)return;if(enemy&&shield(enemy))return;if(training){tell('Спробуй ще раз · '+lessons[training.j][1]);return}if(enemy&&p.charm==="mail")n=Math.max(0,n-4);if(enemy)impulse(p,enemy,enemy.boss?6.8:3.8);scatter(p,'#ff9459');burst(p,'−'+n,'#ff8e75');p.hp=Math.max(0,p.hp-n);inv=.58;warning=.25;
+function damage(n,enemy){if(inv>0||paused)return;if(enemy&&shield(enemy))return;if(training){tell('Спробуй ще раз · '+lessons[training.j][1]);return}if(enemy&&p.plus)n=Math.round(n*1.25);if(enemy&&p.charm==="mail")n=Math.max(0,n-4);if(enemy)impulse(p,enemy,enemy.boss?6.8:3.8);scatter(p,'#ff9459');burst(p,'−'+n,'#ff8e75');p.hp=Math.max(0,p.hp-n);inv=.58;warning=.25;
  if(!p.hp&&p.echoes===3&&p.lifeUsed!==p.i){
   p.hp=30;p.lifeUsed=p.i;inv=2.25;scatter(p,'#b5f6ff',32);burst(p,'Нитка пам’яті · +30','#b5f6ff');save();return
  }
@@ -2778,7 +2804,7 @@ function stepGust(dt){
   if(a.seen.has(e)||dist(a,e)>a.r)continue;
   a.seen.add(e);
   if(cover(a,e)||e.boss&&objective())continue;
-  hurt(e,18+2*p.level+Math.floor(p.atk/2)+4*p.talents[2]);
+  hurt(e,18+2*p.level+Math.floor(p.atk/2)+4*p.talents[2],4);
   if(!e.hidden&&!e.boss){
    e.freeze=.8;e.wind=0;impulse(e,a,10)
   }
@@ -2821,7 +2847,44 @@ function combat(k){if(room)return;
   bolts.push({x:p.x,z:p.z,to:e,t:1.8,ally:true,from:altitude?support():null,height:altitude,range:d})
  }
 }
-function finish(n){p.end=n;p.sy=n===1?6:7;save();modal(endings[n][0],endings[n][1]+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted,[['До початку',start]])}
+function endingsKnown(a){
+ const history=Array.isArray(a.history)?a.history:[];
+ return [0,1,2].filter(n=>a.end===n||history.includes(n))
+}
+function chronicle(a,back){
+ const known=endingsKnown(a);
+ modal('Літопис · '+known.length+'/3','Відкриті кінцівки цієї подорожі та попередніх кіл.',[
+  ...endings.map(([title,story],i)=>known.includes(i)?[title,()=>modal(title,story,[['До літопису',()=>chronicle(a,back)]])]:['Невідома доля · '+(i+1),()=>tell('Інший вибір біля Явора відкриє цю сторінку')]),
+  ['Назад',back]])
+}
+function endingScreen(){
+ const n=p.end;
+ modal(endings[n][0],endings[n][1]+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted+(storageMessage?'<br>'+storageMessage:''),[
+  ['Нова подорож+',nextJourney],['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,endingScreen)],
+  ['Завантажити файл подорожі',()=>downloadSave(p,endingScreen)],['До початку',start]])
+}
+function finish(n){
+ if(p.end!==n){p.end=n;p.sy=n===1?6:7;p.history=endingsKnown(p);save()}
+ endingScreen()
+}
+function nextJourney(note=''){
+ const source=slot,hero=p,origin=knownSave;
+ const places=[1,2,3].filter(n=>n!==source).map(n=>{
+  const old=readSlot(n),backup=readText(slotKey(n)+'.backup'),occupied=old.raw!==null||backup!==null;
+  function begin(){
+   if(p!==hero||slot!==source||hero.end==null||knownSave!==origin||readText(slotKey(source))!==origin||readText(slotKey(n))!==old.raw||readText(slotKey(n)+'.backup')!==backup)
+    return nextJourney('Збереження змінилося. Перевір місця ще раз.');
+   const next=JSON.parse(JSON.stringify(hero));
+   Object.assign(next,{plus:true,history:endingsKnown(hero),house:'',i:0,sy:0,dead:[],done:[],talk:false,below:false,track:'story',hp:maxHealth(),mp:100,lifeUsed:-1,drums:Array(13).fill(0),crateChapter:0,crateLife:[3,3,3,3]});
+   delete next.end;delete next.verdict;
+   p=next;slot=n;knownSave=old.raw;
+   if(!save()){p=hero;slot=source;knownSave=origin;return nextJourney(storageMessage)}
+   remember(n);enter();resume();tell('Нова подорож+ · тіні стали сильнішими')
+  }
+  return [n+' · '+(old.state?summary(old.state):occupied?'Зайнято':'Вільне місце'),occupied?()=>modal('Замінити подорож '+n+'?','Заміниш збереження у місці '+n+'. Фінал у місці '+source+' залишиться.',[['Замінити й почати',begin],['Скасувати',()=>nextJourney()]]):begin]
+ });
+ modal('Нова подорож+', (note?note+'<br>':'')+'Фінал залишається в місці '+source+'. Обери інше місце для нового кола.<br><br>Рівень, майно, ремесла, друзі й дари залишаться з тобою. Обери дім заново та зміни долю Явора. Тіні витриваліші й завдають на чверть більше шкоди. За перемогу отримаєш удвічі більше монет.',[...places,['Назад',endingScreen]])
+}
 function interact(){
  if(training)return;
  let a=near;if(!a||paused||airborne)return;
@@ -2870,7 +2933,7 @@ function menu(){
 function pausePanel(){
  modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],
   'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br><span class="prefs">Подорож '+slot+' збережено. Після завантаження ти з’явишся біля входу.</span>',
-  [['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),...screenAction(pausePanel),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
+  [['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),...(p.plus?[['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,pausePanel)]]:[]),...screenAction(pausePanel),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
 }
 function move(dt){
  if(training?.finished){leaveLesson(true);return}
@@ -2902,6 +2965,7 @@ function move(dt){
  for(let c of crates)c.flash-=dt;
  for(let e of targets()){
   if(e.kx||e.kz){e.x+=e.kx*dt;e.z+=e.kz*dt;e.kx*=Math.exp(-10*dt);e.kz*=Math.exp(-10*dt)}solid(e);e.flash-=dt;e.freeze-=dt;e.cool-=dt;
+  if(e.sentry)e.stagger=Math.max(0,e.stagger-dt);
   if(e.lastShadow&&stormStep(e,dt)){if(paused)return;continue}
   if(e.enraged){
    e.exposed=Math.max(0,(e.exposed||0)-dt);
@@ -2926,10 +2990,12 @@ function move(dt){
     e.cool=e.boss?.94:1.35
    }
   }else if(d<9){
-   e.dir=Math.atan2(e.x-p.x,e.z-p.z);
+   const heading=Math.atan2(e.x-p.x,e.z-p.z);
+   if(e.sentry)e.dir+=clamp(Math.atan2(sin(heading-e.dir),cos(heading-e.dir)),-2.2*dt,2.2*dt);
+   else e.dir=heading;
    let volley=e.boss&&!objective()&&(e.round||0)%2===1;
    let wall=cover(e,p);
-   if(d>(e.ranged||volley?6:1.48)&&!(wall&&dist(e,wall)<1.75)){let v=dt*(e.boss?2.4:1.68);e.x-=sin(e.dir)*v;e.z-=cos(e.dir)*v}
+   if(d>(e.ranged||volley?6:1.48)&&!(wall&&dist(e,wall)<1.75)){let v=dt*(e.boss?2.4:1.68);e.x-=sin(heading)*v;e.z-=cos(heading)*v}
    else if(e.cool<=0){e.mark={x:p.x,z:p.z};e.volley=volley;e.round=(e.round||0)+1;e.wind=e.total=volley?1.16:e.boss?1.1:e.ranged?1:.94}
   }
   if(paused)return
@@ -3112,6 +3178,7 @@ function paint(){
   if((p.below||e.lastShadow)&&e.boss&&objective())for(let j=0;j<3;j++)ring(e,1.24,'#72e5f6',ticks*1.6+j*2.09,1.62,.82+.2*sin(ticks*3));
   let [x,y,d]=proj(e.x,e.boss?4.15:2.53,e.z);
 
+  if(e.sentry&&e.stagger<=0&&dist(p,e)<7)ring(e,.88,'#f5c26b',e.dir-1.13,2.26,.14);
   if(d>.5&&dist(p,e)<=14&&p.talk){
    let foot=proj(e.x,.15,e.z)[1],r=clamp((foot-y)*.27,21,52);
    hitAreas.push({e,x,y,foot,r,d});
@@ -3124,7 +3191,7 @@ function paint(){
     ctx.restore();
     if(!e.boss&&y>122){
      ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';ctx.fillStyle=col;
-     let info=(training?(training.j<3?'Опудало':'Спаринг'):behind?'За ящиком':e.ranged?'Стрілець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
+     let info=(training?(training.j<3?'Опудало':'Спаринг'):behind?'За ящиком':e.ranged?'Стрілець':e.sentry?e.stagger>0?'Щит опущено':'Щитоносець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
      let r=ctx.measureText(info).width/2+5,px=clamp(x,r,w-r);
      if(x>=0&&x<=w&&y>(w<560?158:100)){occupied.push([px-r,y-39,px+r,y]);ctx.strokeText(info,px,y-22);ctx.fillText(info,px,y-22)}
     }
