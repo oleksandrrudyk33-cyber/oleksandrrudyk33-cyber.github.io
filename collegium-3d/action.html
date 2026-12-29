@@ -1170,7 +1170,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Біг допоможе перестрибнути ящик. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Коли стрілка стає блакитною, час реагувати.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Коли стрілка стає блакитною, час реагувати.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -3113,14 +3113,14 @@ function scatter(a,color,n=12,y=1.2){
  if(motes.length>100)motes.splice(0,motes.length-100)
 }
 let blockHeldPlunge=false,altitude=0,rise=0,landing=0,plunge=false,wave=null,airborne=false;
-let jumpBuffer=0;
+let jumpBuffer=0,edgeGrace=0,pendingDodge=null;
 const crateTop=1.39;
 function support(){
  if(room||p.below)return null;
  return crates.find(c=>!c.hidden&&Math.abs(c.x-p.x)<.78&&Math.abs(c.z-p.z)<.78)
 }
 function leap(){
- if(paused||room||airborne)return;
+ if(paused||room||airborne&&(edgeGrace<=0||plunge))return;
  if(landing>0||dash>.45||guard>0){
   if(Math.max(landing,dash-.45,guard)<=.16)jumpBuffer=.18;
   return
@@ -3131,21 +3131,23 @@ function leap(){
   strike=false;swing=0
  }
  blockHeldPlunge=p.below&&targets().some(e=>e.pulse&&!e.pulse.passed)&&(pressHit||controller.hit||!!held.KeyJ);
+ edgeGrace=0;pendingDodge=null;
  airborne=true;rise=altitude===0&&crates.some(c=>!c.hidden&&dist(p,c)<4.4)?8.45:7.45;queued=jumpBuffer=0;
 }
 function gravity(dt){
+ edgeGrace=Math.max(0,edgeGrace-dt);
  landing=Math.max(0,landing-dt);
  if(wave&&(wave.age+=dt)>.36)wave=null;
  const platform=altitude>=crateTop?support():null;
  if(!airborne){
   if(altitude===0||platform)return;
-  airborne=true;rise=0;landing=0
+  edgeGrace=dash>.45?0:.11;airborne=true;rise=0;landing=0
  }
  altitude+=rise*dt-10*dt*dt;rise-=20*dt;
  if(platform&&plunge&&altitude<=crateTop)splinter(platform,3);
  const floor=platform&&!platform.hidden?crateTop:0;
  if(altitude>floor)return;
- airborne=false;altitude=floor;rise=0;landing=.19;
+ edgeGrace=0;airborne=false;altitude=floor;rise=0;landing=.19;
  scatter(p,plunge?'#9feaff':'#c7b091',plunge?28:7,altitude+.095);
  if(plunge){
   plunge=false;wave={x:p.x,z:p.z,age:0};recoil=.15;cd=.43;combo=0;
@@ -3161,14 +3163,14 @@ function gravity(dt){
 }
 function halt(){
  combatView=shoulder=0;followDistance=zoom;hitAreas=[];
- altitude=rise=landing=0;airborne=plunge=false;wave=null;
+ edgeGrace=altitude=rise=landing=0;airborne=plunge=false;wave=null;
  windGuide=null;snowSteps.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
  lock=null;releaseInputs()
 }
 function releaseInputs(){
  clearPad();
- joy=[0,0];held={};runHeld=stickRun=pressHit=false;queued=jumpBuffer=0;
+ joy=[0,0];held={};runHeld=stickRun=pressHit=false;pendingDodge=null;queued=jumpBuffer=0;
  if(typeof touches!=='undefined'){touches.clear();cycleSwipe=null}
  $('stick').style.transform='';$('pad').removeAttribute('style')
 }
@@ -3253,6 +3255,9 @@ function steer(vx,vz,dt){
  let rate=room?3.65:guard>0?2.4:sprint?6.55:4.55;
  if(dash>.45){speedX=dx*15;speedZ=dz*15}
  else{
+  // End burst speed even if the dash carried us off a ledge.
+  const momentum=Math.hypot(speedX,speedZ);
+  if(airborne&&momentum>6.55){speedX*=6.55/momentum;speedZ*=6.55/momentum}
   const k=1-Math.exp(-(airborne?(vx||vz?5:altitude>=crateTop&&support()?7.8:1.4):vx||vz?17:23)*dt);
   speedX+=(vx*rate-speedX)*k;speedZ+=(vz*rate-speedZ)*k
  }
@@ -3418,22 +3423,31 @@ function stepGust(dt){
   b.ally=true;b.to=b.owner;b.t=2;b.returned=true
  }
 }
-function combat(k){if(room)return;
+function dodgeDirection(){
+ const [x,z]=movementInput(),mag=Math.hypot(x,z),len=Math.hypot(speedX,speedZ);
+ return mag>.12?[x/mag,z/mag]:len>1?[speedX/len,speedZ/len]:[-sin(p.rot),-cos(p.rot)]
+}
+function combat(k,direction){if(room)return;
  if(paused)return;
  if(!p.talk&&['hit','cast'].includes(k))return tell('Поговори з '+chapters[p.i][1]+' · E');if(k==='heal'){if(p.pots&&p.hp<maxHealth()){p.pots--;p.hp=Math.min(maxHealth(),p.hp+(p.talents[0]>=3?75:55));save();tell('Зілля відновило сили')}else tell(p.pots?'Здоров’я повне':'Зілля є в лавці');return}
- if(airborne){
-  if(k==='hit'&&!plunge&&altitude>.2&&cd<=0&&p.talk){
-   if(p.mp<16)return tell('Удар у стрибку потребує 16 сили');
-   plunge=true;p.mp-=16;rise=-8.4;
+ if(k==='dodge'&&(airborne||dash>0)){
+  if(!plunge&&dash<=.14&&p.mp>=13&&(!airborne||rise<=0)){
+   pendingDodge={time:.14,dir:dodgeDirection()};jumpBuffer=0
   }
   return
  }
- if(k==='guard'){if(guardCD<=0&&p.mp>=12){p.mp-=12;guard=.72;guardCD=1.65;swing=0;strike=false;queued=0}return}
+ if(airborne){
+  if(k==='hit'&&!plunge&&altitude>.2&&cd<=0&&p.talk){
+   if(p.mp<16)return tell('Удар у стрибку потребує 16 сили');
+   pendingDodge=null;edgeGrace=0;plunge=true;p.mp-=16;rise=-8.4;
+  }
+  return
+ }
+ if(k==='guard'){if(guardCD<=0&&p.mp>=12){p.mp-=12;pendingDodge=null;guard=.72;guardCD=1.65;swing=0;strike=false;queued=0}return}
  if(k==='dodge'){if(dash<=0&&p.mp>=13){if(guard<=0&&p.talk&&inv<=0&&(training?.storm&&training.marks.some(a=>!a.fired&&a.t>0&&a.t<=.24&&dist(p,a)<a.r)||targets().some(a=>!a.ranged&&!a.volley&&a.freeze<=0&&a.wind>0&&a.wind<=.24&&dist(p,a.mark)<(a.boss?2.6:1.65))||bolts.some(a=>!a.ally&&dist(p,a)<1.55&&(p.x-a.x)*a.vx+(p.z-a.z)*a.vz>0))){
    scoreLesson(4);focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);tell('Вчасний ривок · наступний удар +50%')
   }
-  swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;const [ux,uz]=movementInput(),mag=Math.hypot(ux,uz),len=Math.hypot(speedX,speedZ);
-  dx=mag>.12?ux/mag:len>1?speedX/len:-sin(p.rot);dz=mag>.12?uz/mag:len>1?speedZ/len:-cos(p.rot)}return}
+  swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;pendingDodge=null;[dx,dz]=direction||dodgeDirection()}return}
  let e=lock&&!lock.hidden?lock:find(),d=e?dist(p,e):Infinity;
  if(k==='hit'&&guard<=0&&(cd>0||dash>.45)){if(cd<.16)queued=.17;return}
  if(k==='hit'&&cd<=0&&guard<=0){
@@ -3553,7 +3567,14 @@ function move(dt){
   if(landing<=0&&dash<=.45&&guard<=0&&swing<=0)leap()
  }
  const [vx,vz]=movementInput();
- steer(vx,vz,dt);gravity(dt);stepGust(dt);followFox(dt);
+ steer(vx,vz,dt);gravity(dt);
+ if(pendingDodge){
+  const request=pendingDodge;
+  if(!airborne&&dash<=0){
+   pendingDodge=null;combat('dodge',request.dir)
+  }else if((request.time-=dt)<=0)pendingDodge=null
+ }
+ stepGust(dt);followFox(dt);
  if(room)return;
  if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&inv<=0){
   damage(8);if(paused)return
@@ -3918,7 +3939,11 @@ function paint(){
   }
  }
  for(let b of bolts){let [x,y,d]=proj(b.x,b.ally?1.2+(b.height?b.height*clamp(dist(b,b.to)/(b.range||1),0,1):0):.87,b.z);if(d>.25){ctx.shadowBlur=16;ctx.fillStyle=ctx.shadowColor=b.ally?'#8effff':'#ff5821';ctx.beginPath();ctx.arc(x,y,clamp(h*.15/d,5,24),0,7);ctx.fill();ctx.shadowBlur=0}}
- if(airborne)ring(p,plunge?2.65:.49,plunge?'#88eeff':'#0c182699');
+ if(airborne){
+  const onBox=altitude>=crateTop&&support();
+  if(onBox)ring(p,.36,plunge?'#ffbd76':'#92ffca',0,2*Math.PI,crateTop+.04);
+  if(!onBox||plunge)ring(p,plunge?2.65:.49,plunge?'#88eeff':'#0c182699')
+ }
  if(wave){
   ctx.save();ctx.globalAlpha=1-wave.age/.36;
   for(let j=0;j<3;j++)ring(wave,.24+2.41*Math.min(1,wave.age/.24)-.1*j,j?'#67c9fa':'#fffddd',0,Math.PI*2,.12+j*.065);
