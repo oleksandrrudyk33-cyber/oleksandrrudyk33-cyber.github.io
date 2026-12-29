@@ -147,6 +147,48 @@
 }
 @media(max-width:365px){#ui.touchUI #keys button{font-size:12px}}
 #panel button.padFocus{outline:3px solid #92edf5;outline-offset:1px}
+body.inTitle #fx{visibility:hidden}
+body.inTitle #scene,body.inTitle #world{transform:translateX(12vw) scale(1.25)}
+body.inTitle #overlay{justify-items:start;padding-left:clamp(28px,7vw,140px);background:linear-gradient(90deg,#050e1bf7 0%,#081528ee 21%,#09182abb 38%,#08152620 71%),linear-gradient(0deg,#050d1ccc,transparent 42%)}
+body.inTitle #panel{background:none;border:0;box-shadow:none;padding:8px 6px 10px;border-radius:0;width:min(415px,46vw);scrollbar-width:thin;scrollbar-color:#947950 transparent}
+body.inTitle #panel small{color:#ffdb94;font-size:clamp(12px,1vw,15px);letter-spacing:.22em;font-weight:600}
+body.inTitle #panel h1{font-size:clamp(44px,5.6vw,74px);line-height:1;margin:16px 0 12px;letter-spacing:-.04em;text-shadow:0 4px 26px #031225}
+body.inTitle #panel p{margin:12px 0 22px;font-size:15px;color:#dce7ee;text-shadow:0 2px 6px #091626}
+body.inTitle #panel .titleLine{display:block;color:#b4e8f5;font-weight:500;font-size:13px;letter-spacing:.9px;margin-bottom:7px}
+body.inTitle #panel button{min-height:46px;background:linear-gradient(90deg,#102539ef,#142f45bc);border:1px solid #6694a459;border-left:3px solid #75a3b4;border-radius:3px 10px 10px 3px;color:#e4eff3;font-weight:550;padding:11px 16px}
+body.inTitle #panel button:first-of-type{background:linear-gradient(110deg,#ffe4a6,#d99d50);color:#1e2020;border-color:#fff0bd;font-weight:700}
+body.inTitle #panel button:first-of-type:after{content:'›';float:right;font:26px/17px Georgia}
+body.inTitle #panel button:hover{border-color:#ffda8b}
+body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;padding:10px 1px}
+.windCrest{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.windCrest:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#dba95688,transparent)}
+.windCrest i{display:block;width:7px;height:7px;background:#957d52;border:1px solid #e3b976;transform:rotate(45deg)}
+.windCrest i.lit{background:#acf7ff;border-color:#e3ffff;box-shadow:0 0 11px #7cfaff}
+.windCrest i:nth-child(4){width:13px;height:13px;margin:0 2px}
+@media(max-width:740px) and (orientation:portrait){
+ body.inTitle #scene,body.inTitle #world{transform:translateY(-17vh) scale(1.06)}
+ body.inTitle #overlay{align-items:end;justify-items:center;padding:0 16px max(6px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#061322 7%,#09192cf7 44%,#071729aa 69%,#07172911 98%)}
+ body.inTitle #panel{width:min(430px,100%);max-height:94dvh;text-align:center}
+ body.inTitle #panel h1{font-size:clamp(39px,11.8vw,56px);margin:9px 0 10px}
+ body.inTitle #panel p{margin:6px auto 12px;font-size:14px;max-width:345px}
+ body.inTitle #panel .titleLine{font-size:12px}
+ body.inTitle #panel button{min-height:44px;margin:6px 0;padding:9px 14px}
+ body.inTitle #panel a{text-align:center;margin:0}
+ .windCrest{justify-content:center;margin-bottom:10px}.windCrest:after{display:none}
+}
+@media(max-height:560px){
+ body.inTitle #overlay{padding-left:max(14px,env(safe-area-inset-left))}
+ body.inTitle #panel{width:min(405px,72vw);padding:4px 5px}
+ body.inTitle #panel h1{font-size:33px;margin:5px 0}
+ body.inTitle #panel p{margin:4px 0 8px}
+ body.inTitle #panel button{min-height:40px;margin:5px 0;padding:6px 10px;font-size:14px}
+ body.inTitle #panel a{margin:0;padding:7px 1px}
+ .windCrest,.introLine{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ body.inTitle:not(.steady) #panel{animation:arrive .36s ease-out both}
+ @keyframes arrive{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -817,6 +859,7 @@ try{
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
 function applySettings(){
+ document.body?.classList?.toggle('steady',!!settings.motion);
  $('ui').classList.toggle('touchUI',touchUI);
  if(controller.id!==null)padLabels(true);else if(touchUI){
   for(const [id,name] of Object.entries({bag:'Речі',cast:'Світи',jump:'Стрибок',guard:'Захист',dodge:'Ривок',cycle:'↻',out:'Вийти'}))$(id).textContent=name
@@ -1117,9 +1160,11 @@ function saveCopy(){
 function menuAfterError(){modal('Збереження призупинено',storageMessage,[['Зберегти копію',saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До гри',resume]])}
 
 function tell(s){$('msg').textContent=s;notice=2}
-function resume(){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
+function resume(){document.body?.classList?.toggle('inTitle',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
 let journalOpen=false;
-function modal(title,desc,items){$('panel').classList.toggle('heroes',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;releaseInputs();
+function modal(title,desc,items){
+ document.body?.classList?.toggle('inTitle',false);
+ $('panel').classList.toggle('heroes',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;releaseInputs();
  paused=true;held={};joy=[0,0];$('stick').style.transform='';$('overlay').hidden=false;
  let el=$('panel');el.scrollTop=0;el.innerHTML='<small>ЛИСОГІРСЬКА КОЛЕГІЯ</small><h1>'+title+'</h1><p>'+desc+'</p>';
  const person=room?keeper:!p.below?npc:null;
@@ -1142,7 +1187,12 @@ function start(){$("ui").hidden=true;
   chooseHero(empty,readSlot(empty))
  }],['Твої подорожі · 3 місця',slots]);
  opts.push(['Керування',()=>help(true)],['Налаштування',()=>configure(true)]);
- modal('Ім’я вітру',(storageMessage?storageMessage+'<br>':'')+'<b class="titleLine">13 розділів · три кінцівки</b><br>Знайди сім складів Імені вітру й виріши долю Колегії.<span class="note">Відкрий журнал клавішею M або торкнися завдання. Рух — WASD чи '+(settings.hand?'права':'ліва')+' частина екрана.</span>',opts);
+ const count=old?.sy||0;
+ const intro=old?'День '+chapters[old.i][5]+' · '+chapters[old.i][0]+' · '+count+' з 7 складів':'13 розділів · 7 складів · 3 кінцівки';
+ const hook=old?(old.end!=null?'Твоя кінцівка · '+endings[old.end][0]:old.packed?'Корній чекає на пакунок у лавці.':old.trail===3&&!old.restFox?'Рудка чекає на тебе біля входу.':'Продовжуй подорож із останнього збереження.'):'У криниці лунають голоси забутих. Збери сім складів імені, щоб вони знову заговорили.';
+ modal('Ім’я вітру',(storageMessage?storageMessage+'<br>':'')+'<b class="titleLine">'+intro+'</b><span class="introLine">'+hook+'</span>',opts);
+ document.body?.classList?.toggle('inTitle',true);
+ $('panel').insertAdjacentHTML('afterbegin','<div class="windCrest" aria-hidden="true">'+Array.from({length:7},(_,j)=>'<i class="'+(j<count?'lit':'')+'"></i>').join('')+'</div>');
  $('panel').insertAdjacentHTML('beforeend','<a href="./?v=4">Класична історія · попередні збереження</a>')
 }
 function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();save();resume()}
