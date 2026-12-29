@@ -191,6 +191,7 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
 }
 #ui #pad.fast{border-color:#89f7ff;box-shadow:0 0 14px #58dcefa1,inset 0 0 13px #58dcefa1}
 #ui #pad.fast #stick{background:#adf7ff}
+#ui.indoor #run{display:none}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -308,7 +309,7 @@ return function draw(state,width,height){
    let k=min(1,j/Y),night=slot===2;
    let col=night?pack(12+105*k,24+73*k,52+73*k):pack(66+183*k,123+93*k,182+7*k);
    if(j>Y)col=winter?pack(185,197,210):night?pack(25,36,42):pack(68,80,61);
-   if(inArchive())col=j<Y?0xff211522:0xff1b1629;else if(p.below)col=j<Y?0xff30251e:0xff372e28;else if(room)col=j<Y?0xff202330:0xff345172;if(inspect){
+   if(inArchive())col=j<Y?0xff211522:0xff1b1629;else if(p.below)col=j<Y?0xff30251e:0xff372e28;else if(room)col=j<Y?0xff151a21:0xff211922;if(inspect){
     const glow=1-abs(j/H-.48)*1.85;
     col=pack(10+glow*24,20+glow*45,35+glow*52)
    }
@@ -316,7 +317,9 @@ return function draw(state,width,height){
   }
   }
  }
- F=min(.82*H,1.28*W)*min(1,dist/3.85);Y=(.39+look)*H;if(inspect){F=H*(p.weapon==='staff'?1.38:1.55);Y=H*(p.weapon==='staff' ? .515:.465)}if(!inspect&&gpu)gpu.begin();else{pixels.set(sky);depth.fill(0)}
+ F=min(.82*H,1.28*W)*min(1,dist/3.85);
+ // Keep the player's feet in frame at the wall, even with camera shake.
+ Y=min((.39+look)*H,H*.932-2.76*F/dist);if(inspect){F=H*(p.weapon==='staff'?1.38:1.55);Y=H*(p.weapon==='staff' ? .515:.465)}if(!inspect&&gpu)gpu.begin();else{pixels.set(sky);depth.fill(0)}
  if(inspect==='speaker'){F=H*2.6;Y=H*.42}
  if(inspect==='hero'){F=H*1.81;Y=H*.405}
  const su=sin(yaw),cu=cos(yaw),sx=sin(rot),cx=cos(rot),camX=px+su*dist+cu*(inspect?0:shoulder),camZ=pz+cu*dist-su*(inspect?0:shoulder),camY=inspect==='hero'?1.399:inspect==='speaker'?1.57:inspect?1.2:2.76+.29*altitude+(settings.motion?0:Math.max(0,recoil)*.33*sin(87*ticks)+.032*walkWeight*sin(2*walk));
@@ -332,8 +335,8 @@ return function draw(state,width,height){
   if(part.wear==='parcel'?!p.packed:part.wear&&part.wear!==(entity===pBlade?(p.weapon||'basic'):p.charm))continue;
   // Cut away foreground walls when the camera backs out of a narrow corner.
   if(id<0&&!entity&&P[1]>.11&&(P[0]-px)*su+(P[2]-pz)*cu>-.35){
-   const side=room?4.95:5.78,front=room?8.85:15.55,rear=room?-4.94:-16.62;
-   if((abs(camX)>side-.35&&P[0]*Math.sign(camX)>=side&&abs(px)<abs(P[0]))||
+   const side=room?4.95:!p.below&&chapters[p.i][4]==='market'?5.39:5.78,front=room?8.85:15.55,rear=room?-4.94:-16.62;
+   if((abs(camX)>side-.35&&P[0]*Math.sign(camX)>=side&&(abs(px)<abs(P[0])||P[1]>2.4))||
       (camZ>front-.38&&P[2]>=front)||(camZ<rear+.38&&P[2]<=rear))continue
   }
   if(entity&&entity!==pBlade&&entity!==mainBody){
@@ -415,6 +418,23 @@ return function draw(state,width,height){
    if(entity?.wind>0)f*=1.28;
    let col=part.h==='ffc475'?0xff86dfff:pack(red*f+fog*122,green*f+fog*145,blue*f+fog*172);
    tri(Q,T[i]*3,T[i+1]*3,T[i+2]*3,col)
+  }
+ }
+ if(!inspect&&!room&&!p.below&&p.i===5&&snowSteps.length){
+  const indices=[0,1,2,0,2,3,0,3,4,0,4,5,6,7,8,6,8,9];
+  for(const a of snowSteps){
+   const age=ticks-a.t;if(age>23)continue;
+   let floorY=Math.abs(a.x)>4.03?.032:.061;
+   if(Math.abs(Math.abs(a.x)-3.82)<.14)floorY=.074;
+   const verts=[],fade=clamp((age-11)/12,0,1);
+   for(const [u,v] of [[-.073,-.01],[.073,-.01],[.085,.1],[.05,.18],[-.05,.18],[-.085,.1],[-.058,-.045],[.058,-.045],[.056,-.137],[-.056,-.137]]){
+    const x=a.x+u*a.c+v*a.s,z=a.z-u*a.s+v*a.c;
+    if(gpu)verts.push(x,floorY,z);
+    else{const [a,b,d]=project(x,floorY,z);verts.push(a,b,d>.12?1/d:0)}
+   }
+   let r=88+floor(fade*98),g=111+floor(fade*88),b=137+floor(fade*75);
+   if(gpu)gpu.mesh(verts,indices,(r<<16)|(g<<8)|b,0);
+   else for(let j=0;j<indices.length;j+=3)tri(verts,indices[j]*3,indices[j+1]*3,indices[j+2]*3,pack(r*.63,g*.7,b*.85))
   }
  }
  if(!inspect&&gpu){
@@ -1524,6 +1544,20 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   }
  }else if(zone==='market'){
   const snow=i===5;
+  if(snow){
+   for(let j=-18;j<=16;j++){
+    for(let s of [-1,1]){
+     const drift=.12*sin(j*.55)+.06*cos(j*1.3);
+     box('c7d3dc',s*(2.77+drift),.026,j,[2.42-drift*2,.058,1.02]);
+     box('919fae',s*(1.51+drift),.024,j,[.14,.054,1.01]);
+     box('b6c7d5',s*.74+drift,.025,j,[1.48,.048,1.015]);
+     for(let k=0;k<3;k++){
+      const r=.12+.06*cos(k*18+j*3);
+      oval('dee8ef',s*(5.42+.08*sin(j+k)),.006,j+k*.34,r*4,.26+r,r*4)
+     }
+    }
+   }
+  }
   traders=[{x:-6.15,z:4,name:'Тесля Ярема',stock:'wood',rate:4,goods:'Дошки'},{x:6.15,z:4,name:'Травниця Зоряна',stock:'herbs',rate:6,goods:'Трави'}];
   // All solid counters are outside the walkable corridor.
   const dark='482920',gold='bd8446',cream='f3deb1';
@@ -1593,6 +1627,36 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    box('ffc475',1.86*k,y-.94,-18.96,[.71,.89,.05]);
    cyl(snow?'c2cfdf':'533326',1.86*k,y+.69,-20,[1.47,.04,1.55])
   }
+  // The entrance continues beyond the playable street.
+  const tile=snow?'bac9d9':'573736',timber='57382a';
+  for(let side of [-1,1]){
+   for(let bay=0;bay<3;bay++){
+    const x=side*(4.38+bay*4.45),z=18.9+.67*(bay%2),ht=4.82+((bay+side+3)%3)*.62;
+    box(bay===1?'976446':'b58b65',x,ht/2,z,[4.46,ht,3.48]);
+    for(let a of [-1,1]){
+     let xx=x+1.04*a;
+     box(timber,x+2.13*a,ht/2,z-1.78,[.16,ht,.12]);
+     box(timber,xx,ht-1.16,z-1.78,[1.21,1.62,.12]);
+     box('ffc475',xx,ht-1.16,z-1.86,[.97,1.39,.07]);
+     box(timber,xx,ht-1.16,z-1.92,[.071,1.41,.07]);
+     box(timber,xx,ht-1.25,z-1.92,[1.04,.066,.07]);
+     list.push(['BoxMesh',tile,[.8,.6*a,0],[-.6*a,.8,0],[0,0,1],[x-a*1.21,ht+.85,z],[3.13,.28,4.27]]);
+     shape('Cloth','814b30',x,ht,z-1.76,[[0,0,0],[2.34*a,0,0],[0,1.78,0]])
+    }
+    box(timber,x,ht-2.15,z-1.82,[4.48,.17,.17]);
+    box('3c2920',x,1.28,z-1.8,[1.56,2.59,.21]);
+    box('693e32',x+side*.78,ht+1.6,z,[.62,2,.64]);
+    box(tile,x+side*.78,ht+2.61,z,[.81,.21,.81])
+   }
+   box('513227',side*2.06,2.14,17.25,[.36,4.28,.44]);
+   box('ffc475',side*1.72,2.76,17.26,[.3,.54,.3]);
+   for(let j=0;j<8;j++){
+    let x=side*(1.34+j*.52),z=22+j*1.5;
+    for(let k=0;k<3;k++)cyl(snow&&k>0?'a1b4bf':'193b39',x,1.7+k*1.45,z,[1.44-k*.28,.045,3.7-k*.5])
+   }
+  }
+  box(timber,0,4.28,17.2,[5.14,.54,.67]);box(tile,0,4.65,17.2,[5.46,.22,1.07]);
+  for(let j=0;j<14;j++)box(snow?'bacbd6':'826956',0,.005,17+j,[12,.05,1.01]);
  }else if(zone==='library'){
   const burnt=i===9,oak=burnt?'412926':'683d29',trim=burnt?'846149':'bd9452',pages='edd6a1';
   const spines=['693541','416566','92673a','283753','735571','5d2620'];
@@ -2226,7 +2290,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  const common=list.filter(o=>o[7]===pBlade||o[7]===mainBody);
  wardrobeParts=[models[0],...common,...models.slice(-20)];
  function buildRoom(work){
-  list=[models[0],...common];
+  const base=models[0].slice();base[1]='211922';list=[base,...common];
   const host={name:work?'Лука':'Корній',x:-1.8,z:-1.3,dir:Math.PI};
   const desk={name:work?'Ковадло':'Товари',x:2,z:-1.7};
   const door={name:'Вихід',x:0,z:8.25};
@@ -2350,6 +2414,9 @@ uniform bool forest;
 uniform vec4 optics;
 uniform vec2 shift;
 uniform vec4 lamps[4];
+uniform vec4 feet[8];
+uniform int bodies;
+uniform bool smallRoom;
 uniform float detail;
 out vec4 frag;
 float hash(vec2 p){
@@ -2447,13 +2514,29 @@ void main(){
  if(shade.w>.9&&shade.w<1.5)rgb=vec3(1.,.76+.04*sin(time*5.),.37);
  float ao=distance(point.xz,focus.xz);
  if(point.y<.13){
-  rgb*=1.-.57*exp(-ao*ao*2.8);
+  float contact=.57*exp(-ao*ao*2.8/(1.+focus.y*.6))/(1.+focus.y*.79);
+  for(int i=0;i<8;i++){
+   if(i>=bodies)break;
+   vec4 body=feet[i];
+   vec2 rel=point.xz-body.xy;
+   float q=dot(rel,rel)*body.z;
+   if(q<5.)contact=max(contact,body.w*exp(-q));
+  }
+  rgb*=1.-contact;
+  if(smallRoom){
+   vec2 clearance=vec2(5.55,8.02)-abs(point.xz-vec2(0.,1.5));
+   rgb*=.53+.47*smoothstep(-.1,1.15,min(clearance.x,clearance.y));
+  }
   if(detail>.5&&abs(n.y)>.75){
    float spec=pow(max(0.,dot(reflect(-light,n),v)),26.);
    rgb+=sh*spec*(.025+.07*grain)*vec3(.94,.88,.79);
   }
  }
  if(!indoors)rgb=mix(rgb,mist,min(.59,1.-exp(-.00036*pow(max(0.,length(eye-point)-4.),2.))));
+ if(smallRoom){
+  vec2 border=abs(point.xz-vec2(0.,1.5))-vec2(5.55,8.);
+  rgb=mix(rgb,vec3(.14,.1,.08),smoothstep(-.03,.48,max(border.x,border.y)));
+ }
  rgb*=1.-.34*dot(uv-.5,uv-.5);
  frag=vec4(rgb,1.);
 }`;
@@ -2465,7 +2548,8 @@ for(const [type,src] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){
 }
 g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))throw Error(g.getProgramInfoLog(prog));
 g.useProgram(prog);g.enable(g.DEPTH_TEST);
-const un={};for(let s of ['pass','eye','focus','daylight','time','optics','shift','indoors','forest','resolution','detail','lamps[0]','lamps[1]','lamps[2]','lamps[3]'])un[s]=g.getUniformLocation(prog,s);
+const contacts=new Float32Array(32);
+const un={};for(let s of ['pass','eye','focus','daylight','time','optics','shift','indoors','forest','resolution','detail','lamps[0]','feet[0]','bodies','smallRoom','lamps[1]','lamps[2]','lamps[3]'])un[s]=g.getUniformLocation(prog,s);
 const map=g.createTexture();g.bindTexture(g.TEXTURE_2D,map);
 g.texImage2D(g.TEXTURE_2D,0,g.DEPTH_COMPONENT24,1024,1024,0,g.DEPTH_COMPONENT,g.UNSIGNED_INT,null);
 for(let f of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,f,g.NEAREST);
@@ -2492,10 +2576,22 @@ return {
   g.uniform4f(un['lamps['+j+']'],a[0],a[1],a[2],a[3])
  }
  g.uniform1f(un.detail,settings.quality);
- g.uniform3f(un.eye,x,y,z);g.uniform3f(un.focus,p.x,0,p.z);
+ g.uniform3f(un.eye,x,y,z);g.uniform3f(un.focus,p.x,altitude,p.z);
+ g.uniform1i(un.smallRoom,+!!room);
+ const actors=room?[keeper,station]:[...targets(),...(!p.below?[npc,fox]:[])];
+ let bodyCount=0;
+ if(settings.quality||room||p.below||inArchive())for(const actor of actors){
+  if(!actor||actor.hidden||bodyCount===8)continue;
+  const k=bodyCount++*4;
+  contacts[k]=actor.x;contacts[k+1]=actor.z;
+  contacts[k+2]=actor===fox?7:actor===station&&room?.86:actor.boss?1.2:3.45;
+  contacts[k+3]=actor===fox?.39:.55
+ }
+ g.uniform1i(un.bodies,bodyCount);
+ if(bodyCount)g.uniform4fv(un['feet[0]'],contacts);
  g.uniform1f(un.time,ticks);g.uniform1i(un.forest,+inGrove());g.uniform1i(un.indoors,+(!!room||!!p.below||inArchive()));g.uniform1f(un.daylight,slot===2?0:slot===0?.84:1);
  g.uniform4f(un.optics,s,c,2*f/w,2*f/h);g.uniform2f(un.shift,0,1-2*horizon/h);g.uniform2f(un.resolution,w,h);
- if(!room){
+ if(!room&&!p.below&&!inArchive()){
  g.bindTexture(g.TEXTURE_2D,null);g.bindFramebuffer(g.FRAMEBUFFER,fb);g.viewport(0,0,1024,1024);
  g.clear(g.DEPTH_BUFFER_BIT);g.uniform1i(un.pass,1);g.drawArrays(g.TRIANGLES,3,count/7-3)
  }
@@ -2510,6 +2606,20 @@ function fallback(){gpu=null;$('world').hidden=true;$('scene').hidden=false}
 try{gpu=lighting()}catch(err){console.warn(err)}
 if(gpu){$('scene').hidden=true;$('world').hidden=false}else fallback();
 let speedX=0,speedZ=0,impulseX=0,impulseZ=0,look=0,zoom=4.35,runHeld=false,stickRun=false,pressHit=false,walkWeight=0,lock=null;
+const snowSteps=[];
+let strideDistance=0,footSide=1;
+function leavePrint(dx,dz,len){
+ if(room||p.below||p.i!==5||!len||airborne||altitude||dash>.45)return;
+ strideDistance+=len;
+ if(strideDistance<.72)return;
+ strideDistance-=.72;footSide=-footSide;
+ const x=p.x+.14*footSide*dz/len,z=p.z-.14*footSide*dx/len;
+ snowSteps.push({x,z,c:dz/len,s:dx/len,t:ticks});
+ if(snowSteps.length>30)snowSteps.shift();
+ if(settings.quality&&walkWeight>.2){
+  for(let j=0;j<3;j++)motes.push({x,y:.09,z,vx:-dx/len+Math.random()-.5,vz:-dz/len+Math.random()-.5,vy:1.2+Math.random(),age:.15,color:'#cad8ef'})
+ }
+}
 let motes=[],focusTime=0,bonus=0,recoil=0,queued=0,strike=false;
 function scatter(a,color,n=12,y=1.2){
  for(let i=0;i<n;i++){
@@ -2568,7 +2678,7 @@ function gravity(dt){
 function halt(){
  shoulder=0;followDistance=zoom;hitAreas=[];
  altitude=rise=landing=0;airborne=plunge=false;wave=null;
- motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
+ snowSteps.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
  lock=null;releaseInputs()
 }
@@ -2674,7 +2784,7 @@ function steer(vx,vz,dt){
  impulseX*=Math.exp(-10*dt);impulseZ*=Math.exp(-10*dt);
  const length=Math.hypot(p.x-ox,p.z-oz);
  walkWeight+=(Math.min(1,length/(dt*3.6||1))-walkWeight)*(1-Math.exp(-17*dt));
- walk+=length*2.7;
+ walk+=length*2.7;leavePrint(p.x-ox,p.z-oz,length);
  if(lock?.hidden)selectEnemy(preferred());
  else if(lock&&dist(p,lock)>14)selectEnemy(null);
  const speaker=room?keeper:p.below?null:npc;
@@ -3026,7 +3136,16 @@ function paint(){
  const pulse=p.below&&targets().find(e=>e.pulse)?.pulse;
  let w=innerWidth,h=innerHeight;if($('fx').width!==w||$('fx').height!==h){$('fx').width=w;$('fx').height=h}
  ctx.clearRect(0,0,w,h);
- hitAreas=[];let back=followDistance;for(let [v,b,lo,hi] of room?[[p.x,sin(angle),-5.28,5.28],[p.z,cos(angle),-6,8.96]]:[[p.x,sin(angle),-6,6],[p.z,cos(angle),-16.8,15.7]])if(Math.abs(b)>.01)back=Math.min(back,((b>0?hi:lo)-v)/b);
+ hitAreas=[];let back=followDistance;
+ const pivotX=p.x+cos(angle)*shoulder,pivotZ=p.z-sin(angle)*shoulder;
+ for(let [v,b,lo,hi] of room?[[pivotX,sin(angle),-5.28,5.28],[pivotZ,cos(angle),-6,8.96]]:[[pivotX,sin(angle),-6,6],[pivotZ,cos(angle),-16.8,15.7]]){
+  if(Math.abs(b)<.01)continue;
+  const limit=((b>0?hi:lo)-v)/b;
+  if(limit<back+.35){
+   const t=clamp((back+.35-limit)/.7,0,1);
+   back-=.35*t*t+Math.max(0,back-limit-.35)
+  }
+ }
  back=Math.max(3.15,back);
  const face=room?keeper:p.below?null:npc;
  if(face?.resident){
@@ -3048,6 +3167,11 @@ function paint(){
  function drawTags(){
   ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';
   let top=w<560?135:79;
+  if(touchUI&&h<=440){
+   let left=settings.hand?177:112,right=settings.hand?112:177;
+   occupied.push([0,h-157,left,h],[w-right,h-157,w,h]);
+   if(!room)occupied.push([settings.hand?0:w-107,h-208,settings.hand?107:w,h-157])
+  }
   tags.sort((a,b)=>a.priority-b.priority||a.d-b.d);
   for(let {x,b,txt,color,priority} of tags){
    let r=Math.ceil(ctx.measureText(txt).width/2)+5,px=clamp(x,r,w-r);
