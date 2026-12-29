@@ -1170,7 +1170,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Біг допоможе перестрибнути ящик. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Коли стрілка стає блакитною, час реагувати.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Біг допоможе перестрибнути ящик. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Коли стрілка стає блакитною, час реагувати.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -2811,7 +2811,10 @@ function selectEnemy(e){
 }
 function nextTarget(step=1){
  if(paused||room||!p.talk)return;
- let list=candidates(),i=list.indexOf(lock);
+ // Clockwise around the hero, independent of spawn order and camera easing.
+ const bearing=e=>Math.atan2(e.x-p.x,p.z-e.z);
+ const list=candidates().sort((a,b)=>bearing(a)-bearing(b)||dist(p,a)-dist(p,b)||a.n-b.n);
+ const i=list.indexOf(lock);
  if(i<0)return selectEnemy(preferred());
  selectEnemy(list[(i+step+list.length)%list.length])
 }
@@ -2823,7 +2826,25 @@ function aim(){
  const a=room?localGoal():(p.talk&&find())||(!p.talk?npc:sites.find(s=>!s.hidden)||gate);
  angle=p.rot=Math.atan2(p.x-a.x,p.z-a.z)
 }
-$('cycle').onclick=()=>nextTarget();
+let cycleSwipe=null;
+const cycleButton=$('cycle');
+cycleButton.onpointerdown=e=>{
+ if(paused||cycleSwipe||e.button!==0)return;
+ cycleSwipe={id:e.pointerId,x:e.clientX,y:e.clientY};
+ cycleButton.setPointerCapture(e.pointerId)
+};
+cycleButton.onpointercancel=cycleButton.onlostpointercapture=e=>{
+ if(cycleSwipe?.id===e.pointerId)cycleSwipe=null
+};
+cycleButton.onpointerup=e=>{
+ if(cycleSwipe?.id!==e.pointerId)return;
+ const dx=e.clientX-cycleSwipe.x,dy=e.clientY-cycleSwipe.y;
+ cycleSwipe=null;
+ if(Math.abs(dy)>24&&Math.abs(dy)>Math.abs(dx))return;
+ nextTarget(dx<=-20?-1:1)
+};
+// Keyboard and assistive activation have no pointer sequence.
+cycleButton.onclick=e=>{if(!e?.detail)nextTarget()};
 $('face').onclick=aim;
 function objective(){return (!p.below&&p.i===6?[sites[1],sites[0],sites[2]]:sites).find(a=>!a.hidden)}
 
@@ -3148,7 +3169,7 @@ function halt(){
 function releaseInputs(){
  clearPad();
  joy=[0,0];held={};runHeld=stickRun=pressHit=false;queued=jumpBuffer=0;
- if(typeof touches!=='undefined')touches.clear()
+ if(typeof touches!=='undefined'){touches.clear();cycleSwipe=null}
  $('stick').style.transform='';$('pad').removeAttribute('style')
 }
 function pushAway(a,b,r){
@@ -3262,8 +3283,10 @@ function steer(vx,vz,dt){
  }
  const orbit=lock&&!room?Math.asin(Math.min(settings.motion?.49:.746,1.27/Math.max(1,dist(p,lock)))):0;
  combatView+=(orbit-combatView)*(1-Math.exp(-7*dt));
- shoulder+=((lock?.89:windGuide?.88:offset)-shoulder)*(1-Math.exp(-9*dt));
- followDistance+=(zoom-followDistance)*(1-Math.exp(-10*dt));
+ const narrow=clamp((.88-innerWidth/innerHeight)/.38,0,1);
+ shoulder+=((lock?.89-.22*narrow:windGuide?.88:offset)-shoulder)*(1-Math.exp(-9*dt));
+ const framing=lock&&!settings.motion?Math.min(5.4,zoom+.55*narrow):zoom;
+ followDistance+=(framing-followDistance)*(1-Math.exp(-10*dt));
  if(lock&&!room){
   let aimAt=Math.atan2(p.x-lock.x,p.z-lock.z);
   angle+=Math.atan2(sin(aimAt-angle),cos(aimAt-angle))*(1-Math.exp(-7*dt));
@@ -4172,10 +4195,13 @@ $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
    const other=[...touches.values()].find(b=>b!==a&&!b.joypad&&b.touch);
    if(other){
     const last=Math.hypot(other.x-a.x,other.y-a.y),next=Math.hypot(other.x-e.clientX,other.y-e.clientY);
-    a.drag=other.drag=true;
+    a.drag=other.drag=a.pinch=other.pinch=true;
     if(last>10&&next>10)zoom=clamp(zoom+(last-next)*.014,3.55,5.4);
     a.x=e.clientX;a.y=e.clientY;return
    }
+  }
+  if(a.pinch){
+   a.x=e.clientX;a.y=e.clientY;return
   }
   if(!a.drag){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)<5)return;a.drag=true}lock=null;angle-=(e.clientX-a.x)*.0055*sensitivity[settings.turn];look=clamp(look+(e.clientY-a.y)*.00086*sensitivity[settings.turn]*(settings.vertical?-1:1),-.13,.115);a.x=e.clientX;a.y=e.clientY}};
 $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);if(tap&&e.type==='pointerup'&&e.pointerType==='mouse'&&e.button===0&&!tap.drag&&p.talk)combat('hit');if(tap&&!tap.drag&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<9&&e.type==='pointerup'&&e.pointerType==='touch'&&!paused&&p.talk&&!room){
