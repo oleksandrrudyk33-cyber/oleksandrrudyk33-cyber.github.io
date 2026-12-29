@@ -92,9 +92,63 @@
 @media(max-height:490px){#panel.heroes{padding:10px;gap:5px}#panel.heroes h1{font-size:20px}#panel.heroes small{display:none}#panel.heroes button.choose{padding-bottom:6px;font-size:15px}#panel.heroes canvas{margin-bottom:4px;max-height:36dvh}}
 #panel .swatch{display:inline-block;width:18px;height:18px;border:1px solid #ded8bc;border-radius:50%;vertical-align:middle;margin-right:10px}
 #panel button:disabled{opacity:.62}
+#ui{--edgeT:max(8px,env(safe-area-inset-top));--edgeB:env(safe-area-inset-bottom,0px)}
+#stats{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#ui #pause{right:var(--edgeR);top:var(--edgeT);height:44px;min-width:44px}
+#ui #top{top:var(--edgeT)}
+#ui #msg:not(:empty){background:#07141de0;padding:7px 12px;border-radius:9px;max-width:400px;font-size:14px;line-height:1.28}
+#ui #danger{pointer-events:none}
+#overlay{padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#panel{max-height:min(92dvh,calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overscroll-behavior:contain}
+#ui.touchUI #bag{min-width:45px;min-height:43px}
+#ui.touchUI #keys button{padding:3px;line-height:1.13;font-size:14px;min-height:46px}
+#ui.touchUI #jump{min-width:91px}
+#ui.touchUI #run{min-height:43px;min-width:54px;padding:6px}
+#ui.touchUI #use{max-width:90vw;white-space:normal;text-align:center;min-height:44px;padding:6px 10px}
+#ui #keys #hit{background-image:linear-gradient(90deg,#8b6544b3 var(--wait,0%),transparent 0)}
+@media(max-width:660px) and (min-height:501px){
+ #ui #top{left:var(--edgeL);width:calc(100% - 57px - var(--edgeL) - var(--edgeR));height:54px}
+ #ui #stats{font-size:12px}
+ #ui #goal{left:var(--edgeL);right:auto;width:calc(100% - 57px - var(--edgeL) - var(--edgeR));top:calc(var(--edgeT) + 59px);font-size:12px;min-height:49px}
+ #ui #goal small{display:none}
+ #ui #bag{right:var(--edgeR);top:calc(var(--edgeT) + 59px);width:49px;height:48px;padding:2px;font-size:13px}
+ #ui #danger{top:calc(var(--edgeT) + 126px);max-width:94vw;white-space:normal;text-align:center;font-size:12px}
+ #ui #msg{bottom:299px}
+ #ui #pad{bottom:21px}#ui #run{bottom:133px}
+ #ui #gust{bottom:184px;height:43px}
+ #ui:not(.indoor) #use{bottom:236px}
+ #ui.indoor #use{bottom:184px}
+ #ui.indoor #msg{bottom:245px}
+ #ui.touchUI #cycle{min-width:46px;right:calc(var(--edgeR) + 98px)}
+ #ui.touchUI.leftHand #cycle{left:calc(var(--edgeL) + 98px);right:auto}
+}
+@media(max-height:500px){
+ #ui #top{top:var(--edgeT);left:var(--edgeL);padding:5px 8px;width:min(35vw,226px);height:49px}
+ #ui #stats{font-size:clamp(10px,1.8vw,12px)}
+ #ui #goal{right:calc(var(--edgeR) + 52px);left:auto;top:var(--edgeT);padding:5px 9px;max-width:none;width:min(43vw,300px);min-height:47px;font-size:12px}
+ #ui #goal small{display:none}
+ #ui #bag{right:var(--edgeR);top:calc(var(--edgeT) + 49px);padding:6px}
+ #ui #danger{top:calc(var(--edgeT) + 58px);max-width:53vw;white-space:normal;text-align:center;font-size:12px}
+ #ui.touchUI #keys button{min-height:42px;height:42px;font-size:13px}
+ #ui.touchUI #keys{gap:5px;bottom:calc(8px + var(--edgeB))}
+ #ui.touchUI #jump,#ui.touchUI #cycle{bottom:151px;height:42px}
+ #ui.touchUI #cycle{right:calc(var(--edgeR) + 98px);min-width:46px}
+ #ui.touchUI.leftHand #cycle{left:calc(var(--edgeL) + 98px);right:auto}
+ #ui.touchUI #use,#ui #msg{width:fit-content;max-width:calc(100vw - 332px - var(--edgeL) - var(--edgeR));font-size:13px}
+ #ui #msg{bottom:75px}
+ #ui:not(.indoor) #use{bottom:13px}
+ #ui #pad{bottom:11px;width:94px;height:94px}
+ #ui #stick{inset:26px}
+ #ui #run{bottom:110px}#ui #gust{bottom:158px;height:42px}
+}
+@media(max-height:340px){
+ #ui #bag{top:var(--edgeT);right:calc(var(--edgeR) + 51px)}
+ #ui #goal{right:calc(var(--edgeR) + 115px);width:39vw;font-size:11px}
+}
+@media(max-width:365px){#ui.touchUI #keys button{font-size:12px}}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
-<div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
+<div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
 <div id="overlay"><article id="panel"></article></div>
 <script>
 function courtyard(canvas,objects,inspect=false){
@@ -755,9 +809,26 @@ try{
  }
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
+const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
 function applySettings(){
+ $('ui').classList.toggle('touchUI',touchUI);
+ if(touchUI){
+  for(const [id,name] of Object.entries({bag:'Речі',cast:'Світи',jump:'Стрибок',guard:'Захист',dodge:'Ривок',cycle:'↻',out:'Вийти'}))$(id).textContent=name
+ }
  $('ui').classList.toggle('leftHand',!!settings.hand);
  zoom=zoomSteps[settings.distance];followDistance=zoom
+}
+function screenAction(back){
+ if(!document.fullscreenEnabled||!document.documentElement?.requestFullscreen)return [];
+ return [[document.fullscreenElement?'Вийти з повного екрана':'На весь екран',async()=>{
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen();
+   else await document.documentElement.requestFullscreen();
+   if(paused)back()
+  }catch{
+   if(paused)modal('Повний екран недоступний','Спробуй відкрити гру у звичайній вкладці браузера.',[['Назад',back]])
+  }
+ }]]
 }
 function configure(fromTitle,warning=''){
  const controls=[
@@ -774,7 +845,7 @@ function configure(fromTitle,warning=''){
   configure(fromTitle,note)
  }
  const options=controls.map(([k,l,values])=>[l,()=>{settings[k]=(settings[k]+1)%values.length;sync()}]);
- options.push(['Стандартні налаштування',()=>{Object.assign(settings,initialSettings());sync()}],['Готово',fromTitle?start:resume]);
+ options.push(...screenAction(()=>configure(fromTitle)),['Стандартні налаштування',()=>{Object.assign(settings,initialSettings());sync()}],['Готово',fromTitle?start:resume]);
  modal('Налаштування','Натисни на рядок, щоб змінити значення.<span class="prefs">'+(gpu?'WebGL 2':'Спрощена графіка')+' · '+(warning||'Налаштування спільні для трьох подорожей.')+'</span>',options);
  const rows=$('panel').querySelectorAll('button');
  controls.forEach(([k,l,values],j)=>{
@@ -2572,9 +2643,12 @@ function clear(){return p.talk&&sites.every(a=>a.hidden)&&!targets().length}
 function menu(){
  if(paused)return;
  if(!save())return menuAfterError();
+ pausePanel()
+}
+function pausePanel(){
  modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],
   'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br><span class="prefs">Подорож '+slot+' збережено. Після завантаження ти з’явишся біля входу.</span>',
-  [['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
+  [['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),...screenAction(pausePanel),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
 }
 function move(dt){
  ticks+=dt;focusTime-=dt;bonus-=dt;recoil-=dt;queued-=dt;
@@ -2655,6 +2729,7 @@ function move(dt){
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
 function inGrove(){return !p.below&&!room&&chapters[p.i][4]==='grove'}
+let previousGoal='';
 function paint(){
  const pulse=p.below&&targets().find(e=>e.pulse)?.pulse;
  let w=innerWidth,h=innerHeight;if($('fx').width!==w||$('fx').height!==h){$('fx').width=w;$('fx').height=h}
@@ -2928,16 +3003,21 @@ function paint(){
    ctx.fillRect(-6,-6,12,12);ctx.strokeRect(-6,-6,12,12);ctx.restore()
   }
  }
- $('goal').innerHTML='<small>Журнал · M</small><b>'+(p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+p.sy+'/7<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
+ const goalHtml='<small>'+(touchUI?'Журнал':'Журнал · M')+'</small><b>'+(p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+p.sy+'/7<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
+ if(goalHtml!==previousGoal){$('goal').innerHTML=goalHtml;previousGoal=goalHtml}
  const remaining=pointsLeft(p.talents);
  $('top').classList.toggle('points',remaining>0);
- $('stats').textContent=(remaining?'◆ +'+remaining+' · Рів. '+p.level:'День '+c[5]+' · Рів. '+p.level)+' · '+p.coins+' мон. · '+p.pots+' зіл.';
+ const statsLine=touchUI?('Рів. '+p.level+(remaining?' ◆'+remaining:'')+' · '+Math.ceil(p.hp)+'/'+maxHealth()+' ♥ · '+p.coins+' мон.'):(remaining?'◆ +'+remaining+' · Рів. '+p.level:'День '+c[5]+' · Рів. '+p.level)+' · '+p.coins+' мон. · '+p.pots+' зіл.';
+ if($('stats').textContent!==statsLine)$('stats').textContent=statsLine;
  $('health').max=maxHealth();
  $('mana').value=p.mp;$('health').value=p.hp;$('use').hidden=!near||airborne;
- if(near)$('use').textContent=(navigator.maxTouchPoints?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
+ if(near)$('use').textContent=(touchUI?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
  $('jump').disabled=airborne||landing>.16||dash>.61||guard>.16||(swing>.14&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
- const hit=$('hit'),caption=airborne?'Згори · J':'Удар · J';
+ const hit=$('hit'),caption=(airborne?'Згори':'Удар')+(touchUI?'':' · J');
+ const healLabel=touchUI?'Зілля '+p.pots:'Зілля · H';
+ if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
+ hit.style.setProperty('--wait',clamp(cd/.36*100,0,100)+'%');
  if(hit.textContent!==caption)hit.textContent=caption;
  hit.classList.toggle('plunge',airborne);
  $('guard').disabled=airborne||guardCD>0||p.mp<12;
@@ -2947,11 +3027,11 @@ function paint(){
  if(!windButton.hidden){
   windButton.disabled=gustCooldown>0||p.mp<gustCost;
   windButton.style.setProperty('--cool',100*gustCooldown/gustDelay+'%');
-  let caption=gustCooldown>0?'Вітер · '+Math.ceil(gustCooldown)+' с':p.mp<gustCost?'Сила · '+Math.floor(p.mp)+'/30':'Вітер · V';
+  let caption=gustCooldown>0?'Вітер · '+Math.ceil(gustCooldown)+' с':p.mp<gustCost?'Сила · '+Math.floor(p.mp)+'/30':(touchUI?'Вітер':'Вітер · V');
   if(windButton.textContent!==caption)windButton.textContent=caption
  }
  $('cycle').hidden=!lock||candidates().length<2;
- let title=lock?'Зняти · Q':'Приціл · Q';
+ let title=(lock?'Зняти':'Приціл')+(touchUI?'':' · Q');
  if($('face').textContent!==title)$('face').textContent=title;
  $('face').classList.toggle('lock',!!lock);$('run').classList.toggle('active',runHeld);
  if(notice<=0)$('msg').textContent=''
@@ -2996,6 +3076,10 @@ onkeydown=e=>{
  if(paused)return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault?.();
  if(e.code==='KeyM'&&!e.repeat)return journal();held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
+window.addEventListener?.('resize',()=>{
+ releaseInputs();
+ if(paused)paint()
+});
 onkeyup=e=>delete held[e.code];onblur=()=>{releaseInputs();menu()};
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)window.onblur()});
 $('gust').onpointerdown=e=>{e.preventDefault();castGust()};
