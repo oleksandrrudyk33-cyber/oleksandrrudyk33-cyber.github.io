@@ -69,6 +69,18 @@
 @media(max-width:360px){#ui.leftHand #cycle{left:calc(var(--edgeL) + 100px)}}
 @media(max-width:660px) and (max-height:480px){#danger{font-size:11px;white-space:normal;max-width:52vw;text-align:center;top:26%}#ui #bag{top:65px}}
 @media(max-height:390px) and (pointer:coarse){#gust{height:36px;bottom:162px}#pad{width:92px;height:92px;bottom:18px}#stick{inset:25px}#run{bottom:116px;min-height:40px}}
+#panel.drumming{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#panel.drumming>*{grid-column:1/-1;margin:0}
+#panel.drumming button.beat{grid-column:auto;padding:16px 0;background:#173048;border:2px solid #46637a;color:#ccdae8;min-height:66px;font-size:22px;text-align:center}
+#panel.drumming button.lit{background:#ffd983;color:#271a14;border-color:#fff1b1;box-shadow:0 0 18px #ec9c3c60}
+#rhythm{display:flex;justify-content:center;gap:4px;padding:10px 0}
+#rhythm b{border-radius:50%;width:29px;height:29px;line-height:29px;text-align:center;background:#284459}
+#rhythm .hitBeat{color:#87e2c2;background:#13423e}
+#rhythm .currentBeat{background:#ffd983;color:#261827}
+#beatNote{display:block;font-size:14px;color:#ffdfa1;text-align:center;min-height:22px}
+#beatMeter{display:block;background:#334e67;height:5px;margin-top:6px}
+#beatMeter i{display:block;background:#71eadb;height:100%;transform-origin:left}
+@media(max-height:450px){#panel.drumming{padding:10px;gap:4px}#panel.drumming small{display:none}#panel.drumming h1{font-size:20px}#rhythm{padding:3px}}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -390,6 +402,7 @@ function route(){
   if(room)return [exitDoor,'Вийди до люка'];
   return p.talk?[stairs,'Спустись у підземелля']:[npc,'Спершу поговори · '+npc.name]
  }
+ if(!p.below&&key==='drums')return room?[exitDoor,'Вийди до бубнів']:[drums,'Бубни вітру'];
  if(!p.below&&key==='bell'&&p.errand<4){
   const required=p.errand===1?'store':'work';
   if(room&&room!==required)return [exitDoor,'Вийди · '+(required==='work'?'до майстерні':'до лавки')];
@@ -424,7 +437,7 @@ function drawPlan(canvas,goal){
  for(let x=50;x<790;x+=50){g.beginPath();g.moveTo(x,24);g.lineTo(x,326);g.stroke()}
  for(let y=25;y<330;y+=50){g.beginPath();g.moveTo(28,y);g.lineTo(772,y);g.stroke()}
  function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
- const places=room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,...traders,...lecterns])];
+ const places=room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
  if(!room){
   for(let a of crates)if(!a.hidden){g.fillStyle='#946a47';g.fillRect(X(a)-13,Y(a)-13,26,26)}
   for(let a of sites)if(!a.hidden)dot(a,'#75e9ee',9);
@@ -455,6 +468,7 @@ function journal(){
  if(p.errand<4)add('bell','Срібний дзвін · '+['Лука','Корній','Ковадло','Віддай дзвін'][p.errand]);
  if(!p.vault.prize)add('vault','Дві чаші · '+p.vault.lit.length+'/2 · '+p.vault.dead.length+'/3 ворогів');
  if(lecterns.length&&p.folio<3)add('book','Рукопис тиші · '+folios[p.folio][0]);
+ if(!p.below)add('drums','Бубни вітру · '+['до 12 монет','ще 4 монети','','✓ практика'][p.drums[p.i]]);
  add('work','Майстерня · дошки '+p.wood+' · трави '+p.herbs);
  add('store','Лавка · '+p.coins+' мон.');
  for(let t of traders)add(t.stock,t.name+' · '+t.goods+' × '+p[t.stock]);
@@ -664,9 +678,9 @@ function saveCopy(){
 function menuAfterError(){modal('Збереження призупинено',storageMessage,[['Зберегти копію',saveCopy],['До гри',resume]])}
 
 function tell(s){$('msg').textContent=s;notice=2}
-function resume(){draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
+function resume(){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
 let journalOpen=false;
-function modal(title,desc,items){draft=null;journalOpen=false;halt();
+function modal(title,desc,items){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;halt();
  paused=true;held={};joy=[0,0];$('stick').style.transform='';$('overlay').hidden=false;
  let el=$('panel');el.scrollTop=0;el.innerHTML='<small>ЛИСОГІРСЬКА КОЛЕГІЯ</small><h1>'+title+'</h1><p>'+desc+'</p>';
  for(let [label,fn] of items){let b=document.createElement('button');b.textContent=label;b.onclick=fn;el.append(b)}
@@ -712,6 +726,78 @@ function vaultUse(a){
  }
 }
 
+const drums={x:2.85,z:13.86,name:'Бубни вітру'};
+let rhythm=null,percussion;
+function beatSound(n){
+ try{
+  if(!window.AudioContext)return;
+  percussion??=new AudioContext();
+  if(percussion.state==='suspended')percussion.resume().catch(()=>{});
+  const ctx=percussion,buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.16),ctx.sampleRate),data=buffer.getChannelData(0);
+  let y=0;
+  for(let i=0;i<data.length;i++){
+   let t=i/ctx.sampleRate;
+   y+=([.045,.18,.72][n])*(Math.random()*2-1-y);
+   data[i]=y*[1.9,.94,.42][n]*Math.exp(-t*(22+n*18))
+  }
+  const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);source.start()
+ }catch{}
+}
+function rhythmMenu(){
+ let mask=p.drums[p.i],base=mask&1?0:8,bonus=mask&2?0:4;
+ modal('Бубни вітру','Ударяй по золотому бубну. На клавіатурі натискай 1, 2, 3 або J, K, L. Помилка залишає тебе на тому самому кроці.<br><br>За перше виконання в кожному розділі отримаєш 8 монет. За вправу на час — ще 4.',[
+  ['Без таймера · '+(base?'+'+base+' мон.':'практика'),()=>playDrums(false)],
+  ['3 секунди на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true)],
+  ['Повернутися',resume]])
+}
+function playDrums(timed){
+ const seq=Array.from({length:6+p.i%3},(_,j)=>(j*(p.i%2+1)+p.i+Math.floor(j/3)*(p.i%3))%3);
+ const session={index:0,timed,seq,start:performance.now(),waiting:false};
+ modal('Бубни вітру',(timed?'3 секунди на кожен удар':'Грай у своєму темпі')+
+  '<span id="rhythm"></span><span id="beatNote" role="status"></span><span id="beatMeter"><i id="beatBar"></i></span>',
+  [...['1 · J','2 · K','3 · L'].map((v,n)=>[v,()=>strikeDrum(n,session)]),['До вибору вправи',rhythmMenu]]);
+ rhythm=session;
+ const panel=$('panel');panel.classList.toggle('drumming',true);
+ const pads=panel.querySelectorAll('button');
+ session.show=msg=>{
+  const i=session.index;
+  $('rhythm').innerHTML=seq.map((v,k)=>'<b class="'+(k<i?'hitBeat':k===i?'currentBeat':'')+'">'+(k<i?'✓':v+1)+'</b>').join('');
+  $('beatNote').textContent=msg+' · '+(i+1)+' з '+seq.length;
+  for(let k=0;k<3;k++){
+   pads[k].classList.toggle('beat',true);
+   pads[k].classList.toggle('lit',k===seq[i])
+  }
+ };
+ session.show('Натисни '+(seq[0]+1));$('beatMeter').hidden=!timed;
+ if(timed)tickBeat(session)
+}
+function tickBeat(s){
+ if(rhythm!==s||s.waiting)return;
+ const left=Math.max(0,1-(performance.now()-s.start)/3000);
+ $('beatBar').style.transform='scaleX('+left+')';
+ if(!left){
+  s.waiting=true;s.show('Повтори удар без поспіху');return
+ }
+ requestAnimationFrame(()=>tickBeat(s))
+}
+function strikeDrum(n,s){
+ if(s!==rhythm||!s||!paused)return;
+ const now=performance.now();
+ if(s.timed&&!s.waiting&&now-s.start>=3000){s.waiting=true;s.show('Повтори удар без поспіху');return}
+ if(n!==s.seq[s.index])return s.show('Спробуй '+(s.seq[s.index]+1));
+ beatSound(n);
+ if(++s.index<s.seq.length){
+  s.start=now;s.show('Далі '+(s.seq[s.index]+1));
+  if(s.waiting){s.waiting=false;tickBeat(s)}
+  return
+ }
+ const mask=p.drums[p.i],reward=(mask&1?0:8)+(s.timed&&!(mask&2)?4:0);
+ p.drums[p.i]|=s.timed?3:1;p.coins+=reward;
+ if(p.track==='drums')p.track='story';
+ const ok=save();
+ modal('Вітер озвався',(reward?'Зароблено '+reward+' монет.':'Вправу завершено.')+' У гаманці '+p.coins+'.'+(ok?'':'<br>'+storageMessage),
+ [['До гри',()=>{resume();scatter(drums,'#ffdd8c',18,1.1)}],['Інша вправа',rhythmMenu]])
+}
 let traders=[],lecterns=[];
 const folios=[
  ['Місяць','Біля входу ліворуч · Місяць','У ніч, коли вітер уперше замовк, я запалила свічку над порожнім аркушем. У місячному світлі на ньому проступило перо.'],
@@ -747,6 +833,7 @@ function sellAt(a){
  modal(a.name,(key==='wood'?'Купую дошки для возів. Їх можна дістати з ящиків.':'Плачу за трави, які лишаються після перемоги над тінями.')+'<br><br>'+a.goods+' · '+qty+' · ціна за одиницю '+price+' мон.<br>У гаманці · '+p.coins+' мон.<br>У майстерні з двох одиниць можна зробити дорожчий виріб.',choices)
 }
 function enter(){loadRanks();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
+ p.drums=Array.from({length:13},(_,i)=>[1,3].includes(p.drums?.[i])?p.drums[i]:0);
  p.wood??=0;
  p.vault??={lit:[],dead:[],prize:false};
  if(p.crateChapter!==p.i){p.crateChapter=p.i;p.crateLife=[3,3,3,3]}
@@ -1115,6 +1202,17 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  }
  cyl('4cbbce',stairs.x,.213,stairs.z,[.35,.32,.069]);
  const beforeTown=list.length;
+ if(!p.below){
+  const x=drums.x,z=drums.z;
+  for(let j=-1;j<=1;j++){
+   let X=x+j*.78,y=1.08+j*.14;
+   cyl('65432a',X,.34,z,[.19,.27,.68]);
+   cyl(['995036','317079','5368aa'][j+1],X,y-.27,z,[.28,.36,.54]);
+   for(let d of [-.54,0])cyl('d5a661',X,y+d,z,[.38,.38,.068]);
+   cyl('ffe2ae',X,y+.04,z,[.329,.33,.022]);
+   for(let k=0;k<8;k++)box('e6c482',X+.33*sin(k*Math.PI/4),y-.27,z+.33*cos(k*Math.PI/4),[.032,.52,.032])
+  }
+ }
  gate={x:0,z:-16,name:i===12?'Брама вітру':'Брама'};
  if(i!==12)for(let s of [-1,1]){cyl('534755',s*2,2,-17,[.66,.52,4]);cyl('ffc475',s*2,4.2,-17,[.32,.12,.6])}
  if(i!==12)box('997750',0,4.65,-17,[5,.48,1]);
@@ -1761,6 +1859,7 @@ function interact(){
  let a=near;if(!a||paused||airborne)return;
  let c=chapters[p.i];
  if(room)return interiorUse(a);
+ if(a===drums&&!p.below)return rhythmMenu();
  if(traders.includes(a))return sellAt(a);
  if(lecterns.includes(a))return readFolio(a);
  if(p.below)return vaultUse(a);
@@ -1868,7 +1967,7 @@ function move(dt){
   }else{b.x+=dt*b.vx;b.z+=dt*b.vz;if(altitude<=1.04&&dist(b,p)<.64){b.t=0;damage(16,b.owner)}}
  }
  bolts=bolts.filter(b=>b.t>0);
- near=[...(p.below?[]:[npc,shop,bench,...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
+ near=[...(p.below?[]:[npc,shop,bench,drums,...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -1916,6 +2015,7 @@ function paint(){
    ctx.restore()
   }
  }
+ if(!p.below&&!room&&dist(p,drums)<9)label(drums,drums.name,1.98,'#ffdb8a');
  for(let a of traders)if(dist(p,a)<10)label(a,a.name,2.62,'#ffdb8a');
  if(!p.below&&p.i===5){
   ctx.save();ctx.fillStyle='#e3f4ff';
@@ -2169,6 +2269,13 @@ $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId)
 $('fx').onlostpointercapture=e=>{if(touches.has(e.pointerId))$('fx').onpointercancel(e)};
 $('fx').oncontextmenu=e=>e.preventDefault();
 onkeydown=e=>{
+ if(rhythm){
+  if(e.repeat)return;
+  if(e.code==='Escape')return rhythmMenu();
+  const n=['Digit1','Digit2','Digit3','KeyJ','KeyK','KeyL','Numpad1','Numpad2','Numpad3'].indexOf(e.code);
+  if(n>=0){e.preventDefault?.();strikeDrum(n%3,rhythm)}
+  return
+ }
  if(draft&&!e.repeat&&(e.code==='KeyP'||e.code==='Escape'))return resume();
  if(!paused&&!e.repeat&&e.code==='KeyP')return talents();
  if(journalOpen&&!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))return resume();
