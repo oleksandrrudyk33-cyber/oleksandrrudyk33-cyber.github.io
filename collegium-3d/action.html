@@ -146,6 +146,7 @@
  #ui #goal{right:calc(var(--edgeR) + 115px);width:39vw;font-size:11px}
 }
 @media(max-width:365px){#ui.touchUI #keys button{font-size:12px}}
+#panel button.padFocus{outline:3px solid #92edf5;outline-offset:1px}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -812,7 +813,7 @@ const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
 function applySettings(){
  $('ui').classList.toggle('touchUI',touchUI);
- if(touchUI){
+ if(controller.id!==null)padLabels(true);else if(touchUI){
   for(const [id,name] of Object.entries({bag:'Речі',cast:'Світи',jump:'Стрибок',guard:'Захист',dodge:'Ривок',cycle:'↻',out:'Вийти'}))$(id).textContent=name
  }
  $('ui').classList.toggle('leftHand',!!settings.hand);
@@ -855,7 +856,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя.<br><br>Shift — біг. C — стрибок. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя.<br><br>Shift — біг. C — стрибок. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -1136,7 +1137,7 @@ function playDrums(timed){
  const session={index:0,timed,seq,start:performance.now(),waiting:false};
  modal('Бубни вітру',(timed?'3 секунди на кожен удар':'Грай у своєму темпі')+
   '<span id="rhythm"></span><span id="beatNote" role="status"></span><span id="beatMeter"><i id="beatBar"></i></span>',
-  [...['1 · J','2 · K','3 · L'].map((v,n)=>[v,()=>strikeDrum(n,session)]),['До вибору вправи',rhythmMenu]]);
+  [...(controller.id!==null?['1 · X','2 · A','3 · Y']:['1 · J','2 · K','3 · L']).map((v,n)=>[v,()=>strikeDrum(n,session)]),['До вибору вправи',rhythmMenu]]);
  rhythm=session;
  const panel=$('panel');panel.classList.toggle('drumming',true);
  const pads=panel.querySelectorAll('button');
@@ -2320,7 +2321,7 @@ function leap(){
   if(!a||a.passed||arrival(a)>.52){if(swing<=.14)jumpBuffer=.18;return}
   strike=false;swing=0
  }
- blockHeldPlunge=p.below&&targets().some(e=>e.pulse&&!e.pulse.passed)&&(pressHit||!!held.KeyJ);
+ blockHeldPlunge=p.below&&targets().some(e=>e.pulse&&!e.pulse.passed)&&(pressHit||controller.hit||!!held.KeyJ);
  airborne=true;rise=7.45;queued=jumpBuffer=0;
 }
 function gravity(dt){
@@ -2351,6 +2352,7 @@ function halt(){
  lock=null;releaseInputs()
 }
 function releaseInputs(){
+ clearPad();
  joy=[0,0];held={};runHeld=pressHit=false;queued=jumpBuffer=0;
  if(typeof touches!=='undefined')touches.clear()
  $('stick').style.transform='';$('pad').removeAttribute('style')
@@ -2425,11 +2427,11 @@ function impulse(a,from,power){
  if(a===p){impulseX=x;impulseZ=z}else{a.kx=x;a.kz=z}
 }
 function movementInput(){
- let x=joy[0]+(+!!held.KeyD)-(+!!held.KeyA)+(+!!held.ArrowRight)-(+!!held.ArrowLeft),z=joy[1]+(+!!held.KeyS)-(+!!held.KeyW)+(+!!held.ArrowDown)-(+!!held.ArrowUp),l=Math.max(1,Math.hypot(x,z)),vx=(x*cos(angle)+z*sin(angle))/l,vz=(z*cos(angle)-x*sin(angle))/l;
+ let x=joy[0]+controller.x+(+!!held.KeyD)-(+!!held.KeyA)+(+!!held.ArrowRight)-(+!!held.ArrowLeft),z=joy[1]+controller.z+(+!!held.KeyS)-(+!!held.KeyW)+(+!!held.ArrowDown)-(+!!held.ArrowUp),l=Math.max(1,Math.hypot(x,z)),vx=(x*cos(angle)+z*sin(angle))/l,vz=(z*cos(angle)-x*sin(angle))/l;
  return [vx,vz]
 }
 function steer(vx,vz,dt){
- const sprint=held.ShiftLeft||held.ShiftRight||runHeld;
+ const sprint=held.ShiftLeft||held.ShiftRight||runHeld||controller.run;
  let rate=room?3.65:guard>0?2.4:sprint?6.55:4.55;
  if(dash>.45){speedX=dx*15;speedZ=dz*15}
  else{
@@ -2673,8 +2675,8 @@ function move(dt){
   for(let b of targets())if(dist(p,b)<2.6&&!cover(p,b)&&((p.x-b.x)*sin(p.rot)+(p.z-b.z)*cos(p.rot)>-.15||combo===2)){bonus=0;hurt(b,Math.round(boost*((combo===2?32:20)+p.level*3+p.atk+3*p.talents[1]+(p.weapon==="blade"?5:0)+(p.house==='Вовк'?5:0))))}
   for(let c of crates)if(!c.hidden&&dist(p,c)<2.35&&(combo===2||(p.x-c.x)*sin(p.rot)+(p.z-c.z)*cos(p.rot)>.3))splinter(c,combo===2?2:1);
  }
- if(!held.KeyJ&&!pressHit)blockHeldPlunge=false;
- if((!airborne||!blockHeldPlunge)&&(held.KeyJ||pressHit||queued>0)&&cd<=0&&dash<=.45)combat('hit');
+ if(!held.KeyJ&&!pressHit&&!controller.hit)blockHeldPlunge=false;
+ if((!airborne||!blockHeldPlunge)&&(held.KeyJ||pressHit||controller.hit||queued>0)&&cd<=0&&dash<=.45)combat('hit');
  for(let c of crates)c.flash-=dt;
  for(let e of targets()){
   if(e.kx||e.kz){e.x+=e.kx*dt;e.z+=e.kz*dt;e.kx*=Math.exp(-10*dt);e.kz*=Math.exp(-10*dt)}solid(e);e.flash-=dt;e.freeze-=dt;e.cool-=dt;
@@ -3003,7 +3005,8 @@ function paint(){
    ctx.fillRect(-6,-6,12,12);ctx.strokeRect(-6,-6,12,12);ctx.restore()
   }
  }
- const goalHtml='<small>'+(touchUI?'Журнал':'Журнал · M')+'</small><b>'+(p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+p.sy+'/7<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
+ const gamepad=controller.id!==null;
+ const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+p.sy+'/7<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
  if(goalHtml!==previousGoal){$('goal').innerHTML=goalHtml;previousGoal=goalHtml}
  const remaining=pointsLeft(p.talents);
  $('top').classList.toggle('points',remaining>0);
@@ -3011,11 +3014,11 @@ function paint(){
  if($('stats').textContent!==statsLine)$('stats').textContent=statsLine;
  $('health').max=maxHealth();
  $('mana').value=p.mp;$('health').value=p.hp;$('use').hidden=!near||airborne;
- if(near)$('use').textContent=(touchUI?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
+ if(near)$('use').textContent=(gamepad?'A · ':touchUI?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
  $('jump').disabled=airborne||landing>.16||dash>.61||guard>.16||(swing>.14&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
- const hit=$('hit'),caption=(airborne?'Згори':'Удар')+(touchUI?'':' · J');
- const healLabel=touchUI?'Зілля '+p.pots:'Зілля · H';
+ const hit=$('hit'),caption=(airborne?'Згори':'Удар')+(gamepad?' · X':touchUI?'':' · J');
+ const healLabel=gamepad?'Зілля · Y':touchUI?'Зілля '+p.pots:'Зілля · H';
  if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
  hit.style.setProperty('--wait',clamp(cd/.36*100,0,100)+'%');
  if(hit.textContent!==caption)hit.textContent=caption;
@@ -3027,18 +3030,101 @@ function paint(){
  if(!windButton.hidden){
   windButton.disabled=gustCooldown>0||p.mp<gustCost;
   windButton.style.setProperty('--cool',100*gustCooldown/gustDelay+'%');
-  let caption=gustCooldown>0?'Вітер · '+Math.ceil(gustCooldown)+' с':p.mp<gustCost?'Сила · '+Math.floor(p.mp)+'/30':(touchUI?'Вітер':'Вітер · V');
+  let caption=gustCooldown>0?'Вітер · '+Math.ceil(gustCooldown)+' с':p.mp<gustCost?'Сила · '+Math.floor(p.mp)+'/30':(gamepad?'Вітер · LT':touchUI?'Вітер':'Вітер · V');
   if(windButton.textContent!==caption)windButton.textContent=caption
  }
  $('cycle').hidden=!lock||candidates().length<2;
- let title=(lock?'Зняти':'Приціл')+(touchUI?'':' · Q');
+ let title=(lock?'Зняти':'Приціл')+(gamepad?' · R3':touchUI?'':' · Q');
  if($('face').textContent!==title)$('face').textContent=title;
  $('face').classList.toggle('lock',!!lock);$('run').classList.toggle('active',runHeld);
  if(notice<=0)$('msg').textContent=''
 }
 let accumulator=0;
+// Standard Gamepad mapping. Read edges once per frame, motion in simulation time.
+const controller={id:null,buttons:[],x:0,z:0,hit:false,run:false,menuIndex:-1,muted:true};
+function analog(x=0,y=0){
+ const m=Math.hypot(x,y);
+ if(m<=.18||!Number.isFinite(m))return [0,0];
+ const f=Math.min(1,(m-.18)/.82)/m;
+ return [x*f,y*f]
+}
+function padLabels(connected){
+ const labels={bag:['Речі','I','↑'],cast:['Світи','K','RB'],jump:['Стрибок','C','A'],guard:['Захист','F','LB'],dodge:['Ривок','L','B'],cycle:['↻','T','→'],out:['Вийти','R','B']};
+ for(const [id,[label,k,b]] of Object.entries(labels))$(id).textContent=label+(connected?' · '+b:touchUI?'':' · '+k)
+}
+function clearPad(){
+ controller.x=controller.z=0;controller.hit=controller.run=false;controller.menuIndex=-1
+}
+function padMenu(edge){
+ if(rhythm){
+  if(edge(1))rhythmMenu();
+  else if(edge(2))strikeDrum(0,rhythm);
+  else if(edge(0))strikeDrum(1,rhythm);
+  else if(edge(3))strikeDrum(2,rhythm);
+  return
+ }
+ const items=Array.from($('panel').querySelectorAll('button')).filter(b=>!b.disabled&&b.parentElement===$('panel'));
+ if(!items.length)return;
+ if(edge(1)||edge(9)){
+  const back=items.find(b=>/^(Повернутися до гри|Продовжити$|До гри$|Скасувати|Назад|Відійти|Згодом|До початку|До спорядження|Готово|Вийти з меню)/.test(b.textContent));
+  if(back)back.click();
+  return
+ }
+ if(edge(12)||edge(14)||edge(13)||edge(15)||edge(0)){
+  const up=edge(12)||edge(14);
+  if(controller.menuIndex<0)controller.menuIndex=up?items.length-1:0;
+  else if(!edge(0))controller.menuIndex=(controller.menuIndex+(up?-1:1)+items.length)%items.length;
+  const row=items[controller.menuIndex]||items[0];
+  items.forEach(b=>b.classList.toggle('padFocus',b===row));
+  row.focus({preventScroll:true});row.scrollIntoView({block:'nearest'});
+  if(edge(0))row.click()
+ }
+}
+function sampleController(dt){
+ if(!navigator.getGamepads||document.hidden||document.hasFocus?.()===false)return;
+ let devices;
+ try{devices=Array.from(navigator.getGamepads()).filter(v=>v&&v.mapping==='standard'&&v.connected!==false)}catch{return}
+ let pad=devices.find(v=>v.index===controller.id);
+ if(!pad&&controller.id!==null){
+  controller.id=null;padLabels(false);controller.buttons=[];clearPad();controller.muted=true;
+  if(!paused)menu();
+  return
+ }
+ if(!pad){
+  pad=devices.find(v=>v.buttons.some(b=>b.pressed));
+  if(!pad)return;
+  controller.id=pad.index;padLabels(true);controller.muted=false
+ }
+ const previous=controller.buttons,current=pad.buttons.map(b=>!!b.pressed);
+ const edge=n=>current[n]&&!previous[n];
+ controller.buttons=current;
+ if(controller.muted){if(!current.some(Boolean))controller.muted=false;return}
+ if(paused)return padMenu(edge);
+ if(edge(9))return menu();
+ if(edge(8))return journal();
+ if(edge(12))return equipment();
+ if(edge(13))return talents();
+ if(edge(0)&&near&&!airborne)return interact();
+ if(room&&edge(1))return leave();
+ [controller.x,controller.z]=analog(pad.axes[0],pad.axes[1]);
+ const [rx,ry]=analog(pad.axes[2],pad.axes[3]);
+ if(rx||ry){
+  lock=null;angle-=rx*dt*2.75*sensitivity[settings.turn];
+  look=clamp(look+ry*dt*.31*sensitivity[settings.turn]*(settings.vertical?-1:1),-.13,.115)
+ }
+ controller.run=!!current[10];controller.hit=!!current[2];
+ if(edge(11))aim();
+ if(edge(14)||edge(15))nextTarget(edge(14)?-1:1);
+ if(edge(0))leap();
+ if(edge(1))combat('dodge');
+ if(edge(4))combat('guard');
+ if(edge(5))combat('cast');
+ if(edge(6))castGust();
+ if(edge(3))combat('heal');
+ if(edge(2))combat('hit')
+}
 function loop(t){
- const dt=clamp((t-last)/1000,0,.12);last=t;
+ const dt=clamp((t-last)/1000,0,.12);last=t;sampleController(dt);
  if(!paused){
   accumulator+=dt*(focusTime>0?.42:1);
   while(accumulator>=1/90&&!paused){move(1/90);accumulator-=1/90}
@@ -3080,7 +3166,7 @@ window.addEventListener?.('resize',()=>{
  releaseInputs();
  if(paused)paint()
 });
-onkeyup=e=>delete held[e.code];onblur=()=>{releaseInputs();menu()};
+onkeyup=e=>delete held[e.code];onblur=()=>{controller.muted=true;releaseInputs();menu()};
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)window.onblur()});
 $('gust').onpointerdown=e=>{e.preventDefault();castGust()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
