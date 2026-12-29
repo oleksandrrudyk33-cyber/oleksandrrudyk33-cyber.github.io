@@ -298,7 +298,7 @@ function pack(r,g,b){return 0xff000000|(min(255,b)<<16)|(min(255,g)<<8)|min(255,
 return function draw(state,width,height){
  const [px,pz,yaw,rot,step,dist,slot,winter,female,day,guide,target]=state;
 
- const scale=inspect?1.6:min(1.6,Math.sqrt((gpu?[525000,1060000,1650000]:[300000,560000,860000])[settings.quality]/(width*height))),w=Math.round(width*scale),h=Math.round(height*scale);
+ const scale=inspect?1.6:min(1.6,Math.sqrt((gpu?[525000,1060000,1650000]:[300000,560000,860000])[settings.quality]/(width*height)))*(settings.adaptive?pacing.factor:1),w=Math.round(width*scale),h=Math.round(height*scale);
  const software=inspect||!gpu,space=inArchive()?3:p.below?2:room?1:0;
  if(W!==w||H!==h||(software&&(slot!==sky?.slot||winter!==sky?.winter||sky?.space!==space))){
   canvas.width=W=w;canvas.height=H=h;Y=.39*H;F=min(.82*H,1.28*W);
@@ -437,6 +437,7 @@ return function draw(state,width,height){
    else for(let j=0;j<indices.length;j+=3)tri(verts,indices[j]*3,indices[j+1]*3,indices[j+2]*3,pack(r*.63,g*.7,b*.85))
   }
  }
+ if(!inspect&&windGuide)drawWindPath(route()[0],project,tri,pack);
  if(!inspect&&gpu){
   gpu.end(W,H,camX,camY,camZ,su,cu,F,Y,slot,localLights(px,pz,su,cu));
   return (x,y,z)=>{let [a,b,d]=project(x,y,z);return [a/scale,b/scale,d]}
@@ -474,6 +475,7 @@ function loadRanks(){
 }
 let draft=null;
 function talents(){
+ if(memoryTrip)return memoryMenu();
  if(training)return trainingMenu();
  draft=p.talents.slice();
  showRanks()
@@ -558,6 +560,7 @@ function dyes(){
  portrait()
 }
 function equipment(){
+ if(memoryTrip)return memoryMenu();
  if(training)return trainingMenu();
  let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
  lines.push('Печатки ремесел · '+p.seals.length+'/7'+(p.seals.length===7?' · +15 до здоров’я':''));
@@ -759,6 +762,100 @@ function route(){
  if(room)return p.track==='story'?[exitDoor,'До основного завдання']:[localGoal(),localGoal().name];
  return [!p.talk?npc:objective()||find()||gate,null]
 }
+let windGuide=null;
+function walkable(x,z){
+ if(room)return Math.abs(x)<=3.94&&z>=-4.6&&z<=7.65&&
+  (Math.abs(x-station.x)>1.76||Math.abs(z-station.z)>1.1)&&Math.hypot(x-keeper.x,z-keeper.z)>.78;
+ if(Math.abs(x)>5.59||z< -16.35||z>12.99)return false;
+ if(p.below){
+  if(Math.hypot(x-gate.x,z-gate.z)<1.26||Math.abs(x)>5.16)return false;
+ }else{
+  if(Math.hypot(x-npc.x,z-npc.z)<.7||!p.talk&&Math.abs(x-npc.x)<1.25&&z<npc.z+.95)return false;
+  for(const b of [bench,shop])if(Math.abs(x-b.x)<1.34&&Math.abs(z-b.z)<.92)return false;
+  if(p.i<2&&Math.abs(Math.abs(x)-3.8)<.58&&[9,1,-7,-14].some(a=>Math.abs(z-a)<.58))return false;
+  if(atWell()&&Math.hypot(x-well.x,z-well.z)<1.44)return false
+ }
+ for(const a of sites)if((!a.hidden||p.below)&&Math.hypot(x-a.x,z-a.z)<.81)return false;
+ for(const a of crates)if(!a.hidden&&Math.abs(x-a.x)<1.03&&Math.abs(z-a.z)<1.03)return false;
+ return true
+}
+function legClear(a,b){
+ const n=Math.ceil(dist(a,b)*9);
+ for(let k=1;k<=n;k++)if(!walkable(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n))return false;
+ return true
+}
+function findPath(goal){
+ const end=goal===stairs?1.33:goal===station?1.88:1.62,start={x:p.x,z:p.z};
+ if(dist(start,goal)<end)return [start];
+ const width=23,rows=59,size=width*rows;
+ const from=new Int16Array(size).fill(-1),queue=new Int16Array(size),free=new Int8Array(size);
+ const point=n=>({x:(n%width-11)*.5,z:(Math.floor(n/width)-32)*.5});
+ const valid=n=>{if(!free[n]){const b=point(n);free[n]=walkable(b.x,b.z)?1:-1}return free[n]>0};
+ let head=0,tail=0;
+ const center=clamp(Math.round(p.x*2)+11,0,22)+width*clamp(Math.round(p.z*2)+32,0,58);
+ for(let r=0;r<=3&&!tail;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+  const n=center+i+j*width;
+  if(n<0||n>=size||Math.abs(n%width-center%width)>r||!valid(n))continue;
+  from[n]=n;queue[tail++]=n
+ }
+ while(head<tail){
+  const n=queue[head++],a=point(n);
+  if(dist(a,goal)<=end){
+   const path=[];
+   for(let k=n;;k=from[k]){path.push(point(k));if(from[k]===k)break}
+   const points=[start];
+   while(path.length){
+    let j=0;
+    while(j<path.length-1&&!legClear(points[points.length-1],path[j]))j++;
+    points.push(path[j]);path.length=j
+   }
+   return points
+  }
+  for(const step of [-width,width,1,-1,width+1,width-1,-width+1,-width-1]){
+   const k=n+step;
+   if(k<0||k>=size||from[k]!==-1||Math.abs(n%width-k%width)>1||!valid(k))continue;
+   if(Math.abs(step)>1&&Math.abs(step)!==width&&(!valid(n+Math.sign(step)*width)||!valid(n+k%width-n%width)))continue;
+   from[k]=n;queue[tail++]=k
+  }
+ }
+ return [start]
+}
+function guideTo(goal){
+ const path=findPath(goal);
+ const first=path.find(a=>dist(a,p)>.38)||goal;
+ windGuide={goal,path,until:ticks+16,last:ticks};
+ lock=null;look=0;angle=Math.atan2(p.x-first.x,p.z-first.z)+.21
+}
+function drawWindPath(goal,project,tri,pack){
+ const guide=windGuide;
+ if(!guide)return;
+ if(guide.goal!==goal||guide.until<ticks||dist(p,goal)<1.65){windGuide=null;return}
+ if(lock)return;
+ if(ticks-guide.last>.45&&dist(guide.path[0],p)>.56){
+  guide.last=ticks;guide.path=findPath(goal)
+ }
+ const path=guide.path;
+ const faces=[0,1,2,0,2,3,3,2,4,3,4,5];
+ let offset=settings.motion?.38:.21+(ticks*1.14)%1.04;
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],len=dist(a,b);if(len<.01)continue;
+  const dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;
+  for(;offset<len;offset+=1.04){
+   const x=a.x+dx*offset,z=a.z+dz*offset,d=Math.hypot(p.x-x,p.z-z);
+   if(d<.84||d>12)continue;
+   const verts=[];
+   for(const [side,forward] of [[-.22,0],[-.22,.096],[0,.31],[0,.21],[.22,.096],[.22,0]]){
+    let u=x+side*dz+forward*dx,v=z-side*dx+forward*dz;
+    if(gpu)verts.push(u,.145,v);
+    else{const [cx,cy,t]=project(u,.145,v);verts.push(cx,cy,t>1?1/t:0)}
+   }
+   if(gpu)gpu.mesh(verts,faces,0xffdc76,1);
+   else for(let j=0;j<faces.length;j+=3)tri(verts,faces[j]*3,faces[j+1]*3,faces[j+2]*3,pack(255,216,105))
+  }
+  offset-=len
+ }
+
+}
 function drawPlan(canvas,goal){
  canvas.width=800;canvas.height=350;
  const g=canvas.getContext('2d'),X=a=>room?400-(a.z-1)*38:400-(a.z+1)*21,Y=a=>175+a.x*(room?27:21);
@@ -771,10 +868,10 @@ function drawPlan(canvas,goal){
  for(let x=50;x<790;x+=50){g.beginPath();g.moveTo(x,24);g.lineTo(x,326);g.stroke()}
  for(let y=25;y<330;y+=50){g.beginPath();g.moveTo(28,y);g.lineTo(772,y);g.stroke()}
  function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
- const places=room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
+ const places=memoryTrip?[npc,...lecterns]:room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
  if(!room){
   if(atWell())dot(well,'#83cbdc',11);
-  if(!p.below&&p.trail<3)dot(tracks[p.trail],'#ec9854',8);
+  if(!memoryTrip&&!p.below&&p.trail<3)dot(tracks[p.trail],'#ec9854',8);
   if(p.trail===3&&!fox.hidden)dot(fox,'#ffa26c',7);
   for(let a of crates)if(!a.hidden){g.fillStyle='#946a47';g.fillRect(X(a)-13,Y(a)-13,26,26)}
   for(let a of sites)if(!a.hidden)dot(a,'#75e9ee',9);
@@ -782,7 +879,7 @@ function drawPlan(canvas,goal){
  }
  for(let a of places)dot(a,'#f1ca81',8);
  g.setLineDash([8,7]);g.strokeStyle='#ffde91ad';g.lineWidth=3;
- g.beginPath();g.moveTo(X(p),Y(p));g.lineTo(X(goal),Y(goal));g.stroke();g.setLineDash([]);
+ g.beginPath();g.moveTo(X(p),Y(p));for(const a of findPath(goal))g.lineTo(X(a),Y(a));g.lineTo(X(goal),Y(goal));g.stroke();g.setLineDash([]);
  g.fillStyle='#cde2eb';g.font='bold 21px system-ui';
  g.fillText(room?'ВИХІД':p.below?'ЛЮК':'ВХІД',41,54);
  g.textAlign='right';g.fillText(room?(room==='work'?'МАЙСТЕРНЯ':'ЛАВКА'):p.below?'СКРИНЯ':'БРАМА',756,54);
@@ -790,7 +887,41 @@ function drawPlan(canvas,goal){
  g.save();g.translate(X(p),Y(p));g.rotate(-angle);g.fillStyle='#fff';g.beginPath();
  g.moveTo(18,0);g.lineTo(-12,10);g.lineTo(-7,0);g.lineTo(-12,-10);g.closePath();g.fill();g.restore()
 }
+let memoryTrip=null;
+function memoryCard(field){
+ if(memoryTrip||room||p.below||training||p[field]>=3)return;
+ const wellTrip=field==='echoes';
+ modal(wellTrip?'Спогад · Криниця імен':'Спогад · Рукопис тиші',
+ (wellTrip?'Повернись до першого дня. Запали два вогні й згадай імена. Нагорода — порятунок від смертельного удару раз на розділ.':'Повернись у Книгозбірню. Відшукай три знаки Мокрини. Нагорода — +3 сили щосекунди.')+
+ '<br><br>Залишиться лише поступ цього завдання. Речі, здоров’я та гроші в основній історії не зміняться. Натисни паузу чи журнал, щоб вийти.',[
+ ['Увійти у спогад',()=>{
+  if(!save())return menuAfterError();
+  const origin=p;
+  memoryTrip={origin,field,angle};
+  p=JSON.parse(JSON.stringify(origin));
+  Object.assign(p,{i:wellTrip?0:4,track:wellTrip?'well':'book',trail:3,dead:[],done:[],talk:false,below:false,crateChapter:-1,hp:maxHealth(),mp:100,lifeUsed:-1,restFox:true});
+  enter();resume();tell('Спогад · журнал поверне тебе до історії')
+ }],['Назад',()=>{resume();journal()}]])
+}
+function returnStory(){
+ if(!memoryTrip)return;
+ const {origin,angle:prior}=memoryTrip;
+ memoryTrip=null;p=origin;
+ const {x,z,rot}=p;
+ enter();p.x=x;p.z=z;p.rot=rot;angle=prior;solid(p);
+ if(!save())return menuAfterError();
+ resume();tell('Ти знову тут · '+chapters[p.i][0])
+}
+function memoryMenu(){
+ if(!memoryTrip||paused)return;
+ const key=memoryTrip.field;
+ const [a,caption]=route();
+ modal(key==='echoes'?'Спогад · Криниця імен':'Спогад · Рукопис тиші',caption+' · '+Math.round(dist(p,a))+' м<br>Знайдено '+p[key]+'/3 · Повернення у розділ «'+chapters[memoryTrip.origin.i][0]+'».',[
+  ['Продовжити',resume],['Поглянути на ціль',()=>{guideTo(a);resume()}],['Повернутися в історію',returnStory]]);
+ const plan=document.createElement('canvas');$('panel').insertBefore(plan,$('panel').querySelector('p'));drawPlan(plan,a)
+}
 function journal(){
+ if(memoryTrip)return memoryMenu();
  if(paused)return;
  if(training)return trainingMenu();
  const [goal,caption]=route(),entries=[];
@@ -798,11 +929,13 @@ function journal(){
  function add(key,text){
   entries.push([(active===key?'◆ ':'')+text,()=>{
    p.track=key;lock=null;save();resume();
-   let [a]=route();look=0;angle=Math.atan2(p.x-a.x,p.z-a.z);
+   let [a]=route();guideTo(a);
    paint()
   }])
  }
  add('story','Сюжет · '+chapters[p.i][0]+' · '+(p.below?'на поверхню':p.done.length+'/'+sites.length+' знаків'));
+ if(!room&&!p.below&&p.i>1&&p.echoes<3)entries.push(['Спогад · Криниця імен · '+p.echoes+'/3',()=>memoryCard('echoes')]);
+ if(!room&&!p.below&&p.i>4&&!lecterns.length&&p.folio<3)entries.push(['Спогад · Рукопис тиші · '+p.folio+'/3',()=>memoryCard('folio')]);
  if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/5',trainingBook]);
  if(p.i<2&&!p.below&&p.echoes<3)add('well','Криниця імен · '+p.echoes+'/3 · оберіг життя');
  if(p.trail<3)add('fox','Лисячий слід · '+p.trail+'/3 · супутниця');
@@ -820,7 +953,7 @@ function journal(){
  modal('Журнал · '+(p.i+1)+'/13','<b>'+captionNow+'</b> · '+Math.round(dist(p,goal))+' м'+
  '<span class="note">Стрілка — ти · кільце — ціль · червоні — вороги · блакитні — знаки · золоті — місця й люди · квадрати — ящики</span>'+
  (done.length?'✓ '+done.join(' · ')+'<br>':'')+
- 'Обери ціль, щоб повернути камеру до неї.',[['Повернутися до гри',resume],...entries]);
+ 'Обери ціль. На 16 секунд золоті стрілки покажуть шлях.',[['Повернутися до гри',resume],...entries]);
  journalOpen=true;
  const panel=$('panel'),plan=document.createElement('canvas');
  panel.insertBefore(plan,panel.querySelector('p'));drawPlan(plan,goal);
@@ -831,6 +964,12 @@ function localGoal(){
  if(room==='store')return p.errand===1?keeper:station;
  return [0,3].includes(p.errand)?keeper:station
 }
+function bestInteraction(options){
+ if(options.length<2)return options[0];
+ const goal=route()[0];
+ if(options.includes(goal))return goal;
+ return options.sort((a,b)=>dist(a,p)-dist(b,p))[0]
+}
 function walkShop(){
  p.x=clamp(p.x,-3.95,3.95);p.z=clamp(p.z,-4.65,7.7);
  if(Math.abs(p.x-station.x)<1.72&&Math.abs(p.z-station.z)<1.06){
@@ -839,7 +978,7 @@ function walkShop(){
  }
  if(dist(p,keeper)>2.4){keeper.x=-2.1+sin(ticks*.67)*1.04;keeper.z=-1.5+cos(ticks*.67)*1.08;keeper.y=.022*Math.abs(sin(ticks*5))}
  keeper.dir=Math.atan2(keeper.x-p.x,keeper.z-p.z);
- near=[keeper,station,exitDoor].filter(a=>dist(p,a)<(a===station?2.45:2.05)).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+ near=bestInteraction([keeper,station,exitDoor].filter(a=>dist(p,a)<(a===station?2.45:2.05)))
 }
 const $=id=>document.getElementById(id),ctx=$('fx').getContext('2d'),sin=Math.sin,cos=Math.cos,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),key='collegium.action.1';
 const chapters=[
@@ -873,19 +1012,37 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 const configKey=key+'.config';
 function initialSettings(){
- return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1}
+ return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,adaptive:1}
 }
 const settings=initialSettings();
 try{
  const lastSettings=JSON.parse(localStorage.getItem(configKey)||'{}');
  for(let field of Object.keys(settings)){
   let n=lastSettings[field];
-  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun'].includes(field)?2:3))settings[field]=n
+  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun','adaptive'].includes(field)?2:3))settings[field]=n
  }
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
+const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5};
+function resetPacing(){
+ pacing.factor=1;pacing.elapsed=pacing.frames=pacing.recover=0;pacing.skip=5
+}
+function frameBudget(dt){
+ if(!settings.adaptive||paused||dt<=0||document.hidden)return;
+ if(pacing.skip>0){pacing.skip--;return}
+ pacing.elapsed+=dt;pacing.frames++;
+ if(pacing.elapsed<2||pacing.frames<12)return;
+ const fps=pacing.frames/pacing.elapsed;
+ pacing.frames=pacing.elapsed=0;
+ if(fps<26){
+  pacing.factor=Math.max(.64,pacing.factor-.12);pacing.recover=0
+ }else if(fps>47){
+  if(++pacing.recover>=3){pacing.factor=Math.min(1,pacing.factor+.12);pacing.recover=0}
+ }else pacing.recover=0
+}
 function applySettings(){
+ resetPacing();
  document.body?.classList?.toggle('steady',!!settings.motion);
  $('ui').classList.toggle('touchUI',touchUI);
  if(controller.id!==null)padLabels(true);else if(touchUI){
@@ -914,7 +1071,8 @@ function configure(fromTitle,warning=''){
   ['vertical','Рух по вертикалі',['Звичайний','Інверсія']],
   ['distance','Камера',['Близько','Середня','Далеко']],
   ['motion','Хитання камери',['Увімкнено','Вимкнено']],
-  ['quality','Деталізація',['Економна','Звичайна','Висока']]
+  ['quality','Деталізація',['Економна','Звичайна','Висока']],
+  ['adaptive','Автоматична роздільність',['Вимкнено','Увімкнено']]
  ];
  function sync(){
   applySettings();let note='';
@@ -1115,7 +1273,11 @@ function save(){
    storageMessage='Цю подорож змінили в іншій вкладці. Збережи копію в паузі.';
    tell(storageMessage);return false
   }
-  const value=JSON.stringify(p);
+  if(memoryTrip){
+   const {origin,field}=memoryTrip;
+   origin[field]=Math.max(origin[field],p[field])
+  }
+  const value=JSON.stringify(memoryTrip?memoryTrip.origin:p);
   if(prev!==value){
    if(validState(prev))localStorage.setItem(k+'.backup',prev);
    localStorage.setItem(k,value);knownSave=value
@@ -1190,7 +1352,7 @@ function saveCopy(){
 function menuAfterError(){modal('Збереження призупинено',storageMessage,[['Зберегти копію',saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До гри',resume]])}
 
 function tell(s){$('msg').textContent=s;notice=2}
-function resume(){document.body?.classList?.toggle('inTitle',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
+function resume(){pacing.skip=5;document.body?.classList?.toggle('inTitle',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
 let journalOpen=false;
 function modal(title,desc,items){
  document.body?.classList?.toggle('inTitle',false);
@@ -1341,6 +1503,7 @@ function readFolio(a){
   [last?'Засвоїти подих':'Прочитати й запам’ятати',()=>{
     if(!paused||p.folio!==j||!lecterns.includes(a))return;
     p.folio++;if(p.folio===3&&p.track==='book')p.track='story';save();resume();scatter(a,'#ffdc8b',14,1.4);
+    if(last&&memoryTrip)return modal('Рукопис тиші','Тепер ти відновлюєш на 3 одиниці сили більше щосекунди.',[['Повернутися в історію',returnStory]]);
     tell(last?'Рукопис тиші · +3 сили щосекунди':folios[p.folio][1])
   }],['Відкласти',resume]])
 }
@@ -1383,7 +1546,7 @@ function hearWell(note=''){
   if(n!==k)return hearWell('Вода скаламутіла. Прислухайся ще раз.');
   p.echoes++;p.track=p.echoes===3?'story':'well';const ok=save();
   if(p.echoes<3)return hearWell('Голос повернувся · '+story[n+2]);
-  modal('Нитка пам’яті','Калина торкається плеча брата. «Цього разу я тебе дочекаюсь». Тепер перший смертельний удар у кожному розділі залишить тобі 30 здоров’я.'+(ok?'':'<br>'+storageMessage),[['Прийняти дар',()=>{resume();scatter(well,'#a4f1ff',30,1.3)}]])
+  modal('Нитка пам’яті','Калина торкається плеча брата. «Цього разу я тебе дочекаюсь». Тепер перший смертельний удар у кожному розділі залишить тобі 30 здоров’я.'+(ok?'':'<br>'+storageMessage),[['Прийняти дар',()=>{if(memoryTrip)return returnStory();resume();scatter(well,'#a4f1ff',30,1.3)}]])
  };
  modal(story[0],(note?'<b>'+note+'</b><br>':'')+story[1],[...story.slice(2).map((s,n)=>[s,()=>answer(n)]),['Відійти',resume]])
 }
@@ -1392,7 +1555,7 @@ function resetFox(){
  if(![0,1,2,3].includes(p.trail))p.trail=0;
  p.restFox=p.restFox===true;
  const marks=[[3.2,5.9],[-4.4,-1.8],[3.65,-8.2]];
- tracks=marks.map(([x,z],n)=>({x,z,n,name:n===2?'Звільнити Рудку':'Прочитати слід',get hidden(){return p.trail!==n||!!p.below}}));
+ tracks=marks.map(([x,z],n)=>({x,z,n,name:n===2?'Звільнити Рудку':'Прочитати слід',get hidden(){return !!memoryTrip||p.trail!==n||!!p.below}}));
  fox={x:p.trail===3?-1.07:3.65,z:p.trail===3?12.6:-8.2,dir:Math.PI,pace:0,walk:0,cool:0,path:[],
   get hidden(){return p.trail<2||p.trail===2&&p.below||p.trail===3&&p.restFox}}
 }
@@ -2374,8 +2537,9 @@ $('face').onclick=aim;
 function objective(){return (!p.below&&p.i===6?[sites[1],sites[0],sites[2]]:sites).find(a=>!a.hidden)}
 
 function lighting(){
+if(location.search.includes('lite=1'))return null;
 const layer=$('world'),g=layer.getContext('webgl2',{antialias:true,alpha:false});
-if(!g||location.search.includes('lite=1'))return null;
+if(!g||g.isContextLost())return null;
 const vs=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 pos;
@@ -2560,7 +2724,15 @@ const buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);
 for(let j=0;j<2;j++){g.enableVertexAttribArray(j);g.vertexAttribPointer(j,3+j,g.FLOAT,false,28,j*12)}
 let batch=new Float32Array(1500000),count;
 batch.set([-1,-1,0,0,0,0,0,3,-1,0,0,0,0,0,-1,3,0,0,0,0,0]);
-layer.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
+layer.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();fallback();resetPacing();
+ requestAnimationFrame(()=>{
+  if(!gpu&&p&&render){
+   paint();
+   if(!paused)tell('Перехід на спрощену графіку · прогрес збережено в грі')
+  }
+ })
+});
 return {
  begin(){count=21},
  mesh(Q,T,rgb,tag){
@@ -2678,7 +2850,7 @@ function gravity(dt){
 function halt(){
  shoulder=0;followDistance=zoom;hitAreas=[];
  altitude=rise=landing=0;airborne=plunge=false;wave=null;
- snowSteps.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
+ windGuide=null;snowSteps.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
  lock=null;releaseInputs()
 }
@@ -2797,7 +2969,7 @@ function steer(vx,vz,dt){
   const rx=speaker.x-p.x,rz=speaker.z-p.z,forward=-rx*sin(angle)-rz*cos(angle);
   if(forward>.45)offset=1.27*clamp((3.15-dist(p,speaker))/.93,0,1)*clamp(forward/dist(p,speaker),0,1)
  }
- shoulder+=((lock?.89:offset)-shoulder)*(1-Math.exp(-9*dt));
+ shoulder+=((lock?.89:windGuide?.88:offset)-shoulder)*(1-Math.exp(-9*dt));
  followDistance+=(zoom-followDistance)*(1-Math.exp(-10*dt));
  if(lock&&!room){
   let aimAt=Math.atan2(p.x-lock.x,p.z-lock.z);
@@ -3001,6 +3173,7 @@ function interact(){
  if(altitude>0)return tell('Зійди з ящика для взаємодії');
  let c=chapters[p.i];
  if(room)return interiorUse(a);
+ if(memoryTrip&&a!==npc&&a!==well&&!lecterns.includes(a)&&!sites.includes(a))return memoryMenu();
  if(a===well)return hearWell();
  if(tracks.includes(a))return freeFox(a);
  if(a===drums&&!p.below)return rhythmMenu();
@@ -3035,6 +3208,7 @@ function interact(){
 function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;save();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
 function clear(){return p.talk&&sites.every(a=>a.hidden)&&!targets().length}
 function menu(){
+ if(memoryTrip)return memoryMenu();
  if(training)return trainingMenu();
  if(paused)return;
  if(!save())return menuAfterError();
@@ -3126,7 +3300,11 @@ function move(dt){
  }
  bolts=bolts.filter(b=>b.t>0);
  if(training){near=null;return}
- near=[...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
+ if(memoryTrip){
+  const options=!p.talk?[npc]:memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
+  near=bestInteraction(options.filter(a=>dist(a,p)<2.15));return
+ }
+ near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -3246,7 +3424,7 @@ function paint(){
    }
   }
  }
- if(!training&&!p.below&&!room&&dist(p,drums)<9)label(drums,drums.name,1.98,'#ffdb8a');
+ if(!memoryTrip&&!training&&!p.below&&!room&&dist(p,drums)<9)label(drums,drums.name,1.98,'#ffdb8a');
  for(let a of traders)if(dist(p,a)<10)label(a,a.name,2.62,'#ffdb8a');
  if(!p.below&&p.i===5){
   ctx.save();ctx.fillStyle='#e3f4ff';
@@ -3291,8 +3469,9 @@ function paint(){
   }
   ctx.restore()
  }
- if(!training)for(let a of p.below?(clear()?[gate]:[]):[npc,bench,shop,...(p.i===12&&!clear()?[]:[gate])])label(a,a.name,a===npc?2.36:a===bench||a===shop?2.84:1.9);
- if(!training&&!p.vault.prize){
+ if(memoryTrip&&!p.talk)label(npc,npc.name,2.36);
+ if(!memoryTrip&&!training)for(let a of p.below?(clear()?[gate]:[]):[npc,bench,shop,...(p.i===12&&!clear()?[]:[gate])])label(a,a.name,a===npc?2.36:a===bench||a===shop?2.84:1.9);
+ if(!training&&!memoryTrip&&!p.vault.prize){
   if(dist(p,stairs)>1.9)label(stairs,stairs.name,1.04,'#9cefff');
   if(cos(angle)*(p.z-stairs.z)+sin(angle)*(p.x-stairs.x)>-1.25)ring(stairs,.93,'#6accdd',0,Math.PI*2,.24)
  }
@@ -3456,7 +3635,7 @@ function paint(){
   }
  }
  const gamepad=controller.id!==null;
- const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(training?'Двір двобоїв':p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+(training?'Вправа '+(training.j+1):p.sy+'/7')+'<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
+ const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(training?'Двір двобоїв':memoryTrip?'Спогад':p.below?'Дві чаші':room?(room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+(training?'Вправа '+(training.j+1):memoryTrip?p[memoryTrip.field]+'/3':p.sy+'/7')+'<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
  if(goalHtml!==previousGoal){$('goal').innerHTML=goalHtml;previousGoal=goalHtml}
  const remaining=pointsLeft(p.talents);
  $('top').classList.toggle('points',remaining>0);
@@ -3574,7 +3753,7 @@ function sampleController(dt){
  if(edge(2))combat('hit')
 }
 function loop(t){
- const dt=clamp((t-last)/1000,0,.12);last=t;sampleController(dt);
+ const dt=clamp((t-last)/1000,0,.12);last=t;sampleController(dt);frameBudget(dt);
  if(!paused){
   const assist=training?.j>=3&&enemies[0].wind>0;
   accumulator+=dt*(assist?.55:focusTime>0?.42:1);
