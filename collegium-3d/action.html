@@ -753,6 +753,86 @@ function validState(raw){
   return a
  }catch{return null}
 }
+const transferTag='collegium-action-save-v1';
+function bundle(state){
+ const copy={f:false,wood:0,seals:[],dye:0,job:-1,packed:false,items:[],weapon:'',charm:'',drums:Array(13).fill(0),talents:[0,0,0],vault:{lit:[],dead:[],prize:false},...state};
+ if(copy.crateChapter!==copy.i){copy.crateChapter=copy.i;copy.crateLife=[3,3,3,3]}
+ return JSON.stringify({format:transferTag,state:copy})
+}
+function unpack(text){
+ if(typeof text!=='string'||text.length>32768)return null;
+ try{
+  const doc=JSON.parse(text);
+  if(doc?.format!==transferTag)return null;
+  const a=validState(JSON.stringify(doc.state));
+  if(!a)return null;
+  const ints=(v,limit)=>Array.isArray(v)&&v.length<=limit&&v.every(i=>Number.isInteger(i)&&i>=0&&i<limit)&&new Set(v).size===v.length;
+  if(!ints(a.done,3)||!ints(a.dead,6)||!ints(a.vault?.lit,2)||!ints(a.vault?.dead,3)||!ints(a.seals,7))return null;
+  if(!Array.isArray(a.drums)||a.drums.length!==13||a.drums.some(i=>![0,1,3].includes(i)))return null;
+  if(!Array.isArray(a.talents)||a.talents.length!==3||a.talents.some(i=>!Number.isInteger(i)||i<0||i>6))return null;
+  if(!Array.isArray(a.crateLife)||a.crateLife.length!==4||a.crateLife.some(i=>![0,1,2,3].includes(i)))return null;
+  if(a.items.length>Object.keys(gear).length||a.items.some(k=>typeof k!=='string'))return null;
+  for(let k of ['weapon','charm'])if(a[k]!==''&&(!a.items.includes(a[k])||gear[a[k]][3]!==k))return null;
+  for(let k of ['f','talk','below','packed'])if(a[k]!=null&&typeof a[k]!=='boolean')return null;
+  if(typeof a.vault.prize!=='boolean'||!Number.isSafeInteger(a.job)||a.job< -1||a.job>6||a.packed&&a.job<0)return null;
+  if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
+  for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
+  if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
+  if(!['story','work','guild','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
+  const keep='i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
+  return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
+ }catch{return null}
+}
+function downloadSave(state,back){
+ let url;
+ try{
+  const data=bundle(state);
+  if(!unpack(data))throw Error();
+  url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  const a=document.createElement('a');
+  a.href=url;a.download='Collegium-Day-'+chapters[state.i][5]+'-'+Date.now()+'.json';
+  document.body.append(a);a.click();a.remove();
+  modal('Копія подорожі','Перевір завантаження браузера. Щоб продовжити на іншому пристрої, перенеси файл JSON і вибери «Твої подорожі» → «Імпорт із файла».',[['Назад',back]])
+ }catch{
+  modal('Експорт недоступний','Не вдалося підготувати файл подорожі. Поточна гра не змінена.',[['Назад',back]])
+ }finally{if(url)setTimeout(()=>URL.revokeObjectURL(url),30000)}
+}
+function transferError(msg='Перевір, що це файл подорожі з Лисогірської Колегії 3D.'){
+ modal('Імпорт не виконано',msg,[['Назад',slots]])
+}
+function importSave(){
+ const input=document.createElement('input');
+ input.type='file';input.accept='.json,application/json';
+ input.onchange=async()=>{
+  const file=input.files?.[0];if(!file)return;
+  if(file.size>32768)return transferError('Файл перевищує 32 КБ.');
+  try{
+   const a=unpack(await file.text());
+   if(!a)return transferError();
+   importWhere(a)
+  }catch{transferError()}
+ };
+ input.click()
+}
+function importWhere(a){
+ const choices=[1,2,3].map(n=>{
+  const old=readSlot(n),previous=old.state||old.backup;
+  const commit=()=>{
+   const k=slotKey(n);
+   try{
+    const current=readSlot(n);
+    if(current.raw!==old.raw||JSON.stringify(current.backup)!==JSON.stringify(old.backup))return importWhere(a);
+    if(old.state)localStorage.setItem(k+'.backup',old.raw);
+    localStorage.setItem(k,JSON.stringify(a));
+    remember(n);start()
+   }catch{transferError('Браузер не дозволив зберегти подорож. Перевір доступ до сховища.')}
+  };
+  const used=previous||old.raw;
+  return [n+' · '+(previous?summary(previous):used?'Пошкоджено':'Вільне місце'),used?()=>modal('Замінити подорож '+n+'?',(previous?summary(previous):'Пошкоджене збереження')+'<br>Замість неї буде записано<br>'+summary(a),[['Замінити',commit],['Скасувати',()=>importWhere(a)]]):commit]
+ });
+ modal('Куди зберегти?',summary(a)+'<br>День '+chapters[a.i][5]+' · монети '+a.coins+' · печатки '+a.seals.length+'/7<br>Вибери місце для імпорту.',[...choices,['Скасувати',slots]])
+}
 function readSlot(n){
  const raw=readText(slotKey(n)),state=validState(raw),backup=validState(readText(slotKey(n)+'.backup'));
  return {raw,state,backup}
@@ -810,6 +890,7 @@ function slotAction(n){
  if(!a&&!record.raw)return chooseHero(n,record);
  let buttons=[];
  if(a)buttons.push([record.state?'Продовжити':'Відновити копію',()=>loadSlot(n,record)]);
+ if(a)buttons.push(['Завантажити файл подорожі',()=>downloadSave(a,slots)]);
  if(record.state&&record.backup)buttons.push(['Попереднє збереження',()=>modal('Відновити копію?',summary(record.backup)+'<br>Поточний стан залишиться як попередня копія.',[
   ['Відновити',()=>{
    if(record.raw!==readSlot(n).raw)return slots();
@@ -825,7 +906,7 @@ function slots(){
   const {raw,state,backup}=readSlot(n);
   return [n+' · '+(state?summary(state):backup?'Є резервна копія':raw?'Пошкоджено':'Вільне місце'),()=>slotAction(n)]
  });
- modal('Твої подорожі','Кожна подорож має окремий прогрес. Збереження доступні в цьому браузері на цьому пристрої.',[...choices,['До початку',start]])
+ modal('Твої подорожі','Кожна подорож має окремий прогрес. Збереження доступні в цьому браузері на цьому пристрої.',[...choices,['Імпорт із файла',importSave],['До початку',start]])
 }
 function saveCopy(){
  const choices=[1,2,3].filter(n=>n!==slot).map(n=>{
@@ -840,7 +921,7 @@ function saveCopy(){
  });
  modal('Зберегти копію','Зараз активна подорож '+slot+'. Після копіювання ти продовжиш у новому місці.',[...choices,['До гри',resume]])
 }
-function menuAfterError(){modal('Збереження призупинено',storageMessage,[['Зберегти копію',saveCopy],['До гри',resume]])}
+function menuAfterError(){modal('Збереження призупинено',storageMessage,[['Зберегти копію',saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До гри',resume]])}
 
 function tell(s){$('msg').textContent=s;notice=2}
 function resume(){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
@@ -2291,7 +2372,7 @@ function menu(){
  if(!save())return menuAfterError();
  modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],
   'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br><span class="prefs">Подорож '+slot+' збережено. Після завантаження ти з’явишся біля входу.</span>',
-  [['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['До титульного екрана',start]])
+  [['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
 }
 function move(dt){
  ticks+=dt;focusTime-=dt;bonus-=dt;recoil-=dt;queued-=dt;
