@@ -468,7 +468,7 @@ function journal(){
  const active=p.track||(p.below?'vault':'story');
  function add(key,text){
   entries.push([(active===key?'◆ ':'')+text,()=>{
-   p.track=key;save();resume();
+   p.track=key;lock=null;save();resume();
    let [a]=route();look=0;angle=Math.atan2(p.x-a.x,p.z-a.z);
    paint()
   }])
@@ -579,7 +579,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя.<br><br>Shift — біг. C — стрибок. L або пробіл — ривок. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя.<br><br>Shift — біг. C — стрибок. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -689,7 +689,7 @@ function menuAfterError(){modal('Збереження призупинено',st
 function tell(s){$('msg').textContent=s;notice=2}
 function resume(){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
 let journalOpen=false;
-function modal(title,desc,items){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;halt();
+function modal(title,desc,items){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;releaseInputs();
  paused=true;held={};joy=[0,0];$('stick').style.transform='';$('overlay').hidden=false;
  let el=$('panel');el.scrollTop=0;el.innerHTML='<small>ЛИСОГІРСЬКА КОЛЕГІЯ</small><h1>'+title+'</h1><p>'+desc+'</p>';
  for(let [label,fn] of items){let b=document.createElement('button');b.textContent=label;b.onclick=fn;el.append(b)}
@@ -1658,15 +1658,20 @@ function scatter(a,color,n=12,y=1.2){
  if(motes.length>100)motes.splice(0,motes.length-100)
 }
 let blockHeldPlunge=false,altitude=0,rise=0,landing=0,plunge=false,wave=null,airborne=false;
+let jumpBuffer=0;
 function leap(){
- if(paused||room||airborne||landing>0||dash>.45||guard>0)return;
+ if(paused||room||airborne)return;
+ if(landing>0||dash>.45||guard>0){
+  if(Math.max(landing,dash-.45,guard)<=.16)jumpBuffer=.18;
+  return
+ }
  if(swing>0){
   const a=p.below&&targets().find(e=>e.pulse)?.pulse;
-  if(!a||a.passed||arrival(a)>.52)return;
+  if(!a||a.passed||arrival(a)>.52){if(swing<=.14)jumpBuffer=.18;return}
   strike=false;swing=0
  }
  blockHeldPlunge=p.below&&targets().some(e=>e.pulse&&!e.pulse.passed)&&(pressHit||!!held.KeyJ);
- airborne=true;rise=7.45;queued=0;
+ airborne=true;rise=7.45;queued=jumpBuffer=0;
 }
 function gravity(dt){
  landing=Math.max(0,landing-dt);
@@ -1693,7 +1698,10 @@ function halt(){
  altitude=rise=landing=0;airborne=plunge=false;wave=null;
  motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
- joy=[0,0];held={};runHeld=pressHit=false;lock=null;
+ lock=null;releaseInputs()
+}
+function releaseInputs(){
+ joy=[0,0];held={};runHeld=pressHit=false;queued=jumpBuffer=0;
  if(typeof touches!=='undefined')touches.clear()
  $('stick').style.transform='';$('pad').removeAttribute('style')
 }
@@ -1765,6 +1773,10 @@ function solid(a){
 function impulse(a,from,power){
  const d=dist(a,from)||1,x=(a.x-from.x)*power/d,z=(a.z-from.z)*power/d;
  if(a===p){impulseX=x;impulseZ=z}else{a.kx=x;a.kz=z}
+}
+function movementInput(){
+ let x=joy[0]+(+!!held.KeyD)-(+!!held.KeyA)+(+!!held.ArrowRight)-(+!!held.ArrowLeft),z=joy[1]+(+!!held.KeyS)-(+!!held.KeyW)+(+!!held.ArrowDown)-(+!!held.ArrowUp),l=Math.max(1,Math.hypot(x,z)),vx=(x*cos(angle)+z*sin(angle))/l,vz=(z*cos(angle)-x*sin(angle))/l;
+ return [vx,vz]
 }
 function steer(vx,vz,dt){
  const sprint=held.ShiftLeft||held.ShiftRight||runHeld;
@@ -1914,7 +1926,8 @@ function combat(k){if(room)return;
  if(k==='dodge'){if(dash<=0&&p.mp>=13){if(guard<=0&&p.talk&&inv<=0&&(targets().some(a=>!a.ranged&&!a.volley&&a.freeze<=0&&a.wind>0&&a.wind<=.24&&dist(p,a.mark)<(a.boss?2.6:1.65))||bolts.some(a=>!a.ally&&dist(p,a)<1.55&&(p.x-a.x)*a.vx+(p.z-a.z)*a.vz>0))){
    focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);tell('Вчасний ривок · наступний удар +50%')
   }
-  swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;let len=Math.hypot(speedX,speedZ);dx=len>1?speedX/len:-sin(p.rot);dz=len>1?speedZ/len:-cos(p.rot)}return}
+  swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;const [ux,uz]=movementInput(),mag=Math.hypot(ux,uz),len=Math.hypot(speedX,speedZ);
+  dx=mag>.12?ux/mag:len>1?speedX/len:-sin(p.rot);dz=mag>.12?uz/mag:len>1?speedZ/len:-cos(p.rot)}return}
  let e=lock&&!lock.hidden?lock:find(),d=e?dist(p,e):Infinity;
  if(k==='hit'&&guard<=0&&(cd>0||dash>.45)){if(cd<.16)queued=.17;return}
  if(k==='hit'&&cd<=0&&guard<=0){
@@ -1980,7 +1993,11 @@ function move(dt){
  for(let a of effects)a.age+=dt;
  effects=effects.filter(a=>a.age<.78);cd-=dt;spell-=dt;inv-=dt;dash-=dt;swing-=dt;warning-=dt;notice-=dt;
  p.mp=Math.min(100,p.mp+dt*(p.charm==="bell"?6:0)+dt*((p.house==='Полин'?17:10)+(p.folio===3?3:0)));
- let x=joy[0]+(+!!held.KeyD)-(+!!held.KeyA)+(+!!held.ArrowRight)-(+!!held.ArrowLeft),z=joy[1]+(+!!held.KeyS)-(+!!held.KeyW)+(+!!held.ArrowDown)-(+!!held.ArrowUp),l=Math.max(1,Math.hypot(x,z)),vx=(x*cos(angle)+z*sin(angle))/l,vz=(z*cos(angle)-x*sin(angle))/l;
+ if(jumpBuffer>0){
+  jumpBuffer-=dt;
+  if(landing<=0&&dash<=.45&&guard<=0&&swing<=0)leap()
+ }
+ const [vx,vz]=movementInput();
  steer(vx,vz,dt);gravity(dt);stepGust(dt);
  if(room)return;
  if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&inv<=0){
@@ -2316,7 +2333,7 @@ function paint(){
  $('mana').value=p.mp;$('health').value=p.hp;$('use').hidden=!near||airborne;
  if(near)$('use').textContent=(navigator.maxTouchPoints?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
- $('jump').disabled=airborne||landing>0||dash>.45||guard>0||(swing>0&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
+ $('jump').disabled=airborne||landing>.16||dash>.61||guard>.16||(swing>.14&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
  const hit=$('hit'),caption=airborne?'Згори · J':'Удар · J';
  if(hit.textContent!==caption)hit.textContent=caption;
  hit.classList.toggle('plunge',airborne);
@@ -2352,7 +2369,9 @@ $('fx').onpointerdown=e=>{if(paused)return;if(e.pointerType==='mouse'&&e.button=
  if(joypad){let pad=$('pad');let r=(pad.offsetWidth||106)/2;
  pad.style.left=(e.clientX-r)+'px';pad.style.top=(e.clientY-r)+'px';pad.style.transform='none';pad.style.bottom='auto'}touches.set(e.pointerId,{ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
 $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
- if(a.joypad){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)>8)a.drag=true;let x=e.clientX-a.x,z=e.clientY-a.y,l=Math.max(42,Math.hypot(x,z));joy=[x/l,z/l];$('stick').style.transform='translate('+joy[0]*34+'px,'+joy[1]*34+'px)'}
+ if(a.joypad){let x=e.clientX-a.ox,z=e.clientY-a.oy,l=Math.hypot(x,z);
+ if(l>8)a.drag=true;
+ const k=l>6?Math.min(1,(l-6)/36)/l:0;joy=[x*k,z*k];$('stick').style.transform='translate('+joy[0]*34+'px,'+joy[1]*34+'px)'}
  else{if(!a.drag){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)<5)return;a.drag=true}lock=null;angle-=(e.clientX-a.x)*.0055*sensitivity[settings.turn];look=clamp(look+(e.clientY-a.y)*.00086*sensitivity[settings.turn]*(settings.vertical?-1:1),-.13,.115);a.x=e.clientX;a.y=e.clientY}};
 $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);if(tap&&e.type==='pointerup'&&e.pointerType==='mouse'&&e.button===0&&!tap.drag&&p.talk)combat('hit');if(tap&&!tap.drag&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<9&&e.type==='pointerup'&&e.pointerType==='touch'&&!paused&&p.talk&&!room){
  let chosen=hitAreas.filter(a=>!a.e.hidden&&Math.abs(e.clientX-a.x)<=a.r&&e.clientY>=a.y-18&&e.clientY<=a.foot).sort((a,b)=>a.d-b.d)[0];
@@ -2371,8 +2390,11 @@ onkeydown=e=>{
  if(draft&&!e.repeat&&(e.code==='KeyP'||e.code==='Escape'))return resume();
  if(!paused&&!e.repeat&&e.code==='KeyP')return talents();
  if(journalOpen&&!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))return resume();
- if(paused)return;if(e.code==='KeyM'&&!e.repeat)return journal();held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
-onkeyup=e=>delete held[e.code];onblur=()=>{touches.clear();menu()};
+ if(paused)return;
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault?.();
+ if(e.code==='KeyM'&&!e.repeat)return journal();held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
+onkeyup=e=>delete held[e.code];onblur=()=>{releaseInputs();menu()};
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden)window.onblur()});
 $('gust').onpointerdown=e=>{e.preventDefault();castGust()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
 $('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
