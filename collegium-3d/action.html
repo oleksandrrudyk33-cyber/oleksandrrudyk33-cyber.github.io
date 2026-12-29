@@ -485,7 +485,111 @@ function shield(e){
 }
 let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},paused=true,joy=[0,0],ticks=0,notice=0,last=0,combo=0,swing=0,cd=0,spell=0,inv=0,dash=0,dx=0,dz=0,angle=0,walk=0,near,warning=0;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
-function save(){try{localStorage.setItem(key,JSON.stringify(p))}catch{tell('Браузер не дозволив зберегти гру')}}
+const slotKey=n=>n===1?key:key+'.slot'+n;
+let slot=1,storageMessage='',knownSave=null;
+function readText(k){
+ try{return localStorage.getItem(k)??null}catch{storageMessage='Немає доступу до сховища. Прогрес діє лише на цій сторінці.';return null}
+}
+function validState(raw){
+ try{
+  const a=JSON.parse(raw);
+  if(!a||!Number.isInteger(a.i)||!chapters[a.i]||!Number.isInteger(a.level)||a.level<1)return null;
+  if(!['hp','mp','xp','coins','sy','pots','herbs','atk','crafted'].every(k=>a[k]==null||Number.isFinite(a[k])&&a[k]>=0))return null;
+  if(!Array.isArray(a.done)||!Array.isArray(a.dead)||!Number.isFinite(a.hp)||!Number.isFinite(a.mp))return null;
+  if(a.vault&&(!Array.isArray(a.vault.dead)||!Array.isArray(a.vault.lit)))return null;
+  if(a.end!=null&&![0,1,2].includes(a.end))return null;
+  if(a.items&&!Array.isArray(a.items))return null;
+  if(a.folio!=null&&![0,1,2,3].includes(a.folio))return null;
+  if(a.errand!=null&&![0,1,2,3,4].includes(a.errand))return null;
+  if(a.crateChapter===a.i&&(!Array.isArray(a.crateLife)||a.crateLife.length!==4))delete a.crateChapter;
+  a.items=(a.items||[]).filter(id=>Object.hasOwn(gear,id));
+  a.house=['Верба','Вовк','Полин','Грім'].includes(a.house)?a.house:'';
+  for(let k of ['xp','coins','sy','pots','herbs','atk','crafted'])a[k]??=0;
+  if(!a.hp)a.hp=100;
+  return a
+ }catch{return null}
+}
+function readSlot(n){
+ const raw=readText(slotKey(n)),state=validState(raw),backup=validState(readText(slotKey(n)+'.backup'));
+ return {raw,state,backup}
+}
+function remember(n){
+ slot=n;
+ try{localStorage.setItem(key+'.active',String(n))}catch{}
+}
+function save(){
+ const k=slotKey(slot);
+ try{
+  let prev=readText(k);
+  if(prev!==knownSave&&prev!==null){
+   storageMessage='Цю подорож змінили в іншій вкладці. Збережи копію в паузі.';
+   tell(storageMessage);return false
+  }
+  const value=JSON.stringify(p);
+  if(prev!==value){
+   if(validState(prev))localStorage.setItem(k+'.backup',prev);
+   localStorage.setItem(k,value);knownSave=value
+  }
+  storageMessage='';return true
+ }catch{storageMessage='Не вдалося зберегти прогрес у браузері.';tell(storageMessage);return false}
+}
+function summary(a){
+ return (a.f?'Учениця':'Учень')+' · '+(a.end!=null?endings[a.end][0]:a.below?'Дві чаші':chapters[a.i][0])+' · рів. '+a.level
+}
+function loadSlot(n,record){
+ let current=readSlot(n);
+ if(record.raw!==current.raw)return slots();
+ let state=current.state||current.backup;
+ if(!state)return slots();
+ remember(n);knownSave=current.raw;p=state;enter();
+ if(!current.state)save();
+ if(p.end!=null)finish(p.end);else resume()
+}
+function chooseHero(n,record){
+ const begin=f=>{
+  if(readSlot(n).raw!==record.raw)return slots();
+  remember(n);knownSave=record.raw;fresh(f)
+ };
+ modal('Хто почує вітер?', 'Подорож '+n+' · обери персонажа.',[
+ ['Учениця',()=>begin(true)],['Учень',()=>begin(false)],['Назад',start]])
+}
+function slotAction(n){
+ const record=readSlot(n),a=record.state||record.backup;
+ if(!a&&!record.raw)return chooseHero(n,record);
+ let buttons=[];
+ if(a)buttons.push([record.state?'Продовжити':'Відновити копію',()=>loadSlot(n,record)]);
+ if(record.state&&record.backup)buttons.push(['Попереднє збереження',()=>modal('Відновити копію?',summary(record.backup)+'<br>Поточний стан залишиться як попередня копія.',[
+  ['Відновити',()=>{
+   if(record.raw!==readSlot(n).raw)return slots();
+   knownSave=record.raw;remember(n);p=record.backup;enter();save();
+   if(p.end!=null)finish(p.end);else resume()
+  }],['Скасувати',slots]])]);
+ buttons.push(['Почати заново',()=>modal('Замінити подорож '+n+'?','Після вибору героя поточне проходження в цьому місці буде замінено.',[
+  ['Обрати героя',()=>chooseHero(n,record)],['Скасувати',slots]])],['Назад',slots]);
+ modal('Подорож '+n,a?summary(a)+'<br>День '+chapters[a.i][5]+' · склади '+a.sy+'/7 · монети '+a.coins:'Збереження пошкоджено.',buttons)
+}
+function slots(){
+ let choices=[1,2,3].map(n=>{
+  const {raw,state,backup}=readSlot(n);
+  return [n+' · '+(state?summary(state):backup?'Є резервна копія':raw?'Пошкоджено':'Вільне місце'),()=>slotAction(n)]
+ });
+ modal('Твої подорожі','Кожна подорож має окремий прогрес. Збереження доступні в цьому браузері на цьому пристрої.',[...choices,['До початку',start]])
+}
+function saveCopy(){
+ const choices=[1,2,3].filter(n=>n!==slot).map(n=>{
+  const old=readSlot(n);
+  const copy=()=>{
+   if(readSlot(n).raw!==old.raw)return saveCopy();
+   const from=slot,wasKnown=knownSave;knownSave=old.raw;slot=n;
+   if(save()){remember(n);resume();tell('Активна подорож · '+n)}
+   else{slot=from;knownSave=wasKnown;menuAfterError()}
+  };
+  return [n+' · '+(old.state?summary(old.state):old.raw||old.backup?'Зайнято':'Вільне місце'),old.raw||old.backup?()=>modal('Замінити подорож '+n+'?', 'Це місце вже зайняте. Оригінал подорожі '+slot+' залишиться у своєму місці.',[['Зберегти сюди',copy],['Скасувати',saveCopy]]):copy]
+ });
+ modal('Зберегти копію','Зараз активна подорож '+slot+'. Після копіювання ти продовжиш у новому місці.',[...choices,['До гри',resume]])
+}
+function menuAfterError(){modal('Збереження призупинено',storageMessage,[['Зберегти копію',saveCopy],['До гри',resume]])}
+
 function tell(s){$('msg').textContent=s;notice=2}
 function resume(){draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
 let journalOpen=false;
@@ -495,10 +599,17 @@ function modal(title,desc,items){draft=null;journalOpen=false;halt();
  for(let [label,fn] of items){let b=document.createElement('button');b.textContent=label;b.onclick=fn;el.append(b)}
 }
 function start(){$("ui").hidden=true;
- let old;try{old=JSON.parse(localStorage.getItem(key))}catch{}
- let opts=[];if(old)opts.push(['Продовжити · '+(old.below?'Підземелля':chapters[old.i][0]),()=>{p=old;enter();if(p.end!=null)finish(p.end);else resume()}]);
- opts.push(['Нова подорож',()=>modal('Хто почує вітер?',old?'Нова подорож замінить збереження екшен-кампанії.':'Залиш старий світ за брамою.',[['Учениця',()=>fresh(true)],['Учень',()=>fresh(false)],['Назад',start]])]);
- modal('Ім’я вітру','13 розділів і підземелля «Дві чаші» · після розмови шукай блакитний люк ліворуч від входу.<br>Рух — WASD або ліва частина екрана. Огляд — веди пальцем справа або тягни мишею. Біг — Shift. Стрибок — C. У повітрі натисни «Удар», щоб вразити тіні навколо себе. Клік мишею — удар, права кнопка — захист. Ривок за мить до влучання дає +50% до наступного удару. Q — взяти ворога в приціл або відпустити. T — наступна ціль. На телефоні торкнися ворога або натисни ↻. E — взаємодія. Ящики захищають від пострілів. Із дощок можна заробити 12 монет у майстерні ліворуч від входу. Праворуч — лавка. P або дотик до шкали здоров’я — таланти. I — спорядження. M або натискання на завдання — журнал і карта. Коли з’явиться блакитна підказка, натисни «Стань» для контрудару. У бою герой сам повертається до найближчої цілі.',opts);
+ const active=Number(readText(key+'.active'));
+ slot=[1,2,3].includes(active)?active:1;
+ const n=slot,record=readSlot(n),old=record.state||record.backup;
+ let opts=[];
+ if(old)opts.push([(record.state?'Продовжити':'Відновити')+' · '+summary(old),()=>loadSlot(n,record)]);
+ opts.push(['Нова подорож',()=>{
+  const empty=[1,2,3].find(j=>{let r=readSlot(j);return !r.raw&&!r.backup});
+  if(!empty)return slots();
+  chooseHero(empty,readSlot(empty))
+ }],['Твої подорожі · 3 місця',slots]);
+ modal('Ім’я вітру',(storageMessage?storageMessage+'<br>':'')+'13 розділів і підземелля «Дві чаші» · після розмови шукай блакитний люк ліворуч від входу.<br>Рух — WASD або ліва частина екрана. Огляд — веди пальцем справа або тягни мишею. Біг — Shift. Стрибок — C. У повітрі натисни «Удар», щоб вразити тіні навколо себе. Клік мишею — удар, права кнопка — захист. Ривок за мить до влучання дає +50% до наступного удару. Q — взяти ворога в приціл або відпустити. T — наступна ціль. На телефоні торкнися ворога або натисни ↻. E — взаємодія. Ящики захищають від пострілів. Із дощок можна заробити 12 монет у майстерні ліворуч від входу. Праворуч — лавка. P або дотик до шкали здоров’я — таланти. I — спорядження. M або натискання на завдання — журнал і карта. Коли з’явиться блакитна підказка, натисни «Стань» для контрудару. У бою герой сам повертається до найближчої цілі.',opts);
  $('panel').insertAdjacentHTML('beforeend','<a href="./?v=4">Класична історія · попередні збереження</a>')
 }
 function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();save();resume()}
@@ -1606,7 +1717,7 @@ function interact(){
 }
 function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;save();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
 function clear(){return p.talk&&sites.every(a=>a.hidden)&&!targets().length}
-function menu(){if(paused)return;save();modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br>C — стрибок через постріл. У підземеллі стрибай на блакитний сигнал хвилі, щоб послабити вартового на 1,8 с. У повітрі J — удар при приземленні за 16 сили.<br>J — клинок, K — Світи, L або пробіл — ривок, H — зілля, F — Стань. Shift — біг, Q — приціл, T або ↻ — наступна ціль, Shift + T — попередня, колесо — відстань камери. Утримуй удар для серії. Щит блокує 0,72 с. Вчасний захист оглушує нападника й повертає 18 сили. Ховайся за ящиками від пострілів. Розбий ящик трьома ударами або одним ударом згори. За дві дошки в майстерні дають 12 монет. На ринку Ярема купує дошки зліва, Зоряна — трави справа. За тіні отримуєш трави для майстерні біля входу.<br>Автозбереження після дій. Після завантаження ти з’явишся біля входу.',[['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),['До титульного екрана',start]])}
+function menu(){if(paused)return;if(!save())return menuAfterError();modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br>C — стрибок через постріл. У підземеллі стрибай на блакитний сигнал хвилі, щоб послабити вартового на 1,8 с. У повітрі J — удар при приземленні за 16 сили.<br>J — клинок, K — Світи, L або пробіл — ривок, H — зілля, F — Стань. Shift — біг, Q — приціл, T або ↻ — наступна ціль, Shift + T — попередня, колесо — відстань камери. Утримуй удар для серії. Щит блокує 0,72 с. Вчасний захист оглушує нападника й повертає 18 сили. Ховайся за ящиками від пострілів. Розбий ящик трьома ударами або одним ударом згори. За дві дошки в майстерні дають 12 монет. На ринку Ярема купує дошки зліва, Зоряна — трави справа. За тіні отримуєш трави для майстерні біля входу.<br>Автозбереження після дій. Після завантаження ти з’явишся біля входу.',[['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),['Зберегти копію · зараз №'+slot,saveCopy],['До титульного екрана',start]])}
 function move(dt){
  ticks+=dt;focusTime-=dt;bonus-=dt;recoil-=dt;queued-=dt;
  for(let a of motes){a.age+=dt;a.vy-=14*dt;a.x+=a.vx*dt;a.z+=a.vz*dt;a.y+=a.vy*dt}
