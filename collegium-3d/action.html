@@ -194,9 +194,54 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
 #ui.indoor #run{display:none}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
-<div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
+<div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Захист · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
 <div id="overlay"><article id="panel"></article></div>
 <script>
+// Solve the elbow and knee positions in the hero's local frame.
+function enemyMotion(e){
+ const charge=e.wind>0?clamp(1-e.wind/e.total,0,1):0;
+ const after=clamp((e.follow||0)/.36,0,1);
+ const ease=t=>t*t*(3-2*t);
+ const reload=ease(after);
+ const draw=ease(Math.min(1,charge*1.35)),release=ease(clamp((charge-.76)/.24,0,1));
+ const cock=draw*(1-release),drive=release+reload;
+ const ranged=e.ranged||e.volley;
+ const angle=ranged?-.35*cock+.67*drive:-.82*cock+1.68*drive;
+ const k=e.boss?1.55:1;
+ return {c:cos(angle),s:sin(angle),y:(.43*cock+.17*drive)*k,z:(.16*cock-.28*drive)*k,k,lean:.19*drive-.086*cock}
+}
+function limbPose(sway,step,dip,inspect,weapon,body,rotation){
+ const bones=[];
+ function joint(a,b,l,pole){
+  const delta=b.map((v,i)=>v-a[i]),len=Math.hypot(...delta)||.001;
+  const axis=delta.map(v=>v/len),dot=axis.reduce((r,v,i)=>r+v*pole[i],0);
+  const perp=pole.map((v,i)=>v-dot*axis[i]);
+  const reach=Math.sqrt(Math.max(.00005,l*l-len*len*.25))/(Math.hypot(...perp)||1);
+  return a.map((v,i)=>v+delta[i]*.5+reach*perp[i])
+ }
+ function link(a,b){
+  const [x,y,z]=b.map((v,i)=>v-a[i]),l=Math.hypot(x,y,z)||1;
+  const t=Math.hypot(y,z)||1;
+  bones.push([a[0],a[1],a[2],x,y,z,-t/l,x*y/(l*t),x*z/(l*t),0,-z/t,y/t])
+ }
+ const height=inspect?0:body.y-altitude;
+ const rx=weapon.x-(inspect?0:body.x),rz=weapon.z-(inspect?0:body.z);
+ const hand=[rx*cos(rotation)-rz*sin(rotation),weapon.y-(inspect?0:body.y),rx*sin(rotation)+rz*cos(rotation)];
+ const flight=!inspect&&airborne,block=!inspect&&guard>0;
+ for(const s of [-1,1]){
+  const shoulder=[s*.24,1.394,0];
+  const wrist=s>0?hand:block?[-.13,1.245,-.46]:flight?[-.51,1.16,.108]:[-.296,.91+.066*Math.abs(step),-.059+step*.48];
+  const elbow=joint(shoulder,wrist,.304,[s*.46,-.46,1]);
+  link(shoulder,elbow);link(elbow,wrist);
+  const hip=[.111*s,.84,0],stride=s*step;
+  const lift=flight?(s===1?.31:.14):.135*Math.max(0,-s*sway);
+  const ankle=[s*(block?.184:.121),.124-height+lift,flight?(s===1?-.245:.242):stride*.62+(block?s*.14:0)];
+  const knee=joint(hip,ankle,.394,[s*.14,0,-1]);
+  link(hip,knee);link(knee,ankle);
+  link(ankle,[ankle[0],ankle[1]+1,ankle[2]])
+ }
+ return bones
+}
 function courtyard(canvas,objects,inspect=false){
 const ctx=canvas.getContext('2d',{alpha:false});
 const {cos,sin,abs,min,max,ceil,floor,PI}=Math;
@@ -274,7 +319,7 @@ for(let index=!inspect&&gpu?0:1;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({joint:objects[index][10],material:h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky;
 function tri(q,a,b,c,col){
@@ -327,7 +372,7 @@ return function draw(state,width,height){
  const bendFactor=inspect?0:lean()*.31,dip=inspect?0:bodyDip(),bob=.018*sin(3*ticks)+abs(step)*.046;
  const poseWeapon={dir:-.95,x:.31,z:-.3,y:.94},poseHero={x:0,z:0};
  const tilt=inspect?(p.weapon==='staff'?1.15:.42):pBlade.tilt||0,ct=cos(tilt),st=sin(tilt);
- const arm=inspect?.31:guard>0?1.23:swing>0?1:.31,caArm=cos(arm),saArm=sin(arm);
+ const rig=inspect==='speaker'?[]:limbPose(inspect?0:walkWeight*cos(walk),step,dip,inspect,inspect?poseWeapon:pBlade,mainBody,rot);
  for(const part of parts){
   let {id,V,Q,T,colors,P,r,rgb}=part;
   let entity=part.actor;
@@ -354,9 +399,11 @@ return function draw(state,width,height){
   if(id<0&&!entity&&(d+r<.1||abs((P[0]-camX)*cu-(P[2]-camZ)*su)>d*W/(2*F)+r*2))continue;
   if(part.foliage==='grass'&&d>(settings.quality===0?8:16))continue;
   let breeze=part.foliage?sin(1.9*ticks+P[2]*.84+P[0]*.6)+.34*sin(3.4*ticks+P[0]):0;
-  let leg=id>=0&&id%5<3&&id<10?step*(id<5?1:-1):0;
+  if(id>=0&&id<10)continue;
+  const bone=part.bone!=null?rig[part.bone]:null;
   const pose=inspect?(entity===pBlade?poseWeapon:poseHero):entity;
-  const ca=cos(pose?.dir||0),sa=sin(pose?.dir||0),cl=cos(leg),sl=sin(leg),lift=entity?.max?.042*sin(ticks*3+entity.n):0;
+  const ca=cos(pose?.dir||0),sa=sin(pose?.dir||0),lift=entity?.max?.042*sin(ticks*3+entity.n):0;
+  const attack=entity?.max&&(entity.wind>0||entity.follow>0)?enemyMotion(entity):null;
   const stride=part.joint===2?.37*sin(ticks*3.3):part.joint?part.joint*.65*fox.walk*sin(fox.pace):0;
   if(gpu&&!inspect&&!entity&&id<0&&!part.foliage){
    gpu.mesh(V,T,winter&&part.h==='1c3933'?0xc8d6e4:rgb,part.material);
@@ -371,11 +418,29 @@ return function draw(state,width,height){
     else{z+=stride*(.47-y);y+=Math.max(0,-stride)*.123}
    }
    if(entity){
+    if(bone){
+     const a=x,b=y;
+     x=bone[0]+bone[3]*b+bone[6]*a;
+     y=bone[1]+bone[4]*b+bone[7]*a+bone[10]*z;
+     z=bone[2]+bone[5]*b+bone[8]*a+bone[11]*z
+    }
     if(entity===pBlade){let a=y*ct-z*st;z=y*st+z*ct;y=a}
     if(entity.max){
      y+=lift;
      if(entity.pulse?.wait>0&&Math.abs(x)>.47&&y<2.7)y+=.42*(1-entity.pulse.wait/pulseWindup);
-     if(entity.wind>0&&x>.32){z-=.2;y+=.22}
+     if(attack){
+      const k=attack.k;
+      if(part.attack){
+       const pivot=(entity.ranged?.32:.46)*k;
+       const a=y-.85*k,b=z+pivot;
+       y=.85*k+a*attack.c+b*attack.s+attack.y;
+       z=-pivot+b*attack.c-a*attack.s+attack.z
+      }else if(x>.24*k&&y<1.51*k&&z<.1*k){
+       const armWeight=clamp((1.47*k-y)/(.63*k),0,1);
+       z+=attack.z*armWeight;y+=attack.y*armWeight
+      }
+      z-=attack.lean*max(0.,y-.3*k)
+     }
      if(entity.sentry&&entity.stagger>0&&['c08e45','194456','d6ac5f','f6d886'].includes(part.h)){x-=.33;y-=.4;z+=.32}
      if(entity.flash>0)z+=.13
     }
@@ -384,17 +449,14 @@ return function draw(state,width,height){
    }
    if(id>=0){
     z-=12;
-    if(leg){let a=y-.84;y=.84+a*cl-z*sl;z=a*sl+z*cl}
+    
     if(id===13){
      let v=max(0,1.42-y);z+=v*(.022*sin(ticks*4+8*x)+abs(step)*.12);x+=v*.025*sin(ticks*3+y)
     }
-    if(id===3||id===4)z+=step*(1.52-y);
-    if(id===8||id===9){
-     let original=y-1.45;y=1.45+original*caArm-z*saArm;z=original*saArm+z*caArm}
     if(!inspect)y+=altitude+dip*min(1,y/.8);if(id>9)y+=bob;
     let tmpLocal=x,tmp=x*cx+z*sx;x=px+tmp;z=pz+z*cx-tmpLocal*sx;
     
-    if(id===8||id===9){y+=.035;z-=cx*.15;x-=sx*.15}
+    
    }
    if(id>=0||entity===mainBody||entity===pBlade){
     let bend=bendFactor*max(0,y-.35);x+=dx*bend;z+=dz*bend
@@ -407,7 +469,11 @@ return function draw(state,width,height){
   let fog=min(.60,max(0,(d-6)*.012)),light=inspect?1.12:slot===2?.64:1;
   if(winter&&part.h==='1c3933')rgb=0xc8d6e4;
   if(!inspect&&gpu){
-   if(entity?.wind>0)rgb=0xaa5137;
+   if(entity?.wind>0&&!part.attack&&entity.freeze<=0){
+    const f=entity.wind<.39?.42:.24,col=entity.wind<.39?0x68cfff:0xff3a10;
+    const channel=n=>Math.round(((rgb>>n)&255)*(1-f)+((col>>n)&255)*f);
+    rgb=(channel(16)<<16)|(channel(8)<<8)|channel(0)
+   }
    gpu.mesh(Q,T,rgb,part.material);continue
   }
   let red=rgb>>16,green=rgb>>8&255,blue=rgb&255;
@@ -1003,7 +1069,7 @@ function burst(a,text,color){effects.push({x:a.x,z:a.z,age:0,text,color})}
 function shield(e){
  if(guard<=0)return false;
  if(guard>.32){scoreLesson(3);p.mp=Math.min(100,p.mp+18);guardCD=.45;
-  if(e&&!e.hidden){e.freeze=1.4;e.wind=0;hurt(e,12+2*p.level,3)}
+  if(e&&!e.hidden){e.freeze=1.4;e.wind=0;e.follow=0;hurt(e,12+2*p.level,3)}
   scatter(p,'#adfbff',22);burst(p,'Відбиття +18','#99f8ff')
  }else burst(p,'Захист','#9deaff');
  return true
@@ -1240,7 +1306,7 @@ function resetRival(){
  let e=enemies[0];
  e.x=0;e.z=training.j===1?-4:training.j>=3?.49:0;
  e.dir=Math.PI;e.freeze=0;e.flash=0;e.wind=0;e.cool=1.15;e.kx=e.kz=0;
- e.hp=e.max=100;
+ e.hp=e.max=100;e.follow=0;
  selectEnemy(e)
 }
 function leaveLesson(success=false){
@@ -1620,6 +1686,49 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  let unit=[[1,0,0],[0,1,0],[0,0,1]];
  function shape(kind,color,x,y,z,size,actor){list.push([kind,color,...unit,[x,y,z],size,actor])}
  const box=(...a)=>shape('BoxMesh',...a),cyl=(...a)=>shape('CylinderMesh',...a);
+ if(zone==='campus'){
+  // Stone bridge and the lower gate, seen when looking back from the courtyard.
+  const slate='44495a',edge='958571',oak='533427',gold='c69850';
+  for(let j=0;j<14;j++){
+   let z=14+j;
+   box(j%2?'706968':'796e64',0,.008,z,[5.8,.074,.994]);
+   for(const s of [-1,1]){
+    box('626068',s*2.96,.42,z,[.41,.84,1.005]);
+    box(edge,s*2.96,.87,z,[.52,.12,1.004]);
+    if(j%4===0){
+     box(oak,s*2.96,1.14,z,[.28,.58,.28]);
+     box('ffc475',s*2.96,1.72,z,[.38,.59,.38]);
+     cyl(slate,s*2.96,2.12,z,[.41,.055,.29])
+    }
+   }
+  }
+  for(let s of [-1,1]){
+   box('676169',s*8,1.84,18.2,[8.35,3.68,.92]);
+   box(edge,s*8,3.76,18.2,[8.5,.18,1.15]);
+   for(let j=0;j<6;j++)box('797073',s*(5.45+1.08*j),4.04,18.2,[.71,.52,.97]);
+   const x=s*3.82;
+   cyl('6b6465',x,3.28,18.4,[1.66,1.52,6.56]);
+   for(const y of [.43,3.44,6.32])cyl(edge,x,y,18.4,[1.735,1.735,.18]);
+   cyl(slate,x,8.02,18.4,[2.02,.16,3.14]);cyl(gold,x,9.96,18.4,[.062,.042,1.65]);
+   oval(gold,x,10.79,18.4,.2,.24,.2);
+   shape('Cloth','344e82',x,10.6,18.4,[[0,0,0],[s*1.58,-.24,.05],[0,-.68,0]]);
+   for(let n=-1;n<=1;n++){
+    let a=n*.81,dx=sin(a),dz=-cos(a);
+    list.push(['BoxMesh','ffc475',[cos(a),0,sin(a)],[0,1,0],[-sin(a),0,cos(a)],[x+dx*1.57,4.95,18.4+dz*1.57],[.36,.96,.14]])
+   }
+   for(let j=0;j<7;j++){
+    const x=s*(2.05+j*.62),z=27+j*.88;
+    for(let k=0;k<3;k++)cyl(k===0?'173733':'224a43',x,2+k*1.77,z,[1.86-k*.3,.04,4.45-k*.48])
+   }
+  }
+  box('776d69',0,5.28,18.53,[6.34,2.14,1.64]);
+  box(slate,0,6.38,18.53,[6.38,.33,1.84]);
+  box('263f69',0,5.34,17.65,[1.42,1.71,.13]);
+  for(let j=0;j<8;j++){
+   const a=j*Math.PI*.25;
+   list.push(['BoxMesh',gold,[cos(a),sin(a),0],[-sin(a),cos(a),0],[0,0,1],[sin(a)*.37,5.34-cos(a)*.37,17.55],[.096,.5,.052]])
+  }
+ }
  if(p.below){
   list=[models[0]];
   // Slate tiles, brass inlay, a vaulted ceiling and recessed lanterns.
@@ -2025,6 +2134,26 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  });
  mainBody={x:0,z:0};
  function heroDetails(female){
+  for(const s of [0,5]){
+   const segment=(b,col,y,w,h,d,z=0)=>{
+    oval(col,0,y,z,w,h,d,mainBody);list[list.length-1][11]=s+b
+   };
+   segment(0,'243856',.50,.196,1.34,.20);
+   segment(0,'425274',.86,.173,.39,.17);
+   segment(1,'2e4461',.32,.164,.96,.17);
+   segment(1,'68412d',.66,.151,.61,.15);
+   segment(1,'c7955b',.48,.16,.134,.16);
+   segment(1,'d4a653',.85,.146,.114,.146);
+   segment(1,'563022',1,.136,.52,.153);
+   segment(2,'242335',.5,.192,1.31,.203);
+   segment(3,'27222d',.17,.182,.66,.197);
+   segment(3,'4c2a1c',.626,.18,.94,.201);
+   segment(3,'815033',.29,.201,.175,.22);
+   segment(3,'b4874e',.34,.195,.069,.21);
+   segment(4,'503023',-.025,.185,.183,.337,.06);
+   segment(4,'291f21',-.083,.19,.063,.354,.063)
+  }
+
   oval('c48761',0,1.621,-.165,.052,.077,.061,mainBody);
   oval('8c4639',0,1.563,-.148,.081,.018,.021,mainBody);
   oval('d6c8aa',0,1.474,-.021,.359,.105,.33,mainBody);
@@ -2382,8 +2511,15 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   box('c08e45',-.26,1.03,-.644,[.047,.94,.026],e);
   box('c08e45',-.26,1.03,-.644,[.79,.046,.026],e)
  }
+ const weaponStart=list.length;
  if(e.ranged){cyl('694126',.49,.98,-.32,[.05,.035,1.91],e);oval('ffc475',.49,2,-.32,.22,.34,.22,e)}
  else{box('abb6ca',.41*k,1.2*k,-.46*k,[.105*k,1.09*k,.08*k],e);box('b18044',.41*k,.85*k,-.46*k,[.4*k,.09*k,.12*k],e)}
+ if(!e.ranged){
+  box('d0bd83',.41*k,1.22*k,-.498*k,[.023*k,.93*k,.014*k],e);
+  oval('d7a962',.41*k,.635*k,-.46*k,.142*k,.136*k,.143*k,e)
+ }
+ oval('392737',.42*k,.84*k,-.42*k,.178*k,.178*k,.19*k,e);
+ for(let j=weaponStart;j<list.length;j++)list[j][12]=true;
  return e});
  let sword={x:0,z:0};pBlade=sword;
  gearParts('basic',()=>{
@@ -2507,7 +2643,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
 paint()
 }
 let drawChoice,pBlade,wardrobeParts,portraitYaw=Math.PI-.34;
-let shoulder=0,followDistance=4.35,hitAreas=[];
+let combatView=0,shoulder=0,followDistance=4.35,hitAreas=[];
 function candidates(){
  return room||!p.talk?[]:targets().filter(e=>dist(p,e)<=14)
 }
@@ -2848,7 +2984,7 @@ function gravity(dt){
  }
 }
 function halt(){
- shoulder=0;followDistance=zoom;hitAreas=[];
+ combatView=shoulder=0;followDistance=zoom;hitAreas=[];
  altitude=rise=landing=0;airborne=plunge=false;wave=null;
  windGuide=null;snowSteps.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
@@ -2969,6 +3105,8 @@ function steer(vx,vz,dt){
   const rx=speaker.x-p.x,rz=speaker.z-p.z,forward=-rx*sin(angle)-rz*cos(angle);
   if(forward>.45)offset=1.27*clamp((3.15-dist(p,speaker))/.93,0,1)*clamp(forward/dist(p,speaker),0,1)
  }
+ const orbit=lock&&!room?Math.asin(Math.min(settings.motion?.49:.746,1.27/Math.max(1,dist(p,lock)))):0;
+ combatView+=(orbit-combatView)*(1-Math.exp(-7*dt));
  shoulder+=((lock?.89:windGuide?.88:offset)-shoulder)*(1-Math.exp(-9*dt));
  followDistance+=(zoom-followDistance)*(1-Math.exp(-10*dt));
  if(lock&&!room){
@@ -3249,6 +3387,7 @@ function move(dt){
  for(let c of crates)c.flash-=dt;
  for(let e of targets()){
   if(e.kx||e.kz){e.x+=e.kx*dt;e.z+=e.kz*dt;e.kx*=Math.exp(-10*dt);e.kz*=Math.exp(-10*dt)}solid(e);e.flash-=dt;e.freeze-=dt;e.cool-=dt;
+  e.follow=Math.max(0,(e.follow||0)-dt);
   if(e.sentry)e.stagger=Math.max(0,e.stagger-dt);
   if(e.lastShadow&&stormStep(e,dt)){if(paused)return;continue}
   if(e.enraged){
@@ -3263,6 +3402,7 @@ function move(dt){
   if(e.wind>0){
    e.wind-=dt;
    if(e.wind<=0){
+    e.follow=.36;
     if(e.ranged||e.volley){
      const theta=Math.atan2(e.mark.x-e.x,e.mark.z-e.z);
      for(let offset of e.volley?[-.5,-.25,0,.25,.5]:[0])bolts.push({x:e.x,z:e.z,vx:sin(theta+offset)*5,vz:cos(theta+offset)*5,t:3,owner:e})
@@ -3315,8 +3455,9 @@ function paint(){
  let w=innerWidth,h=innerHeight;if($('fx').width!==w||$('fx').height!==h){$('fx').width=w;$('fx').height=h}
  ctx.clearRect(0,0,w,h);
  hitAreas=[];let back=followDistance;
- const pivotX=p.x+cos(angle)*shoulder,pivotZ=p.z-sin(angle)*shoulder;
- for(let [v,b,lo,hi] of room?[[pivotX,sin(angle),-5.28,5.28],[pivotZ,cos(angle),-6,8.96]]:[[pivotX,sin(angle),-6,6],[pivotZ,cos(angle),-16.8,15.7]]){
+ const viewYaw=angle+combatView;
+ const pivotX=p.x+cos(viewYaw)*shoulder,pivotZ=p.z-sin(viewYaw)*shoulder;
+ for(let [v,b,lo,hi] of room?[[pivotX,sin(viewYaw),-5.28,5.28],[pivotZ,cos(viewYaw),-6,8.96]]:[[pivotX,sin(viewYaw),-6,6],[pivotZ,cos(viewYaw),-16.8,15.7]]){
   if(Math.abs(b)<.01)continue;
   const limit=((b>0?hi:lo)-v)/b;
   if(limit<back+.35){
@@ -3336,7 +3477,7 @@ function paint(){
  pBlade.x=p.x+.31*cos(p.rot)-reach*sin(p.rot);pBlade.z=p.z-.31*sin(p.rot)-reach*cos(p.rot);
  pBlade.dir=p.rot+(guard>0?1.15:swing>0?arc:p.weapon==='staff'?-.87:-.72);
  pBlade.y=altitude+bodyDip()+ (guard>0?1.26:swing>0?1.16:.955);pBlade.tilt=plunge?-1.16:guard>0?.5:swing>0?-.15+1.6*swing:p.weapon==='staff'?1.16:-.32;
- let c=chapters[p.i],proj=render([p.x,p.z,angle,p.rot,airborne?.55*Math.min(1,altitude*2):.45*walkWeight*sin(walk),back,p.below?2:room?0:c[6],!p.below&&!room&&p.i>=4&&p.i<=6,p.f,0,0,0],w,h);
+ let c=chapters[p.i],proj=render([p.x,p.z,viewYaw,p.rot,airborne?.55*Math.min(1,altitude*2):.45*walkWeight*sin(walk),back,p.below?2:room?0:c[6],!p.below&&!room&&p.i>=4&&p.i<=6,p.f,0,0,0],w,h);
  const tags=[],occupied=[];
  function label(a,txt,y,color='#ffe8ab'){
   let [x,b,d]=proj(a.x,y,a.z);if(d<back-1.1||d>21||x<0||x>w||b>h+10)return;
@@ -3364,10 +3505,13 @@ function paint(){
   }
   ctx.restore()
  }
+ const [heroX,heroY]=proj(p.x,mainBody.y,p.z),unitY=heroY-proj(p.x,mainBody.y+1,p.z)[1];
  function ring(a,r,color,from=0,arc=Math.PI*2,y=.12){
-  ctx.beginPath();let pen=false,segments=r>3?88:36;
+  ctx.beginPath();let pen=false,segments=r>3?112:64;
   for(let i=0;i<=segments;i++){
    let k=from+arc*i/segments,wx=a.x-sin(k)*r,wz=a.z-cos(k)*r,[x,b,d]=proj(wx,y,wz);
+   const localY=(heroY-b)/unitY;
+   if(d>=back&&localY>.04&&localY<1.94&&Math.abs(x-heroX)<unitY*(localY>1.56?.208:.316)){pen=false;continue}
    if(d<.3||p.below&&(Math.abs(wx)>6||wz< -17||wz>16)){pen=false;continue}
    if(pen)ctx.lineTo(x,b);else ctx.moveTo(x,b);
    pen=true
@@ -3600,7 +3744,7 @@ function paint(){
    const dodge=training.j===4,time=dodge?.24:.39;
    danger.classList.toggle('ready',threat.wind<=time);
    danger.textContent=threat.wind<=time?(dodge?'Ривок зараз!':'Захист зараз!'):(dodge?'Готуй ривок':'Готуй захист')
-  }else danger.textContent=(threat.volley?'Віяло · стрибай':threat.ranged?'Постріл · стрибай':ready&&guardCD<=0&&p.mp>=12?'Стань · зараз!':'Удар · вийди з кола')+'  '+threat.wind.toFixed(1)+' с'}
+  }else danger.textContent=(threat.volley?'Віяло · стрибай':threat.ranged?'Постріл · стрибай':ready&&guardCD<=0&&p.mp>=12?'Захист зараз!':'Удар · вийди з кола')+'  '+threat.wind.toFixed(1)+' с'}
  if(shadow?.marks.length){
   const dangerZone=shadow.marks.find(a=>!a.fired&&dist(a,p)<a.r);
   if(dangerZone){
@@ -3622,7 +3766,7 @@ function paint(){
  drawTags();
  $("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
  let [goal,pinned]=route();
- let bearing=Math.atan2(p.x-goal.x,p.z-goal.z)-angle;
+ let bearing=Math.atan2(p.x-goal.x,p.z-goal.z)-viewYaw;
  let arrow=['↑','↖','←','↙','↓','↘','→','↗'][((Math.round(bearing*4/Math.PI)%8)+8)%8];
  let task=p.below?(objective()?'Запали чаші · '+p.vault.lit.length+'/2':clear()?'Відкрий скриню':'Здолай охорону · '+targets().length):room?goal.name:!p.talk?'Розмова · '+c[1]:clear()?'До брами':sites.some(a=>!a.hidden)?'Знайди '+c[3]+' · '+p.done.length+'/'+sites.length:'Розвій тіні · '+targets().length;
  if(pinned)task=pinned;
