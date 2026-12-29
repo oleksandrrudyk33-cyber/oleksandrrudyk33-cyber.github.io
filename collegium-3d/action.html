@@ -84,6 +84,14 @@
 #panel #speaker{float:left;position:static;width:clamp(86px,27vw,128px);margin:9px 15px 7px 0;border:1px solid #998263;border-radius:46% 46% 9px 9px}
 #panel #speaker~button{clear:both}
 @media(max-height:420px){#panel #speaker{width:82px}}
+#panel.heroes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#panel.heroes>*{grid-column:1/-1;margin:0}
+#panel.heroes button.choose{grid-column:auto;background:#132d45;color:#ffe4a4;padding:0 0 13px;overflow:hidden;border-color:#957e54;text-align:center;font-size:18px}
+#panel.heroes button.choose:hover,#panel.heroes button.choose:focus-visible{background:#255274;border-color:#ffc46e}
+#panel.heroes canvas{width:100%;display:block;position:static;margin:0 0 10px;border-radius:0;max-height:40dvh;object-fit:contain;background:#0c1827}
+@media(max-height:490px){#panel.heroes{padding:10px;gap:5px}#panel.heroes h1{font-size:20px}#panel.heroes small{display:none}#panel.heroes button.choose{padding-bottom:6px;font-size:15px}#panel.heroes canvas{margin-bottom:4px;max-height:36dvh}}
+#panel .swatch{display:inline-block;width:18px;height:18px;border:1px solid #ded8bc;border-radius:50%;vertical-align:middle;margin-right:10px}
+#panel button:disabled{opacity:.62}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter id="health" max="100"></meter><meter id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -168,7 +176,8 @@ return function draw(state,width,height){
  }
  F=min(.82*H,1.28*W)*min(1,dist/3.85);Y=(.39+look)*H;if(inspect){F=H*(p.weapon==='staff'?1.38:1.55);Y=H*(p.weapon==='staff' ? .515:.465)}if(!inspect&&gpu)gpu.begin();else{pixels.set(sky);depth.fill(0)}
  if(inspect==='speaker'){F=H*2.6;Y=H*.42}
- const su=sin(yaw),cu=cos(yaw),sx=sin(rot),cx=cos(rot),camX=px+su*dist+cu*(inspect?0:shoulder),camZ=pz+cu*dist-su*(inspect?0:shoulder),camY=inspect==='speaker'?1.57:inspect?1.2:2.76+.29*altitude+(settings.motion?0:Math.max(0,recoil)*.33*sin(87*ticks)+.032*walkWeight*sin(2*walk));
+ if(inspect==='hero'){F=H*1.81;Y=H*.405}
+ const su=sin(yaw),cu=cos(yaw),sx=sin(rot),cx=cos(rot),camX=px+su*dist+cu*(inspect?0:shoulder),camZ=pz+cu*dist-su*(inspect?0:shoulder),camY=inspect==='hero'?1.399:inspect==='speaker'?1.57:inspect?1.2:2.76+.29*altitude+(settings.motion?0:Math.max(0,recoil)*.33*sin(87*ticks)+.032*walkWeight*sin(2*walk));
  function project(x,y,z){x-=camX;z-=camZ;let d=-x*su-z*cu;return [W/2+(x*cu-z*su)*F/d,Y+(camY-y)*F/d,d]}
  const bendFactor=inspect?0:lean()*.31,dip=inspect?0:bodyDip(),bob=.018*sin(3*ticks)+abs(step)*.046;
  const poseWeapon={dir:-.95,x:.31,z:-.3,y:.94},poseHero={x:0,z:0};
@@ -189,7 +198,7 @@ return function draw(state,width,height){
    let along=(entity.x-px)*su+(entity.z-pz)*cu;
    if(along>(entity.crate ? .65:1.4)&&abs((entity.x-px)*cu-(entity.z-pz)*su-shoulder*along/dist)<(entity.crate?1.05:.85))continue
   }
-  if(id===13)rgb=parseInt(houses[p.house]||'1e3453',16);
+  if(id===13)rgb=inspect==='hero'?0x1e3453:parseInt(cloakColor(),16);
   if(entity?.freeze>0)rgb=0x5e9cb1;
 
   if(id>=16&&p.charm)rgb=p.charm==="mail"?0xadc6da:0x8efaff;
@@ -350,6 +359,35 @@ function portrait(){
  }
  el.insertBefore(box,el.querySelector('p'));draw()
 }
+const colorsOfWind=[
+ ['Барви дому','',0],['Карпатська ніч','193576',0],['Дика малина','941f47',1],
+ ['Мідний захід','a54b1a',2],['Річкова хвиля','127377',3],['Бузковий туман','754e99',4],
+ ['Білий попіл','c4cbcf',5],['Чорний камінь','211c2e',6],['Золото майстрів','d99b32',7]
+];
+function validDye(n){
+ return Number.isInteger(n)&&colorsOfWind[n]&&colorsOfWind[n][2]<=p.seals.length?n:0
+}
+function cloakColor(){
+ return colorsOfWind[validDye(p.dye)][1]||houses[p.house]||'1e3453'
+}
+function dyes(){
+ portraitYaw=.24;
+ const next=colorsOfWind.find(v=>v[2]>p.seals.length);
+ const rows=colorsOfWind.map(([name,hex,min],n)=>[name,()=>{
+  if(validDye(n)!==n)return;
+  p.dye=n;save();dyes()
+ }]);
+ modal('Барви плаща','Печатки · '+p.seals.length+'/7. '+(next?'Наступний колір «'+next[0]+'» відкриється за замовлення з Книги ремесел.':'Відкрито всі барви.')+' Плащ не змінює здібності дому.',
+  [['До спорядження',()=>{portraitYaw=Math.PI-.34;equipment()}],...rows]);
+ const buttons=$('panel').querySelectorAll('button');
+ colorsOfWind.forEach(([name,hex,min],n)=>{
+  let b=buttons[n+1],locked=min>p.seals.length;
+  b.disabled=locked;
+  b.innerHTML='<i class="swatch" style="background:#'+(hex||houses[p.house]||'1e3453')+'"></i>'+name+(locked?' · печатки '+min:validDye(p.dye)===n?' ✓':'');
+  b.classList.toggle('track',validDye(p.dye)===n)
+ });
+ portrait()
+}
 function equipment(){
  let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
  lines.push('Печатки ремесел · '+p.seals.length+'/7'+(p.seals.length===7?' · +15 до здоров’я':''));
@@ -360,7 +398,7 @@ function equipment(){
  let items=p.items.map(id=>{
   let [name,info,,slot]=gear[id];return [(p[slot]===id?'Зняти · ':'Взяти · ')+name+' ('+info+')',()=>{p[slot]=p[slot]===id?'':id;save();equipment()}]
  });
- modal('Спорядження',lines.join('<br>')+'<br><br>'+questText(),[...items,['Таланти · вільні очки '+pointsLeft(p.talents),talents],['Продовжити',resume]]);portrait()
+ modal('Спорядження',lines.join('<br>')+'<br><br>'+questText(),[...items,['Барви плаща · '+colorsOfWind[validDye(p.dye)][0],dyes],['Таланти · вільні очки '+pointsLeft(p.talents),talents],['Продовжити',resume]]);portrait()
 }
 function questText(){return ['Майстерня ліворуч від входу. Поговори з Лукою про срібний дзвін.','Срібний дзвін · Корній у лавці зберігає уламок.','Срібний дзвін · з’єднай уламки на ковадлі в майстерні.','Срібний дзвін · віднеси відлитий дзвін Луці.','Срібний дзвін · виконано. Оберіг у спорядженні.'][p.errand]}
 // One commission per craft. Resources are debited only on the final step.
@@ -757,7 +795,15 @@ function chooseHero(n,record){
   remember(n);knownSave=record.raw;fresh(f)
  };
  modal('Хто почує вітер?', 'Подорож '+n+' · обери персонажа.',[
- ['Учениця',()=>begin(true)],['Учень',()=>begin(false)],['Назад',start]])
+ ['Учениця',()=>begin(true)],['Учень',()=>begin(false)],['Назад',start]]);
+ const panel=$('panel');panel.classList.toggle('heroes',true);
+ const rows=panel.querySelectorAll('button');
+ for(let j=0;j<2;j++){
+  const canvas=document.createElement('canvas');
+  drawChoice(canvas,j===0);
+  canvas.setAttribute?.('aria-hidden','true');
+  rows[j].prepend?.(canvas);rows[j].classList.toggle('choose',true)
+ }
 }
 function slotAction(n){
  const record=readSlot(n),a=record.state||record.backup;
@@ -799,7 +845,7 @@ function menuAfterError(){modal('Збереження призупинено',st
 function tell(s){$('msg').textContent=s;notice=2}
 function resume(){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
 let journalOpen=false;
-function modal(title,desc,items){rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;releaseInputs();
+function modal(title,desc,items){$('panel').classList.toggle('heroes',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;releaseInputs();
  paused=true;held={};joy=[0,0];$('stick').style.transform='';$('overlay').hidden=false;
  let el=$('panel');el.scrollTop=0;el.innerHTML='<small>ЛИСОГІРСЬКА КОЛЕГІЯ</small><h1>'+title+'</h1><p>'+desc+'</p>';
  const person=room?keeper:!p.below?npc:null;
@@ -959,7 +1005,7 @@ function sellAt(a){
 }
 function enter(){loadRanks();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
  p.drums=Array.from({length:13},(_,i)=>[1,3].includes(p.drums?.[i])?p.drums[i]:0);
- p.wood??=0;loadGuild();
+ p.wood??=0;loadGuild();p.dye=validDye(p.dye);
  p.vault??={lit:[],dead:[],prize:false};
  if(p.crateChapter!==p.i){p.crateChapter=p.i;p.crateLife=[3,3,3,3]}
 look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=0;near=null;guard=guardCD=chain=0;effects=[];walk=0;
@@ -1328,20 +1374,47 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   return a
  });
  mainBody={x:0,z:0};
+ function heroDetails(female){
+  oval('c48761',0,1.621,-.165,.052,.077,.061,mainBody);
+  oval('8c4639',0,1.563,-.148,.081,.018,.021,mainBody);
+  oval('d6c8aa',0,1.474,-.021,.359,.105,.33,mainBody);
+  cyl('6a402a',0,.976,0,[.23,.24,.101],mainBody);
+  box('d2a658',0,.977,-.211,[.106,.071,.03],mainBody);
+
  for(let s of [-1,1]){
   oval('926c41',s*.249,1.408,0,.201,.15,.39,mainBody);
   oval('caaa66',s*.248,1.404,.13,.15,.098,.19,mainBody);
-  oval('382720',s*.064,1.673,-.152,.048,.022,.027,mainBody);
+  oval('f5e2cd',s*.062,1.665,-.157,.063,.036,.024,mainBody);
+  oval(female?'325055':'432d24',s*.062,1.665,-.171,.033,.035,.018,mainBody);
+  oval('40251b',s*.064,1.711,-.157,.085,.019,.023,mainBody);
+  oval('39241c',s*.062,1.666,-.181,.016,.021,.009,mainBody);
+  oval('f9eac2',s*.058,1.675,-.188,.009,.01,.007,mainBody);
+  for(let j=0;j<5;j++)box(j%2?'daaa5e':'762b31',s*.055,1.17+j*.054,-.195+j*.005,[.042,.029,.022],mainBody);
   oval('c18b66',s*.157,1.647,.01,.049,.09,.056,mainBody)
  }
- if(p.f)for(let t of [-1,1]){
+ if(female)for(let t of [-1,1]){
   oval('52291f',t*.154,1.713,-.07,.105,.277,.17,mainBody);
   oval('e0ad52',t*.176,1.574,.005,.044,.086,.052,mainBody);
   for(let j=0;j<3;j++)oval(j===1?'ffe1a2':'af3529',t*(.045+j*.047),1.839-.015*j,-.13+j*.014,.068,.063,.049,mainBody)
  }
- if(p.f)for(let j=0;j<10;j++)oval(j%2?'553027':'673527',.023*sin(j*2),1.727-j*.057,.226+Math.min(.19,j*.028),.16-j*.008,.114,.137,mainBody);
+ if(female)for(let j=0;j<10;j++)oval(j%2?'553027':'673527',.023*sin(j*2),1.727-j*.057,.226+Math.min(.19,j*.028),.16-j*.008,.114,.137,mainBody);
  else for(let j=-3;j<=3;j++)oval('422a22',j*.04,1.704+.03*cos(j*3),.156-.007*j*j,.087,.186,.096,mainBody);
  box('a97c41',0,.75,.388,[.035,.22,.02],mainBody);
+
+  if(!female)for(let j=-3;j<=3;j++){
+   oval(j%2?'533224':'42261a',j*.039,1.791+.016*j,-.087+.006*j*j,.076,.162,.152,mainBody)
+  }
+ }
+ heroDetails(p.f);
+ drawChoice=(canvas,female)=>{
+  const previous=list;
+  list=[models[0]];
+  try{
+   heroDetails(female);
+   const renderChoice=courtyard(canvas,list.concat(models.slice(-20)),'hero');
+   renderChoice([0,0,Math.PI+(female?-.29:.29),0,0,2.64,1,false,female],180,224)
+  }finally{list=previous}
+ };
  function gearParts(item,build){
   const first=list.length;build();
   for(let n=first;n<list.length;n++)list[n][9]=item
@@ -1693,7 +1766,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  doors={work:()=>buildRoom(true),store:()=>buildRoom(false)};
 paint()
 }
-let pBlade,wardrobeParts,portraitYaw=Math.PI-.34;
+let drawChoice,pBlade,wardrobeParts,portraitYaw=Math.PI-.34;
 let shoulder=0,followDistance=4.35,hitAreas=[];
 function candidates(){
  return room||!p.talk?[]:targets().filter(e=>dist(p,e)<=14)
