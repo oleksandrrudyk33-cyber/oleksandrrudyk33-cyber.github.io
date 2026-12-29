@@ -189,6 +189,8 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
  body.inTitle:not(.steady) #panel{animation:arrive .36s ease-out both}
  @keyframes arrive{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:none}}
 }
+#ui #pad.fast{border-color:#89f7ff;box-shadow:0 0 14px #58dcefa1,inset 0 0 13px #58dcefa1}
+#ui #pad.fast #stick{background:#adf7ff}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Стань · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -850,14 +852,14 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 const configKey=key+'.config';
 function initialSettings(){
- return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0}
+ return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1}
 }
 const settings=initialSettings();
 try{
  const lastSettings=JSON.parse(localStorage.getItem(configKey)||'{}');
  for(let field of Object.keys(settings)){
   let n=lastSettings[field];
-  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical'].includes(field)?2:3))settings[field]=n
+  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun'].includes(field)?2:3))settings[field]=n
  }
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
@@ -886,6 +888,7 @@ function screenAction(back){
 function configure(fromTitle,warning=''){
  const controls=[
   ['hand','Джойстик',['Ліворуч','Праворуч']],
+  ['autoRun','Біг за краєм стіка',['Вимкнено','Увімкнено']],
   ['turn','Чутливість огляду',['Низька','Звичайна','Висока']],
   ['vertical','Рух по вертикалі',['Звичайний','Інверсія']],
   ['distance','Камера',['Близько','Середня','Далеко']],
@@ -908,7 +911,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя.<br><br>Shift — біг. C — стрибок. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Біг допоможе перестрибнути ящик. L або пробіл — ривок у напрямку руху. Можна змінити напрямок одночасно з ривком. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — інша ціль. На телефоні торкнися ворога.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -2490,7 +2493,7 @@ let gpu=null;
 function fallback(){gpu=null;$('world').hidden=true;$('scene').hidden=false}
 try{gpu=lighting()}catch(err){console.warn(err)}
 if(gpu){$('scene').hidden=true;$('world').hidden=false}else fallback();
-let speedX=0,speedZ=0,impulseX=0,impulseZ=0,look=0,zoom=4.35,runHeld=false,pressHit=false,walkWeight=0,lock=null;
+let speedX=0,speedZ=0,impulseX=0,impulseZ=0,look=0,zoom=4.35,runHeld=false,stickRun=false,pressHit=false,walkWeight=0,lock=null;
 let motes=[],focusTime=0,bonus=0,recoil=0,queued=0,strike=false;
 function scatter(a,color,n=12,y=1.2){
  for(let i=0;i<n;i++){
@@ -2501,6 +2504,11 @@ function scatter(a,color,n=12,y=1.2){
 }
 let blockHeldPlunge=false,altitude=0,rise=0,landing=0,plunge=false,wave=null,airborne=false;
 let jumpBuffer=0;
+const crateTop=1.39;
+function support(){
+ if(room||p.below)return null;
+ return crates.find(c=>!c.hidden&&Math.abs(c.x-p.x)<.78&&Math.abs(c.z-p.z)<.78)
+}
 function leap(){
  if(paused||room||airborne)return;
  if(landing>0||dash>.45||guard>0){
@@ -2513,16 +2521,22 @@ function leap(){
   strike=false;swing=0
  }
  blockHeldPlunge=p.below&&targets().some(e=>e.pulse&&!e.pulse.passed)&&(pressHit||controller.hit||!!held.KeyJ);
- airborne=true;rise=7.45;queued=jumpBuffer=0;
+ airborne=true;rise=altitude===0&&crates.some(c=>!c.hidden&&dist(p,c)<4.4)?8.45:7.45;queued=jumpBuffer=0;
 }
 function gravity(dt){
  landing=Math.max(0,landing-dt);
  if(wave&&(wave.age+=dt)>.36)wave=null;
- if(!airborne)return;
+ const platform=altitude>=crateTop?support():null;
+ if(!airborne){
+  if(altitude===0||platform)return;
+  airborne=true;rise=0;landing=0
+ }
  altitude+=rise*dt-10*dt*dt;rise-=20*dt;
- if(altitude>0)return;
- airborne=false;altitude=rise=0;landing=.19;
- scatter(p,plunge?'#9feaff':'#c7b091',plunge?28:7,.095);
+ if(platform&&plunge&&altitude<=crateTop)splinter(platform,3);
+ const floor=platform&&!platform.hidden?crateTop:0;
+ if(altitude>floor)return;
+ airborne=false;altitude=floor;rise=0;landing=.19;
+ scatter(p,plunge?'#9feaff':'#c7b091',plunge?28:7,altitude+.095);
  if(plunge){
   plunge=false;wave={x:p.x,z:p.z,age:0};recoil=.15;cd=.43;combo=0;
   let dealt=false;
@@ -2544,7 +2558,7 @@ function halt(){
 }
 function releaseInputs(){
  clearPad();
- joy=[0,0];held={};runHeld=pressHit=false;queued=jumpBuffer=0;
+ joy=[0,0];held={};runHeld=stickRun=pressHit=false;queued=jumpBuffer=0;
  if(typeof touches!=='undefined')touches.clear()
  $('stick').style.transform='';$('pad').removeAttribute('style')
 }
@@ -2555,10 +2569,10 @@ function pushAway(a,b,r){
  a.x=b.x+x/d*r;a.z=b.z+z/d*r
 }
 // Find the nearest wooden barricade along a finite segment in the ground plane.
-function cover(a,b){
+function cover(a,b,ignore=null){
  let best=Infinity,block=null;
  for(let c of crates){
-  if(c.hidden)continue;
+  if(c.hidden||c===ignore)continue;
   let lo=0,hi=1;
   for(let axis of ['x','z']){
    let delta=b[axis]-a[axis],v=c[axis]-a[axis];
@@ -2606,6 +2620,7 @@ function solid(a){
  for(let b of targets())if(b!==a)pushAway(a,b,rad+(b.boss?.54:.33));
  if(a!==p)pushAway(a,p,rad+.33);
  for(let c of crates)if(!c.hidden){
+  if(a===p&&altitude>=crateTop)continue;
   let x=a.x-c.x,z=a.z-c.z,r=.65+rad;
   if(Math.abs(x)<r&&Math.abs(z)<r){
    if(Math.abs(x)>Math.abs(z))a.x=c.x+Math.sign(x)*r;
@@ -2624,11 +2639,11 @@ function movementInput(){
  return [vx,vz]
 }
 function steer(vx,vz,dt){
- const sprint=held.ShiftLeft||held.ShiftRight||runHeld||controller.run;
+ const sprint=held.ShiftLeft||held.ShiftRight||runHeld||stickRun||controller.run;
  let rate=room?3.65:guard>0?2.4:sprint?6.55:4.55;
  if(dash>.45){speedX=dx*15;speedZ=dz*15}
  else{
-  const k=1-Math.exp(-(airborne?(vx||vz?5:1.4):vx||vz?17:23)*dt);
+  const k=1-Math.exp(-(airborne?(vx||vz?5:altitude>=crateTop&&support()?7.8:1.4):vx||vz?17:23)*dt);
   speedX+=(vx*rate-speedX)*k;speedZ+=(vz*rate-speedZ)*k
  }
  const ox=p.x,oz=p.z;
@@ -2796,20 +2811,21 @@ function combat(k){if(room)return;
  if(k==='hit'&&cd<=0&&guard<=0){
   queued=0;strike=true;
   combo=cd>-.52?(combo+1)%3:0;cd=p.talents[1]>=3 ? .31 : .36;swing=.26;
-  let wood=crates.filter(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.5).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+  let wood=altitude?null:crates.filter(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.5).sort((a,b)=>dist(a,p)-dist(b,p))[0];
   if(wood&&!lock&&dist(wood,p)<d)p.rot=Math.atan2(p.x-wood.x,p.z-wood.z);
   else if(d<3)p.rot=Math.atan2(p.x-e.x,p.z-e.z);
  }else if(k==='cast'&&spell<=0&&!strike){
   if(d>13)return tell('Підійди ближче до тіні');
   if(p.mp<spellCost())return tell('Бракує сили');p.mp-=spellCost();spell=.85;
   p.rot=Math.atan2(p.x-e.x,p.z-e.z);
-  bolts.push({x:p.x,z:p.z,to:e,t:1.8,ally:true})
+  bolts.push({x:p.x,z:p.z,to:e,t:1.8,ally:true,from:altitude?support():null,height:altitude,range:d})
  }
 }
 function finish(n){p.end=n;p.sy=n===1?6:7;save();modal(endings[n][0],endings[n][1]+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted,[['До початку',start]])}
 function interact(){
  if(training)return;
  let a=near;if(!a||paused||airborne)return;
+ if(altitude>0)return tell('Зійди з ящика для взаємодії');
  let c=chapters[p.i];
  if(room)return interiorUse(a);
  if(a===well)return hearWell();
@@ -2879,7 +2895,7 @@ function move(dt){
   strike=false;
   let boost=bonus>0?1.5:1;
   for(let b of targets())if(dist(p,b)<2.6&&!cover(p,b)&&((p.x-b.x)*sin(p.rot)+(p.z-b.z)*cos(p.rot)>-.15||combo===2)){bonus=0;hurt(b,Math.round(boost*((combo===2?32:20)+p.level*3+p.atk+3*p.talents[1]+(p.weapon==="blade"?5:0)+(p.house==='Вовк'?5:0))))}
-  for(let c of crates)if(!c.hidden&&dist(p,c)<2.35&&(combo===2||(p.x-c.x)*sin(p.rot)+(p.z-c.z)*cos(p.rot)>.3))splinter(c,combo===2?2:1);
+  for(let c of crates)if(!c.hidden&&!(altitude&&support()===c)&&dist(p,c)<2.35&&(combo===2||(p.x-c.x)*sin(p.rot)+(p.z-c.z)*cos(p.rot)>.3))splinter(c,combo===2?2:1);
  }
  if(!held.KeyJ&&!pressHit&&!controller.hit)blockHeldPlunge=false;
  if((!airborne||!blockHeldPlunge)&&(held.KeyJ||pressHit||controller.hit||queued>0)&&cd<=0&&dash<=.45)combat('hit');
@@ -2923,7 +2939,7 @@ function move(dt){
   let end=b.ally?b.to:{x:b.x+b.vx*dt,z:b.z+b.vz*dt};
   if(!b.ally||!b.to.hidden){
    let f=b.ally?Math.min(1,dt*14/(dist(b,end)||1)):1;
-   let block=cover(b,{x:b.x+(end.x-b.x)*f,z:b.z+(end.z-b.z)*f});
+   let block=cover(b,{x:b.x+(end.x-b.x)*f,z:b.z+(end.z-b.z)*f},b.from);
    if(block){splinter(block,b.ally?2:1);b.t=0;continue}
   }
   if(b.ally){
@@ -2958,9 +2974,27 @@ function paint(){
  pBlade.dir=p.rot+(guard>0?1.15:swing>0?arc:p.weapon==='staff'?-.87:-.72);
  pBlade.y=altitude+bodyDip()+ (guard>0?1.26:swing>0?1.16:.955);pBlade.tilt=plunge?-1.16:guard>0?.5:swing>0?-.15+1.6*swing:p.weapon==='staff'?1.16:-.32;
  let c=chapters[p.i],proj=render([p.x,p.z,angle,p.rot,airborne?.55*Math.min(1,altitude*2):.45*walkWeight*sin(walk),back,p.below?2:room?0:c[6],!p.below&&!room&&p.i>=4&&p.i<=6,p.f,0,0,0],w,h);
+ const tags=[],occupied=[];
  function label(a,txt,y,color='#ffe8ab'){
-  let [x,b,d]=proj(a.x,y,a.z);if(d<back-1.1||d>21||b<85)return;
-  ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';ctx.strokeText(txt,x,b);ctx.fillStyle=color;ctx.fillText(txt,x,b)
+  let [x,b,d]=proj(a.x,y,a.z);if(d<back-1.1||d>21||x<0||x>w||b>h+10)return;
+  tags.push({x,b,d,txt,color,priority:a.boss?0:a===near?1:a===npc?2:3})
+ }
+ function drawTags(){
+  ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';
+  let top=w<560?135:79;
+  tags.sort((a,b)=>a.priority-b.priority||a.d-b.d);
+  for(let {x,b,txt,color,priority} of tags){
+   let r=Math.ceil(ctx.measureText(txt).width/2)+5,px=clamp(x,r,w-r);
+   if(Math.abs(px-x)>r*.75||b<top-22)continue;
+   for(let off of [0,-23,23,-46,46]){
+    let py=Math.round(b+off);
+    if(py<top||py>h-12||occupied.some(([l,t,u,v])=>px+r>l&&px-r<u&&py+7>t&&py-15<v))continue;
+    if(Math.abs(off)>22&&priority>2)continue;
+    ctx.strokeText(txt,px,py);ctx.fillStyle=color;ctx.fillText(txt,px,py);
+    occupied.push([px-r,py-15,px+r,py+7]);break
+   }
+  }
+  ctx.restore()
  }
  function ring(a,r,color,from=0,arc=Math.PI*2,y=.12){
   ctx.beginPath();let pen=false,segments=r>3?88:36;
@@ -3072,7 +3106,7 @@ function paint(){
   if(dist(p,stairs)>1.9)label(stairs,stairs.name,1.04,'#9cefff');
   if(cos(angle)*(p.z-stairs.z)+sin(angle)*(p.x-stairs.x)>-1.25)ring(stairs,.93,'#6accdd',0,Math.PI*2,.24)
  }
- for(let c of crates)if(!c.hidden&&dist(p,c)<3.25)label(c,'Укриття · '+p.crateLife[c.n]+'/3',1.68,'#ffdfac');
+ for(let c of crates)if(!c.hidden&&dist(p,c)<3.25)if(!altitude||support()!==c)label(c,'Укриття · '+p.crateLife[c.n]+'/3',1.68,'#ffdfac');
  for(let a of sites)if(!a.hidden&&!cover(p,a))ring(a,.7,'#82e9ed');
  for(let e of targets()){
   if((p.below||e.lastShadow)&&e.boss&&objective())for(let j=0;j<3;j++)ring(e,1.24,'#72e5f6',ticks*1.6+j*2.09,1.62,.82+.2*sin(ticks*3));
@@ -3082,7 +3116,7 @@ function paint(){
    let foot=proj(e.x,.15,e.z)[1],r=clamp((foot-y)*.27,21,52);
    hitAreas.push({e,x,y,foot,r,d});
    if(e===lock){
-    const behind=cover(p,e),col=behind?'#ffc076':'#87faff';
+    const behind=cover(p,e,altitude?support():null),col=behind?'#ffc076':'#87faff';
     ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;
     ctx.shadowColor='#021523';ctx.shadowBlur=5;
     ctx.strokeRect(x-29,y-2,58,9);
@@ -3091,11 +3125,12 @@ function paint(){
     if(!e.boss&&y>122){
      ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';ctx.fillStyle=col;
      let info=(training?(training.j<3?'Опудало':'Спаринг'):behind?'За ящиком':e.ranged?'Стрілець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
-     ctx.strokeText(info,x,y-22);ctx.fillText(info,x,y-22)
+     let r=ctx.measureText(info).width/2+5,px=clamp(x,r,w-r);
+     if(x>=0&&x<=w&&y>(w<560?158:100)){occupied.push([px-r,y-39,px+r,y]);ctx.strokeText(info,px,y-22);ctx.fillText(info,px,y-22)}
     }
    }
   }
-  if(d>.3&&d<19){ctx.fillStyle='#271821';ctx.fillRect(x-27,y,54,5);ctx.fillStyle='#ff8367';ctx.fillRect(x-27,y,54*e.hp/e.max,5);if(e.lastShadow)label(e,objective()?'Щит · Остання тінь':e.open>0?'Вразлива · '+e.open.toFixed(1)+' с':'Остання тінь',4.48,e.open>0?'#94ffe7':'#e5c8ff');
+  if(d>.3&&d<19){occupied.push([x-33,y-5,x+33,y+12]);ctx.fillStyle='#271821';ctx.fillRect(x-27,y,54,5);ctx.fillStyle='#ff8367';ctx.fillRect(x-27,y,54*e.hp/e.max,5);if(e.lastShadow)label(e,objective()?'Щит · Остання тінь':e.open>0?'Вразлива · '+e.open.toFixed(1)+' с':'Остання тінь',4.48,e.open>0?'#94ffe7':'#e5c8ff');
    else if(e.boss)label(e,objective()?'Щит · Вартовий':e.exposed>0?'Вразливий · '+e.exposed.toFixed(1)+' с':e.enraged?'Вартовий · II':'Вартовий',4.45,e.exposed>0?'#89ffff':e.enraged?'#ffad83':'#ffe8ab')}
   if(e.wind>0&&e.freeze<=0){
    let col=e.wind<.39?'#82f7ff':'#ff7045';
@@ -3112,7 +3147,7 @@ function paint(){
    }
   }
  }
- for(let b of bolts){let [x,y,d]=proj(b.x,b.ally?1.2:.87,b.z);if(d>.25){ctx.shadowBlur=16;ctx.fillStyle=ctx.shadowColor=b.ally?'#8effff':'#ff5821';ctx.beginPath();ctx.arc(x,y,clamp(h*.15/d,5,24),0,7);ctx.fill();ctx.shadowBlur=0}}
+ for(let b of bolts){let [x,y,d]=proj(b.x,b.ally?1.2+(b.height?b.height*clamp(dist(b,b.to)/(b.range||1),0,1):0):.87,b.z);if(d>.25){ctx.shadowBlur=16;ctx.fillStyle=ctx.shadowColor=b.ally?'#8effff':'#ff5821';ctx.beginPath();ctx.arc(x,y,clamp(h*.15/d,5,24),0,7);ctx.fill();ctx.shadowBlur=0}}
  if(airborne)ring(p,plunge?2.65:.49,plunge?'#88eeff':'#0c182699');
  if(wave){
   ctx.save();ctx.globalAlpha=1-wave.age/.36;
@@ -3214,6 +3249,7 @@ function paint(){
  if(lock&&!lock.hidden)ring(lock,.69,cover(p,lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
+ drawTags();
  $("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
  let [goal,pinned]=route();
  let bearing=Math.atan2(p.x-goal.x,p.z-goal.z)-angle;
@@ -3259,7 +3295,7 @@ function paint(){
  $('cycle').hidden=!lock||candidates().length<2;
  let title=(lock?'Зняти':'Приціл')+(gamepad?' · R3':touchUI?'':' · Q');
  if($('face').textContent!==title)$('face').textContent=title;
- $('face').classList.toggle('lock',!!lock);$('run').classList.toggle('active',runHeld);
+ $('face').classList.toggle('lock',!!lock);$('run').classList.toggle('active',runHeld||stickRun);$('pad').classList.toggle('fast',stickRun);
  if(notice<=0)$('msg').textContent=''
 }
 let accumulator=0;
@@ -3360,16 +3396,27 @@ let touches=new Map();
 $('fx').onpointerdown=e=>{if(paused)return;if(e.pointerType==='mouse'&&e.button===2){combat('guard');return}let joypad=e.pointerType!=='mouse'&&(settings.hand?e.clientX>innerWidth*.53:e.clientX<innerWidth*.47);
  if(joypad&&[...touches.values()].some(t=>t.joypad))return;
  if(joypad){let pad=$('pad');let r=(pad.offsetWidth||106)/2;
- pad.style.left=(e.clientX-r)+'px';pad.style.top=(e.clientY-r)+'px';pad.style.transform='none';pad.style.bottom='auto'}touches.set(e.pointerId,{ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
+ pad.style.left=(e.clientX-r)+'px';pad.style.top=(e.clientY-r)+'px';pad.style.transform='none';pad.style.bottom='auto'}touches.set(e.pointerId,{touch:e.pointerType==='touch',ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
 $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
  if(a.joypad){let x=e.clientX-a.ox,z=e.clientY-a.oy,l=Math.hypot(x,z);
  if(l>8)a.drag=true;
+ stickRun=!!settings.autoRun&&!room&&l>(stickRun?56:72);
  const k=l>6?Math.min(1,(l-6)/36)/l:0;joy=[x*k,z*k];$('stick').style.transform='translate('+joy[0]*34+'px,'+joy[1]*34+'px)'}
- else{if(!a.drag){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)<5)return;a.drag=true}lock=null;angle-=(e.clientX-a.x)*.0055*sensitivity[settings.turn];look=clamp(look+(e.clientY-a.y)*.00086*sensitivity[settings.turn]*(settings.vertical?-1:1),-.13,.115);a.x=e.clientX;a.y=e.clientY}};
+ else{
+  if(e.pointerType==='touch'){
+   const other=[...touches.values()].find(b=>b!==a&&!b.joypad&&b.touch);
+   if(other){
+    const last=Math.hypot(other.x-a.x,other.y-a.y),next=Math.hypot(other.x-e.clientX,other.y-e.clientY);
+    a.drag=other.drag=true;
+    if(last>10&&next>10)zoom=clamp(zoom+(last-next)*.014,3.55,5.4);
+    a.x=e.clientX;a.y=e.clientY;return
+   }
+  }
+  if(!a.drag){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)<5)return;a.drag=true}lock=null;angle-=(e.clientX-a.x)*.0055*sensitivity[settings.turn];look=clamp(look+(e.clientY-a.y)*.00086*sensitivity[settings.turn]*(settings.vertical?-1:1),-.13,.115);a.x=e.clientX;a.y=e.clientY}};
 $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);if(tap&&e.type==='pointerup'&&e.pointerType==='mouse'&&e.button===0&&!tap.drag&&p.talk)combat('hit');if(tap&&!tap.drag&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<9&&e.type==='pointerup'&&e.pointerType==='touch'&&!paused&&p.talk&&!room){
  let chosen=hitAreas.filter(a=>!a.e.hidden&&Math.abs(e.clientX-a.x)<=a.r&&e.clientY>=a.y-18&&e.clientY<=a.foot).sort((a,b)=>a.d-b.d)[0];
  if(chosen)selectEnemy(chosen.e)
-}if(tap?.joypad){joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
+}if(tap?.joypad){stickRun=false;joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
 $('fx').onlostpointercapture=e=>{if(touches.has(e.pointerId))$('fx').onpointercancel(e)};
 $('fx').oncontextmenu=e=>e.preventDefault();
 onkeydown=e=>{
