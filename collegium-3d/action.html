@@ -131,7 +131,7 @@ for(let index=!inspect&&gpu?0:1;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({material:h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({joint:objects[index][10],material:h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky;
 function tri(q,a,b,c,col){
@@ -212,6 +212,7 @@ return function draw(state,width,height){
   let leg=id>=0&&id%5<3&&id<10?step*(id<5?1:-1):0;
   const pose=inspect?(entity===pBlade?poseWeapon:poseHero):entity;
   const ca=cos(pose?.dir||0),sa=sin(pose?.dir||0),cl=cos(leg),sl=sin(leg),lift=entity?.max?.042*sin(ticks*3+entity.n):0;
+  const stride=part.joint===2?.37*sin(ticks*3.3):part.joint?part.joint*.65*fox.walk*sin(fox.pace):0;
   if(gpu&&!inspect&&!entity&&id<0&&!part.foliage){
    gpu.mesh(V,T,winter&&part.h==='1c3933'?0xc8d6e4:rgb,part.material);
    continue
@@ -220,6 +221,10 @@ return function draw(state,width,height){
    let x=V[i],y=V[i+1],z=V[i+2];
    if(part.foliage==='grass'){x+=breeze*.24*y;z+=breeze*.07*y}
    else if(part.foliage==='leaf'){x+=breeze*.093;z+=breeze*.041}
+   if(stride){
+    if(part.joint===2)x+=stride*(z-.36);
+    else{z+=stride*(.47-y);y+=Math.max(0,-stride)*.123}
+   }
    if(entity){
     if(entity===pBlade){let a=y*ct-z*st;z=y*st+z*ct;y=a}
     if(entity.max){
@@ -392,13 +397,14 @@ function equipment(){
  let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
  lines.push('Печатки ремесел · '+p.seals.length+'/7'+(p.seals.length===7?' · +15 до здоров’я':''));
  if(p.job>=0)lines.push((p.packed?'Готово · ':'У роботі · ')+guild[p.job][0]);
+ if(p.trail===3)lines.push('Рудка · '+(p.restFox?'відпочиває':fox.cool>0?'захист через '+Math.ceil(fox.cool)+' с':'перехопить постріл')+' · раз на 12 с');
  if(p.folio===3)lines.push('Рукопис тиші · +3 сили щосекунди');
  else if(p.folio||inArchive())lines.push('Рукопис тиші · '+p.folio+'/3<br>'+(inArchive()?folios[p.folio][1]:'Шукай наступний знак у книгозбірні.'));
  if(p.vault.prize)lines.push('Подих вітру · V · 30 сили · 6 с<br>Хвиля у радіусі 6 м відкидає тіні й повертає постріли стрільцям. Ящики зупиняють вітер.');
  let items=p.items.map(id=>{
   let [name,info,,slot]=gear[id];return [(p[slot]===id?'Зняти · ':'Взяти · ')+name+' ('+info+')',()=>{p[slot]=p[slot]===id?'':id;save();equipment()}]
  });
- modal('Спорядження',lines.join('<br>')+'<br><br>'+questText(),[...items,['Барви плаща · '+colorsOfWind[validDye(p.dye)][0],dyes],['Таланти · вільні очки '+pointsLeft(p.talents),talents],['Продовжити',resume]]);portrait()
+ modal('Спорядження',lines.join('<br>')+'<br><br>'+questText(),[...items,...(p.trail===3?[[p.restFox?'Покликати Рудку':'Відпустити Рудку на відпочинок',callFox]]:[]),['Барви плаща · '+colorsOfWind[validDye(p.dye)][0],dyes],['Таланти · вільні очки '+pointsLeft(p.talents),talents],['Продовжити',resume]]);portrait()
 }
 function questText(){return ['Майстерня ліворуч від входу. Поговори з Лукою про срібний дзвін.','Срібний дзвін · Корній у лавці зберігає уламок.','Срібний дзвін · з’єднай уламки на ковадлі в майстерні.','Срібний дзвін · віднеси відлитий дзвін Луці.','Срібний дзвін · виконано. Оберіг у спорядженні.'][p.errand]}
 // One commission per craft. Resources are debited only on the final step.
@@ -551,6 +557,11 @@ function leave(){
 }
 function route(){
  let key=p.track||(p.below?'vault':'story');
+ if(key==='fox'&&p.trail<3){
+  if(p.below)return [stairs,'Повернись на поверхню'];
+  if(room)return [exitDoor,'Вийди надвір'];
+  return [tracks[p.trail],p.trail===2?'Звільни Рудку':'Лисячий слід · '+(p.trail+1)+'/3']
+ }
  if(key==='guild')return guildRoute();
  if(p.below&&key!=='vault')return [stairs,'Вийди на поверхню'];
  if(!p.below&&key==='vault'&&!p.vault.prize){
@@ -594,6 +605,8 @@ function drawPlan(canvas,goal){
  function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
  const places=room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
  if(!room){
+  if(!p.below&&p.trail<3)dot(tracks[p.trail],'#ec9854',8);
+  if(p.trail===3&&!fox.hidden)dot(fox,'#ffa26c',7);
   for(let a of crates)if(!a.hidden){g.fillStyle='#946a47';g.fillRect(X(a)-13,Y(a)-13,26,26)}
   for(let a of sites)if(!a.hidden)dot(a,'#75e9ee',9);
   for(let a of targets())dot(a,'#ff806f',a.boss?14:8)
@@ -620,6 +633,7 @@ function journal(){
   }])
  }
  add('story','Сюжет · '+chapters[p.i][0]+' · '+(p.below?'на поверхню':p.done.length+'/'+sites.length+' знаків'));
+ if(p.trail<3)add('fox','Лисячий слід · '+p.trail+'/3 · супутниця');
  if(p.job>=0)add('guild',(p.packed?'Доставити · ':'Виготовити · ')+guild[p.job][0]);
  entries.push(['Книга ремесел · '+p.seals.length+'/7',guildBook]);
  if(p.errand<4)add('bell','Срібний дзвін · '+['Лука','Корній','Ковадло','Віддай дзвін'][p.errand]);
@@ -629,7 +643,7 @@ function journal(){
  add('work','Майстерня · дошки '+p.wood+' · трави '+p.herbs);
  add('store','Лавка · '+p.coins+' мон.');
  for(let t of traders)add(t.stock,t.name+' · '+t.goods+' × '+p[t.stock]);
- const done=[p.errand===4?'Срібний дзвін':'',p.vault.prize?'Дві чаші':'',p.folio===3?'Рукопис тиші':''].filter(Boolean);
+ const done=[p.trail===3?'Лисячий слід':'',p.errand===4?'Срібний дзвін':'',p.vault.prize?'Дві чаші':'',p.folio===3?'Рукопис тиші':''].filter(Boolean);
  let captionNow=caption||(goal===gate?(p.below?'Скриня вітру':'До брами'):goal===npc?npc.name:goal.name||(goal.lastShadow?'Остання тінь':goal.boss?'Вартовий':'Тінь'));
  modal('Журнал · '+(p.i+1)+'/13','<b>'+captionNow+'</b> · '+Math.round(dist(p,goal))+' м'+
  '<span class="note">Стрілка — ти · кільце — ціль · червоні — вороги · блакитні — знаки · золоті — місця й люди · квадрати — ящики</span>'+
@@ -778,8 +792,9 @@ function unpack(text){
   if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
   for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
   if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
-  if(!['story','work','guild','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
-  const keep='i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  if(!['story','work','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
+  if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
+  const keep='trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -1084,7 +1099,63 @@ function sellAt(a){
  choices.push(['Відійти',resume]);
  modal(a.name,(key==='wood'?'Купую дошки для возів. Їх можна дістати з ящиків.':'Плачу за трави, які лишаються після перемоги над тінями.')+'<br><br>'+a.goods+' · '+qty+' · ціна за одиницю '+price+' мон.<br>У гаманці · '+p.coins+' мон.<br>У майстерні з двох одиниць можна зробити дорожчий виріб.',choices)
 }
-function enter(){loadRanks();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
+let fox,tracks=[];
+function resetFox(){
+ if(![0,1,2,3].includes(p.trail))p.trail=0;
+ p.restFox=p.restFox===true;
+ const marks=[[3.2,5.9],[-4.4,-1.8],[3.65,-8.2]];
+ tracks=marks.map(([x,z],n)=>({x,z,n,name:n===2?'Звільнити Рудку':'Прочитати слід',get hidden(){return p.trail!==n||!!p.below}}));
+ fox={x:p.trail===3?-1.07:3.65,z:p.trail===3?12.6:-8.2,dir:Math.PI,pace:0,walk:0,cool:0,path:[],
+  get hidden(){return p.trail<2||p.trail===2&&p.below||p.trail===3&&p.restFox}}
+}
+function freeFox(a){
+ if(!a||a.hidden||dist(p,a)>2.15)return;
+ const n=a.n;
+ const text=[
+  'У відбитку лапи лежить клаптик червоної нитки. З боку лівої стіни чути тихе скавчання.',
+  'На камені видряпано три риски. Нитка тягнеться праворуч, до синього кільця.',
+  'Рудка перечепилась через зачаровану нитку. Розв’яжи вузол, і лисиця зможе мандрувати разом із тобою. Раз на 12 секунд вона перехоплюватиме ворожий постріл.'
+ ];
+ modal('Лисячий слід · '+(n+1)+'/3',text[n],[[n===2?'Розв’язати вузол':'Іти далі',()=>{
+  if(!paused||p.trail!==n||!tracks.includes(a))return;
+  p.trail++;p.track=n===2?'story':'fox';lock=null;
+  scatter(a,'#f4bc6d',20,.33);save();resume();
+  if(n===2){fox.path=[];tell('Рудка тепер з тобою · керування в меню «Речі»')}
+  else{const t=tracks[p.trail];angle=Math.atan2(p.x-t.x,p.z-t.z);tell(t.name)}
+ }],['Згодом',resume]])
+}
+function callFox(){
+ if(p.trail!==3)return;
+ p.restFox=!p.restFox;
+ if(!p.restFox){fox.x=p.x;fox.z=p.z;fox.path=[]}
+ save();resume();tell(p.restFox?'Рудка відпочиває':'Рудка поруч')
+}
+function followFox(dt){
+ if(p.trail!==3||room)return;
+ fox.cool=Math.max(0,fox.cool-dt);
+ if(fox.hidden)return;
+ const q=fox.path,last=q[q.length-1];
+ if(!last||dist(last,p)>.24)q.push({x:p.x,z:p.z});
+ while(q.length>1&&dist(q[0],fox)<.25)q.shift();
+ let d=dist(fox,p),target=q[0];
+ if(q.length>55||d>10){fox.x=p.x;fox.z=p.z;fox.path=[];return}
+ const dx=target.x-fox.x,dz=target.z-fox.z,r=Math.hypot(dx,dz);
+ const speed=d>1.18||q.length>6?Math.min(8.8,1.9+d*1.65):0;
+ fox.walk+=(Math.min(1,speed*.3)-fox.walk)*(1-Math.exp(-15*dt));
+ if(r>.001){
+  let dir=Math.atan2(-dx,-dz);
+  fox.dir+=Math.atan2(sin(dir-fox.dir),cos(dir-fox.dir))*(1-Math.exp(-13*dt));
+  const step=Math.min(r,speed*dt);
+  fox.x+=dx*step/r;fox.z+=dz*step/r;fox.pace+=step*4.8
+ }
+ fox.y=fox.walk*.056*Math.abs(sin(fox.pace))
+}
+function intercept(b){
+ if(p.trail!==3||fox.hidden||fox.cool>0||b.ally||dist(b,p)>1.23||dist(fox,p)>3.6||altitude>1||inv>0||guard>0)return false;
+ if((p.x-b.x)*b.vx+(p.z-b.z)*b.vz<0)return false;
+ b.t=0;fox.cool=12;scatter(b,'#76edff',17,.94);burst(fox,'Рудка · захист','#8feafa');return true
+}
+function enter(){loadRanks();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
  p.drums=Array.from({length:13},(_,i)=>[1,3].includes(p.drums?.[i])?p.drums[i]:0);
  p.wood??=0;loadGuild();p.dye=validDye(p.dye);
  p.vault??={lit:[],dead:[],prize:false};
@@ -1789,6 +1860,42 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    list.push(['CylinderMesh',s>0?'8dffff':'35a5d1',[1,0,0],[0,0,s],[0,1,0],[0,0,-1.26+s*.108],[.119,.001,.218],sword])
   }
  });
+ // Fox faces local -Z. Diagonal pairs share a gait phase.
+ function joint(phase,fn){
+  const n=list.length;fn();
+  for(let j=n;j<list.length;j++)list[j][10]=phase
+ }
+ oval('bc5221',0,.505,.035,.384,.436,.814,fox);
+ oval('f4dbac',0,.515,-.229,.359,.423,.391,fox);
+ oval('cf5d23',0,.791,-.32,.432,.398,.397,fox);
+ oval('ecd3a3',0,.731,-.502,.292,.149,.279,fox);
+ oval('28202a',0,.76,-.63,.098,.081,.08,fox);
+ cyl('1c797e',0,.631,-.273,[.183,.19,.066],fox);
+ oval('8dfbf2',0,.602,-.47,.075,.103,.06,fox);
+ for(let s of [-1,1]){
+  cyl('45222a',s*.139,1.022,-.313,[.104,.006,.286],fox);
+  cyl('e59153',s*.139,1.013,-.351,[.089,.007,.217],fox);
+  oval('211b20',s*.103,.83,-.484,.058,.068,.047,fox);
+  for(let f of [-1,1])joint(f*s,()=>{
+   cyl('7e381e',s*.105,.339,f*.235,[.054,.091,.322],fox);
+   cyl('37222a',s*.105,.16,f*.235,[.044,.05,.184],fox);
+   oval('302125',s*.105,.08,f*.235-.024,.121,.117,.18,fox)
+  })
+ }
+ joint(2,()=>{
+  for(let j=0;j<7;j++){
+   const w=.12+.132*sin((j+1)*Math.PI/8);
+   oval(j>4?'ffdfb2':'c15123',0,.476+.043*j+.034*sin(j),.361+j*.092,w,w,.224,fox)
+  }
+ });
+ if(!p.below)for(let a of tracks){
+  if(a.n===2){
+   for(let j=0;j<12;j++)cyl('78d3f5',.65*sin(j*.524),.31,.65*cos(j*.524),[.035,.015,.43+.15*sin(j)],a)
+  }else{
+   oval('e3a052',0,.102,.11,.408,.091,.293,a);
+   for(let j=-1;j<=1;j++)oval('ffd39a',j*.17,.102,-.118+.053*j*j,.144,.074,.179,a)
+  }
+ }
  render=courtyard($('scene'),list.concat(models.slice(-20)));
  outside=render;
  const common=list.filter(o=>o[7]===pBlade||o[7]===mainBody);
@@ -2336,6 +2443,7 @@ function interact(){
  let a=near;if(!a||paused||airborne)return;
  let c=chapters[p.i];
  if(room)return interiorUse(a);
+ if(tracks.includes(a))return freeFox(a);
  if(a===drums&&!p.below)return rhythmMenu();
  if(traders.includes(a))return sellAt(a);
  if(lecterns.includes(a))return readFolio(a);
@@ -2386,7 +2494,7 @@ function move(dt){
   if(landing<=0&&dash<=.45&&guard<=0&&swing<=0)leap()
  }
  const [vx,vz]=movementInput();
- steer(vx,vz,dt);gravity(dt);stepGust(dt);
+ steer(vx,vz,dt);gravity(dt);stepGust(dt);followFox(dt);
  if(room)return;
  if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&inv<=0){
   damage(8);if(paused)return
@@ -2445,10 +2553,10 @@ function move(dt){
    let d=dist(b,b.to);if(b.to.hidden)b.t=0;
    else if(d<.65){b.t=0;hurt(b.to,b.returned?32:35+p.level*4+4*p.talents[2]+(p.weapon==="staff"?14:0)+(p.house==='Грім'?15:0));if(!b.to.pulse&&!(b.to.boss&&objective()))b.to.freeze=.7}
    else {b.x+=(b.to.x-b.x)*dt*14/d;b.z+=(b.to.z-b.z)*dt*14/d}
-  }else{b.x+=dt*b.vx;b.z+=dt*b.vz;if(altitude<=1.04&&dist(b,p)<.64){b.t=0;damage(16,b.owner)}}
+  }else{b.x+=dt*b.vx;b.z+=dt*b.vz;if(intercept(b))continue;if(altitude<=1.04&&dist(b,p)<.64){b.t=0;damage(16,b.owner)}}
  }
  bolts=bolts.filter(b=>b.t>0);
- near=[...(p.below?[]:[npc,shop,bench,drums,...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
+ near=[...(p.below?[]:[npc,shop,bench,drums,...tracks.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -2517,6 +2625,14 @@ function paint(){
    ctx.restore()
   }
  }
+ if(!p.below&&p.trail<3){
+  const a=tracks[p.trail];
+  if(dist(p,a)<6||p.track==='fox'){
+   ring(a,.53+.044*sin(ticks*3),'#ffbf78',ticks,5.42,.127);
+   if(p.track==='fox'||dist(p,a)<3)label(a,a.n===2?'Рудка':'Лисячий слід',a.n===2?1.52:.77,'#ffe3a0')
+  }
+ }
+ if(p.trail===3&&!fox.hidden&&fox.cool<=0)ring(fox,.43,'#82eeff88',ticks,2.5,.135);
  if(!p.below&&!room&&dist(p,drums)<9)label(drums,drums.name,1.98,'#ffdb8a');
  for(let a of traders)if(dist(p,a)<10)label(a,a.name,2.62,'#ffdb8a');
  if(!p.below&&p.i===5){
