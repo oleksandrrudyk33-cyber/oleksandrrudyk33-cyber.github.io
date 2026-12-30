@@ -996,6 +996,32 @@ function memoryMenu(){
   ['Продовжити',resume],['Поглянути на ціль',()=>{guideTo(a);resume()}],['Повернутися в історію',returnStory]]);
  const plan=document.createElement('canvas');$('panel').insertBefore(plan,$('panel').querySelector('p'));drawPlan(plan,a)
 }
+function examReady(a=p){
+ return a.parries===2&&a.evades===2
+}
+function examProgress(){
+ return 'Відбиття '+(p.parries||0)+'/2 · Ривки '+(p.evades||0)+'/2'
+}
+function recordExam(field){
+ if(training||memoryTrip||room||!p.talk||p.examPaid||p[field]===2)return;
+ p[field]=(p[field]||0)+1;
+ if(!save())return;
+ if(examReady())tell('Іспит Луки складено · забери нагороду в журналі');
+ else tell((field==='parries'?'Відбиття · +18 сили':'Ривок · наступний удар +50%')+' · Іспит '+((p.parries||0)+(p.evades||0))+'/4')
+}
+function examCard(){
+ const claim=()=>{
+  if(!paused||training||memoryTrip||!examReady()||p.examPaid)return;
+  p.examPaid=true;p.coins+=20;p.pots++;
+  if(!save()){
+   p.examPaid=false;p.coins-=20;p.pots--;
+   return menuAfterError()
+  }
+  modal('Іспит складено','Лука простягає тобі гаманець і пляшечку зілля.<br>«Тепер ти чуєш замах ще до того, як свисне лезо».<br><br>+20 монет · +1 зілля',[['До гри',resume]])
+ };
+ modal('Іспит Луки','«Коли тінь замахнеться, виріши, чи зустріти удар, чи пропустити повз себе».<br><br>'+examProgress()+'<br><br>Двічі відбий удар в останню мить і двічі зроби вчасний ривок. Порядок довільний. Зараховуються бої в історії та підземеллі. Рахунок зберігається між розділами.<br><br>'+(p.examPaid?'Нагороду отримано.':'Нагорода · 20 монет і зілля.'),
+ [...(examReady()&&!p.examPaid?[['Забрати нагороду',claim]]:[]),...(!p.examPaid&&!room&&!p.below?[['Потренуватися · Ритм двобою',()=>lessonCard(6)]]:[]),['До гри',resume]])
+}
 function journal(){
  if(memoryTrip)return memoryMenu();
  if(paused)return;
@@ -1010,6 +1036,7 @@ function journal(){
   }])
  }
  add('story','Сюжет · '+chapters[p.i][0]+' · '+(p.below?'на поверхню':p.done.length+'/'+sites.length+' знаків'));
+ entries.push([(p.examPaid?'✓ Іспит Луки':examReady()?'Іспит Луки · забрати нагороду':'Іспит Луки · '+((p.parries||0)+(p.evades||0))+'/4'),examCard]);
  if(!room&&!p.below)entries.push([(p.watchWon?'✓ ':'')+'Варта брами · 3 хвилі',watchCard]);
  if(!room&&!p.below&&p.watchWon)entries.push([(p.stormWon?'✓ ':'')+'Грозова варта',stormCard]);
  if(!room&&!p.below&&p.i>1&&p.echoes<3)entries.push(['Спогад · Криниця імен · '+p.echoes+'/3',()=>memoryCard('echoes')]);
@@ -1086,7 +1113,7 @@ function shield(e){
   }else scoreLesson(3);
   p.mp=Math.min(100,p.mp+18);guardCD=.45;
   if(e&&!e.hidden){e.freeze=1.4;e.wind=0;e.follow=0;hurt(e,12+2*p.level,3)}
-  scatter(p,'#adfbff',22);burst(p,'Відбиття +18','#99f8ff')
+  scatter(p,'#adfbff',22);burst(p,'Відбиття +18','#99f8ff');recordExam('parries')
  }else burst(p,'Захист','#9deaff');
  return true
 }
@@ -1188,6 +1215,8 @@ function validState(raw){
   if(a.vault&&(!Array.isArray(a.vault.dead)||!Array.isArray(a.vault.lit)))return null;
   if(a.end!=null&&![0,1,2].includes(a.end))return null;
   if(a.plus!=null&&typeof a.plus!=='boolean')return null;
+  if(['parries','evades'].some(k=>a[k]!=null&&![0,1,2].includes(a[k])))return null;
+  if(a.examPaid!=null&&(typeof a.examPaid!=='boolean'||a.examPaid&&!examReady(a)))return null;
   if(a.watchWon!=null&&typeof a.watchWon!=='boolean')return null;
   if(a.stormWon!=null&&(typeof a.stormWon!=='boolean'||a.stormWon&&!a.watchWon))return null;
   if(a.history!=null&&(!Array.isArray(a.history)||a.history.length>3||a.history.some(n=>![0,1,2].includes(n))))return null;
@@ -1230,7 +1259,7 @@ function unpack(text){
   if(!['story','well','work','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -3463,10 +3492,10 @@ function combat(k,direction){if(room)return;
   return
  }
  if(k==='guard'){if(guardCD<=0&&p.mp>=12){p.mp-=12;pendingDodge=null;guard=.72;guardCD=1.65;swing=0;strike=false;queued=0}return}
- if(k==='dodge'){if(dash<=0&&p.mp>=13){if(guard<=0&&p.talk&&inv<=0&&(training?.storm&&training.marks.some(a=>!a.fired&&a.t>0&&a.t<=.24&&dist(p,a)<a.r)||targets().some(a=>!a.ranged&&!a.volley&&a.freeze<=0&&a.wind>0&&a.wind<=.24&&dist(p,a.mark)<(a.boss?2.6:1.65))||bolts.some(a=>!a.ally&&dist(p,a)<1.55&&(p.x-a.x)*a.vx+(p.z-a.z)*a.vz>0))){
-   scoreLesson(4);focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);if(!training?.duet)tell('Вчасний ривок · наступний удар +50%')
+ if(k==='dodge'){if(dash<=0&&p.mp>=13){let perfect=false;if(guard<=0&&p.talk&&inv<=0&&(training?.storm&&training.marks.some(a=>!a.fired&&a.t>0&&a.t<=.24&&dist(p,a)<a.r)||targets().some(a=>!a.ranged&&!a.volley&&a.freeze<=0&&a.wind>0&&a.wind<=.24&&dist(p,a.mark)<(a.boss?2.6:1.65))||bolts.some(a=>!a.ally&&dist(p,a)<1.55&&(p.x-a.x)*a.vx+(p.z-a.z)*a.vz>0))){
+   perfect=true;scoreLesson(4);focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);if(!training?.duet)tell('Вчасний ривок · наступний удар +50%')
   }
-  swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;pendingDodge=null;[dx,dz]=direction||dodgeDirection()}return}
+  swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;pendingDodge=null;[dx,dz]=direction||dodgeDirection();if(perfect)recordExam('evades')}return}
  let e=lock&&!lock.hidden?lock:find(),d=e?dist(p,e):Infinity;
  if(k==='hit'&&guard<=0&&(cd>0||dash>.45)){if(cd<.16)queued=.17;return}
  if(k==='hit'&&cd<=0&&guard<=0){
@@ -3510,7 +3539,7 @@ function nextJourney(note=''){
    if(p!==hero||slot!==source||hero.end==null||knownSave!==origin||readText(slotKey(source))!==origin||readText(slotKey(n))!==old.raw||readText(slotKey(n)+'.backup')!==backup)
     return nextJourney('Збереження змінилося. Перевір місця ще раз.');
    const next=JSON.parse(JSON.stringify(hero));
-   Object.assign(next,{plus:true,history:endingsKnown(hero),house:'',i:0,sy:0,dead:[],done:[],talk:false,below:false,track:'story',hp:maxHealth(),mp:100,lifeUsed:-1,drums:Array(13).fill(0),crateChapter:0,crateLife:[3,3,3,3]});
+   Object.assign(next,{plus:true,parries:0,evades:0,examPaid:false,history:endingsKnown(hero),house:'',i:0,sy:0,dead:[],done:[],talk:false,below:false,track:'story',hp:maxHealth(),mp:100,lifeUsed:-1,drums:Array(13).fill(0),crateChapter:0,crateLife:[3,3,3,3]});
    delete next.end;delete next.verdict;
    p=next;slot=n;knownSave=old.raw;
    if(!save()){p=hero;slot=source;knownSave=origin;return nextJourney(storageMessage)}
