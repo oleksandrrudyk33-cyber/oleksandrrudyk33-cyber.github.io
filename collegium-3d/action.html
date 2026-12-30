@@ -194,6 +194,8 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
 #ui.indoor #run{display:none}
 #ui #keys button.react,#ui #jump.react{box-shadow:inset 0 0 0 2px #acffff,0 0 12px #42d8fa9c;color:white}
 #ui #keys #dodge.buffered{box-shadow:inset 0 0 0 2px #ffd786;color:#ffe6a4}
+#ui #keys #hit.echoReady{color:#ffe9a5;box-shadow:inset 0 0 0 2px #ffc864;background-color:#663717}
+#ui #keys #hit.echoReady::after{content:"";position:absolute;bottom:4px;left:12%;height:3px;width:var(--echo);background:#ffe398;border-radius:3px}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Захист · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -636,7 +638,7 @@ function equipment(){
  if(training)return trainingMenu();
  let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
  lines.push('Печатки ремесел · '+p.seals.length+'/7'+(p.seals.length===7?' · +15 до здоров’я':''));
- if(p.bracer)lines.push('Наруч відлуння · відбиття повертає до 24 сили');
+ if(p.bracer)lines.push('Наруч відлуння · відбиття повертає до 24 сили й заряджає «Луну» на 4 с. Наступний наземний удар пошле хвилю на 4 м. Вона завдає 16 шкоди й відкидає звичайних ворогів. Ящики зупиняють хвилю.');
  if(p.job>=0)lines.push((p.packed?'Готово · ':'У роботі · ')+guild[p.job][0]);
  if(p.echoes===3)lines.push('Нитка пам’яті · '+(p.lifeUsed===p.i?'повернеться в наступному розділі':'захист від смерті готовий'));
  if(p.trail===3)lines.push('Рудка · '+(p.restFox?'відпочиває':fox.cool>0?'захист через '+Math.ceil(fox.cool)+' с':'перехопить постріл')+' · раз на 12 с');
@@ -1012,13 +1014,13 @@ function bracerCard(){
    p.wood+=2;p.herbs+=2;p.crafted--;delete p.bracer;p.track=old;
    return menuAfterError()
   }
-  modal('Наруч відлуння','Лука стягує дерев’яні пластини мідним дротом. Ти торкаєшся наруча, і ковадло тихо озивається.<br><br>Наруч уже на руці. Вчасне відбиття тепер повертає до 24 сили. Оберіг залишається з тобою.',[['До гри',resume]])
+  modal('Наруч відлуння','Лука стягує дерев’яні пластини мідним дротом. Ти торкаєшся наруча, і ковадло тихо озивається.<br><br>Наруч уже на руці. Вчасне відбиття тепер повертає до 24 сили. Протягом 4 с натисни «Луна» або J на землі, щоб відкинути тіні в радіусі 4 м. Оберіг залишається з тобою.',[['До гри',resume]])
  }
  function follow(){
   p.track='bracer';lock=null;save();resume();
   const [goal,caption]=guildRoute(true);guideTo(goal);tell(caption);paint()
  }
- modal('Наруч відлуння','«Дві дошки на основу, дві жмені трав на просочення. Решту зробить твоя рука».<br><br>Дошки · '+p.wood+'/2　Трави · '+p.herbs+'/2<br>Відбиття повертає 24 сили замість 18. Наруч діє постійно й не займає місця оберега.<br><br>'+guildRoute(true)[1],
+ modal('Наруч відлуння','«Дві дошки на основу, дві жмені трав на просочення. Решту зробить твоя рука».<br><br>Дошки · '+p.wood+'/2　Трави · '+p.herbs+'/2<br>Відбиття повертає 24 сили замість 18. Після відбиття можна випустити кругову хвилю кнопкою удару. Наруч діє постійно й не займає місця оберега.<br><br>'+guildRoute(true)[1],
  [ready()?['Викувати наруч',forgeBand]:['Вести до цілі',follow],['До гри',resume]])
 }
 function examReady(a=p){
@@ -1131,12 +1133,40 @@ const trades=['Писанкарство','Зіллєваріння','Ткацт�
 let guard=0,guardCD=0,trim,mainBody,chain=0;
 const houses={'Верба':'245447','Вовк':'683542','Грім':'334786','Полин':'686c35'};
 function burst(a,text,color){effects.push({x:a.x,z:a.z,age:0,text,color})}
+let echoCharge=0,echoPulse=null;
+const echoDuration=4,echoRange=4;
+function releaseEcho(){
+ if(echoCharge<=0||airborne||!p.bracer)return;
+ echoCharge=0;
+ const a=echoPulse={x:p.x,z:p.z,age:0,r:0,seen:new Set()};
+ // Keep the shadow of a crate even if this same swing breaks it.
+ for(const e of targets())if(cover(a,e))a.seen.add(e);
+ scatter(a,'#ffcd73',18,.56)
+}
+function stepEcho(dt){
+ if(!strike)echoCharge=Math.max(0,echoCharge-dt);
+ const a=echoPulse;
+ if(!a)return;
+ a.age+=dt;a.r=Math.min(echoRange,13*a.age);
+ if(a.age>.46){echoPulse=null;return}
+ if(a.age>echoRange/13+dt)return;
+ for(const e of targets()){
+  if(a.seen.has(e)||dist(a,e)>a.r)continue;
+  a.seen.add(e);
+  if(cover(a,e)||e.boss&&objective())continue;
+  hurt(e,16,6);
+  if(!e.hidden&&!e.boss){
+   e.wind=0;e.freeze=Math.max(e.freeze||0,.55);e.cool=Math.max(e.cool,.75);impulse(e,a,8)
+  }
+ }
+}
 function shield(e){
  if(guard<=0)return false;
  if(guard>.32){if(training?.j===5&&e&&!e.hidden){
    scoreLesson(5,e);e.hidden=true;e.wind=0;
    if(lock===e)selectEnemy(null)
   }else scoreLesson(3);
+  if(p.bracer&&e&&(!training||training.siege)&&!memoryTrip)echoCharge=echoDuration;
   const power=p.bracer?24:18,gain=Math.min(power,Math.ceil(100-p.mp));
   p.mp=Math.min(100,p.mp+power);guardCD=.45;
   if(e&&!e.hidden){e.freeze=1.4;e.wind=0;e.follow=0;hurt(e,12+2*p.level,3)}
@@ -3238,6 +3268,7 @@ function gravity(dt){
  }
 }
 function halt(){
+ echoPulse=null;echoCharge=0;
  combatView=shoulder=0;followDistance=zoom;hitAreas=[];
  edgeGrace=altitude=rise=landing=0;airborne=plunge=false;wave=null;
  windGuide=null;snowSteps.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
@@ -3440,7 +3471,7 @@ function hurt(e,n,kind=0){
  }
  if(e.hidden||!p.talk)return;
  if(e.boss&&objective()){tell(p.below?'Спершу запали обидві чаші':'Щит вартового · спершу пробуди всі знаки');return}
- if(training?.siege&&e.breach&&e.wind>0&&(kind===1||kind===2||kind===4||kind===5)){
+ if(training?.siege&&e.breach&&e.wind>0&&(kind===1||kind===2||kind===4||kind===5||kind===6)){
   e.wind=0;e.breach=false;e.cool=1.45;e.freeze=.68;burst(e,'Печатку захищено','#93eaff')
  }
  if(e.sentry&&e.stagger<=0){
@@ -3525,6 +3556,7 @@ function combat(k,direction){if(room)return;
   }
   swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;pendingDodge=null;[dx,dz]=direction||dodgeDirection();if(perfect)recordExam('evades')}return}
  let e=lock&&!lock.hidden?lock:find(),d=e?dist(p,e):Infinity;
+ if(k==='hit'&&echoCharge>0&&guard>0&&dash<=.45&&cd<=0)guard=0;
  if(k==='hit'&&guard<=0&&(cd>0||dash>.45)){if(cd<.16)queued=.17;return}
  if(k==='hit'&&cd<=0&&guard<=0){
   queued=0;strike=true;
@@ -3650,13 +3682,14 @@ function move(dt){
    pendingDodge=null;combat('dodge',request.dir)
   }else if((request.time-=dt)<=0)pendingDodge=null
  }
- stepGust(dt);followFox(dt);
+ stepGust(dt);stepEcho(dt);followFox(dt);
  if(room)return;
  if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&inv<=0){
   damage(8);if(paused)return
  }
  if(paused)return;if(strike&&swing<=.13){
   strike=false;
+  releaseEcho();
   let boost=bonus>0?1.5:1;
   for(let b of targets())if(dist(p,b)<2.6&&!cover(p,b)&&((p.x-b.x)*sin(p.rot)+(p.z-b.z)*cos(p.rot)>-.15||combo===2)){bonus=0;hurt(b,Math.round(boost*((combo===2?32:20)+p.level*3+p.atk+3*p.talents[1]+(p.weapon==="blade"?5:0)+(p.house==='Вовк'?5:0))))}
   for(let c of crates)if(!c.hidden&&!(altitude&&support()===c)&&dist(p,c)<2.35&&(combo===2||(p.x-c.x)*sin(p.rot)+(p.z-c.z)*cos(p.rot)>.3))splinter(c,combo===2?2:1);
@@ -4033,6 +4066,16 @@ function paint(){
   if(onBox)ring(p,.36,plunge?'#ffbd76':'#92ffca',0,2*Math.PI,crateTop+.04);
   if(!onBox||plunge)ring(p,plunge?2.65:.49,plunge?'#88eeff':'#0c182699')
  }
+ if(echoCharge>0&&!airborne){
+  ring(p,.71,'#ffd77a',0,Math.PI*2*echoCharge/echoDuration,.18)
+ }
+ if(echoPulse){
+  const a=echoPulse;
+  ctx.save();ctx.globalAlpha=clamp((.46-a.age)/.2,0,1);
+  ring(a,a.r,'#fff3b6',0,2*Math.PI,.25);
+  if(!settings.motion)for(let k=0;k<8;k++)ring(a,Math.max(.04,a.r-.16),'#ffa94f',k*Math.PI/4+a.age,.58,.38);
+  ctx.restore()
+ }
  if(wave){
   ctx.save();ctx.globalAlpha=1-wave.age/.36;
   for(let j=0;j<3;j++)ring(wave,.24+2.41*Math.min(1,wave.age/.24)-.1*j,j?'#67c9fa':'#fffddd',0,Math.PI*2,.12+j*.065);
@@ -4185,12 +4228,14 @@ function paint(){
  if(near)$('use').textContent=(gamepad?'A · ':touchUI?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
  $('jump').disabled=(airborne&&(edgeGrace<=0||plunge))||landing>.16||dash>.61||guard>.16||(swing>.14&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
- const hit=$('hit'),caption=(airborne?'Згори':'Удар')+(gamepad?' · X':touchUI?'':' · J');
+ const hit=$('hit'),caption=(airborne?'Згори':echoCharge>0?'Луна':'Удар')+(gamepad?' · X':touchUI?'':' · J');
  const healLabel=gamepad?'Зілля · Y':touchUI?'Зілля '+p.pots:'Зілля · H';
  if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
  hit.style.setProperty('--wait',clamp(cd/.36*100,0,100)+'%');
  if(hit.textContent!==caption)hit.textContent=caption;
  hit.classList.toggle('plunge',airborne);
+ hit.classList.toggle('echoReady',echoCharge>0&&!airborne);
+ if(echoCharge>0)hit.style.setProperty('--echo',(76*echoCharge/echoDuration)+'%');
  $('guard').disabled=airborne||guardCD>0||p.mp<12;
  $('cast').disabled=airborne||spell>0||p.mp<spellCost();$('dodge').disabled=!canQueueDodge();
  $('dodge').classList.toggle('buffered',!!pendingDodge);
