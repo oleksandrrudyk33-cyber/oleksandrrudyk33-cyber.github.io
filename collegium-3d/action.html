@@ -192,6 +192,8 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
 #ui #pad.fast{border-color:#89f7ff;box-shadow:0 0 14px #58dcefa1,inset 0 0 13px #58dcefa1}
 #ui #pad.fast #stick{background:#adf7ff}
 #ui.indoor #run{display:none}
+#ui #keys button.react,#ui #jump.react{box-shadow:inset 0 0 0 2px #acffff,0 0 12px #42d8fa9c;color:white}
+#ui #keys #dodge.buffered{box-shadow:inset 0 0 0 2px #ffd786;color:#ffe6a4}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Захист · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -1170,7 +1172,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Коли стрілка стає блакитною, час реагувати.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Блакитна рамка підказує, яку кнопку натиснути. Золота рамка на ривку означає, що команду прийнято.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -3431,7 +3433,7 @@ function combat(k,direction){if(room)return;
  if(paused)return;
  if(!p.talk&&['hit','cast'].includes(k))return tell('Поговори з '+chapters[p.i][1]+' · E');if(k==='heal'){if(p.pots&&p.hp<maxHealth()){p.pots--;p.hp=Math.min(maxHealth(),p.hp+(p.talents[0]>=3?75:55));save();tell('Зілля відновило сили')}else tell(p.pots?'Здоров’я повне':'Зілля є в лавці');return}
  if(k==='dodge'&&(airborne||dash>0)){
-  if(!plunge&&dash<=.14&&p.mp>=13&&(!airborne||rise<=0)){
+  if(canQueueDodge()){
    pendingDodge={time:.14,dir:dodgeDirection()};jumpBuffer=0
   }
   return
@@ -3711,15 +3713,28 @@ function showThreats(list,yaw,w,h){
   if(slots.size===3)break
  }
 }
+function canQueueDodge(){
+ if(plunge||dash>.14||p.mp<13||room)return false;
+ if(!airborne)return true;
+ if(rise>0)return false;
+ const floor=altitude>=crateTop&&support()?crateTop:0;
+ return altitude+.14*rise-10*.14*.14<=floor
+}
+function counterAction(a){
+ if(!a||guard>a.eta||inv>a.eta)return '';
+ if(a.eta<=.39&&guardCD<=0&&p.mp>=12&&!airborne)return 'guard';
+ if(a.shot&&a.eta<=.51&&!airborne&&guard<=0&&dash<=.45&&landing<=0&&swing<=0)return 'jump';
+ return a.eta<=.24&&!airborne&&dash<=0&&p.mp>=13?'dodge':''
+}
 function warnText(a,yaw){
  const src=a.source;
  const behind=(src.x-p.x)*sin(yaw)+(src.z-p.z)*cos(yaw)>0;
- const action=guard>a.eta?'Під захистом':a.eta<=.39&&guardCD<=0&&p.mp>=12&&!airborne?'Захист зараз!':
-  a.shot?(a.eta<=.51&&!airborne&&guard<=0&&dash<=.45&&landing<=0&&swing<=0?'Стрибай зараз!':'Постріл'):
-  'Вийди з кола';
+ const prompt={guard:'Захист зараз!',jump:'Стрибай зараз!',dodge:'Ривок зараз!'};
+ const action=inv>a.eta?'Невразливість':guard>a.eta?'Під захистом':prompt[counterAction(a)]||(a.shot?'Постріл':'Вийди з кола');
  return (behind?'Ззаду · ':'')+action+' '+a.eta.toFixed(1)+' с'
 }
 function paint(){
+ let reaction='';
  dangerMarks=[];
  const pulse=p.below&&targets().find(e=>e.pulse)?.pulse;
  let w=innerWidth,h=innerHeight;if($('fx').width!==w||$('fx').height!==h){$('fx').width=w;$('fx').height=h}
@@ -4027,11 +4042,13 @@ function paint(){
  }
  let threat=first?.enemy||first;
  let danger=$('danger');danger.hidden=!threat;
- if(threat){let ready=first.eta<=(first.shot?.51:.39);
+ reaction=counterAction(first);
+ if(threat){let ready=!!reaction;
   danger.classList.toggle('ready',ready);
   if(training&&!training.siege&&training.j>=3){
    const dodge=training.j===4,time=dodge?.24:.39;
-   danger.classList.toggle('ready',threat.wind<=time);
+   reaction=threat.wind<=time?(dodge?'dodge':'guard'):'';
+   danger.classList.toggle('ready',!!reaction);
    danger.textContent=threat.wind<=time?(dodge?'Ривок зараз!':'Захист зараз!'):(dodge?'Готуй ривок':'Готуй захист')
   }else danger.textContent=warnText(first,viewYaw)}
  if(training?.siege){
@@ -4040,22 +4057,23 @@ function paint(){
   const breach=targets().filter(e=>e.wind>0&&e.breach&&e.freeze<=0).sort((a,b)=>a.wind-b.wind)[0];
   if(breach&&(!first||first.eta>breach.wind)){
    danger.hidden=false;danger.classList.toggle('ready',false);
-   danger.textContent='Брама під ударом · '+breach.wind.toFixed(1)+' с'
+   reaction='';danger.textContent='Брама під ударом · '+breach.wind.toFixed(1)+' с'
   }
  }
  if(shadow?.marks.length){
   const dangerZone=shadow.marks.find(a=>!a.fired&&dist(a,p)<a.r);
   if(dangerZone){
    danger.hidden=false;danger.classList.toggle('ready',false);
-   if(training?.storm&&dangerZone.t<=.24&&dash<=0&&p.mp>=13&&inv<=0&&guard<=0){danger.classList.toggle('ready',true);danger.textContent='Блискавка · ривок зараз!'}
+   reaction='';
+   if(dangerZone.t<=.24&&!airborne&&dash<=0&&p.mp>=13&&inv<=0&&guard<=0){reaction='dodge';danger.classList.toggle('ready',true);danger.textContent='Блискавка · ривок зараз!'}
    else danger.textContent='Блискавка · вийди з кола · '+dangerZone.t.toFixed(1)+' с'
   }
  }
  if(pulse&&!pulse.passed&&dist(p,pulse)<=pulseRange+.22){
   let eta=arrival(pulse);
-  let jumpNow=eta<=.52;
+  let jumpNow=eta<=.52&&!airborne;reaction=jumpNow?'jump':'';
   danger.hidden=false;danger.classList.toggle('ready',jumpNow);
-  danger.textContent=jumpNow?'Стрибай зараз! · C':'Хвиля · до удару '+eta.toFixed(1)+' с'
+  danger.textContent=airborne?'Хвиля · у повітрі':jumpNow?'Стрибай зараз! · C':'Хвиля · до удару '+eta.toFixed(1)+' с'
  }
  if(guard>0){for(let y of [.14,.82,1.38])ring(p,.88,'#aafaff',0,Math.PI*2,y)}
  for(let a of effects)label(a,a.text,1.8+a.age*1.6,a.color);
@@ -4088,7 +4106,7 @@ function paint(){
  $('mana').value=p.mp;$('health').value=p.hp;$('use').hidden=!near||airborne;
  if(near)$('use').textContent=(gamepad?'A · ':touchUI?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
- $('jump').disabled=airborne||landing>.16||dash>.61||guard>.16||(swing>.14&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
+ $('jump').disabled=(airborne&&(edgeGrace<=0||plunge))||landing>.16||dash>.61||guard>.16||(swing>.14&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
  const hit=$('hit'),caption=(airborne?'Згори':'Удар')+(gamepad?' · X':touchUI?'':' · J');
  const healLabel=gamepad?'Зілля · Y':touchUI?'Зілля '+p.pots:'Зілля · H';
  if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
@@ -4096,7 +4114,10 @@ function paint(){
  if(hit.textContent!==caption)hit.textContent=caption;
  hit.classList.toggle('plunge',airborne);
  $('guard').disabled=airborne||guardCD>0||p.mp<12;
- $('cast').disabled=airborne||spell>0||p.mp<spellCost();$('dodge').disabled=airborne||dash>0||p.mp<13;$('heal').disabled=p.hp>=maxHealth()||!p.pots;
+ $('cast').disabled=airborne||spell>0||p.mp<spellCost();$('dodge').disabled=!canQueueDodge();
+ $('dodge').classList.toggle('buffered',!!pendingDodge);
+ for(const id of ['guard','jump','dodge'])$(id).classList.toggle('react',id===reaction&&!$(id).disabled&&!pendingDodge);
+ $('heal').disabled=p.hp>=maxHealth()||!p.pots;
  const windButton=$('gust');
  windButton.hidden=!p.vault.prize||!!room;
  if(!windButton.hidden){
