@@ -801,7 +801,7 @@ function route(){
   const urgent=targets().find(e=>e.breach&&e.wind>0);
   return [urgent||find()||watchGate,'Печатки '+training.seals+'/3 · Тіні '+targets().length]
  }
- if(training)return [targets()[0]||enemies[0],lessons[training.j][1]+' · '+training.hits+'/'+lessons[training.j][3]];
+ if(training)return [targets()[0]||enemies[0],lessonCue()+' · '+training.hits+'/'+lessons[training.j][3]];
  let key=p.track||(p.below?'vault':'story');
  if(key==='well'&&!p.below&&p.i<2&&p.echoes<3)return wellGoal();
  if(key==='fox'&&p.trail<3){
@@ -1402,7 +1402,8 @@ const lessons=[
  ['Удар згори','Стрибни й вдар у повітрі','Стань поруч з опудалом. Стрибни кнопкою «Стрибок» або C. У повітрі натисни «Згори» або J.',1],
  ['Відбиття','Захист в останню мить','Стань навпроти суперника. Дочекайся підказки про захист, тоді натисни «Захист» або F. Перша частина блоку відбиває удар.',1],
  ['Вчасний ривок','Ухились в останню мить','Дочекайся підказки «Ривок зараз!» і натисни «Ривок» або L. У цій вправі атака сповільнена.',1],
- ['У кільці тіней','Відбий обидва удари','Один суперник позаду, другий збоку. Помаранчева стрілка попереджає про замах. Коли вона стане блакитною, натисни «Захист» або F. Відбий по одному удару кожного суперника. Дотик до стрілки поверне камеру до нападника.',2]
+ ['У кільці тіней','Відбий обидва удари','Один суперник позаду, другий збоку. Помаранчева стрілка попереджає про замах. Коли вона стане блакитною, натисни «Захист» або F. Відбий по одному удару кожного суперника. Дотик до стрілки поверне камеру до нападника.',2],
+ ['Ритм двобою','Відбий удар','Відбий удар кнопкою «Захист» або F, а під час наступного замаху зроби вчасний ривок кнопкою «Ривок» або L. Повтори цю пару без сповільнення. Блакитна рамка підкаже момент. Помилка не скидає рахунок.',4]
 ];
 function trainingBook(){
  const done=p.lessons||[];
@@ -1416,7 +1417,7 @@ function lessonCard(j){
 function beginLesson(j){
  if(training)return;
  if(!save())return menuAfterError();
- training={origin:p,j,hits:0,finished:false};
+ training={origin:p,j,hits:0,finished:false,duet:j===6};
  p=JSON.parse(JSON.stringify(p));
  Object.assign(p,{i:1,talk:true,track:'story',done:[0,1,2],dead:j===5?[]:[1],below:false,trail:3,restFox:true,crateChapter:1,crateLife:[0,0,0,0],hp:maxHealth(),mp:100,pots:0});
  p.vault.prize=false;
@@ -1447,10 +1448,26 @@ function leaveLesson(success=false){
  modal('Вправу виконано',lessons[j][0]+(reward?' · +5 монет':' · повторення')+'<br>Опановано '+p.lessons.length+'/'+lessons.length+(ok?'':'<br>'+storageMessage),
  [...(j+1<lessons.length?[['Наступна вправа',()=>lessonCard(j+1)]]:[]),['Усі вправи',trainingBook],['До гри',resume]])
 }
+function lessonDodge(){
+ return training.j===4||training.duet&&training.hits%2===1
+}
+function lessonCue(){
+ if(!training.duet)return lessons[training.j][1];
+ return (training.hits<2?'Повільно':'У бою')+' · '+(lessonDodge()?'Ривок':'Захист')
+}
+function lessonAssist(){
+ return training?.j>=3&&!training.siege&&(!training.duet||training.hits<2)&&enemies.some(e=>!e.hidden&&e.wind>0)
+}
 function scoreLesson(j,opponent=enemies[0]){
+ if(training?.duet){
+  if(training.finished)return;
+  if(j!==(lessonDodge()?4:3)){tell('Наступний замах · '+(lessonDodge()?'ривок':'захист'));return}
+  j=training.j
+ }
  if(!training||training.j!==j||training.finished)return;
  training.hits++;burst(opponent,'✓ '+training.hits+'/'+lessons[j][3],'#94ffde');
- if(training.hits>=lessons[j][3])training.finished=true
+ if(training.hits>=lessons[j][3])training.finished=true;
+ else if(training.duet)tell(training.hits===2?'Тепер без сповільнення · захист':lessonCue())
 }
 function trainingMenu(){
  if(training?.siege){if(!paused)watchMenu();return}
@@ -3360,7 +3377,7 @@ function stormStep(e,dt){
 }
 function hurt(e,n,kind=0){
  if(training&&!training.siege){
-  e.flash=.12;scatter(e,'#ffd681',9);scoreLesson(kind);
+  e.flash=.12;scatter(e,'#ffd681',9);if(training.j<3)scoreLesson(kind);
   if(training.j<3&&kind!==training.j)tell(lessons[training.j][1]);
   return
  }
@@ -3387,7 +3404,7 @@ function hurt(e,n,kind=0){
  if(e.hp<=0){e.hidden=true;if(training?.siege){training.count++;return}(p.below?p.vault.dead:p.dead).push(e.n);p.coins+=(e.boss?18:4)*(p.plus?2:1);p.herbs++;p.xp+=e.boss?40:15;
  if(p.xp>=60){p.level++;p.hp=maxHealth();p.xp-=60;tell('Рівень '+p.level+' · +1 очко талантів · P')}else tell('Тінь розвіяно · +1 трава');save()}
 }
-function damage(n,enemy){if(inv>0||paused)return;if(enemy&&shield(enemy))return;if(training&&!training.siege){tell('Спробуй ще раз · '+lessons[training.j][1]);return}if(enemy&&p.plus)n=Math.round(n*1.25);if(enemy&&p.charm==="mail")n=Math.max(0,n-4);if(enemy)impulse(p,enemy,enemy.boss?6.8:3.8);scatter(p,'#ff9459');burst(p,'−'+n,'#ff8e75');p.hp=Math.max(0,p.hp-n);inv=.58;warning=.25;
+function damage(n,enemy){if(inv>0||paused)return;if(enemy&&shield(enemy))return;if(training&&!training.siege){tell('Спробуй ще раз · '+lessonCue());return}if(enemy&&p.plus)n=Math.round(n*1.25);if(enemy&&p.charm==="mail")n=Math.max(0,n-4);if(enemy)impulse(p,enemy,enemy.boss?6.8:3.8);scatter(p,'#ff9459');burst(p,'−'+n,'#ff8e75');p.hp=Math.max(0,p.hp-n);inv=.58;warning=.25;
  if(!p.hp&&p.echoes===3&&p.lifeUsed!==p.i){
   p.hp=30;p.lifeUsed=p.i;inv=2.25;scatter(p,'#b5f6ff',32);burst(p,'Нитка пам’яті · +30','#b5f6ff');save();return
  }
@@ -3447,7 +3464,7 @@ function combat(k,direction){if(room)return;
  }
  if(k==='guard'){if(guardCD<=0&&p.mp>=12){p.mp-=12;pendingDodge=null;guard=.72;guardCD=1.65;swing=0;strike=false;queued=0}return}
  if(k==='dodge'){if(dash<=0&&p.mp>=13){if(guard<=0&&p.talk&&inv<=0&&(training?.storm&&training.marks.some(a=>!a.fired&&a.t>0&&a.t<=.24&&dist(p,a)<a.r)||targets().some(a=>!a.ranged&&!a.volley&&a.freeze<=0&&a.wind>0&&a.wind<=.24&&dist(p,a.mark)<(a.boss?2.6:1.65))||bolts.some(a=>!a.ally&&dist(p,a)<1.55&&(p.x-a.x)*a.vx+(p.z-a.z)*a.vz>0))){
-   scoreLesson(4);focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);tell('Вчасний ривок · наступний удар +50%')
+   scoreLesson(4);focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);if(!training?.duet)tell('Вчасний ривок · наступний удар +50%')
   }
   swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;pendingDodge=null;[dx,dz]=direction||dodgeDirection()}return}
  let e=lock&&!lock.hidden?lock:find(),d=e?dist(p,e):Infinity;
@@ -3619,7 +3636,7 @@ function move(dt){
     }
     e.cool=e.boss?.94:1.35
    }
-  }else if(d<9||training?.siege){
+  }else if(d<9||training?.siege||training?.duet){
    const heading=Math.atan2(e.x-p.x,e.z-p.z);
    if(e.sentry)e.dir+=clamp(Math.atan2(sin(heading-e.dir),cos(heading-e.dir)),-2.2*dt,2.2*dt);
    else e.dir=heading;
@@ -3673,7 +3690,7 @@ function combatWarnings(){
  for(const e of targets()){
   if(!(e.wind>0)||e.freeze>0||!e.mark)continue;
   if(!e.ranged&&!e.volley){
-   if(!e.breach&&(training&&training.j!==5&&!training.siege||dist(p,e.mark)<(e.boss?2.6:1.65)&&!cover(e,e.mark)&&!cover(e,p)))
+   if(!e.breach&&(training&&training.j!==5&&!training.duet&&!training.siege||dist(p,e.mark)<(e.boss?2.6:1.65)&&!cover(e,e.mark)&&!cover(e,p)))
     list.push({source:e,enemy:e,eta:e.wind,shot:false});
   }else{
    const theta=Math.atan2(e.mark.x-e.x,e.mark.z-e.z);
@@ -4045,8 +4062,10 @@ function paint(){
  reaction=counterAction(first);
  if(threat){let ready=!!reaction;
   danger.classList.toggle('ready',ready);
-  if(training&&!training.siege&&training.j>=3){
-   const dodge=training.j===4,time=dodge?.24:.39;
+  if(training?.duet&&inv>first.eta){
+   reaction='';danger.classList.toggle('ready',false);danger.textContent='Удар не дістане'
+  }else if(training&&!training.siege&&training.j>=3){
+   const dodge=lessonDodge(),time=dodge?.24:.39;
    reaction=threat.wind<=time?(dodge?'dodge':'guard'):'';
    danger.classList.toggle('ready',!!reaction);
    danger.textContent=threat.wind<=time?(dodge?'Ривок зараз!':'Захист зараз!'):(dodge?'Готуй ривок':'Готуй захист')
@@ -4219,7 +4238,7 @@ function sampleController(dt){
 function loop(t){
  const dt=clamp((t-last)/1000,0,.12);last=t;sampleController(dt);frameBudget(dt);
  if(!paused){
-  const assist=training?.j>=3&&!training.siege&&enemies.some(e=>!e.hidden&&e.wind>0);
+  const assist=lessonAssist();
   accumulator+=dt*(assist?.55:focusTime>0?.42:1);
   while(accumulator>=1/90&&!paused){move(1/90);accumulator-=1/90}
   paint()
