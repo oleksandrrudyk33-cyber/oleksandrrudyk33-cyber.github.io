@@ -1490,14 +1490,14 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 const configKey=key+'.config';
 function initialSettings(){
- return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,quickDash:0,adaptive:1,radar:1}
+ return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,floatPad:0,stroke:1,quickDash:0,adaptive:1,radar:1}
 }
 const settings=initialSettings();
 try{
  const lastSettings=JSON.parse(localStorage.getItem(configKey)||'{}');
  for(let field of Object.keys(settings)){
   let n=lastSettings[field];
-  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun','quickDash','adaptive'].includes(field)?2:3))settings[field]=n
+  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun','floatPad','quickDash','adaptive'].includes(field)?2:3))settings[field]=n
  }
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
@@ -1544,6 +1544,8 @@ function screenAction(back){
 function configure(fromTitle,warning=''){
  const controls=[
   ['hand','Джойстик',['Ліворуч','Праворуч']],
+  ['floatPad','Центр джойстика',['На місці дотику','За пальцем']],
+  ['stroke','Хід джойстика',['Короткий','Звичайний','Довгий']],
   ['autoRun','Біг за краєм стіка',['Вимкнено','Увімкнено']],
   ['quickDash','Ривок жестом або двічі клавішею',['Вимкнено','Увімкнено']],
   ['turn','Чутливість огляду',['Низька','Звичайна','Висока']],
@@ -5345,15 +5347,27 @@ function loop(t){
  requestAnimationFrame(loop)
 }
 let touches=new Map();
+function placeStick(x,y){
+ const pad=$('pad'),r=(pad.offsetWidth||106)/2;
+ pad.style.left=(x-r)+'px';pad.style.top=(y-r)+'px';pad.style.transform='none';pad.style.bottom='auto'
+}
+function stickScale(){return [.72,1,1.28][settings.stroke]||1}
 $('fx').onpointerdown=e=>{if(paused)return;if(e.pointerType==='mouse'&&e.button===2){combat('guard');return}let joypad=e.pointerType!=='mouse'&&(settings.hand?e.clientX>innerWidth*.53:e.clientX<innerWidth*.47);
  if(joypad&&[...touches.values()].some(t=>t.joypad))return;
- if(joypad){let pad=$('pad');let r=(pad.offsetWidth||106)/2;
- pad.style.left=(e.clientX-r)+'px';pad.style.top=(e.clientY-r)+'px';pad.style.transform='none';pad.style.bottom='auto'}touches.set(e.pointerId,{started:e.timeStamp??performance.now(),touch:e.pointerType==='touch',ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
+ if(joypad)placeStick(e.clientX,e.clientY);
+ touches.set(e.pointerId,{started:e.timeStamp??performance.now(),touch:e.pointerType==='touch',ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
 $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
- if(a.joypad){let x=e.clientX-a.ox,z=e.clientY-a.oy,l=Math.hypot(x,z);
+ if(a.joypad){
+ const scale=stickScale(),run=!!settings.autoRun&&!room;
+ let x=e.clientX-a.x,z=e.clientY-a.y,l=Math.hypot(x,z);
  if(l>8)a.drag=true;
- stickRun=!!settings.autoRun&&!room&&l>(stickRun?56:72);
- const k=l>6?Math.min(1,(l-6)/36)/l:0;joy=[x*k,z*k];$('stick').style.transform='translate('+joy[0]*34+'px,'+joy[1]*34+'px)'}
+ const reach=(run?78:46)*scale;
+ if(settings.floatPad&&l>reach){
+  x*=reach/l;z*=reach/l;l=reach;
+  a.x=e.clientX-x;a.y=e.clientY-z;placeStick(a.x,a.y)
+ }
+ stickRun=run&&l>(stickRun?56:72)*scale;
+ const k=l>6?Math.min(1,(l-6)/(42*scale-6))/l:0;joy=[x*k,z*k];$('stick').style.transform='translate('+joy[0]*34+'px,'+joy[1]*34+'px)'}
  else{
   if(e.pointerType==='touch'){
    const other=[...touches.values()].find(b=>b!==a&&!b.joypad&&b.touch);
@@ -5374,7 +5388,7 @@ $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId)
 }if(tap?.joypad){
  const elapsed=(e.timeStamp??performance.now())-tap.started;
  const x=e.clientX-tap.ox,z=e.clientY-tap.oy;
- if(tap.touch&&e.type==='pointerup'&&elapsed>=0&&elapsed<=185&&Math.hypot(x,z)>=52)quickStep(x,z);
+ if(tap.touch&&e.type==='pointerup'&&elapsed>=0&&elapsed<=185&&Math.hypot(x,z)>=52*stickScale())quickStep(x,z);
  stickRun=false;joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
 $('fx').onlostpointercapture=e=>{if(touches.has(e.pointerId))$('fx').onpointercancel(e)};
 $('fx').oncontextmenu=e=>e.preventDefault();
