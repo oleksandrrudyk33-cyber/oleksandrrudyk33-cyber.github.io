@@ -321,7 +321,20 @@ for(let index=!inspect&&gpu?0:1;index<objects.length;index++){
   for(let i=0;i<8;i++)point((i&1?.5:-.5)*D[0],(i&2?.5:-.5)*D[1],(i&4?.5:-.5)*D[2]);
   quad(0,1,3,2);quad(4,5,7,6);quad(0,4,6,2);quad(1,5,7,3);quad(0,1,5,4);quad(2,3,7,6);
  }else if(kind==='Cloth'){
-  for(let v of D)T.push(point(...v))
+  for(let v of D)T.push(point(...v));
+  if(id===13&&D.length===864){
+   // Interpolate narrow gold bindings along the existing panel edges.
+   function binding(a,b,c,d,w){
+    const offset=(u,v,t)=>point(u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,u[2]+(v[2]-u[2])*t+.004);
+    quad(offset(a,c,0),offset(b,d,0),offset(b,d,w),offset(a,c,w))
+   }
+   for(let k=0;k<D.length;k+=6){
+    const col=k/6%18,row=Math.floor(k/108);
+    if(col===0)binding(D[k],D[k+1],D[k+2],D[k+5],.33);
+    if(col===17)binding(D[k+2],D[k+5],D[k],D[k+1],.33);
+    if(row===7)binding(D[k+1],D[k+5],D[k],D[k+2],.13)
+   }
+  }
  }else{
   let crown=kind==='Crown',ball=crown||kind==='SphereMesh',N=crown?7:ball?12:D[0]>1?12:6,M=crown?4:ball?8:1;
   for(let j=0;j<=M;j++){
@@ -342,7 +355,7 @@ for(let index=!inspect&&gpu?0:1;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky;
 function tri(q,a,b,c,col){
@@ -501,8 +514,14 @@ return function draw(state,width,height){
    if(id>=0){
     z-=12;
     
-    if(id===13){
-     let v=max(0,1.42-y);z+=v*(.022*sin(ticks*4+8*x)+abs(step)*.12);x+=v*.025*sin(ticks*3+y)
+    if(id===13||id>=16&&id<=19){
+     const v=clamp((1.42-y)/1.04,0,1),weight=v*v;
+     if(!inspect){
+      const ripple=settings.motion?0:(.018+mantle.back*.097)*sin(4*ticks+9*x-5*v);
+      z+=weight*(mantle.back+ripple+.055*abs(step));
+      x+=weight*(mantle.side+.65*ripple);
+      y+=weight*(mantle.up+.3*ripple)
+     }
     }
     if(!inspect)y+=altitude+dip*min(1,y/.8);if(id>9)y+=bob;
     let tmpLocal=x,tmp=x*cx+z*sx;x=px+tmp;z=pz+z*cx-tmpLocal*sx;
@@ -525,8 +544,11 @@ return function draw(state,width,height){
     const channel=n=>Math.round(((rgb>>n)&255)*(1-f)+((col>>n)&255)*f);
     rgb=(channel(16)<<16)|(channel(8)<<8)|channel(0)
    }
-   gpu.mesh(Q,T,rgb,part.material);continue
+   gpu.mesh(Q,T,rgb,part.material);
+   if(part.binding)gpu.mesh(Q,part.binding,0xd2a65d,2);
+   continue
   }
+  if(part.binding){const edge=part.binding;for(let i=0;i<edge.length;i+=3)tri(Q,edge[i]*3,edge[i+1]*3,edge[i+2]*3,pack(219*light,168*light,84*light))}
   let red=rgb>>16,green=rgb>>8&255,blue=rgb&255;
   for(let i=0;i<T.length;i+=3){
    let f=colors[i/3]*light*(1-fog);
@@ -3897,7 +3919,23 @@ function gravity(dt){
   if(dealt)bonus=0;
  }
 }
+const mantle={back:0,side:0,up:0,vBack:0,vSide:0,vUp:0,last:null};
+function stepMantle(dt){
+ const m=mantle,s=sin(p.rot),c=cos(p.rot);
+ const turn=m.last==null?0:Math.atan2(sin(p.rot-m.last),cos(p.rot-m.last));
+ m.last=p.rot;
+ const sway=settings.motion?.35:1;
+ const trailing=clamp((-speedX*s-speedZ*c)*.046,0,.52);
+ const lateral=clamp((speedZ*s-speedX*c)*.055-turn*.9,-.4,.4);
+ const lift=clamp(trailing*.36-rise*.018+(plunge?.085:0),-.04,.32);
+ // Critically damped motion in local space, integrated at the simulation step.
+ m.vBack+=(108*(trailing*sway-m.back)-20.8*m.vBack)*dt;
+ m.vSide+=(91*(lateral*sway-m.side)-19.1*m.vSide)*dt;
+ m.vUp+=(122*(lift*sway-m.up)-22.1*m.vUp)*dt;
+ m.back+=m.vBack*dt;m.side+=m.vSide*dt;m.up+=m.vUp*dt
+}
 function halt(){
+ Object.assign(mantle,{back:0,side:0,up:0,vBack:0,vSide:0,vUp:0,last:null});
  mapPin=null;
  echoPulse=null;echoCharge=0;
  combatView=shoulder=0;followDistance=zoom;hitAreas=[];
@@ -4426,7 +4464,7 @@ function move(dt){
   if(landing<=0&&dash<=.45&&guard<=0&&swing<=0)leap()
  }
  const [vx,vz]=movementInput();
- steer(vx,vz,dt);gravity(dt);
+ steer(vx,vz,dt);gravity(dt);stepMantle(dt);
  if(pendingDodge){
   const request=pendingDodge;
   if(!airborne&&dash<=0){
