@@ -355,7 +355,7 @@ for(let index=!inspect&&gpu?0:1;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky;
 function tri(q,a,b,c,col){
@@ -439,7 +439,7 @@ return function draw(state,width,height){
   let d=id<0&&!entity?(camX-P[0])*su+(camZ-P[2])*cu:dist;
   if(id<0&&!entity&&(d+r<.1||abs((P[0]-camX)*cu-(P[2]-camZ)*su)>d*W/(2*F)+r*2))continue;
   if(part.foliage==='grass'&&d>(settings.quality===0?8:16))continue;
-  let breeze=part.foliage?sin(1.9*ticks+P[2]*.84+P[0]*.6)+.34*sin(3.4*ticks+P[0]):0;
+  let breeze=part.foliage&&!settings.motion?sin(1.9*ticks+P[2]*.84+P[0]*.6)+.34*sin(3.4*ticks+P[0]):0;
   if(id>=0&&id<10)continue;
   const bone=part.bone!=null?rig[part.bone]:null;
   const pose=inspect?(entity===pBlade?poseWeapon:poseHero):entity;
@@ -449,12 +449,13 @@ return function draw(state,width,height){
   const strideZ=limb ? .245*gait*sin(footPhase):0,footY=limb ? .135*gait*max(0,-cos(footPhase)):0;
   const attack=entity?.max&&(entity.wind>0||entity.follow>0)?enemyMotion(entity):null;
   const stride=part.joint===2?.37*sin(ticks*3.3):part.joint?part.joint*.65*fox.walk*sin(fox.pace):0;
-  if(gpu&&!inspect&&!entity&&id<0&&!part.foliage){
+  if(gpu&&!inspect&&!entity&&id<0&&(!part.foliage||part.foliage==='pine')){
    gpu.mesh(V,T,winter&&part.h==='1c3933'?0xc8d6e4:rgb,part.material);
    continue
   }
   for(let i=0;i<V.length;i+=3){
    let x=V[i],y=V[i+1],z=V[i+2];
+   if(part.foliage==='pine'&&settings.quality>0)x+=breeze*.00089*y*y;
    if(part.foliage==='grass'){x+=breeze*.24*y;z+=breeze*.07*y}
    else if(part.foliage==='leaf'){x+=breeze*.093;z+=breeze*.041}
    if(stride){
@@ -2457,6 +2458,30 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    list.push(['Crown',color,[w,0,0],[0,h,0],[0,0,d],[x,y,z],null,null,kind])
   }
   function strip(color,x,z,v,kind){list.push(['Cloth',color,...unit,[x,0,z],v,null,kind])}
+  function spruce(x,z,height,span){
+   const shades=night?['102930','143738','1b4545','245450']:['142f2c','1a4034','25533d','346146'];
+   cyl('4c3a2a',x,height*.5,z,[.235,.07,height]);
+   // Uneven whorls of hanging boughs around a tapering central stem.
+   const light=!gpu||settings.quality===0,count=light?6:9,bands=light?5:7,phase=x*4.62+z*1.7;
+   const groups=shades.map(()=>[]);
+   for(let row=0;row<bands;row++){
+    const h=height*(.145+.82*row/bands),r=span*(1-row*.826/bands);
+    const top=[0,Math.min(height*1.05,h+height*.28)-height*.5,0];
+    const base=[];
+    for(let k=0;k<count;k++){
+     const a=phase+row*2.41+k*2*Math.PI/count;
+     const width=r*(.8+.18*sin(a*7+row));
+     base.push([sin(a)*width,h-height*.5+.19*cos(3*a),cos(a)*width])
+    }
+    for(let k=0;k<count;k++){
+     const a=base[k],b=base[(k+1)%count];
+     const tip=[(a[0]+b[0])*.637,(a[1]+b[1])*.5-.16-r*.12,(a[2]+b[2])*.637];
+     const tone=Math.min(3,Math.floor(row*2.94/bands)+(k%3===0?1:0));
+     groups[tone].push(a,tip,top,tip,b,top)
+    }
+   }
+   groups.forEach((verts,j)=>list.push(['Cloth',shades[j],...unit,[x,height*.5,z],verts,null,'pine']))
+  }
   // A continuous dirt trail with irregular shoulders and gravel.
   function profile(z){
    let a=path(z),r=1.45+.21*cos(z*.81);
@@ -2499,10 +2524,10 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    }
    crown(x,height+1,z,4,3.2,4,pick(leaves),'leaf');
    crown(x,.55,z,2.4,1.35,2.3,pick(leaves),'leaf');
-   cyl('1e453b',side*(10+rand()*2),4,z,[2.85,.12,9+rand()*6])
+   spruce(side*(10+rand()*2),z,8+rand()*5,2.58)
   }
   for(let z of [-21,20])for(let k=-5;k<=5;k++){
-   cyl('264c3c',k*2,4,z,[2,.04,8+rand()*5]);
+   spruce(k*2,z,8+rand()*5,2.15);
    crown(k*2,2,z,4,4.5,3,pick(leaves),'leaf')
   }
  }else if(zone==='market'){
