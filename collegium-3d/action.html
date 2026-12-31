@@ -103,7 +103,7 @@
 #ui #danger{pointer-events:none}
 #overlay{padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #panel{max-height:min(92dvh,calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));overscroll-behavior:contain}
-#ui.touchUI #bag{min-width:45px;min-height:43px}
+#ui.touchUI #bag{touch-action:none;min-width:45px;min-height:43px}
 #ui.touchUI #keys button{padding:3px;line-height:1.13;font-size:14px;min-height:46px}
 #ui.touchUI #jump{min-width:91px}
 #ui.touchUI #run{min-height:43px;min-width:54px;padding:6px}
@@ -724,11 +724,29 @@ function dyes(){
  });
  portrait()
 }
+let bagDrag=null,ignoreBagUntil=0;
+function loadout(){
+ const owned=p.items.filter(id=>gear[id]?.[3]==='weapon');
+ if(!owned.includes('blade')||!p.weapon||owned.length===1)owned.unshift('');
+ return owned
+}
+function swapWeapon(direction=1){
+ if(paused||room||memoryTrip||training&&!training.siege)return;
+ const choices=loadout();
+ if(choices.length<2)return tell('Зброю можна придбати у Корнія');
+ if(strike||plunge||swing>0||guard>0||dash>.45)return tell('Заверши рух для зміни зброї');
+ const previous=p.weapon;
+ p.weapon=choices[(choices.indexOf(previous)+direction+choices.length)%choices.length];
+ if(!save()){p.weapon=previous;return}
+ combo=-1;queued=0;
+ tell(gear[p.weapon]?.[0]||'Учнівський меч')
+}
 function equipment(){
  if(memoryTrip)return memoryMenu();
  if(training)return trainingMenu();
  let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
  lines.push('Печатки ремесел · '+p.seals.length+'/7'+(p.seals.length===7?' · +15 до здоров’я':''));
+ if(loadout().length>1)lines.push('Швидка зміна зброї · X, RT або проведи вбік по кнопці «Речі».');
  if(p.weapon==='crossbow')lines.push('Арбалет · утримуй «Постріл» або J · перезаряджання 0,78 с. Збивай кулі зустрічним пострілом.'+(p.windShots===3?' Синя тятива · +5 шкоди.':''));
  if(p.bracer)lines.push('Наруч відлуння · відбиття повертає до 24 сили й заряджає «Луну» на 4 с. Наступний наземний удар пошле хвилю на 4 м. Вона завдає 16 шкоди й відкидає звичайних ворогів. Ящики зупиняють хвилю.');
  if(p.job>=0)lines.push((p.packed?'Готово · ':'У роботі · ')+guild[p.job][0]);
@@ -1492,7 +1510,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. У налаштуваннях можна додати ривок жестом. Швидко проведи пальцем від центра стіка й відпусти або двічі натисни ту саму клавішу руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. З арбалетом утримуй «Постріл» або J. Болт летить прямо до 13 метрів. Ящики зупиняють його. Після парирування з наручем спершу спрацює «Луна». Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Блакитна рамка підказує, яку кнопку натиснути. Золота рамка на ривку означає, що команду прийнято.<br><br>Мінімапа повертається разом із камерою. Золотий ромб показує ціль, червоні точки — ворогів. Розмір можна змінити в налаштуваннях.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. У налаштуваннях можна додати ривок жестом. Швидко проведи пальцем від центра стіка й відпусти або двічі натисни ту саму клавішу руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. З арбалетом утримуй «Постріл» або J. Болт летить прямо до 13 метрів. Ящики зупиняють його. Після парирування з наручем спершу спрацює «Луна». Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Блакитна рамка підказує, яку кнопку натиснути. Золота рамка на ривку означає, що команду прийнято.<br><br>Мінімапа повертається разом із камерою. Золотий ромб показує ціль, червоні точки — ворогів. Розмір можна змінити в налаштуваннях.<br><br>M — карта й журнал. P — таланти. I — спорядження. X або Shift + X — зміна зброї. На телефоні проведи вбік по кнопці «Речі». Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер, RT — зміна зброї.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -3905,6 +3923,7 @@ function stepKey(e){
  }else lastStep={key:e.code,t:now}
 }
 function releaseInputs(){
+ bagDrag=null;
  lastStep=null;
  clearPad();
  joy=[0,0];held={};runHeld=stickRun=pressHit=false;pendingDodge=null;queued=jumpBuffer=0;
@@ -4257,7 +4276,7 @@ function combat(k,direction){if(room)return;
   if(d>13)return tell('Підійди ближче до тіні');
   if(p.mp<spellCost())return tell('Бракує сили');p.mp-=spellCost();spell=.85;
   p.rot=Math.atan2(p.x-e.x,p.z-e.z);
-  bolts.push({x:p.x,z:p.z,to:e,t:1.8,ally:true,from:altitude?support():null,height:altitude,range:d})
+  bolts.push({x:p.x,z:p.z,to:e,t:1.8,power:35+p.level*4+4*p.talents[2]+(p.weapon==='staff'?14:0)+(p.house==='Грім'?15:0),ally:true,from:altitude?support():null,height:altitude,range:d})
  }
 }
 function endingsKnown(a){
@@ -4459,7 +4478,7 @@ function move(dt){
   }
   if(b.ally){
    let d=dist(b,b.to);if(b.to.hidden)b.t=0;
-   else if(d<.65){b.t=0;if(mirrorImpact(b))continue;hurt(b.to,b.returned?32:35+p.level*4+4*p.talents[2]+(p.weapon==="staff"?14:0)+(p.house==='Грім'?15:0),1);if(!b.to.pulse&&!(b.to.boss&&objective()))b.to.freeze=training?.duel?.15:.7}
+   else if(d<.65){b.t=0;if(mirrorImpact(b))continue;hurt(b.to,b.returned?32:(b.power??35+p.level*4+4*p.talents[2]),1);if(!b.to.pulse&&!(b.to.boss&&objective()))b.to.freeze=training?.duel?.15:.7}
    else {b.x+=(b.to.x-b.x)*dt*14/d;b.z+=(b.to.z-b.z)*dt*14/d}
   }else{b.x+=dt*b.vx;b.z+=dt*b.vz;if(intercept(b))continue;if(altitude<=1.04&&dist(b,p)<.64){b.t=0;damage(16,b.owner)}}
  }
@@ -5155,6 +5174,7 @@ function sampleController(dt){
  if(edge(1))combat('dodge');
  if(edge(4))combat('guard');
  if(edge(5))combat('cast');
+ if(edge(7))swapWeapon();
  if(edge(6))castGust();
  if(edge(3))combat('heal');
  if(edge(2))combat('hit')
@@ -5216,7 +5236,7 @@ onkeydown=e=>{
  if(journalOpen&&!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))return resume();
  if(paused)return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault?.();
- if(e.code==='KeyM'&&!e.repeat)return journal();stepKey(e);held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
+ if(e.code==='KeyM'&&!e.repeat)return journal();stepKey(e);held[e.code]=1;if(e.repeat)return;if(e.code==='KeyX')return swapWeapon(e.shiftKey?-1:1);if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
 window.addEventListener?.('resize',()=>{
  releaseInputs();
  if(paused)paint()
@@ -5227,7 +5247,24 @@ $('gust').onpointerdown=e=>{e.preventDefault();castGust()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
 $('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
 for(let id of ['cast','dodge','heal','guard'])$(id).onpointerdown=e=>{e.preventDefault();combat(id)};
-$('top').onclick=()=>{if(!paused)talents()};$('goal').onclick=journal;$('bag').onclick=equipment;$('out').onclick=leave;$('hit').onpointerdown=e=>{e.preventDefault();$('hit').setPointerCapture(e.pointerId);pressHit=true;combat('hit')};
+$('top').onclick=()=>{if(!paused)talents()};$('goal').onclick=journal;$('bag').onpointerdown=e=>{
+ if(bagDrag||e.button!==0)return;
+ ignoreBagUntil=0;
+ bagDrag={x:e.clientX,y:e.clientY,id:e.pointerId};
+ $('bag').setPointerCapture?.(e.pointerId)
+};
+$('bag').onpointerup=e=>{
+ const a=bagDrag;
+ if(!a||a.id!==e.pointerId)return;
+ bagDrag=null;
+ const dx=e.clientX-a.x,dy=e.clientY-a.y;
+ if(Math.abs(dx)>=25&&Math.abs(dx)>Math.abs(dy)){
+  ignoreBagUntil=performance.now()+420;
+  swapWeapon(dx<0?1:-1)
+ }
+};
+$('bag').onlostpointercapture=$('bag').onpointercancel=()=>{bagDrag=null};
+$('bag').onclick=e=>{if(!e?.detail||performance.now()>=ignoreBagUntil)equipment()};$('out').onclick=leave;$('hit').onpointerdown=e=>{e.preventDefault();$('hit').setPointerCapture(e.pointerId);pressHit=true;combat('hit')};
 $('hit').onlostpointercapture=$('hit').onpointerup=$('hit').onpointercancel=()=>pressHit=false;
 $('use').onclick=interact;$('pause').onclick=menu;
 applySettings();p={i:0,hp:100,mp:100,level:1,coins:10,pots:3,sy:0,done:[],dead:[]};enter();start();requestAnimationFrame(loop);
