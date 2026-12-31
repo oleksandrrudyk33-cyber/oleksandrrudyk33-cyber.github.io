@@ -312,7 +312,7 @@ function localLights(x,z,su,cu){
  }
  return trackedLights
 }
-for(let index=!inspect&&gpu?0:1;index<objects.length;index++){
+for(let index=inspect?1:0;index<objects.length;index++){
  let [kind,h,A,B,C,P,D]=objects[index],id=inspect==='speaker'?-1:index-objects.length+20;
  let V=[],T=[];
  function point(x,y,z){V.push(...P.map((p,k)=>p+A[k]*x+B[k]*y+C[k]*z));return V.length/3-1}
@@ -355,7 +355,7 @@ for(let index=!inspect&&gpu?0:1;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky,shade;
 function tri(q,a,b,c,col,mask=null){
@@ -382,7 +382,7 @@ return function draw(state,width,height){
 
  const scale=inspect?1.6:min(1.6,Math.sqrt((gpu?[525000,1060000,1650000]:[300000,560000,860000])[settings.quality]/(width*height)))*(settings.adaptive?pacing.factor:1),w=Math.round(width*scale),h=Math.round(height*scale);
  const software=inspect||!gpu,space=inArchive()?3:p.below?2:room?1:0;
- if(W!==w||H!==h||(software&&(slot!==sky?.slot||winter!==sky?.winter||sky?.space!==space))){
+ if(W!==w||H!==h||canvas.width!==w||canvas.height!==h||(software&&(slot!==sky?.slot||winter!==sky?.winter||sky?.space!==space))){
   canvas.width=W=w;canvas.height=H=h;Y=.39*H;F=min(.82*H,1.28*W);
   if(!software){sky=image=pixels=depth=null}else{
   image=ctx.createImageData(W,H);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(W*H);
@@ -415,6 +415,7 @@ return function draw(state,width,height){
   if(shade?.length!==W*H)shade=new Uint8Array(W*H);else shade.fill(0)
  }
  for(const part of parts){
+  if(part.ground&&software)continue;
   let {id,V,Q,T,colors,P,r,rgb}=part;
   let entity=part.actor;
   if(part.watch&&(camZ>4.86||part.seal>=training.seals))continue;
@@ -4206,15 +4207,6 @@ const buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);
 for(let j=0;j<2;j++){g.enableVertexAttribArray(j);g.vertexAttribPointer(j,3+j,g.FLOAT,false,28,j*12)}
 let batch=new Float32Array(1500000),count;
 batch.set([-1,-1,0,0,0,0,0,3,-1,0,0,0,0,0,-1,3,0,0,0,0,0]);
-layer.addEventListener('webglcontextlost',e=>{
- e.preventDefault();fallback();resetPacing();
- requestAnimationFrame(()=>{
-  if(!gpu&&p&&render){
-   paint();
-   if(!paused)tell('Перехід на спрощену графіку · прогрес збережено в грі')
-  }
- })
-});
 return {
  begin(){count=21},
  mesh(Q,T,rgb,tag){
@@ -4261,8 +4253,26 @@ return {
 }
 let gpu=null;
 function fallback(){gpu=null;$('world').hidden=true;$('scene').hidden=false}
-try{gpu=lighting()}catch(err){console.warn(err)}
-if(gpu){$('scene').hidden=true;$('world').hidden=false}else fallback();
+function initRenderer(){
+ try{gpu=lighting()}catch(err){console.warn(err);gpu=null}
+ if(gpu){$('scene').hidden=true;$('world').hidden=false}else fallback()
+}
+$('world').addEventListener('webglcontextlost',e=>{
+ e.preventDefault();fallback();resetPacing();
+ requestAnimationFrame(()=>{
+  if(!gpu&&p&&render){
+   paint();
+   if(!paused)tell('Спрощена графіка · можна грати далі')
+  }
+ })
+});
+$('world').addEventListener('webglcontextrestored',()=>{
+ initRenderer();resetPacing();
+ if(p&&render){
+  paint();if(gpu&&!paused)tell('Графіку WebGL відновлено')
+ }
+});
+initRenderer();
 let speedX=0,speedZ=0,impulseX=0,impulseZ=0,look=0,zoom=4.35,runHeld=false,stickRun=false,pressHit=false,walkWeight=0,lock=null;
 const snowSteps=[];
 let strideDistance=0,footSide=1;
@@ -5243,6 +5253,7 @@ function drawRadar(w,h,yaw,goal){
  ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
 }
 function paint(){
+ if(innerWidth<2||innerHeight<2)return;
  let reaction='';
  dangerMarks=[];
  const pulse=(p.below||training?.duel)&&targets().find(e=>e.pulse)?.pulse;
