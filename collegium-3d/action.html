@@ -439,6 +439,13 @@ return function draw(state,width,height){
      y=bone[1]+bone[4]*b+bone[7]*a+bone[10]*z;
      z=bone[2]+bone[5]*b+bone[8]*a+bone[11]*z
     }
+    if(entity.pupil){
+     if(entity.walking&&y<.86){
+      const leg=sin(entity.phase)*Math.sign(x),weight=clamp((.86-y)/.76,0,1);
+      z+=.22*leg*weight;y+=.099*weight*Math.max(0,cos(entity.phase)*Math.sign(x))
+     }
+     x*=.9;y*=.9;z*=.9
+    }
     if(entity===pBlade){let a=y*ct-z*st;z=y*st+z*ct;y=a}
     if(entity.max){
      const scale=entity.boss?1.55:1;
@@ -668,6 +675,7 @@ function equipment(){
  if(p.trail===3)lines.push('Рудка · '+(p.restFox?'відпочиває':fox.cool>0?'захист через '+Math.ceil(fox.cool)+' с':'перехопить постріл')+(p.amber===3?' · бурштиновий нашийник · раз на 9 с':' · раз на 12 с'));
  if(p.folio===3)lines.push('Рукопис тиші · +3 сили щосекунди');
  else if(p.folio||inArchive())lines.push('Рукопис тиші · '+p.folio+'/3<br>'+(inArchive()?folios[p.folio][1]:'Шукай наступний знак у книгозбірні.'));
+ if(p.rescued===3)lines.push('Книга Устини · зілля відновлює на 12 здоров’я більше');
  if(p.vault.prize)lines.push('Подих вітру · V · 30 сили · '+windDelay()+' с<br>Хвиля у радіусі 6 м відкидає тіні й повертає постріли стрільцям. Ящики зупиняють вітер.');
  let items=p.items.map(id=>{
   let [name,info,,slot]=gear[id];return [(p[slot]===id?'Зняти · ':'Взяти · ')+name+' ('+info+')',()=>{p[slot]=p[slot]===id?'':id;save();equipment()}]
@@ -850,6 +858,7 @@ function route(){
  }
  if(training)return [targets()[0]||enemies[0],lessonCue()+' · '+training.hits+'/'+lessons[training.j][3]];
  let key=p.track||(p.below?'vault':'story');
+ if(key==='rescue'&&p.i===9&&p.rescued<3)return rescuePath();
  if(key==='amber'&&p.trail===3&&!p.restFox&&p.amber<3)return cacheRoute();
  if(key==='well'&&!p.below&&p.i<2&&p.echoes<3)return wellGoal();
  if(key==='fox'&&p.trail<3){
@@ -1040,9 +1049,9 @@ function drawPlan(canvas,goal){
 let memoryTrip=null;
 function memoryCard(field){
  if(memoryTrip||room||p.below||training||p[field]>=3)return;
- const wellTrip=field==='echoes';
- modal(wellTrip?'Спогад · Криниця імен':'Спогад · Рукопис тиші',
- (wellTrip?'Повернись до першого дня. Запали два вогні й згадай імена. Нагорода — порятунок від смертельного удару раз на розділ.':'Повернись у Книгозбірню. Відшукай три знаки Мокрини. Нагорода — +3 сили щосекунди.')+
+ const wellTrip=field==='echoes',fireTrip=field==='rescued';
+ modal(fireTrip?'Спогад · Троє біля вогню':wellTrip?'Спогад · Криниця імен':'Спогад · Рукопис тиші',
+ (fireTrip?'Повернись у згорілу книгозбірню. Зламай замки і виведи трьох учнів до Мокрини. Кожне зілля відновлюватиме додаткові 12 здоров’я.':wellTrip?'Повернись до першого дня. Запали два вогні й згадай імена. Нагорода — порятунок від смертельного удару раз на розділ.':'Повернись у Книгозбірню. Відшукай три знаки Мокрини. Нагорода — +3 сили щосекунди.')+
  '<br><br>Залишиться лише поступ цього завдання. Речі, здоров’я та гроші в основній історії не зміняться. Натисни паузу чи журнал, щоб вийти.',[
  ['Увійти у спогад',()=>{
   if(!save())return menuAfterError();
@@ -1050,6 +1059,7 @@ function memoryCard(field){
   memoryTrip={origin,field,angle};
   p=JSON.parse(JSON.stringify(origin));
   Object.assign(p,{i:wellTrip?0:4,track:wellTrip?'well':'book',trail:3,dead:[],done:[],talk:false,below:false,crateChapter:-1,hp:maxHealth(),mp:100,lifeUsed:-1,restFox:true});
+  if(fireTrip){p.i=9;p.track='rescue';p.done=[0,1,2].slice(0,p.rescued)}
   enter();resume();tell('Спогад · журнал поверне тебе до історії')
  }],['Назад',()=>{resume();journal()}]])
 }
@@ -1066,7 +1076,7 @@ function memoryMenu(){
  if(!memoryTrip||paused)return;
  const key=memoryTrip.field;
  const [a,caption]=route();
- modal(key==='echoes'?'Спогад · Криниця імен':'Спогад · Рукопис тиші',caption+' · '+Math.round(dist(p,a))+' м<br>Знайдено '+p[key]+'/3 · Повернення у розділ «'+chapters[memoryTrip.origin.i][0]+'».',[
+ modal(key==='rescued'?'Спогад · Троє біля вогню':key==='echoes'?'Спогад · Криниця імен':'Спогад · Рукопис тиші',caption+' · '+Math.round(dist(p,a))+' м<br>Знайдено '+p[key]+'/3 · Повернення у розділ «'+chapters[memoryTrip.origin.i][0]+'».',[
   ['Продовжити',resume],['Поглянути на ціль',()=>{guideTo(a);resume()}],['Повернутися в історію',returnStory]]);
  const plan=document.createElement('canvas');$('panel').insertBefore(plan,$('panel').querySelector('p'));drawPlan(plan,a)
 }
@@ -1147,6 +1157,8 @@ function journal(){
  if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
  if(p.vault.prize&&!room&&!p.below)entries.push([(p.mirrorWon?'✓ ':'')+'Скляний князь · зала дзеркал',mirrorCard]);
  const endCombat=entries.length;
+ if(p.i===9&&p.rescued<3)add('rescue','Троє біля вогню · '+p.rescued+'/3');
+ if(!room&&!p.below&&p.i>9&&p.rescued<3)entries.push(['Спогад · Троє біля вогню · '+p.rescued+'/3',()=>memoryCard('rescued')]);
  if(!room&&!p.below&&p.i>1&&p.echoes<3)entries.push(['Спогад · Криниця імен · '+p.echoes+'/3',()=>memoryCard('echoes')]);
  if(!room&&!p.below&&p.i>4&&!lecterns.length&&p.folio<3)entries.push(['Спогад · Рукопис тиші · '+p.folio+'/3',()=>memoryCard('folio')]);
  if(p.i<2&&!p.below&&p.echoes<3)add('well','Криниця імен · '+p.echoes+'/3 · оберіг життя');
@@ -1382,6 +1394,7 @@ function validState(raw){
   if(a.end!=null&&![0,1,2].includes(a.end))return null;
   if(a.plus!=null&&typeof a.plus!=='boolean')return null;
   if(['parries','evades'].some(k=>a[k]!=null&&![0,1,2].includes(a[k])))return null;
+  if(a.rescued!=null&&![0,1,2,3].includes(a.rescued))return null;
   if(a.windShots!=null&&![0,1,2,3].includes(a.windShots))return null;
   if(a.amber!=null&&(![0,1,2,3].includes(a.amber)||a.amber>0&&a.trail!==3))return null;
   if(a.bracer!=null&&typeof a.bracer!=='boolean')return null;
@@ -1429,10 +1442,10 @@ function unpack(text){
   if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
   for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
   if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
-  if(!['story','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
+  if(!['story','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -2043,7 +2056,44 @@ function hearWell(note=''){
  };
  modal(story[0],(note?'<b>'+note+'</b><br>':'')+story[1],[...story.slice(2).map((s,n)=>[s,()=>answer(n)]),['Відійти',resume]])
 }
-let fox,tracks=[],caches=[];
+let fox,tracks=[],caches=[],pupils=[];
+function rescuePath(){
+ if(p.below)return [stairs,'На поверхню'];
+ if(room)return [exitDoor,'До книгозбірні'];
+ if(!p.talk)return [npc,'Поговори з Мокриною'];
+ if(p.done.length>p.rescued)return [npc,'Виведи учнів до Мокрини'];
+ return [objective()||npc,'Зламай замок · врятовано '+p.rescued+'/3']
+}
+function stepPupils(dt){
+ if(!pupils.length||room||p.below||!p.talk)return;
+ let lead=p;
+ for(const a of pupils){
+  if(a.n<p.rescued||a.hidden)continue;
+  const steps=a.steps,last=steps[steps.length-1];
+  if(!last||dist(lead,last)>.2)steps.push({x:lead.x,z:lead.z});
+  while(steps.length>1&&dist(a,steps[0])<.22)steps.shift();
+  const dest=steps[0],d=dist(a,dest);
+  const step=Math.min(d,dt*(steps.length>7?7.6:4.9));
+  a.walking=d>.001&&(steps.length>5||dist(a,lead)>1.18);
+  if(a.walking){
+   const x=dest.x-a.x,z=dest.z-a.z;
+   a.dir=Math.atan2(-x,-z);
+   a.x+=x*step/d;a.z+=z*step/d;a.phase+=step*5;
+   a.y=.045*Math.abs(sin(a.phase))
+  }else a.y=0;
+  lead=a
+ }
+ if(p.done.length<=p.rescued||dist(p,npc)>2.08)return;
+ const reached=pupils.slice(p.rescued,p.done.length);
+ if(reached.some(a=>dist(a,npc)>5.9))return;
+ p.rescued=p.done.length;
+ for(const a of reached){a.x=-.45-a.n*1.03;a.z=8.9;a.dir=Math.PI;a.y=0;a.walking=false;a.steps=[];scatter(a,'#ffcd83',12)}
+ const all=p.rescued===3;
+ if(all)p.track='story';
+ if(!save())return menuAfterError();
+ if(all)modal('Троє біля вогню','Мокрина тричі перекликає учнів. Соломія відгукується пошепки, Данило кашляє, а Устина підіймає над головою вцілілу книжку з рецептами.<br><br>Тепер кожне зілля відновлює на 12 здоров’я більше.',[[memoryTrip?'Повернутися в історію':'До гри',memoryTrip?returnStory:resume]]);
+ else tell('У безпеці · '+p.rescued+'/3')
+}
 function cacheRoute(){
  if(p.below)return [stairs,'Повернись на поверхню'];
  if(room)return [exitDoor,'Вийди з Рудкою надвір'];
@@ -2135,7 +2185,7 @@ function intercept(b){
 function enter(){
  if(![0,1,2,3].includes(p.echoes))p.echoes=0;
  if(!Number.isInteger(p.lifeUsed)||p.lifeUsed<0||p.lifeUsed>12)p.lifeUsed=-1;
- loadRanks();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
+ pupils=[];p.rescued??=0;loadRanks();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
  p.drums=Array.from({length:13},(_,i)=>[1,3].includes(p.drums?.[i])?p.drums[i]:0);
  p.wood??=0;loadGuild();p.lessons=lessons.map((_,i)=>i).filter(i=>Array.isArray(p.lessons)&&p.lessons.includes(i));p.dye=validDye(p.dye);
  p.vault??={lit:[],dead:[],prize:false};
@@ -2907,7 +2957,24 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   })
  }else sites=[[-3.4,3],[3.3,-4],[i%2?-3:0,-11]].slice(0,i?3:2).map(([x,z],n)=>{
  let a={x:i%2?-x:x,z:z+(i%3-1)*.65,n,name:['Запалити','Взяти печатку','Зняти чари','Забрати','Взяти аркуш','Запалити','Розбити','Очистити','Взяти доказ','Відчинити','Зарядити','Зірвати','Пробудити'][i],hidden:p.done.includes(n)};
- cyl('5d5752',0,.37,0,[.53,.35,.74],a);if([4,8,3].includes(i)){box('c7a04c',0,1.07,0,[.82,.61,.19],a);box('f6e0a4',0,1.07,.11,[.68,.52,.06],a)}
+ if(i!==9)cyl('5d5752',0,.37,0,[.53,.35,.74],a);
+ if(i===9){
+  for(const side of [-1,1]){
+   box('372221',side*.66,1.18,0,[.16,2.36,.28],a);
+   box('a78a53',side*.66,.23,0,[.22,.38,.32],a);
+   cyl('ffc475',side*.66,2.58,0,[.134,.009,.54],a)
+  }
+  box('5b3729',0,2.3,0,[1.63,.21,.34],a);
+  for(let k=-2;k<=2;k++)box(k%2?'77472e':'633c2e',k*.234,1.12,0,[.224,2.14,.14],a);
+  for(const side of [-1,1]){
+   for(const y of [.43,1.14,1.9])box('312930',0,y,side*.095,[1.19,.12,.07],a);
+   const z=side*.183;
+   for(let k=-4;k<=4;k++)oval('ebbc64',.16*sin(k*.39),1.31+.2*cos(k*.39),z,.091,.12,.086,a);
+   box('d79a39',0,1.14,z,[.52,.394,.14],a);
+   oval('372221',0,1.19,side*.26,.091,.098,.032,a);
+   box('372221',0,1.111,side*.26,[.046,.135,.032],a)
+  }
+ }else if([4,8,3].includes(i)){box('c7a04c',0,1.07,0,[.82,.61,.19],a);box('f6e0a4',0,1.07,.11,[.68,.52,.06],a)}
  else if(i===2){
   cyl('664227',0,1.36,0,[.19,.1,1.48],a);
   for(let j=0;j<3;j++){
@@ -2956,6 +3023,14 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  }
  else if([0,5].includes(i)){cyl('ffc475',0,1.16,0,[.22,.34,.83],a);cyl('482e29',0,1.74,0,[.45,.02,.42],a)}
  else{cyl('75e9ec',0,1.28,0,[.38,.02,.72],a);cyl('519fb3',0,.92,0,[.02,.38,.4],a)}return a});
+ if(i===9&&!p.below&&!training){
+  pupils=['Соломія','Данило','Устина'].map((name,n)=>{
+   const safe=n<p.rescued;
+   const a={name,n,x:safe?-.45-n*1.03:0,z:safe?8.9:12,dir:Math.PI,pupil:true,steps:[],
+    get hidden(){return !!room||n>=Math.max(p.rescued,p.done.length)}};
+   resident(a,[2,5,7][n]);return a
+  })
+ }
  enemies=Array.from({length:training?.siege?5:p.below?3:2+Math.floor(i/3)},(_,n)=>{
  let boss=n===1&&(training?.siege||p.below||[3,6,9,12].includes(i)),hp=p.below?(boss?175:55):boss?140+i*10:40+5*i;
  if(p.plus&&!training)hp=Math.round(hp*1.55)+(boss?160:65);
@@ -3958,7 +4033,7 @@ function stepQuarrel(b,dt){
 }
 function combat(k,direction){if(room)return;
  if(paused)return;
- if(!p.talk&&['hit','cast'].includes(k))return tell('Поговори з '+chapters[p.i][1]+' · E');if(k==='heal'){if(p.pots&&p.hp<maxHealth()){p.pots--;p.hp=Math.min(maxHealth(),p.hp+(p.talents[0]>=3?75:55));save();tell('Зілля відновило сили')}else tell(p.pots?'Здоров’я повне':'Зілля є в лавці');return}
+ if(!p.talk&&['hit','cast'].includes(k))return tell('Поговори з '+chapters[p.i][1]+' · E');if(k==='heal'){if(p.pots&&p.hp<maxHealth()){p.pots--;p.hp=Math.min(maxHealth(),p.hp+(p.talents[0]>=3?75:55)+(p.rescued===3?12:0));save();tell('Зілля відновило сили')}else tell(p.pots?'Здоров’я повне':'Зілля є в лавці');return}
  if(k==='dodge'&&(airborne||dash>0)){
   if(canQueueDodge()){
    pendingDodge={time:.14,dir:direction||dodgeDirection()};jumpBuffer=0
@@ -4006,7 +4081,7 @@ function chronicle(a,back){
 }
 function endingScreen(){
  const n=p.end;
- modal(endings[n][0],endings[n][1]+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted+(storageMessage?'<br>'+storageMessage:''),[
+ modal(endings[n][0],endings[n][1]+(p.rescued===3?'<br><br>У новій книгозбірні Соломія, Данило й Устина вголос читають імена з урятованої книги.':'')+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted+(storageMessage?'<br>'+storageMessage:''),[
   ['Нова подорож+',nextJourney],['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,endingScreen)],
   ['Завантажити файл подорожі',()=>downloadSave(p,endingScreen)],['До початку',start]])
 }
@@ -4054,11 +4129,15 @@ function interact(){
  if(a===npc){
   function accept(h){if(h)p.house=h;p.talk=true;save();resume();if(inArchive()&&p.folio<3)tell('Рукопис · '+folios[p.folio][1]);if(traders.length)tell('Ринок · дошки купують ліворуч, трави праворуч')}
   let houses=['Верба · лікування','Вовк · сильніший удар','Полин · швидше відновлення сили','Грім · потужніше Слово'];
-  modal(c[1],c[2]+(inArchive()&&p.folio<3?'<br><br>Додатково · «Рукопис тиші». Прочитай три знаки, щоб швидше відновлювати силу. Підказки є в меню «Речі».<br>'+folios[p.folio][1]:''),p.i===1&&!p.house?houses.map(h=>[h,()=>accept(h.split(' ')[0])]):[['У дорогу',()=>accept()]])
+  modal(c[1],c[2]+(p.i===9&&p.rescued<3?'<br><br>За кожним замком чекає учень. Виведи їх до мене по одному чи разом. Біля стін палає вогонь, тримайся середини зали.':'')+(inArchive()&&p.folio<3?'<br><br>Додатково · «Рукопис тиші». Прочитай три знаки, щоб швидше відновлювати силу. Підказки є в меню «Речі».<br>'+folios[p.folio][1]:''),p.i===1&&!p.house?houses.map(h=>[h,()=>accept(h.split(' ')[0])]):[['У дорогу',()=>accept()]])
  }else if(a===bench||a===shop){go(a===bench?"work":"store")
  }else if(!p.talk)tell('Спочатку поговори з персонажем біля входу')
  else if(a===gate){
   if(!clear())return tell('Збери всі знаки й розвій тіні');
+  if(p.i===9&&p.rescued<3&&p.track==='rescue'){
+   return modal('Біля брами','Мокрина ще чекає на учнів. У безпеці · '+p.rescued+'/3. Повернись до неї або продовжуй шлях і заверши порятунок пізніше через спогад.',[
+    ['Вести до Мокрини',()=>{resume();guideTo(npc)}],['Продовжити без порятунку',()=>{p.track='story';resume();interact()}]])
+  }
   if(p.i===8&&!p.verdict)return modal('Рахункова книга','Лукія простягає руку. «Якщо віддамо книгу раді, мати втратить лавку. Якщо сховаємо, борги залишаться».',[
  ['Віддати книгу раді · посилити клинок',()=>{p.verdict='рада';p.atk+=6;save();resume();tell('Гордій загартував клинок · +6')}],
  ['Сховати книгу · отримати три зілля',()=>{p.verdict='таємниця';p.pots+=3;save();resume();tell('Лукія залишила три зілля')}]]); 
@@ -4068,7 +4147,10 @@ function interact(){
  }else if(!a.hidden){
   if(p.i===6&&a!==objective())return tell('Спочатку дзвін, на який вказує стрілка');
   if(p.i===10&&p.mp<30)return tell('Зачекай, поки відновиться сила');
-  a.hidden=true;p.done.push(a.n);p.coins+=3;p.mp=p.i===10?p.mp-30:100;if(p.house==='Верба')p.hp=Math.min(maxHealth(),p.hp+22);save();tell('Знак пробуджено · +3 монети')
+  if(pupils.length&&p.done.length>=p.rescued){
+   const a=pupils[p.done.length];a.x=p.x;a.z=p.z;a.steps=[];p.track='rescue';mapPin=null
+  }
+  a.hidden=true;p.done.push(a.n);p.coins+=3;p.mp=p.i===10?p.mp-30:100;if(p.house==='Верба')p.hp=Math.min(maxHealth(),p.hp+22);save();tell(p.track==='rescue'?'Учні йдуть за тобою · назад до Мокрини':'Знак пробуджено · +3 монети')
  }
 }
 function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;save();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
@@ -4111,7 +4193,7 @@ function move(dt){
    pendingDodge=null;combat('dodge',request.dir)
   }else if((request.time-=dt)<=0)pendingDodge=null
  }
- stepGust(dt);stepEcho(dt);followFox(dt);
+ stepGust(dt);stepEcho(dt);followFox(dt);stepPupils(dt);if(paused)return;
  if(room)return;
  if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&inv<=0){
   damage(8);if(paused)return
@@ -4192,7 +4274,7 @@ function move(dt){
  bolts=bolts.filter(b=>b.t>0);
  if(training){near=null;stepStorm(training,dt);watchProgress();return}
  if(memoryTrip){
-  const options=!p.talk?[npc]:memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
+  const options=!p.talk?[npc]:memoryTrip.field==='rescued'?sites.filter(a=>!a.hidden):memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
   near=bestInteraction(options.filter(a=>dist(a,p)<2.15));return
  }
  near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
@@ -4529,6 +4611,7 @@ function paint(){
   }
   ctx.restore()
  }
+ for(const a of pupils)if(!a.hidden&&dist(a,p)<8)label(a,a.name+(a.n<p.rescued?' · ✓':''),2.07,'#98f4de');
  if(memoryTrip&&!p.talk)label(npc,npc.name,2.36);
  if(!memoryTrip&&!training)for(let a of p.below?(clear()?[gate]:[]):[npc,bench,shop,...(p.i===12&&!clear()?[]:[gate])])label(a,a.name,a===npc?2.36:a===bench||a===shop?2.84:1.9);
  if(!training&&!memoryTrip&&!p.vault.prize){
