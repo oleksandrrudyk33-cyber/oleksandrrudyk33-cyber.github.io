@@ -326,7 +326,7 @@ for(let index=!inspect&&gpu?0:1;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky;
 function tri(q,a,b,c,col){
@@ -2185,7 +2185,7 @@ function intercept(b){
 function enter(){
  if(![0,1,2,3].includes(p.echoes))p.echoes=0;
  if(!Number.isInteger(p.lifeUsed)||p.lifeUsed<0||p.lifeUsed>12)p.lifeUsed=-1;
- pupils=[];p.rescued??=0;loadRanks();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
+ firebreak=null;pupils=[];p.rescued??=0;loadRanks();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
  p.drums=Array.from({length:13},(_,i)=>[1,3].includes(p.drums?.[i])?p.drums[i]:0);
  p.wood??=0;loadGuild();p.lessons=lessons.map((_,i)=>i).filter(i=>Array.isArray(p.lessons)&&p.lessons.includes(i));p.dye=validDye(p.dye);
  p.vault??={lit:[],dead:[],prize:false};
@@ -2481,7 +2481,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
     }
     if(burnt){
      for(let f=-2;f<=2;f++){
-      const flame={x:s*(5.51+.1*cos(f)),z:z+f*.23,get y(){return .083*sin(ticks*5+j+f*2)},get dir(){return .21*sin(ticks*4+f+j)}};
+      const flame={fire:true,get hidden(){return !!cooled(this.x,this.z)},x:s*(5.51+.1*cos(f)),z:z+f*.23,get y(){return settings.motion?0:.083*sin(ticks*5+j+f*2)},get dir(){return settings.motion?0:.21*sin(ticks*4+f+j)}};
       let ht=.85+.51*sin(j*2+f*4)+.14*(2-Math.abs(f));
       cyl(f%2?'ef6826':'d6431b',0,ht*.5,0,[.26,.016,ht],flame);
       cyl('ffc475',-s*.155,ht*.29,0,[.15,.009,.68*ht],flame)
@@ -3340,12 +3340,19 @@ uniform vec3 eye;
 uniform vec4 optics;
 uniform vec2 shift;
 uniform highp int pass;
+uniform float fireClock;
 out vec3 point;
 out vec4 shade;
 out vec3 shadow;
 void main(){
  point=pos;shade=pigment;
- vec3 q=pos-eye;
+ if(pigment.w>2.5){
+  float w=fireClock*4.8+pos.z*13.+pos.x*3.;
+  point.y*=1.+.19*sin(w)+.1*cos(2.4*w);
+  point.x+=point.y*(.11*sin(w*.8)-.08*sign(pos.x));
+  point.z+=point.y*.14*cos(w);
+ }
+ vec3 q=point-eye;
  float dx=dot(q.xz,vec2(optics.y,-optics.x)),d=-dot(q.xz,optics.xy);
  shadow=vec3((pos.xz-vec2(.41,.27)*pos.y+vec2(0.,2.))/vec2(14.,20.),-pos.y/32.);
  if(pass==1)gl_Position=vec4(shadow,1.);
@@ -3375,6 +3382,8 @@ uniform int bodies;
 uniform bool smallRoom;
 uniform float detail;
 uniform vec4 storm;
+uniform vec3 coolWall;
+uniform float fireClock;
 out vec4 frag;
 float hash(vec2 p){
  vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);
@@ -3541,6 +3550,28 @@ void main(){
    rgb+=sh*spec*(.025+.07*grain)*vec3(.94,.88,.79);
   }
  }
+ if(fireClock>=0.){
+  vec2 side=vec2(abs(point.x)-5.5,point.y-.62);
+  float cell=mod(point.z-15.+1.4,2.8)-1.4;
+  float heat=1./(1.+.58*dot(side,side)+.75*cell*cell);
+  if(coolWall.z>0.&&coolWall.x*point.x>0.)heat*=smoothstep(3.6,4.6,abs(point.z-coolWall.y));
+  float flame=.92+.09*sin(5.*fireClock+point.z*2.)+.056*sin(10.*fireClock+point.x);
+  rgb+=vec3(1.,.32,.055)*heat*flame*(.26+1.54*c);
+  if(detail>.5&&abs(point.x)>4.2){
+   vec2 smoke=vec2(point.z*.98,point.y*.87-fireClock*.72);
+   float plume=noise(smoke+coarse*.46)*.67+noise(smoke*2.72)*.33;
+   float veil=smoothstep(4.35,6.36,abs(point.x))*smoothstep(.6,3.4,point.y);
+   rgb=mix(rgb,vec3(.12,.085,.083)+.14*plume,veil*(.25+.65*plume));
+   float sparks=smoothstep(.59,.89,plume)*smoothstep(5.1,5.7,abs(point.x));
+   rgb+=vec3(1.,.3,.02)*sparks*heat;
+  }
+  if(shade.w>2.5){
+   float noiseFire=noise(vec2(point.z*4.+point.x*1.4,point.y*2.-fireClock*3.));
+   if(point.y>noiseFire*.88+.64)discard;
+   float core=clamp(.82-.64*point.y+.64*(noiseFire-.5)+(shade.w>3.5?.47:0.),0.,1.);
+   rgb=mix(vec3(1.,.14,.015),vec3(1.25,.97,.46),core);
+  }
+ }
  if(storm.w>0.){vec3 d=point-vec3(storm.y,1.6,storm.z);rgb+=vec3(.48,.39,.82)*storm.w*storm.w/(1.+.19*dot(d,d));}
  if(!indoors)rgb=mix(rgb,mist,min(.59,1.-exp(-.00036*pow(max(0.,length(eye-point)-4.),2.))));
  if(smallRoom){
@@ -3559,7 +3590,7 @@ for(const [type,src] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]]){
 g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))throw Error(g.getProgramInfoLog(prog));
 g.useProgram(prog);g.enable(g.DEPTH_TEST);
 const contacts=new Float32Array(32);
-const un={};for(let s of ['pass','eye','focus','daylight','time','optics','shift','indoors','forest','resolution','detail','storm','lamps[0]','feet[0]','bodies','smallRoom','lamps[1]','lamps[2]','lamps[3]'])un[s]=g.getUniformLocation(prog,s);
+const un={};for(let s of ['pass','eye','focus','daylight','time','optics','shift','indoors','forest','resolution','detail','storm','fireClock','coolWall','lamps[0]','feet[0]','bodies','smallRoom','lamps[1]','lamps[2]','lamps[3]'])un[s]=g.getUniformLocation(prog,s);
 const map=g.createTexture();g.bindTexture(g.TEXTURE_2D,map);
 g.texImage2D(g.TEXTURE_2D,0,g.DEPTH_COMPONENT24,1024,1024,0,g.DEPTH_COMPONENT,g.UNSIGNED_INT,null);
 for(let f of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,f,g.NEAREST);
@@ -3595,10 +3626,12 @@ return {
  }
  g.uniform1f(un.detail,settings.quality);
  const bolt=training?.storm&&!settings.motion&&training.marks.find(a=>a.fired);
+ g.uniform3f(un.coolWall,firebreak?.x||0,firebreak?.z||0,firebreak?.life||0);
+ g.uniform1f(un.fireClock,inArchive()&&p.i===9?(settings.motion?0:ticks):-1);
  g.uniform4f(un.storm,training?.storm?1:0,bolt?bolt.x:0,bolt?bolt.z:0,bolt?Math.max(0,1+bolt.t/.26):0);
  g.uniform3f(un.eye,x,y,z);g.uniform3f(un.focus,p.x,altitude,p.z);
  g.uniform1i(un.smallRoom,+!!room);
- const actors=room?[keeper,station]:[...targets(),...(!p.below?[npc,fox]:[])];
+ const actors=room?[keeper,station]:[...targets(),...(!p.below?[npc,fox,...pupils]:[])];
  let bodyCount=0;
  if(settings.quality||room||p.below||inArchive())for(const actor of actors){
   if(!actor||actor.hidden||bodyCount===8)continue;
@@ -3949,7 +3982,10 @@ function damage(n,enemy){if(inv>0||paused)return;if(enemy&&shield(enemy))return;
  }
  if(!p.hp&&training?.siege)return watchMenu(training.mirror?'Князь переміг':training.duel?'Лицар переміг':'Варту перервано');
  if(!p.hp)modal('Голос із криниці','Берегиня повертає тебе до початку локації. Зібрані знаки залишаються з тобою.',[['Повернутись',()=>{p.hp=maxHealth();p.mp=100;enter();save();resume()}]])}
-let gust=null,gustCooldown=0;
+let gust=null,gustCooldown=0,firebreak=null;
+function cooled(x,z){
+ return firebreak&&firebreak.x*x>0&&Math.abs(firebreak.z-z)<4.2
+}
 const gustRadius=6,gustCost=30,gustDelay=6;
 function windDelay(){return training?.mirror?3:p.mirrorWon?5:gustDelay}
 function castGust(){
@@ -3962,10 +3998,16 @@ function castGust(){
  scatter(p,'#97faff',18,.65)
 }
 function stepGust(dt){
+ if(firebreak&&(firebreak.life-=dt)<=0)firebreak=null;
  gustCooldown=Math.max(0,gustCooldown-dt);
  if(!gust)return;
  const a=gust;a.age+=dt;a.r=Math.min(gustRadius,12*a.age);
  if(a.age>.5){gust=null;return}
+ if(!a.cooled&&p.i===9&&inArchive()&&Math.abs(a.x)>=1.8&&a.r>=5.5-Math.abs(a.x)){
+  a.cooled=true;firebreak={x:Math.sign(a.x)*5.5,z:a.z,life:6};
+  for(const z of [-3,-1,1,3])scatter({x:firebreak.x,z:a.z+z},'#82f9ff',9,.47);
+  tell('Вогонь згас · безпечно 6 с')
+ }
  for(const e of targets()){
   if(a.seen.has(e)||dist(a,e)>a.r)continue;
   a.seen.add(e);
@@ -4129,7 +4171,7 @@ function interact(){
  if(a===npc){
   function accept(h){if(h)p.house=h;p.talk=true;save();resume();if(inArchive()&&p.folio<3)tell('Рукопис · '+folios[p.folio][1]);if(traders.length)tell('Ринок · дошки купують ліворуч, трави праворуч')}
   let houses=['Верба · лікування','Вовк · сильніший удар','Полин · швидше відновлення сили','Грім · потужніше Слово'];
-  modal(c[1],c[2]+(p.i===9&&p.rescued<3?'<br><br>За кожним замком чекає учень. Виведи їх до мене по одному чи разом. Біля стін палає вогонь, тримайся середини зали.':'')+(inArchive()&&p.folio<3?'<br><br>Додатково · «Рукопис тиші». Прочитай три знаки, щоб швидше відновлювати силу. Підказки є в меню «Речі».<br>'+folios[p.folio][1]:''),p.i===1&&!p.house?houses.map(h=>[h,()=>accept(h.split(' ')[0])]):[['У дорогу',()=>accept()]])
+  modal(c[1],c[2]+(p.i===9&&p.rescued<3?'<br><br>За кожним замком чекає учень. Виведи їх до мене по одному чи разом. Біля стін палає вогонь, тримайся середини зали.'+(p.vault.prize?' Стань ближче до стіни й застосуй «Вітер», щоб загасити ділянку на 6 секунд.':''):'')+(inArchive()&&p.folio<3?'<br><br>Додатково · «Рукопис тиші». Прочитай три знаки, щоб швидше відновлювати силу. Підказки є в меню «Речі».<br>'+folios[p.folio][1]:''),p.i===1&&!p.house?houses.map(h=>[h,()=>accept(h.split(' ')[0])]):[['У дорогу',()=>accept()]])
  }else if(a===bench||a===shop){go(a===bench?"work":"store")
  }else if(!p.talk)tell('Спочатку поговори з персонажем біля входу')
  else if(a===gate){
@@ -4195,7 +4237,7 @@ function move(dt){
  }
  stepGust(dt);stepEcho(dt);followFox(dt);stepPupils(dt);if(paused)return;
  if(room)return;
- if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&inv<=0){
+ if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&!cooled(p.x,p.z)&&inv<=0){
   damage(8);if(paused)return
  }
  if(paused)return;if(strike&&swing<=.13){
@@ -4538,10 +4580,11 @@ function paint(){
    if(dist(p,a)<10)label(a,(active?'◆ ':'')+a.name,2.68,active?'#ffde80':'#94c1d3');
    if(active)ring(a,.55,'#ffd270',ticks,4.9,1.62+.06*sin(3*ticks))
   }
-  if(p.i===9){
+  if(p.i===9&&!settings.motion){
    ctx.save();ctx.fillStyle='#ffb159';
    for(let j=0;j<86;j++){
-    let [x,y,d]=proj((j%2?1:-1)*(5.37+.51*sin(ticks+j)),.24+(ticks*.87+j*.82)%2.38,15-(j%12)*2.8+sin(j));
+    let [x,y,d]=proj((j%2?1:-1)*(5.37+.51*sin(ticks+j)),.24+(ticks*.87+j*.82)%2.38,15-(Math.floor(j/2)%12)*2.8+sin(j));
+    if(cooled(j%2?1:-1,15-(Math.floor(j/2)%12)*2.8+sin(j)))continue;
     if(d>.8&&d<14){ctx.globalAlpha=.52+.36*sin(j+ticks*3);ctx.fillRect(x,y,2,4)}
    }
    ctx.restore()
@@ -4790,6 +4833,10 @@ function paint(){
    danger.classList.toggle('ready',!!reaction);
    danger.textContent=threat.wind<=time?(dodge?'Ривок зараз!':'Захист зараз!'):(dodge?'Готуй ривок':'Готуй захист')
   }else danger.textContent=warnText(first,viewYaw)}
+ if(inArchive()&&p.i===9&&p.talk&&Math.abs(p.x)>4.35&&!threat){
+  danger.hidden=false;danger.classList.toggle('ready',false);
+  danger.textContent=cooled(p.x,p.z)?'Вогонь згас · '+Math.ceil(firebreak.life)+' с':Math.abs(p.x)>5?'Гориш! Відійди від стіни':'Вогонь · тримайся середини'
+ }
  if(training?.siege&&!training.duel){
   if(!settings.motion&&ticks-training.flash<.75)ring(watchGate,1+3*(ticks-training.flash),'#ffab68',0,Math.PI*2,.38);
   if(dist(p,watchGate)<14)label(watchGate,'Брама · '+training.seals+'/3',4.55,'#9ff5fa');
