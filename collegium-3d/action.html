@@ -886,6 +886,41 @@ function delivery(){
  }
  modal('Виріб готовий',a[0]+' · '+commission(j)+' монет<br>Занеси пакунок до прилавка в лавці Корнія.',[atCounter()?['Віддати пакунок',handOver]:['Вести до лавки',followJob],['До гри',resume]])
 }
+let wisps=[];
+const glades=[2,7,11];
+function glade(){return glades.indexOf(p.i)}
+function wispCount(){return p.lights?.[glade()]||0}
+function lightTrail(){
+ return p.track==='lights'&&!training&&!memoryTrip&&inGrove()&&wispCount()<5
+}
+function plantLights(){
+ p.lights??=[0,0,0];
+ const flip=p.i===7?-1:1;
+ wisps=[[-3.93,7.75],[.3,4.1],[p.i===11?-3.8:p.i===7?2.75:-2.48,.05],[p.i===7?-1.23:-.1,-3.3],[p.i===7?-3.24:2.78,-7.45]].map(([u,z],j)=>({
+  z,j,name:j%2?'Стрибок':'Вогник',
+  get x(){return flip*u+(j%2===0&&j>0&&!settings.motion ? .68*sin(ticks*1.24+j):0)},
+  get hidden(){return !lightTrail()||wispCount()!==j}
+ }))
+}
+function lightsCard(){
+ modal('Вогники Рути','«Мавки лишили в гаю п’ять іскор. Вони згаснуть, коли ми підемо».<br><br>Пробіжи крізь золоті кільця. Усередині високого блакитного кільця стрибни. Час необмежений. За стежку отримаєш 16 монет і зілля. Кожна пора має свою стежку.',[
+ ['Зібрати вогники · '+wispCount()+'/5',()=>{mapPin=null;p.track='lights';save();resume();guideTo(wisps[wispCount()]);paint()}],['До гри',resume]])
+}
+function catchLight(){
+ if(!lightTrail())return;
+ const n=wispCount(),a=wisps[n],high=n%2;
+ if(dist(a,p)>1.04||(high?(!airborne||altitude<.78):altitude>.83))return;
+ p.lights[glade()]++;
+ if(n===4){p.track='story';p.coins+=16;p.pots++}
+ if(!save()){
+  p.lights[glade()]--;if(n===4){p.track='lights';p.coins-=16;p.pots--}
+  return menuAfterError()
+ }
+ scatter(a,high?'#8ffaff':'#ffdd74',24,high?2.1:1);
+ burst(a,n===4?'+16 монет · +1 зілля':'Вогники · '+(n+1)+'/5','#ffeabb');
+ if(n===4)tell('Стежка Рути пройдена!');
+ else if((n+1)%2)tell('Стрибни в блакитному кільці')
+}
 let records=[];
 function hasLedger(){return p.i>=8&&!!p.verdict&&!training&&!memoryTrip}
 function ledgerRoute(){
@@ -1011,6 +1046,7 @@ function route(){
  }
  if(training)return [targets()[0]||enemies[0],lessonCue()+' · '+training.hits+'/'+lessons[training.j][3]];
  let key=p.track||(p.below?'vault':'story');
+ if(lightTrail())return [wisps[wispCount()],(wispCount()%2?'Стрибни в кільці':'Вогники Рути')+' · '+wispCount()+'/5'];
  if(key==='ledger'&&hasLedger()&&!p.settlement)return ledgerRoute();
  if(key==='rescue'&&p.i===9&&p.rescued<3)return rescuePath();
  if(key==='amber'&&p.trail===3&&!p.restFox&&p.amber<3)return cacheRoute();
@@ -1312,6 +1348,7 @@ function journal(){
  if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
  if(p.vault.prize&&!room&&!p.below)entries.push([(p.mirrorWon?'✓ ':'')+'Скляний князь · зала дзеркал',mirrorCard]);
  const endCombat=entries.length;
+ if(inGrove()&&!training&&!memoryTrip&&wispCount()<5)entries.push([(p.track==='lights'?'◆ ':'')+'Вогники Рути · '+wispCount()+'/5',lightsCard]);
  if(hasLedger()&&!p.settlement)entries.push([(p.track==='ledger'?'◆ ':'')+'Остання розписка · '+p.receipts+'/3',ledgerCard]);
  if(p.i===9&&p.rescued<3)add('rescue','Троє біля вогню · '+p.rescued+'/3');
  if(!room&&!p.below&&p.i>9&&p.rescued<3)entries.push(['Спогад · Троє біля вогню · '+p.rescued+'/3',()=>memoryCard('rescued')]);
@@ -1596,15 +1633,16 @@ function unpack(text){
   if(typeof a.vault.prize!=='boolean'||!Number.isSafeInteger(a.job)||a.job< -1||a.job>6||a.packed&&a.job<0)return null;
   if(a.masterJobs!=null&&(!Number.isSafeInteger(a.masterJobs)||a.masterJobs<0||a.masterJobs>10000000||a.seals.length!==guild.length))return null;
   if(a.job>=0&&a.seals.includes(a.job)&&a.seals.length!==guild.length)return null;
+  if(a.lights!=null&&(!Array.isArray(a.lights)||a.lights.length!==3||a.lights.some((n,j)=>!Number.isInteger(n)||n<0||n>5||n>0&&glades[j]>a.i)))return null;
   if(a.receipts!=null&&(![0,1,2,3].includes(a.receipts)||a.receipts>0&&(!a.verdict||a.i<8)))return null;
   if(a.settlement!=null&&(!['gift','fee'].includes(a.settlement)||a.receipts!==3))return null;
   if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
   for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
   if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
-  if(!['story','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
+  if(!['story','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -2367,7 +2405,7 @@ function intercept(b){
 function enter(){
  if(![0,1,2,3].includes(p.echoes))p.echoes=0;
  if(!Number.isInteger(p.lifeUsed)||p.lifeUsed<0||p.lifeUsed>12)p.lifeUsed=-1;
- firebreak=null;pupils=[];p.rescued??=0;loadRanks();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
+ firebreak=null;pupils=[];p.rescued??=0;loadRanks();plantLights();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
  p.drums=Array.from({length:13},(_,i)=>[1,3].includes(p.drums?.[i])?p.drums[i]:0);
  p.wood??=0;loadGuild();p.lessons=lessons.map((_,i)=>i).filter(i=>Array.isArray(p.lessons)&&p.lessons.includes(i));p.dye=validDye(p.dye);
  p.vault??={lit:[],dead:[],prize:false};
@@ -3405,6 +3443,16 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    oval(j>4?'ffdfb2':'c15123',0,.476+.043*j+.034*sin(j),.361+j*.092,w,w,.224,fox)
   }
  });
+ if(inGrove()&&!training&&!memoryTrip)for(const a of wisps){
+  const high=a.j%2,h=high?2.14:1.06;
+  for(let n=0;n<20;n++){
+   let t=n*Math.PI*.1;
+   const r=n%5?.098:.164;
+   oval(n%5?(high?'53eaff':'ffb135'):'fffada',sin(t)*.98,h+cos(t)*.98,0,r,r,r,a)
+  }
+  oval(high?'91f9ff':'fff690',0,h,0,.28,.41,.28,a);
+  for(const s of [-1,1])oval('fff6d6',s*.22,h+.11,0,.24,.14,.11,a)
+ }
  if(i>=8&&!p.below&&!training&&!memoryTrip)for(const a of records){
   box('604434',0,.43,0,[.24,.86,.24],a);
   box('895a37',0,.9,0,[.79,.09,.61],a);
@@ -4401,7 +4449,7 @@ function nextJourney(note=''){
     return nextJourney('Збереження змінилося. Перевір місця ще раз.');
    const next=JSON.parse(JSON.stringify(hero));
    Object.assign(next,{plus:true,parries:0,evades:0,examPaid:false,history:endingsKnown(hero),house:'',i:0,sy:0,dead:[],done:[],talk:false,below:false,track:'story',hp:maxHealth(),mp:100,lifeUsed:-1,drums:Array(13).fill(0),crateChapter:0,crateLife:[3,3,3,3]});
-   delete next.end;delete next.verdict;delete next.receipts;delete next.settlement;
+   delete next.lights;delete next.end;delete next.verdict;delete next.receipts;delete next.settlement;
    p=next;slot=n;knownSave=old.raw;
    if(!save()){p=hero;slot=source;knownSave=origin;return nextJourney(storageMessage)}
    remember(n);enter();resume();tell('Нова подорож+ · тіні стали сильнішими')
@@ -4490,7 +4538,7 @@ function move(dt){
   if(landing<=0&&dash<=.45&&guard<=0&&swing<=0)leap()
  }
  const [vx,vz]=movementInput();
- steer(vx,vz,dt);gravity(dt);stepMantle(dt);
+ steer(vx,vz,dt);gravity(dt);stepMantle(dt);catchLight();if(paused)return;
  if(pendingDodge){
   const request=pendingDodge;
   if(!airborne&&dash<=0){
@@ -4868,6 +4916,10 @@ function paint(){
    ring(a,.53+.044*sin(ticks*3),'#ffbf78',ticks,5.42,.127);
    if(p.track==='fox'||dist(p,a)<3)label(a,a.n===2?'Рудка':'Лисячий слід',a.n===2?1.52:.77,'#ffe3a0')
   }
+ }
+ if(lightTrail()){
+  const a=wisps[wispCount()];
+  ring(a,1.04,a.j%2?'#9afaff':'#ffdd72');label(a,a.name,a.j%2?3.56:2.49)
  }
  for(const a of records)if(!a.hidden&&dist(p,a)<11){ring(a,.61,'#ffe0ae');label(a,'Розписка',1.82)}
  for(const chest of caches)if(!chest.hidden&&dist(p,chest)<9){ring(chest,.78,'#ffd484',settings.motion?0:ticks,5.42,.14);label(chest,'Бурштин',1.36,'#ffdf8a')}
