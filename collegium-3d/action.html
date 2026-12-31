@@ -810,6 +810,26 @@ function recipe(j){
  let [,w,t]=guild[j],r=commission(j);
  return [w?'дошки × '+w:'',t?'трави × '+t:'',r+' мон.'].filter(Boolean).join(' · ')
 }
+let suppliesOut=[];
+function seedSupplies(){
+ p.gathered??=0;
+ suppliesOut=[[-3.85,3.42],[3.92,2.75],[3.55,-5.64],[-3.56,-10.9]].map(([x,z],j)=>({
+  x,z,j,kind:j%2?'wood':'herbs',name:j%2?'Зібрати деревину':'Зібрати трави',
+  get hidden(){return !!(training||memoryTrip||room||p.below||!p.talk||(p.gathered&(1<<j)))}
+ }))
+}
+function closestMaterial(key){
+ return suppliesOut.filter(a=>!a.hidden&&(!key||a.kind===key)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
+}
+function gather(a){
+ if(a.hidden||dist(a,p)>=2.15)return;
+ p.gathered|=1<<a.j;p[a.kind]++;
+ if(p.track==='gather'&&!closestMaterial())p.track='story';
+ if(!save())return menuAfterError();
+ near=null;scatter(a,a.kind==='wood'?'#edbb6a':'#9aff99',14,.55);
+ burst(a,a.kind==='wood'?'+1 дошка':'+1 трава','#ffeca6');
+ const next=route();tell(next[1]||'Матеріали в наплічнику')
+}
 function guildRoute(bracer=false){
  let j=bracer?0:p.job;
  if(p.below)return [stairs,'Вийди на поверхню'];
@@ -820,6 +840,8 @@ function guildRoute(bracer=false){
   const source=timber?crates.find(c=>!c.hidden):targets().find(e=>!e.boss);
   if(room==='store')return [station,'Купи '+(timber?'дошку':'траву')];
   if(room)return [exitDoor,'Вийди по матеріали'];
+  const mat=closestMaterial(timber?'wood':'herbs');
+  if(mat)return [mat,mat.name+' · '+(timber?p.wood+'/'+w:p.herbs+'/'+t)];
   if(!source)return [shop,'Купи '+(timber?'дошку':'траву')+' у лавці'];
   if(!p.talk)return [npc,'Спершу поговори · '+npc.name];
   return [source,timber?'Розбий ящик · дошки '+p.wood+'/'+w:'Здолай тінь · трави '+p.herbs+'/'+t]
@@ -1073,6 +1095,11 @@ function route(){
  }
  if(key==='bracer'&&p.examPaid&&!p.bracer)return guildRoute(true);
  if(key==='guild')return guildRoute();
+ if(key==='gather'&&!p.below){
+  if(room)return [exitDoor,'Вийди по матеріали'];
+  if(!p.talk)return [npc,'Спершу поговори · '+npc.name];
+  const a=closestMaterial();if(a)return [a,a.name]
+ }
  if(p.below&&key!=='vault')return [stairs,'Вийди на поверхню'];
  if(!p.below&&key==='vault'&&!p.vault.prize){
   if(room)return [exitDoor,'Вийди до люка'];
@@ -1209,6 +1236,7 @@ function drawPlan(canvas,goal){
  function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
  const places=memoryTrip?[npc,...lecterns]:room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
  if(!room){
+  for(const a of suppliesOut)if(!a.hidden)dot(a,a.kind==='wood'?'#dfac71':'#9be67c',7);
   for(const a of records)if(!a.hidden)dot(a,'#ffd58a',11);
   for(const chest of caches)if(!chest.hidden)dot(chest,'#ffae36',12);
   if(atWell())dot(well,'#83cbdc',11);
@@ -1222,7 +1250,7 @@ function drawPlan(canvas,goal){
  if(journalOpen&&!memoryTrip){
   const points=[...places];
   if(!room){
-   points.push(...records.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...crates.filter(c=>!c.hidden),...sites.filter(s=>!s.hidden),...targets());
+   points.push(...suppliesOut.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...crates.filter(c=>!c.hidden),...sites.filter(s=>!s.hidden),...targets());
    if(atWell())points.push(well);
    if(!p.below&&p.trail<3)points.push(tracks[p.trail])
   }
@@ -1379,6 +1407,7 @@ function journal(){
  const incomeStart=entries.length;
  if(p.job>=0)add('guild',(p.packed?'Доставити · ':'Виготовити · ')+guild[p.job][0]);
  entries.push(['Книга ремесел · '+p.seals.length+'/7'+(isMaster()?' · ★ '+commission(urgentOrder())+' мон.':''),guildBook]);
+ if(!p.below&&p.gathered!==15)add('gather','Збір матеріалів · '+suppliesOut.filter(a=>p.gathered&(1<<a.j)).length+'/4');
  const incomeEnd=entries.length;
  if(p.errand<4)add('bell','Срібний дзвін · '+['Лука','Корній','Ковадло','Віддай дзвін'][p.errand]);
  if(!p.vault.prize)add('vault','Дві чаші · '+p.vault.lit.length+'/2 · '+p.vault.dead.length+'/3 ворогів');
@@ -1662,16 +1691,17 @@ function unpack(text){
   if(typeof a.vault.prize!=='boolean'||!Number.isSafeInteger(a.job)||a.job< -1||a.job>6||a.packed&&a.job<0)return null;
   if(a.masterJobs!=null&&(!Number.isSafeInteger(a.masterJobs)||a.masterJobs<0||a.masterJobs>10000000||a.seals.length!==guild.length))return null;
   if(a.job>=0&&a.seals.includes(a.job)&&a.seals.length!==guild.length)return null;
+  if(a.gathered!=null&&(!Number.isInteger(a.gathered)||a.gathered<0||a.gathered>15))return null;
   if(a.lights!=null&&(!Array.isArray(a.lights)||a.lights.length!==3||a.lights.some((n,j)=>!Number.isInteger(n)||n<0||n>5||n>0&&glades[j]>a.i)))return null;
   if(a.receipts!=null&&(![0,1,2,3].includes(a.receipts)||a.receipts>0&&(!a.verdict||a.i<8)))return null;
   if(a.settlement!=null&&(!['gift','fee'].includes(a.settlement)||a.receipts!==3))return null;
   if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
   for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
   if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
-  if(!['story','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
+  if(!['story','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -2474,7 +2504,7 @@ function intercept(b){
 function enter(){
  if(![0,1,2,3].includes(p.echoes))p.echoes=0;
  if(!Number.isInteger(p.lifeUsed)||p.lifeUsed<0||p.lifeUsed>12)p.lifeUsed=-1;
- firebreak=null;pupils=[];p.rescued??=0;loadRanks();plantLights();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
+ firebreak=null;pupils=[];p.rescued??=0;loadRanks();plantLights();seedSupplies();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
  p.drums=Array.from({length:13},(_,i)=>[1,3].includes(p.drums?.[i])?p.drums[i]:0);
  p.wood??=0;loadGuild();p.lessons=lessons.map((_,i)=>i).filter(i=>Array.isArray(p.lessons)&&p.lessons.includes(i));p.dye=validDye(p.dye);
  p.vault??={lit:[],dead:[],prize:false};
@@ -3512,6 +3542,21 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    oval(j>4?'ffdfb2':'c15123',0,.476+.043*j+.034*sin(j),.361+j*.092,w,w,.224,fox)
   }
  });
+ if(!p.below&&!training&&!memoryTrip)for(const a of suppliesOut){
+  if(a.kind==='wood'){
+   for(const s of [-1,1]){
+    box('8a4d28',0,.164,s*.152,[1.12,.26,.28],a);
+    box('e6ab5c',.566,.164,s*.152,[.022,.22,.23],a);
+    if(s===1)box('68412a',0,.419,0,[1,.26,.28],a);
+    box('e0b15c',s*.31,.275,0,[.069,.56,.66],a)
+   }
+  }else for(let k=0;k<6;k++){
+   let x=.238*cos(k*2.4),z=.23*sin(k*2.4),h=.46+.19*cos(k*4);
+   box('4d8d40',x,h*.5,z,[.035,h,.035],a);
+   oval(k%2?'68b343':'9acb60',x,.21,z,.27,.116,.19,a);
+   oval(k%2?'d087ef':'f8bcfc',x,h,z,.128,.24,.128,a)
+  }
+ }
  if(inGrove()&&!training&&(!memoryTrip||memoryTrip.field==='lights'))for(const a of wisps){
   const high=a.j%2,h=high?2.14:1.06;
   for(let n=0;n<20;n++){
@@ -4535,7 +4580,7 @@ function nextJourney(note=''){
     return nextJourney('Збереження змінилося. Перевір місця ще раз.');
    const next=JSON.parse(JSON.stringify(hero));
    Object.assign(next,{plus:true,parries:0,evades:0,examPaid:false,history:endingsKnown(hero),house:'',i:0,sy:0,dead:[],done:[],talk:false,below:false,track:'story',hp:maxHealth(),mp:100,lifeUsed:-1,drums:Array(13).fill(0),crateChapter:0,crateLife:[3,3,3,3]});
-   delete next.lights;delete next.end;delete next.verdict;delete next.receipts;delete next.settlement;
+   delete next.gathered;delete next.lights;delete next.end;delete next.verdict;delete next.receipts;delete next.settlement;
    p=next;slot=n;knownSave=old.raw;
    if(!save()){p=hero;slot=source;knownSave=origin;return nextJourney(storageMessage)}
    remember(n);enter();resume();tell('Нова подорож+ · тіні стали сильнішими')
@@ -4552,6 +4597,7 @@ function interact(){
  if(room)return interiorUse(a);
  if(memoryTrip&&a!==npc&&a!==well&&!lecterns.includes(a)&&!sites.includes(a))return memoryMenu();
  if(a===well)return hearWell();
+ if(suppliesOut.includes(a))return gather(a);
  if(records.includes(a))return readReceipt(a);
  if(caches.includes(a))return openCache(a);
  if(tracks.includes(a))return freeFox(a);
@@ -4581,7 +4627,7 @@ function interact(){
  ['Сховати книгу · отримати три зілля',()=>{p.verdict='таємниця';p.pots+=3;save();resume();tell('Зілля +3 · у журналі «Остання розписка»')}]]); 
   if(p.i===12)return modal('Явір','Сьомий склад — моє ім’я. Якщо скажеш його вголос, повернеш імена іншим. Але хто тоді пам’ятатиме тебе?', [['Вимовити ім’я й віддати своє',()=>finish(0)],['Зберегти мовчання',()=>finish(1)],['Передати склади Явору',()=>finish(2)]]);
   if([0,4,5,6,7,10].includes(p.i))p.sy++;
-  p.i++;p.track='story';p.talk=false;p.done=[];p.dead=[];p.hp=Math.min(maxHealth(),p.hp+35);p.mp=100;enter();save();tell(chapters[p.i][0]+' · '+p.sy+'/7')
+  p.i++;p.gathered=0;p.track='story';p.talk=false;p.done=[];p.dead=[];p.hp=Math.min(maxHealth(),p.hp+35);p.mp=100;enter();save();tell(chapters[p.i][0]+' · '+p.sy+'/7')
  }else if(!a.hidden){
   if(p.i===6&&a!==objective())return tell('Спочатку дзвін, на який вказує стрілка');
   if(p.i===10&&p.mp<30)return tell('Зачекай, поки відновиться сила');
@@ -4738,7 +4784,7 @@ function move(dt){
   const options=!p.talk?[npc]:memoryTrip.field==='rescued'?sites.filter(a=>!a.hidden):memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
   near=bestInteraction(options.filter(a=>dist(a,p)<2.15));return
  }
- near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
+ near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...suppliesOut.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -5027,6 +5073,10 @@ function paint(){
  if(lightTrail()){
   const a=wisps[wispCount()];
   ring(a,1.04,a.j%2?'#9afaff':'#ffdd72');label(a,a.name,a.j%2?3.56:2.49)
+ }
+ for(const a of suppliesOut)if(!a.hidden&&dist(p,a)<7){
+  ring(a,.62,a.kind==='wood'?'#ffcb84':'#9bf286');
+  if(dist(p,a)<3.3||a===route()[0])label(a,a.name,1.36)
  }
  for(const a of records)if(!a.hidden&&dist(p,a)<11){ring(a,.61,'#ffe0ae');label(a,'Розписка',1.82)}
  for(const chest of caches)if(!chest.hidden&&dist(p,chest)<9){ring(chest,.78,'#ffd484',settings.motion?0:ticks,5.42,.14);label(chest,'Бурштин',1.36,'#ffdf8a')}
