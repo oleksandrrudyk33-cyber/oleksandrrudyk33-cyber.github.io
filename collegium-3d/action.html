@@ -2634,6 +2634,45 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  function shape(kind,color,x,y,z,size,actor){list.push([kind,color,...unit,[x,y,z],size,actor])}
  const box=(...a)=>shape('BoxMesh',...a),cyl=(...a)=>shape('CylinderMesh',...a);
  if(zone==='campus'){
+  // Window sills, trailing ivy and geraniums on the original campus façades.
+  let vineSeed=287;
+  const growth=()=>((vineSeed=(vineSeed*16807)%2147483647)/2147483647);
+  for(const item of models){
+   const [wx,wy,wz]=item[5];
+   if(item[1]!=='46291e'||Math.abs(wx)<7.9||wy!==1.96)continue;
+   const side=Math.sign(wx);
+   for(const y of [1.96,4.68]){
+    box('998877',side*7.94,y-.96,wz,[.58,.15,1.64]);
+    box('a59883',side*7.97,y+.99,wz,[.39,.13,1.64]);
+    for(const s of [-1,1])box('85776d',side*7.98,y,wz+s*.72,[.26,1.84,.116])
+   }
+   if(i===5)continue;
+   const x=side*7.57;
+   box('83442b',x,1.12,wz,[.42,.25,1.28]);box('aa6842',x,1.24,wz,[.48,.073,1.33]);
+   const palette=['234634','416335','678444','95a950','be4436','eb7254'];
+   const bunch=palette.map(()=>[]);
+   function leaf(dx,y,z,size,tone){
+    const a=growth()*4,s=size*(.4+growth()*.4);
+    const stem=[dx,y,z],tip=[dx-side*size,y-size*1.6,z+size*sin(a)];
+    const mid=[dx-side*size*1.4,y-size*.76,z+size*sin(a)*.5];
+    const u=[dx-side*size*.67,mid[1],mid[2]-s],v=[u[0],u[1],mid[2]+s];
+    if(!gpu||!settings.quality)bunch[tone].push(stem,u,tip,tip,v,stem);
+    else bunch[tone].push(stem,u,mid,u,tip,mid,tip,v,mid,v,stem,mid)
+   }
+   for(let k=0;k<18;k++){
+    const z=growth()*1.17-.585;
+    leaf(0,.44+growth()*.23,z,.18,1+k%3);
+    leaf(-side*.11,.61+growth()*.245,z,.087,4+k%2)
+   }
+   if(settings.quality)for(let k=0;k<5;k++){
+    const z=(wz>0?-1:1)*(.64+.11*k),length=9+Math.floor(growth()*17);
+    for(let j=0;j<length;j++){
+     const w=z+.115*sin(j*.42+k)+.14*growth()+.18*sin(wz+.34*j);
+     leaf(side*.21,4.81-j*.142,w,.11+.09*growth(),(j+k)%4)
+    }
+   }
+   bunch.forEach((points,n)=>shape('Cloth',palette[n],x,1,wz,points))
+  }
   // Stone bridge and the lower gate, seen when looking back from the courtyard.
   const slate='44495a',edge='958571',oak='533427',gold='c69850';
   for(let j=0;j<14;j++){
