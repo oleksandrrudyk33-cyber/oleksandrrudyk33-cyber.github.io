@@ -736,6 +736,7 @@ function equipment(){
  if(p.trail===3)lines.push('Рудка · '+(p.restFox?'відпочиває':fox.cool>0?'захист через '+Math.ceil(fox.cool)+' с':'перехопить постріл')+(p.amber===3?' · бурштиновий нашийник · раз на 9 с':' · раз на 12 с'));
  if(p.folio===3)lines.push('Рукопис тиші · +3 сили щосекунди');
  else if(p.folio||inArchive())lines.push('Рукопис тиші · '+p.folio+'/3<br>'+(inArchive()?folios[p.folio][1]:'Шукай наступний знак у книгозбірні.'));
+ if(p.settlement)lines.push(p.settlement==='gift'?'Знак громади · дошка 5 мон., трава 7 мон.':'Корній сплатив винагороду · 28 монет');
  if(p.rescued===3)lines.push('Книга Устини · зілля відновлює на 12 здоров’я більше');
  if(p.vault.prize)lines.push('Подих вітру · V · 30 сили · '+windDelay()+' с<br>Хвиля у радіусі 6 м відкидає тіні й повертає постріли стрільцям. Ящики зупиняють вітер.');
  let items=p.items.map(id=>{
@@ -844,13 +845,62 @@ function delivery(){
  }
  modal('Виріб готовий',a[0]+' · '+commission(j)+' монет<br>Занеси пакунок до прилавка в лавці Корнія.',[atCounter()?['Віддати пакунок',handOver]:['Вести до лавки',followJob],['До гри',resume]])
 }
+let records=[];
+function hasLedger(){return p.i>=8&&!!p.verdict&&!training&&!memoryTrip}
+function ledgerRoute(){
+ if(p.below)return [stairs,'Повернись на поверхню'];
+ if(p.receipts===3)return room==='store'?[station,'Поклади розписки на прилавок']:room?[exitDoor,'Вийди з майстерні']:[shop,'Віднеси розписки Корнію'];
+ if(room)return [exitDoor,'Вийди надвір'];
+ if(!p.talk)return [npc,'Поговори · '+npc.name];
+ return [records[p.receipts],'Розписки · '+p.receipts+'/3']
+}
+function ledgerCard(){
+ const open=p.verdict==='рада';
+ modal('Остання розписка',(open?'Рада описала майно лавки. Лукія просить перевірити три старі борги, перш ніж заберуть останню крамницю її матері.':'Лукія зберегла книгу, та вночі хтось розіслав боржникам вимоги заплатити вдруге. Справжні розписки заховані під червоним воском.')+
+ '<br><br>Знайди три сувої та віднеси їх на прилавок Корнію. Розписки · '+p.receipts+'/3. Зможеш обрати винагороду або допомогти родинам.',
+ [[p.receipts===3?'Вести до лавки':'Шукати розписки',()=>{mapPin=null;p.track='ledger';save();resume();guideTo(ledgerRoute()[0]);paint()}],['До гри',resume]])
+}
+function readReceipt(a){
+ if(a.hidden)return;
+ if(!p.talk)return tell('Спершу поговори з '+npc.name);
+ const j=p.receipts;
+ modal(['Розписка пекаря','Розписка вдови','Розписка писаря'][j],[
+  '«За борошно сплачено двадцятьма хлібинами». На згині листа ще біліє борошняний пил.',
+  '«За ліки віддала пару чобіт». Під печаткою є другий відбиток. Хтось притискав цей папір до іншої книги.',
+  p.verdict==='рада'?'На звороті зберігся наказ ради перенести сплачені борги до нового реєстру. Матір Лукії відмовилася підписати.':'Чорнило на звороті складається в підпис. Писар скопіював вимоги ще до того, як Лукія сховала книгу.'
+ ][j],[['Забрати розписку',()=>{
+  if(!paused||a.hidden||records[j]!==a||j!==p.receipts)return;
+  p.receipts++;
+  if(!save()){p.receipts--;return menuAfterError()}
+  resume();scatter(a,'#ffeace',14);guideTo(ledgerRoute()[0]);tell(j===2?'До прилавка Корнія':'Розписки · '+p.receipts+'/3')
+ }],['Згодом',resume]])
+}
+function settleLedger(){
+ function sign(choice){
+  if(!paused||room!=='store'||dist(p,station)>2.45||p.receipts!==3||p.settlement)return;
+  const old=p.track;
+  p.settlement=choice;p.track='story';
+  if(choice==='fee')p.coins+=28;
+  if(!save()){
+   if(choice==='fee')p.coins-=28;
+   delete p.settlement;p.track=old;return menuAfterError()
+  }
+  modal('Борги закрито',choice==='fee'?'Корній відраховує 28 монет. Лукія підкладає до книги нову сторінку з трьома порожніми рядками.':'Майстри віддають гроші сім’ям. Корній ставить на твоїй торбі знак громади. Відтепер дошка коштує 5 монет, трава — 7.',[['До гри',resume],['До товарів',supplies]])
+ }
+ modal('Остання розписка',(p.verdict==='рада'?'Рада відкликала наказ про продаж лавки.':'Лукія сама йде свідчити проти писаря.')+' Корній перекреслює борги. «Кому віддати гроші за твою роботу?»',[['Взяти платню · 28 монет',()=>sign('fee')],['Віддати родинам · знижка на матеріали',()=>sign('gift')],['Вирішити пізніше',resume]])
+}
+function ledgerEnding(){
+ if(!p.settlement)return '';
+ return '<br><br>'+(p.verdict==='рада'?'Лукія тепер читає книги ради вголос на ринку.':'Лукія вчить громаду розпізнавати підроблені печатки.')+(p.settlement==='gift'?' Щоосені три родини приносять до Колегії хліб, чоботи й папір.':' На дверях лавки висить перша погашена розписка.')
+}
 function materials(){
+ const wood=p.settlement==='gift'?5:7,herb=p.settlement==='gift'?7:10;
  function buy(key,cost){
   if(!paused||room!=='store')return;
   if(p.coins<cost){resume();tell('Бракує монет · зіграй на бубнах');return}
   p.coins-=cost;p[key]++;save();resume();tell('Матеріали придбано')
  }
- modal('Матеріали','У тебе '+p.coins+' монет · дошки '+p.wood+' · трави '+p.herbs,[['Дошка · 7 мон.',()=>buy('wood',7)],['Трава · 10 мон.',()=>buy('herbs',10)],['До товарів',supplies]])
+ modal('Матеріали','У тебе '+p.coins+' монет · дошки '+p.wood+' · трави '+p.herbs,[['Дошка · '+wood+' мон.',()=>buy('wood',wood)],['Трава · '+herb+' мон.',()=>buy('herbs',herb)],['До товарів',supplies]])
 }
 function supplies(){
  const items=Object.entries(gear).filter(([id,v])=>v[2]&&!p.items.includes(id)).map(([id,[name,info,price]])=>[name+' · '+price+' мон. ('+info+')',()=>purchase(id)]);
@@ -879,6 +929,7 @@ function forge(){
 }
 function interiorUse(a){
  if(a===exitDoor){leave();return}
+ if(a===station&&room==='store'&&p.track==='ledger'&&hasLedger()&&p.receipts===3&&!p.settlement)return settleLedger();
  if(a===keeper){
   if(room==='work'&&p.errand===0)return modal('Лука Бескид','Коли зник перший учень, на дзвоні з’явилась тріщина. Корній забрав уламок за борги. Принесеш його?',[['Розшукати уламок',()=>advanceBell(0)],['Згодом',resume]]);
   if(room==='store'&&p.errand===1)return modal('Корній','За цей шматочок срібла я віддав дві монети. Забирай. Тільки пообіцяй, що перший удар буде за тих, хто не повернувся.',[['Даю слово',()=>advanceBell(1)],['Відійти',resume]]);
@@ -919,6 +970,7 @@ function route(){
  }
  if(training)return [targets()[0]||enemies[0],lessonCue()+' · '+training.hits+'/'+lessons[training.j][3]];
  let key=p.track||(p.below?'vault':'story');
+ if(key==='ledger'&&hasLedger()&&!p.settlement)return ledgerRoute();
  if(key==='rescue'&&p.i===9&&p.rescued<3)return rescuePath();
  if(key==='amber'&&p.trail===3&&!p.restFox&&p.amber<3)return cacheRoute();
  if(key==='well'&&!p.below&&p.i<2&&p.echoes<3)return wellGoal();
@@ -1065,6 +1117,7 @@ function drawPlan(canvas,goal){
  function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
  const places=memoryTrip?[npc,...lecterns]:room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
  if(!room){
+  for(const a of records)if(!a.hidden)dot(a,'#ffd58a',11);
   for(const chest of caches)if(!chest.hidden)dot(chest,'#ffae36',12);
   if(atWell())dot(well,'#83cbdc',11);
   if(!memoryTrip&&!p.below&&p.trail<3)dot(tracks[p.trail],'#ec9854',8);
@@ -1077,7 +1130,7 @@ function drawPlan(canvas,goal){
  if(journalOpen&&!memoryTrip){
   const points=[...places];
   if(!room){
-   points.push(...caches.filter(a=>!a.hidden),...crates.filter(c=>!c.hidden),...sites.filter(s=>!s.hidden),...targets());
+   points.push(...records.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...crates.filter(c=>!c.hidden),...sites.filter(s=>!s.hidden),...targets());
    if(atWell())points.push(well);
    if(!p.below&&p.trail<3)points.push(tracks[p.trail])
   }
@@ -1218,6 +1271,7 @@ function journal(){
  if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
  if(p.vault.prize&&!room&&!p.below)entries.push([(p.mirrorWon?'✓ ':'')+'Скляний князь · зала дзеркал',mirrorCard]);
  const endCombat=entries.length;
+ if(hasLedger()&&!p.settlement)entries.push([(p.track==='ledger'?'◆ ':'')+'Остання розписка · '+p.receipts+'/3',ledgerCard]);
  if(p.i===9&&p.rescued<3)add('rescue','Троє біля вогню · '+p.rescued+'/3');
  if(!room&&!p.below&&p.i>9&&p.rescued<3)entries.push(['Спогад · Троє біля вогню · '+p.rescued+'/3',()=>memoryCard('rescued')]);
  if(!room&&!p.below&&p.i>1&&p.echoes<3)entries.push(['Спогад · Криниця імен · '+p.echoes+'/3',()=>memoryCard('echoes')]);
@@ -1237,7 +1291,7 @@ function journal(){
  add('work','Майстерня · дошки '+p.wood+' · трави '+p.herbs);
  add('store','Лавка · '+p.coins+' мон.');
  for(let t of traders)add(t.stock,t.name+' · '+t.goods+' × '+p[t.stock]);
- const done=[p.echoes===3?'Криниця імен':'',p.trail===3?'Лисячий слід':'',p.errand===4?'Срібний дзвін':'',p.vault.prize?'Дві чаші':'',p.folio===3?'Рукопис тиші':''].filter(Boolean);
+ const done=[p.settlement?'Остання розписка':'',p.echoes===3?'Криниця імен':'',p.trail===3?'Лисячий слід':'',p.errand===4?'Срібний дзвін':'',p.vault.prize?'Дві чаші':'',p.folio===3?'Рукопис тиші':''].filter(Boolean);
  let captionNow=caption||(goal===gate?(p.below?'Скриня вітру':'До брами'):goal===npc?npc.name:goal.name||(goal.lastShadow?'Остання тінь':goal.boss?'Вартовий':'Тінь'));
  const groups=entries.map((_,i)=>i>=startCombat&&i<endCombat?2:i>=incomeStart&&i<incomeEnd||i>=shopsStart?3:1);
  const tabs=['Усі','Квести','Бій','Дохід'].map((name,i)=>[name,()=>choose(i)]);
@@ -1501,13 +1555,15 @@ function unpack(text){
   if(typeof a.vault.prize!=='boolean'||!Number.isSafeInteger(a.job)||a.job< -1||a.job>6||a.packed&&a.job<0)return null;
   if(a.masterJobs!=null&&(!Number.isSafeInteger(a.masterJobs)||a.masterJobs<0||a.masterJobs>10000000||a.seals.length!==guild.length))return null;
   if(a.job>=0&&a.seals.includes(a.job)&&a.seals.length!==guild.length)return null;
+  if(a.receipts!=null&&(![0,1,2,3].includes(a.receipts)||a.receipts>0&&(!a.verdict||a.i<8)))return null;
+  if(a.settlement!=null&&(!['gift','fee'].includes(a.settlement)||a.receipts!==3))return null;
   if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
   for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
   if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
-  if(!['story','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
+  if(!['story','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -2212,7 +2268,8 @@ function resetFox(){
  if(![0,1,2,3].includes(p.trail))p.trail=0;
  p.restFox=p.restFox===true;
  const marks=[[3.2,5.9],[-4.4,-1.8],[3.65,-8.2]];
- p.amber??=0;
+ p.amber??=0;p.receipts??=0;
+ records=[[-.64,4.55],[1.8,-2.25],[-1.64,-9.2]].map(([x,z],n)=>({x,z,n,name:'Розписка',get hidden(){return !hasLedger()||!!room||p.below||p.track!=='ledger'||p.receipts!==n}}));
  caches=[[-3.05,7.25],[3.02,-1.9],[-1.65,-13.7]].map(([x,z],n)=>({x,z,n,name:'Схованка Рудки',get hidden(){return !!(training||room||p.below||memoryTrip||p.restFox||p.track!=='amber'||p.trail!==3||p.amber!==n)}}));
  tracks=marks.map(([x,z],n)=>({x,z,n,name:n===2?'Звільнити Рудку':'Прочитати слід',get hidden(){return !!memoryTrip||p.trail!==n||!!p.below}}));
  fox={x:p.trail===3?-1.07:3.65,z:p.trail===3?12.6:-8.2,dir:Math.PI,pace:0,walk:0,cool:0,path:[],
@@ -3283,6 +3340,14 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    oval(j>4?'ffdfb2':'c15123',0,.476+.043*j+.034*sin(j),.361+j*.092,w,w,.224,fox)
   }
  });
+ if(i>=8&&!p.below&&!training&&!memoryTrip)for(const a of records){
+  box('604434',0,.43,0,[.24,.86,.24],a);
+  box('895a37',0,.9,0,[.79,.09,.61],a);
+  box('edd6a6',0,1.08,0,[.52,.51,.059],a);
+  for(const y of [.84,1.34])box('cfac71',0,y,0,[.63,.07,.1],a);
+  for(let j=-1;j<2;j++)box('613728',0,1.205-.055*j,.031,[.32-j*.058,.017,.017],a);
+  oval('bd2826',.067,.99,.058,.149,.15,.087,a)
+ }
  if(!p.below&&!training&&!memoryTrip)for(let a of caches){
   box('58301f',0,.32,0,[1.07,.53,.65],a);
   box('9c542a',0,.625,0,[1.12,.15,.7],a);
@@ -4207,7 +4272,7 @@ function chronicle(a,back){
 }
 function endingScreen(){
  const n=p.end;
- modal(endings[n][0],endings[n][1]+(p.rescued===3?'<br><br>У новій книгозбірні Соломія, Данило й Устина вголос читають імена з урятованої книги.':'')+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted+(storageMessage?'<br>'+storageMessage:''),[
+ modal(endings[n][0],endings[n][1]+ledgerEnding()+(p.rescued===3?'<br><br>У новій книгозбірні Соломія, Данило й Устина вголос читають імена з урятованої книги.':'')+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted+(storageMessage?'<br>'+storageMessage:''),[
   ['Нова подорож+',nextJourney],['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,endingScreen)],
   ['Завантажити файл подорожі',()=>downloadSave(p,endingScreen)],['До початку',start]])
 }
@@ -4224,7 +4289,7 @@ function nextJourney(note=''){
     return nextJourney('Збереження змінилося. Перевір місця ще раз.');
    const next=JSON.parse(JSON.stringify(hero));
    Object.assign(next,{plus:true,parries:0,evades:0,examPaid:false,history:endingsKnown(hero),house:'',i:0,sy:0,dead:[],done:[],talk:false,below:false,track:'story',hp:maxHealth(),mp:100,lifeUsed:-1,drums:Array(13).fill(0),crateChapter:0,crateLife:[3,3,3,3]});
-   delete next.end;delete next.verdict;
+   delete next.end;delete next.verdict;delete next.receipts;delete next.settlement;
    p=next;slot=n;knownSave=old.raw;
    if(!save()){p=hero;slot=source;knownSave=origin;return nextJourney(storageMessage)}
    remember(n);enter();resume();tell('Нова подорож+ · тіні стали сильнішими')
@@ -4241,6 +4306,7 @@ function interact(){
  if(room)return interiorUse(a);
  if(memoryTrip&&a!==npc&&a!==well&&!lecterns.includes(a)&&!sites.includes(a))return memoryMenu();
  if(a===well)return hearWell();
+ if(records.includes(a))return readReceipt(a);
  if(caches.includes(a))return openCache(a);
  if(tracks.includes(a))return freeFox(a);
  if(a===drums&&!p.below)return rhythmMenu();
@@ -4265,8 +4331,8 @@ function interact(){
     ['Вести до Мокрини',()=>{resume();guideTo(npc)}],['Продовжити без порятунку',()=>{p.track='story';resume();interact()}]])
   }
   if(p.i===8&&!p.verdict)return modal('Рахункова книга','Лукія простягає руку. «Якщо віддамо книгу раді, мати втратить лавку. Якщо сховаємо, борги залишаться».',[
- ['Віддати книгу раді · посилити клинок',()=>{p.verdict='рада';p.atk+=6;save();resume();tell('Гордій загартував клинок · +6')}],
- ['Сховати книгу · отримати три зілля',()=>{p.verdict='таємниця';p.pots+=3;save();resume();tell('Лукія залишила три зілля')}]]); 
+ ['Віддати книгу раді · посилити клинок',()=>{p.verdict='рада';p.atk+=6;save();resume();tell('Клинок +6 · у журналі «Остання розписка»')}],
+ ['Сховати книгу · отримати три зілля',()=>{p.verdict='таємниця';p.pots+=3;save();resume();tell('Зілля +3 · у журналі «Остання розписка»')}]]); 
   if(p.i===12)return modal('Явір','Сьомий склад — моє ім’я. Якщо скажеш його вголос, повернеш імена іншим. Але хто тоді пам’ятатиме тебе?', [['Вимовити ім’я й віддати своє',()=>finish(0)],['Зберегти мовчання',()=>finish(1)],['Передати склади Явору',()=>finish(2)]]);
   if([0,4,5,6,7,10].includes(p.i))p.sy++;
   p.i++;p.track='story';p.talk=false;p.done=[];p.dead=[];p.hp=Math.min(maxHealth(),p.hp+35);p.mp=100;enter();save();tell(chapters[p.i][0]+' · '+p.sy+'/7')
@@ -4403,7 +4469,7 @@ function move(dt){
   const options=!p.talk?[npc]:memoryTrip.field==='rescued'?sites.filter(a=>!a.hidden):memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
   near=bestInteraction(options.filter(a=>dist(a,p)<2.15));return
  }
- near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
+ near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -4681,6 +4747,7 @@ function paint(){
    if(p.track==='fox'||dist(p,a)<3)label(a,a.n===2?'Рудка':'Лисячий слід',a.n===2?1.52:.77,'#ffe3a0')
   }
  }
+ for(const a of records)if(!a.hidden&&dist(p,a)<11){ring(a,.61,'#ffe0ae');label(a,'Розписка',1.82)}
  for(const chest of caches)if(!chest.hidden&&dist(p,chest)<9){ring(chest,.78,'#ffd484',settings.motion?0:ticks,5.42,.14);label(chest,'Бурштин',1.36,'#ffdf8a')}
  if(p.trail===3&&!fox.hidden&&fox.cool<=0)ring(fox,.43,p.amber===3?'#ffc452dd':'#82eeff88',ticks,2.5,.135);
  if(atWell()&&dist(p,well)<11){
