@@ -1244,7 +1244,7 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 const configKey=key+'.config';
 function initialSettings(){
- return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,adaptive:1}
+ return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,adaptive:1,radar:1}
 }
 const settings=initialSettings();
 try{
@@ -1304,6 +1304,7 @@ function configure(fromTitle,warning=''){
   ['distance','Камера',['Близько','Середня','Далеко']],
   ['motion','Хитання камери',['Увімкнено','Вимкнено']],
   ['quality','Деталізація',['Економна','Звичайна','Висока']],
+  ['radar','Мінімапа',['Вимкнено','Компактна','Велика']],
   ['adaptive','Автоматична роздільність',['Вимкнено','Увімкнено']]
  ];
  function sync(){
@@ -1322,7 +1323,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Блакитна рамка підказує, яку кнопку натиснути. Золота рамка на ривку означає, що команду прийнято.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Блакитна рамка підказує, яку кнопку натиснути. Золота рамка на ривку означає, що команду прийнято.<br><br>Мінімапа повертається разом із камерою. Золотий ромб показує ціль, червоні точки — ворогів. Розмір можна змінити в налаштуваннях.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -4045,6 +4046,55 @@ function warnText(a,yaw){
  const action=inv>a.eta?'Невразливість':guard>a.eta?'Під захистом':prompt[counterAction(a)]||(a.shot?'Постріл':'Вийди з кола');
  return (behind?'Ззаду · ':'')+action+' '+a.eta.toFixed(1)+' с'
 }
+function drawRadar(w,h,yaw,goal){
+ if(!settings.radar||room||h<310||w<300)return;
+ const short=h<=500,portrait=w<=660&&!short;
+ const r=Math.min(settings.radar===2?70:49,short?(h-222)*.34:portrait?w*.137:76);
+ if(r<26)return;
+ const top=short?69:portrait?142:102;
+ const x=r+14,y=top+r;
+ if(dangerMarks.some(m=>Math.hypot(m.x-x,m.y-y)<r+21))return;
+ if(hitAreas.some(a=>a.e===lock&&Math.hypot(a.x-x,a.y-y)<r+32))return;
+ const unit=r/9.4,cs=cos(yaw),sn=sin(yaw);
+ const local=({x,z})=>[((x-p.x)*cs-(z-p.z)*sn)*unit,((x-p.x)*sn+(z-p.z)*cs)*unit];
+ ctx.save();ctx.translate(x,y);
+ function circle(x,y,size,fill,edge){
+  ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(edge){ctx.strokeStyle=edge;ctx.lineWidth=1.35;ctx.stroke()}
+ }
+ circle(0,0,r,'#061825cf','#b7c6bdc9');ctx.clip();
+ circle(0,0,r*.55,null,'#96c3ce2e');
+ ctx.save();ctx.rotate(yaw);ctx.scale(unit,unit);
+ ctx.strokeStyle='#7d9ea78c';ctx.lineWidth=1.3/unit;
+ const extent=training?5.1:5.9,low=training?-10.3:-17,high=training?5:14.7;
+ ctx.strokeRect(-extent-p.x,low-p.z,extent*2,high-low);
+ ctx.fillStyle='#b28a57';
+ for(const a of crates)if(!a.hidden)ctx.fillRect(a.x-p.x-.65,a.z-p.z-.65,1.3,1.3);
+ ctx.restore();
+ if(windGuide?.goal===goal&&windGuide.until>ticks){
+  ctx.beginPath();ctx.moveTo(0,0);
+  for(const node of windGuide.path)ctx.lineTo(...local(node));
+  ctx.lineTo(...local(goal));ctx.strokeStyle='#ffdb7e91';ctx.lineWidth=1.8;ctx.stroke()
+ }
+ if(!training){
+  for(const a of sites)if(!a.hidden)circle(...local(a),2.5,'#7fe7f7');
+  for(const a of p.below?[gate,stairs]:[bench,shop,npc,stairs])circle(...local(a),2.3,'#f5c985');
+  if(p.trail===3&&!fox.hidden)circle(...local(fox),2.4,'#fa9e53')
+ }
+ for(const a of targets()){
+  const [u,v]=local(a);
+  circle(u,v,a.boss?4.5:3.1,a.freeze>0?'#aaf5ff':'#ff705a',a===lock?'#d8fbff':'#351920');
+  if(a.wind>0&&a.freeze<=0)circle(u,v,5.7,null,a.wind<=.39?'#89ffff':'#ffb28b')
+ }
+ const [u,v]=local(goal),d=Math.hypot(u,v),k=Math.min(1,(r-6)/(d||1));
+ if(d>1){
+  ctx.save();ctx.translate(u*k,v*k);ctx.rotate(Math.PI/4);
+  ctx.strokeStyle='#ffe092';ctx.lineWidth=1.8;ctx.strokeRect(-3.9,-3.9,7.8,7.8);ctx.restore()
+ }
+ ctx.fillStyle='#fff';ctx.strokeStyle='#052438';ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4.5,5);ctx.lineTo(0,3);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
+}
 function paint(){
  let reaction='';
  dangerMarks=[];
@@ -4441,6 +4491,7 @@ function paint(){
  drawTags();
  $("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
  let [goal,pinned]=route();
+ drawRadar(w,h,viewYaw,goal);
  let bearing=Math.atan2(p.x-goal.x,p.z-goal.z)-viewYaw;
  let arrow=['↑','↖','←','↙','↓','↘','→','↗'][((Math.round(bearing*4/Math.PI)%8)+8)%8];
  let task=p.below?(objective()?'Запали чаші · '+p.vault.lit.length+'/2':clear()?'Відкрий скриню':'Здолай охорону · '+targets().length):room?goal.name:!p.talk?'Розмова · '+c[1]:clear()?'До брами':sites.some(a=>!a.hidden)?'Знайди '+c[3]+' · '+p.done.length+'/'+sites.length:'Розвій тіні · '+targets().length;
