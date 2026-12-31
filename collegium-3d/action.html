@@ -4308,6 +4308,30 @@ function impactCrate(e,c,axis,sign){
  else e.kz*=c.hidden?.42:-.16;
  burst(e,'Оглушення','#ffe097')
 }
+// Pick one reachable firing position per obstruction. If it fails, fire at cover.
+function sidestep(e,wall,dt){
+ if(!e.ranged||training||p.below||e.follow>0)return false;
+ if(!wall||wall.hidden){e.flank=null;return false}
+ if(e.flank?.wall!==wall){
+  const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)||1;
+  let goal=null;
+  for(const step of [1.2,1.85,2.55,3.3]){
+   for(const sign of e.n%4===2?[1,-1]:[-1,1]){
+    const point={x:e.x+sign*dz/d*step,z:e.z-sign*dx/d*step};
+    if(cover(point,p)||!legClear(e,point))continue;
+    goal=point;break
+   }
+   if(goal)break
+  }
+  e.flank={wall,goal,budget:1.82}
+ }
+ const f=e.flank;
+ if(!f.goal||(f.budget-=dt)<=0)return false;
+ const d=dist(e,f.goal);if(d<.001)return false;
+ const speed=Math.min(1,2.03*dt/d);
+ e.x+=(f.goal.x-e.x)*speed;e.z+=(f.goal.z-e.z)*speed;
+ solid(e);return true
+}
 function driftEnemy(e,dt){
  if(!e.kx&&!e.kz){solid(e);return}
  const speed=Math.hypot(e.kx,e.kz),parts=Math.max(1,Math.ceil(speed*dt/.1));
@@ -4844,6 +4868,7 @@ function move(dt){
    else e.dir=heading;
    let volley=e.boss&&!objective()&&(e.round||0)%2===1;
    let wall=cover(e,p);
+   if(e.ranged&&d<=6.7&&sidestep(e,wall,dt))continue;
    if(d>(e.ranged||volley?6:1.48)&&!(wall&&dist(e,wall)<1.75)){let v=dt*(e.boss?2.4:1.68);e.x-=sin(heading)*v;e.z-=cos(heading)*v}
    else if(e.cool<=0){e.mark={x:p.x,z:p.z};e.volley=volley;e.round=(e.round||0)+1;e.wind=e.total=volley?1.16:e.boss?1.1:e.ranged?1:.94}
   }
@@ -5273,7 +5298,7 @@ function paint(){
     ctx.restore();
     if(!e.boss&&y>122){
      ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';ctx.fillStyle=col;
-     let info=(training&&!training.siege?(training.range?rangeCue(e):training.j<3?'Опудало':'Спаринг'):e.crash>0?'Оглушення':behind?'За ящиком':e.ranged?'Стрілець':e.sentry?e.stagger>0?'Щит опущено':'Щитоносець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
+     let info=(training&&!training.siege?(training.range?rangeCue(e):training.j<3?'Опудало':'Спаринг'):e.crash>0?'Оглушення':behind?'За ящиком':e.ranged?(e.flank?.budget>0&&e.flank.goal&&e.wind<=0&&cover(e,p)?'Обходить':'Стрілець'):e.sentry?e.stagger>0?'Щит опущено':'Щитоносець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
      let r=ctx.measureText(info).width/2+5,px=clamp(x,r,w-r);
      if(x>=0&&x<=w&&y>(w<560?158:100)){occupied.push([px-r,y-39,px+r,y]);ctx.strokeText(info,px,y-22);ctx.fillText(info,px,y-22)}
     }
