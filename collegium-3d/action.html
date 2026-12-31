@@ -3275,11 +3275,31 @@ void main(){
   vec2 u=plane*.92+vec2(time*.009,0.);
   float cloud=noise(u)*.61+.26*noise(2.1*u)+.13*noise(4.35*u);
   vec3 haze=mix(vec3(.135,.187,.295),vec3(1.,.875,.743),daylight);
-  sky=mix(sky,haze,.68*smoothstep(.36,.77,cloud)*h);
+  if(detail>.5){
+   float edge=noise(u*9.6+cloud*2.);
+   cloud+=.115*(edge-.5)+.045*(noise(u*19.)-.5);
+   haze*=.91+.12*edge;
+  }
+  sky=mix(sky,haze,.79*smoothstep(.38,.72,cloud)*h);
   vec3 sun=normalize(mix(vec3(-.32,.36,-1.),vec3(.601,.398,-1.),daylight));
   float disk=distance(ray,sun);
   vec3 glow=mix(vec3(.62,.81,1.),vec3(1.,.78,.48),daylight);
-  sky+=glow*((1.-smoothstep(.046,.051,disk))*.95+.45*exp(-disk*7.))*(1.-.5*cloud);
+  float occult=1.-.65*smoothstep(.46,.78,cloud);
+  float orb=1.-smoothstep(.027,.031,disk);
+  vec3 diskColor=glow;
+  if(detail>.5&&daylight<.2&&disk<.032){
+   vec2 crater=vec2(ray.x-sun.x,ray.y-sun.y)*128.;
+   diskColor*=.70+.44*noise(crater)+.13*noise(crater*3.);
+  }
+  sky+=glow*(.42*exp(-disk*6.)+.22*exp(-disk*22.))*occult;
+  sky=mix(sky,diskColor*vec3(1.13,1.21,1.35),orb*occult);
+  if(detail>.5&&ray.y<.35&&ray.y>-.025){
+   vec2 az=normalize(ray.xz);
+   float ridge=.08+.16*noise(az*3.7)+.05*noise(az*14.)+.016*noise(az*69.);
+   float ridge2=.055+.12*noise(az*5.1)+.04*noise(az*23.)+.021*noise(az*120.);
+   sky=mix(sky,mist*vec3(.66,.81,.96),.71*(1.-smoothstep(ridge-.004,ridge+.003,ray.y)));
+   sky=mix(sky,mist*vec3(.43,.60,.72),.78*(1.-smoothstep(ridge2-.003,ridge2+.002,ray.y)));
+  }
   if(daylight<.2&&h>.07){
    vec2 star=plane*29.;
    float seed=hash(floor(star));
@@ -3307,6 +3327,20 @@ void main(){
    }else if(abs(n.y)>.76&&point.y<.15&&abs(c.g-c.r)<.1){
     float rough=noise(point.xz*8.6);
     c*=.91+.18*rough;
+    if(!indoors&&c.b<c.r+.16&&c.g<.73&&c.b>c.r-.04){
+     vec2 unit=point.xz*vec2(1.34,2.36);
+     float fade=1.-smoothstep(6.,15.,length(eye-point));
+     unit+=vec2(.07,.044)*(rough-.5)+.12*(coarse-.5);
+     unit.x+=.5*mod(floor(unit.y),2.);
+     vec2 local=fract(unit)-.5;
+     vec2 rim=abs(local);
+     float edge=max(rim.x,rim.y)+.28*max(0.,rim.x+rim.y-.72);
+     float gap=smoothstep(.434,.501,edge);
+     float bevel=smoothstep(.35,.445,edge)*(1.-gap);
+     float variation=hash(floor(unit));
+     c*=mix(1.,.88+.26*variation-.49*gap+.32*bevel*(local.x+local.y),fade);
+     c=mix(c,c*vec3(.57,.94,.47),fade*gap*smoothstep(.47,.78,coarse));
+    }
     vec2 gradient=vec2(dFdx(rough),dFdy(rough));
     nd=clamp(nd+.26*(gradient.x+gradient.y),0.,1.);
    }
@@ -3315,7 +3349,12 @@ void main(){
    vec2 stone=vec2((point.x+point.z)*1.25,point.y*2.7);
    stone.x+=.5*mod(floor(stone.y),2.);
    vec2 seam=abs(fract(stone)-.5);
-   c*=1.-.34*smoothstep(.445,.5,max(seam.x,seam.y));
+   float lip=max(seam.x,seam.y);
+   c*=1.-.34*smoothstep(.445,.5,lip);
+   if(detail>.5&&!indoors){
+    c*=.89+.22*hash(floor(stone));
+    c*=1.+.16*smoothstep(.38,.456,lip)*(1.-smoothstep(.456,.5,lip))*sign(fract(stone.y)-.5);
+   }
   }
  }
  float sh=1.;
