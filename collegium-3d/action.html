@@ -2135,7 +2135,7 @@ function start(){$("ui").hidden=true;
  modal('Ім’я вітру',(storageMessage?storageMessage+'<br>':'')+'<b class="titleLine">'+intro+'</b><span class="introLine">'+hook+'</span>',opts);
  document.body?.classList?.toggle('inTitle',true);
  $('panel').insertAdjacentHTML('afterbegin','<div class="windCrest" aria-hidden="true">'+Array.from({length:7},(_,j)=>'<i class="'+(j<count?'lit':'')+'"></i>').join('')+'</div>');
- $('panel').insertAdjacentHTML('beforeend','<a href="./?v=4">Класична історія · попередні збереження</a>')
+ $('panel').insertAdjacentHTML('beforeend','<a href="./?classic=1&amp;v=4">Класична історія · попередні збереження</a>')
 }
 function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();save();resume()}
 let crates=[],stairs;
@@ -4560,10 +4560,31 @@ function menu(){
  if(!save())return menuAfterError();
  pausePanel()
 }
+function milestones(){
+ const journey=[
+ ['Ім’я вітру',p.sy,7,'Іди через браму після очищення всіх знаків.'],
+ ['Вогники Рути',p.lights.reduce((a,b)=>a+b,0),15,'Покрова, Зелені свята й Купальська ніч. У журналі вибери «Вогники Рути».'],
+ ['Троє біля вогню',p.rescued,3,'Допоможи учням у Спаленій книгозбірні. Пізніше можна повернутися через спогад у журналі.'],
+ ['Остання розписка',p.receipts+Number(!!p.settlement),4,'Після вибору в розділі «Зрада» знайди три сувої й віднеси їх на прилавок.'],
+ ['Печатки ремісників',p.seals.length,7,'Візьми замовлення в книзі ремесел, виготов річ і передай замовнику.'],
+ ['Бубни вітру',p.drums.filter(n=>n&1).length,13,'На кожному подвір’ї є бубни. Підійде навіть гра без таймера.'],
+ ['Двір двобоїв',p.lessons.length,lessons.length,'Вибери вправу в бойовому розділі журналу.'],
+ ['Громовий лицар',[p.watchWon,p.stormWon,p.duelWon,p.thunderWon].filter(Boolean).length,4,'Відбий варту брами й грозову варту. Переможи Дзвінкого лицаря, тоді виклич Громового.'],
+ ['Дві чаші та князь',Number(!!p.vault.prize)+Number(!!p.mirrorWon),2,'Відкрий скриню в підземеллі, потім повернись до люка для бою з князем.'],
+ ['Сліди Рудки',p.trail+p.amber,6,'Знайди три лисячі сліди. Разом із Рудкою відкрий три схованки.']
+ ];
+ const rows=journey.map(([title,n,total,clue])=>[(n===total?'✓ ':'')+title+' · '+n+'/'+total,()=>modal(title,clue+'<br><br>Виконано · '+n+'/'+total,[['Назад',milestones],['До гри',resume]])]);
+ modal('Здобутки подорожі','Завершено · '+journey.filter(([,n,total])=>n===total).length+' з '+rows.length+'. Обери рядок для підказки.',[['Назад',pausePanel],...rows,['До гри',resume]]);
+ const buttons=$('panel').querySelectorAll('button');
+ journey.forEach(([,n,total],j)=>{
+  const b=buttons[j+1];
+  b.style.backgroundImage='linear-gradient(to right, #409d964d '+100*n/total+'%, transparent 0)';
+ })
+}
 function pausePanel(){
  modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],
   'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br><span class="prefs">Подорож '+slot+' збережено. '+(p.camp?'Збережено місце й напрямок огляду.'+(room?' Повернешся надвір.':''):'Повернешся до входу. Після зачистки можна зберігати місце на землі.')+'</span>',
-  [['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),...(p.plus?[['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,pausePanel)]]:[]),...screenAction(pausePanel),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
+  [['Продовжити',resume],['Здобутки подорожі',milestones],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),...(p.plus?[['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,pausePanel)]]:[]),...screenAction(pausePanel),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
 }
 function move(dt){
  if(training?.finished){leaveLesson(true);return}
