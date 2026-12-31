@@ -801,7 +801,13 @@ function leave(){
  if(!room||paused)return;
  halt();look=0;[p.x,p.z,p.rot,angle]=returnPoint;room=null;render=outside;near=null;walk=dash=swing=0;inv=1;save();paint()
 }
+let mapPin=null;
 function route(){
+ if(mapPin){
+  const {goal,title,track}=mapPin;
+  if(goal.hidden||track!==p.track||dist(p,goal)<1.7||training||memoryTrip)mapPin=null;
+  else return [goal,'◇ '+title]
+ }
  if(training?.siege){
   const urgent=targets().find(e=>e.breach&&e.wind>0);
   return [urgent||find()||watchGate,'Печатки '+training.seals+'/3 · Тіні '+targets().length]
@@ -960,6 +966,30 @@ function drawPlan(canvas,goal){
   for(let a of targets())dot(a,'#ff806f',a.boss?14:8)
  }
  for(let a of places)dot(a,'#f1ca81',8);
+ if(journalOpen&&!memoryTrip){
+  const points=[...places];
+  if(!room){
+   points.push(...crates.filter(c=>!c.hidden),...sites.filter(s=>!s.hidden),...targets());
+   if(atWell())points.push(well);
+   if(!p.below&&p.trail<3)points.push(tracks[p.trail])
+  }
+  if(canvas.style)canvas.style.cursor='pointer';
+  canvas.onclick=event=>{
+   if(!journalOpen||!paused)return;
+   const box=canvas.getBoundingClientRect(),sx=box.width/800,sy=box.height/350;
+   const choices=points.map(a=>({a,d:Math.hypot(event.clientX-box.left-X(a)*sx,event.clientY-box.top-Y(a)*sy)}))
+    .filter(o=>o.d<=Math.max(21,sx*20)).sort((u,v)=>u.d-v.d);
+   if(!choices.length)return;
+   const rows=choices.map(({a})=>{
+    const title=a.name||(a===stairs?'Люк':a===gate?(p.below?'Скриня':'Брама'):a===drums?'Бубни вітру':a.crate?'Ящик · дошка':sites.includes(a)?'Знак '+(a.n+1):a===tracks[p.trail]?'Лисячий слід':a.boss?'Вартовий':a.ranged?'Стрілець':a.sentry?'Щитоносець':'Тінь');
+    return [title+' · '+Math.round(dist(p,a))+' м',()=>{
+     mapPin={goal:a,title,track:p.track};resume();guideTo(a);paint();
+     tell(dist(p,a)<1.7?'Ти вже поруч':title+' · шлях позначено')
+    }]
+   });
+   modal('Мітка на мапі','Обери місце. Завдання залишиться активним.',[...rows,['Назад до мапи',()=>{resume();journal()}]])
+  }
+ }
  g.setLineDash([8,7]);g.strokeStyle='#ffde91ad';g.lineWidth=3;
  g.beginPath();g.moveTo(X(p),Y(p));for(const a of findPath(goal))g.lineTo(X(a),Y(a));g.lineTo(X(goal),Y(goal));g.stroke();g.setLineDash([]);
  g.fillStyle='#cde2eb';g.font='bold 21px system-ui';
@@ -1057,11 +1087,12 @@ function journal(){
  const active=p.track||(p.below?'vault':'story');
  function add(key,text){
   entries.push([(active===key?'◆ ':'')+text,()=>{
-   p.track=key;lock=null;save();resume();
+   mapPin=null;p.track=key;lock=null;save();resume();
    let [a]=route();guideTo(a);
    paint()
   }])
  }
+ if(mapPin)entries.push(['Прибрати мітку · '+mapPin.title,()=>{mapPin=null;resume();guideTo(route()[0]);paint()}]);
  add('story','Сюжет · '+chapters[p.i][0]+' · '+(p.below?'на поверхню':p.done.length+'/'+sites.length+' знаків'));
  if(p.examPaid&&!p.bracer)entries.push([(p.track==='bracer'?'◆ ':'')+'Наруч відлуння',bracerCard]);
  entries.push([(p.examPaid?'✓ Іспит Луки':examReady()?'Іспит Луки · забрати нагороду':'Іспит Луки · '+((p.parries||0)+(p.evades||0))+'/4'),examCard]);
@@ -1086,7 +1117,7 @@ function journal(){
  modal('Журнал · '+(p.i+1)+'/13','<b>'+captionNow+'</b> · '+Math.round(dist(p,goal))+' м'+
  '<span class="note">Стрілка — ти · кільце — ціль · червоні — вороги · блакитні — знаки · золоті — місця й люди · квадрати — ящики</span>'+
  (done.length?'✓ '+done.join(' · ')+'<br>':'')+
- 'Обери ціль. На 16 секунд золоті стрілки покажуть шлях.',[['Повернутися до гри',resume],...entries]);
+ 'Торкнися позначки на мапі, щоб прокласти шлях. Після прибуття знову побачиш ціль завдання.',[['Повернутися до гри',resume],...entries]);
  journalOpen=true;
  const panel=$('panel'),plan=document.createElement('canvas');
  panel.insertBefore(plan,panel.querySelector('p'));drawPlan(plan,goal);
@@ -3297,6 +3328,7 @@ function gravity(dt){
  }
 }
 function halt(){
+ mapPin=null;
  echoPulse=null;echoCharge=0;
  combatView=shoulder=0;followDistance=zoom;hitAreas=[];
  edgeGrace=altitude=rise=landing=0;airborne=plunge=false;wave=null;
