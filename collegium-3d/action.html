@@ -395,6 +395,7 @@ return function draw(state,width,height){
    if(along>(entity.crate ? .65:1.4)&&abs((entity.x-px)*cu-(entity.z-pz)*su-shoulder*along/dist)<(entity.crate?1.05:.85))continue
   }
   if(id===13)rgb=inspect==='hero'?0x1e3453:parseInt(cloakColor(),16);
+  if(entity===pBlade&&p.windShots===3&&p.weapon==='crossbow'&&(part.h==='d0bd92'||part.h==='e1ad66'))rgb=0x50ddff;
   if(entity===fox&&p.amber===3){if(part.h==='1c797e')rgb=0xae6123;if(part.h==='8dfbf2')rgb=0xffc339}
   if(entity?.freeze>0)rgb=0x5e9cb1;
   else if(entity?.max&&part.h==='ff6847')rgb=0xff613c;
@@ -657,7 +658,7 @@ function equipment(){
  if(training)return trainingMenu();
  let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
  lines.push('Печатки ремесел · '+p.seals.length+'/7'+(p.seals.length===7?' · +15 до здоров’я':''));
- if(p.weapon==='crossbow')lines.push('Арбалет · утримуй «Постріл» або J · перезаряджання 0,78 с. У вправах Луки використовуєш меч.');
+ if(p.weapon==='crossbow')lines.push('Арбалет · утримуй «Постріл» або J · перезаряджання 0,78 с. Збивай кулі зустрічним пострілом.'+(p.windShots===3?' Синя тятива · +5 шкоди.':''));
  if(p.bracer)lines.push('Наруч відлуння · відбиття повертає до 24 сили й заряджає «Луну» на 4 с. Наступний наземний удар пошле хвилю на 4 м. Вона завдає 16 шкоди й відкидає звичайних ворогів. Ящики зупиняють хвилю.');
  if(p.job>=0)lines.push((p.packed?'Готово · ':'У роботі · ')+guild[p.job][0]);
  if(p.echoes===3)lines.push('Нитка пам’яті · '+(p.lifeUsed===p.i?'повернеться в наступному розділі':'захист від смерті готовий'));
@@ -1105,6 +1106,11 @@ function examCard(){
  modal('Іспит Луки','«Коли тінь замахнеться, виріши, чи зустріти удар, чи пропустити повз себе».<br><br>'+examProgress()+'<br><br>Двічі відбий удар в останню мить і двічі зроби вчасний ривок. Порядок довільний. Зараховуються бої в історії та підземеллі. Рахунок зберігається між розділами.<br><br>'+(p.examPaid?'Нагороду отримано.':'Нагорода · 20 монет і зілля.'),
  [...(examReady()&&!p.examPaid?[['Забрати нагороду',claim]]:[]),...(!p.examPaid&&!room&&!p.below?[['Потренуватися · Ритм двобою',()=>lessonCard(6)]]:[]),['До гри',resume]])
 }
+function windCard(){
+ const n=p.windShots||0;
+ modal('Розсікти вітер','Ярема знімає з тятиви синю нитку. «Ти вже знаєш, як влучити в мішень. А чи зможеш збити стрілу в польоті?»<br><br>Візьми арбалет, вибери стрільця як ціль. Коли червона куля полетить просто на тебе, вистріли назустріч. Болт і куля розіб’ються, ти відновиш до 12 сили.<br><br>Перехоплено · '+n+'/3 у сюжеті й підземеллі. '+(n===3?'Синя тятива вже на арбалеті · +5 до шкоди болтами.':'За третє перехоплення отримаєш 15 монет і синю тятиву · +5 до шкоди болтами.'),
+ [...(!p.items.includes('crossbow')&&!room&&!p.below?[['До лавки Корнія · 32 монети',()=>{mapPin=null;p.track='store';save();resume();guideTo(route()[0]);paint()}]]:[]),['До гри',resume]])
+}
 function journal(){
  if(memoryTrip)return memoryMenu();
  if(paused)return;
@@ -1120,6 +1126,7 @@ function journal(){
  }
  if(mapPin)entries.push(['Прибрати мітку · '+mapPin.title,()=>{mapPin=null;resume();guideTo(route()[0]);paint()}]);
  add('story','Сюжет · '+chapters[p.i][0]+' · '+(p.below?'на поверхню':p.done.length+'/'+sites.length+' знаків'));
+ if(p.items.includes('crossbow')||p.lessons.includes(8)||p.windShots)entries.push([(p.windShots===3?'✓ ':'')+'Розсікти вітер · '+(p.windShots||0)+'/3',windCard]);
  if(p.examPaid&&!p.bracer)entries.push([(p.track==='bracer'?'◆ ':'')+'Наруч відлуння',bracerCard]);
  entries.push([(p.examPaid?'✓ Іспит Луки':examReady()?'Іспит Луки · забрати нагороду':'Іспит Луки · '+((p.parries||0)+(p.evades||0))+'/4'),examCard]);
  if(!room&&!p.below)entries.push([(p.duelWon?'✓ ':'')+'Дзвінкий лицар · двобій',duelCard]);
@@ -1342,6 +1349,7 @@ function validState(raw){
   if(a.end!=null&&![0,1,2].includes(a.end))return null;
   if(a.plus!=null&&typeof a.plus!=='boolean')return null;
   if(['parries','evades'].some(k=>a[k]!=null&&![0,1,2].includes(a[k])))return null;
+  if(a.windShots!=null&&![0,1,2,3].includes(a.windShots))return null;
   if(a.amber!=null&&(![0,1,2,3].includes(a.amber)||a.amber>0&&a.trail!==3))return null;
   if(a.bracer!=null&&typeof a.bracer!=='boolean')return null;
   if(a.examPaid!=null&&(typeof a.examPaid!=='boolean'||a.examPaid&&!examReady(a)))return null;
@@ -1388,7 +1396,7 @@ function unpack(text){
   if(!['story','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -3778,10 +3786,26 @@ function fireQuarrel(e,d){
  const wood=!lock&&!altitude&&crates.find(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.38&&dist(a,p)<d);
  const aim=wood||d<=13&&e;
  if(aim)p.rot=Math.atan2(p.x-aim.x,p.z-aim.z);
- const power=Math.round((30+3*p.level+p.atk+2*p.talents[1])*(bonus>0?1.5:1));
+ const power=Math.round((30+3*p.level+p.atk+2*p.talents[1]+(p.windShots===3?5:0))*(bonus>0?1.5:1));
  bolts.push({ally:true,quarrel:true,x:p.x,z:p.z,from:altitude?support():null,
   vx:-sin(p.rot)*19,vz:-cos(p.rot)*19,power,height:altitude,t:13/19});
  queued=0;bonus=0;cd=.78;swing=.18;strike=false;recoil=.055
+}
+function clashBolt(b){
+ if(b.height*b.t*19/13>.36)return false;
+ const shot=bolts.find(a=>!a.ally&&a.t>0&&dist(a,b)<.47&&!cover(a,b));
+ if(!shot)return false;
+ b.t=shot.t=0;
+ const gain=Math.min(12,100-p.mp);
+ p.mp+=gain;
+ scatter(b,'#88f6ff',18,1);
+ burst(b,'Перехоплення'+(gain>=1?' · +'+Math.floor(gain):''),'#a1faff');
+ if(!training&&!memoryTrip&&p.windShots!==3){
+  p.windShots=(p.windShots||0)+1;
+  if(p.windShots===3)p.coins+=15;
+  if(save())tell(p.windShots===3?'Синя тятива · +5 шкоди болтами · +15 монет':'Розсікти вітер · '+p.windShots+'/3')
+ }
+ return true
 }
 function stepQuarrel(b,dt){
  const length=Math.min(dt,b.t),n=Math.max(1,Math.ceil(19*length/.15));
@@ -3791,6 +3815,7 @@ function stepQuarrel(b,dt){
   const wall=cover(b,end,b.from);
   if(wall){splinter(wall,1);b.t=0;return}
   b.x=end.x;b.z=end.z;
+  if(clashBolt(b))return;
   const enemy=targets().find(a=>dist(b,a)<(a.boss?.66:.44));
   if(enemy){hurt(enemy,b.power,0);if(training?.range){scoreLesson(8,enemy);training.rail=0;enemy.x=0;enemy.z=training.hits<3?-5:-7}b.t=0;return}
  }
@@ -4011,8 +4036,9 @@ function move(dt){
   }
   if(paused)return
  }
+ for(const b of bolts)if(b.quarrel&&b.t>0)stepQuarrel(b,dt);
  for(let b of bolts){
-  if(b.quarrel){stepQuarrel(b,dt);continue}
+  if(b.quarrel||b.t<=0)continue;
   b.t-=dt;if(b.t<=0)continue;
   let end=b.ally?b.to:{x:b.x+b.vx*dt,z:b.z+b.vz*dt};
   if(!b.ally||!b.to.hidden){
@@ -4420,7 +4446,7 @@ function paint(){
    const alt=1.17+b.height*(b.t*19/13);
    const [x,y,d]=proj(b.x,alt,b.z),[u,v,q]=proj(b.x-b.vx*.045,alt+.02,b.z-b.vz*.045);
    if(d>.35&&q>.35){
-    ctx.save();ctx.strokeStyle='#ffe39c';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(x,y);ctx.stroke();
+    ctx.save();ctx.strokeStyle=p.windShots===3?'#59eaff':'#ffe39c';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(x,y);ctx.stroke();
     ctx.fillStyle='#fff7dc';ctx.fillRect(x-2,y-2,4,4);ctx.restore()
    }
    continue
