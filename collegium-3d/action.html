@@ -770,6 +770,7 @@ function equipment(){
  let lines=['Зброя · '+(gear[p.weapon]?.[0]||'Учнівський меч'),'Оберіг · '+(gear[p.charm]?.[0]||'немає'),'Монети · '+p.coins+'　Трави · '+p.herbs+'　Зілля · '+p.pots,'Дошки · '+p.wood+'　Вироби · '+p.crafted,'Гартування · +'+p.atk+' до удару'];
  lines.push('Печатки ремесел · '+p.seals.length+'/7'+(p.seals.length===7?' · +15 до здоров’я':''));
  if(loadout().length>1)lines.push('Швидка зміна зброї · X, RT або проведи вбік по кнопці «Речі».');
+ if(p.items.includes('crossbow'))lines.push(p.ironBow?'Пробій Яреми · кожен третій болт пробиває ящик або додає 12 шкоди.':'Пробій Яреми · збери дві печатки й посиль арбалет на ковадлі.');
  if(p.weapon==='crossbow')lines.push('Арбалет · утримуй «Постріл» або J · перезаряджання 0,78 с. Збивай кулі зустрічним пострілом.'+(p.windShots===3?' Синя тятива · +5 шкоди.':''));
  if(p.bracer)lines.push('Наруч відлуння · відбиття повертає до 24 сили й заряджає «Луну» на 4 с. Наступний наземний удар пошле хвилю на 4 м. Вона завдає 16 шкоди й відкидає звичайних ворогів. Ящики зупиняють хвилю.');
  if(p.job>=0)lines.push((p.packed?'Готово · ':'У роботі · ')+guild[p.job][0]);
@@ -1052,7 +1053,7 @@ function interiorUse(a){
  if(room==='store')return supplies();
  if(p.track==='bracer'&&p.examPaid&&!p.bracer)return bracerCard();
  if(p.job>=0&&!p.packed&&p.track==='guild')return orderCard(p.job);
- modal(trades[p.i%7],'Трави · '+p.herbs+'　Дошки · '+p.wood+'<br>Розбий ящики у дворі та зроби скриньку з двох дощок.',[...(p.examPaid&&!p.bracer?[['Наруч відлуння',bracerCard]]:[]),...(p.errand===2?[['Відлити срібний дзвін',forge]]:[]),['Зробити скриньку · 2 дошки → 12 монет',carpentry],['Виконати замовлення · 2 трави → 18 монет',()=>make(true)],['Зварити два зілля · 2 трави',()=>make(false)],['Книга ремесел · '+p.seals.length+'/7',guildBook],['Назад',resume]])
+ modal(trades[p.i%7],'Трави · '+p.herbs+'　Дошки · '+p.wood+'<br>Розбий ящики у дворі та зроби скриньку з двох дощок.',[...(p.items.includes('crossbow')&&!p.ironBow?[['Пробій Яреми · арбалет',reinforce]]:[]),...(p.examPaid&&!p.bracer?[['Наруч відлуння',bracerCard]]:[]),...(p.errand===2?[['Відлити срібний дзвін',forge]]:[]),['Зробити скриньку · 2 дошки → 12 монет',carpentry],['Виконати замовлення · 2 трави → 18 монет',()=>make(true)],['Зварити два зілля · 2 трави',()=>make(false)],['Книга ремесел · '+p.seals.length+'/7',guildBook],['Назад',resume]])
 }
 function go(which){
  if(room)return;
@@ -1651,6 +1652,7 @@ function validState(raw){
   if(a.bracer!=null&&typeof a.bracer!=='boolean')return null;
   if(a.examPaid!=null&&(typeof a.examPaid!=='boolean'||a.examPaid&&!examReady(a)))return null;
   if(a.mirrorWon!=null&&(typeof a.mirrorWon!=='boolean'||a.mirrorWon&&!a.vault.prize))return null;
+  if(a.ironBow!=null&&(typeof a.ironBow!=='boolean'||a.ironBow&&(!a.items.includes('crossbow')||a.seals.length<2)))return null;
   if(a.thunderWon!=null&&(typeof a.thunderWon!=='boolean'||a.thunderWon&&(!a.stormWon||!a.duelWon)))return null;
   if(a.duelWon!=null&&typeof a.duelWon!=='boolean')return null;
   if(a.watchWon!=null&&typeof a.watchWon!=='boolean')return null;
@@ -1701,7 +1703,7 @@ function unpack(text){
   if(!['story','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -2502,6 +2504,7 @@ function intercept(b){
  b.t=0;fox.cool=p.amber===3?9:12;scatter(b,'#76edff',17,.94);burst(fox,'Рудка · захист','#8feafa');return true
 }
 function enter(){
+ boltCycle=0;
  if(![0,1,2,3].includes(p.echoes))p.echoes=0;
  if(!Number.isInteger(p.lifeUsed)||p.lifeUsed<0||p.lifeUsed>12)p.lifeUsed=-1;
  firebreak=null;pupils=[];p.rescued??=0;loadRanks();plantLights();seedSupplies();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
@@ -4468,16 +4471,30 @@ function dodgeDirection(){
 function crossbowReady(){
  return p.weapon==='crossbow'&&(!training||training.siege||training.range)
 }
+let boltCycle=0;
+function ironReady(){return !!p.ironBow&&boltCycle===2&&!training?.range}
+function reinforce(){
+ const allowed=()=>!p.ironBow&&p.items.includes('crossbow')&&p.seals.length>=2&&p.wood>=2&&p.herbs>=1&&room==='work'&&dist(p,station)<2.45;
+ function build(){
+  if(!paused||!allowed())return;
+  p.wood-=2;p.herbs--;p.ironBow=true;boltCycle=0;
+  if(!save()){p.wood+=2;p.herbs++;delete p.ironBow;return menuAfterError()}
+  modal('Арбалет посилено','Два постріли зводять пружину. Коли на кнопці з’явиться «Пробій», стріляй крізь ящик у ворога.',[['До гри',resume]])
+ }
+ modal('Пробій Яреми','Третій болт розбиває один ящик і летить далі. Без перешкод він завдає ще 12 шкоди. Зміна зброї не скидає серію.<br><br>Потрібен арбалет і дві печатки ремесел. Витрати · 2 дошки та 1 трава.<br>Печатки · '+p.seals.length+'/2 · дошки · '+p.wood+' · трави · '+p.herbs,[...(allowed()?[['Посилити арбалет',build]]:[]),['Книга ремесел',guildBook],['До гри',resume]])
+}
 function fireQuarrel(e,d){
  if(training?.range){
   if(d<5||d>13){tell(rangeCue(enemies[0]));cd=.15;return}
   training.shots++
  }
  const wood=!lock&&!altitude&&crates.find(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.38&&dist(a,p)<d);
- const aim=wood||d<=13&&e;
+ const iron=ironReady();
+ if(p.ironBow&&!training?.range)boltCycle=(boltCycle+1)%3;
+ const aim=iron&&d<=13&&e||wood||d<=13&&e;
  if(aim)p.rot=Math.atan2(p.x-aim.x,p.z-aim.z);
  const power=Math.round((30+3*p.level+p.atk+2*p.talents[1]+(p.windShots===3?5:0))*(bonus>0?1.5:1));
- bolts.push({ally:true,quarrel:true,x:p.x,z:p.z,from:altitude?support():null,
+ bolts.push({ally:true,quarrel:true,iron,x:p.x,z:p.z,from:altitude?support():null,
   vx:-sin(p.rot)*19,vz:-cos(p.rot)*19,power,height:altitude,t:13/19});
  queued=0;bonus=0;cd=.78;swing=.18;strike=false;recoil=.055
 }
@@ -4503,11 +4520,14 @@ function stepQuarrel(b,dt){
  for(let i=0;i<n;i++){
   const end={x:b.x+b.vx*length/n,z:b.z+b.vz*length/n};
   const wall=cover(b,end,b.from);
-  if(wall){splinter(wall,1);b.t=0;return}
+  if(wall){
+   if(!b.iron){splinter(wall,1);b.t=0;return}
+   splinter(wall,3);b.iron=false;scatter(wall,'#ffbe55',12,.74)
+  }
   b.x=end.x;b.z=end.z;
   if(clashBolt(b))return;
   const enemy=targets().find(a=>dist(b,a)<(a.boss?.66:.44));
-  if(enemy){hurt(enemy,b.power,0);if(training?.range){scoreLesson(8,enemy);training.rail=0;enemy.x=0;enemy.z=training.hits<3?-5:-7}b.t=0;return}
+  if(enemy){hurt(enemy,b.power+(b.iron?12:0),0);if(training?.range){scoreLesson(8,enemy);training.rail=0;enemy.x=0;enemy.z=training.hits<3?-5:-7}b.t=0;return}
  }
 }
 function combat(k,direction){if(room)return;
@@ -5213,7 +5233,7 @@ function paint(){
    const alt=1.17+b.height*(b.t*19/13);
    const [x,y,d]=proj(b.x,alt,b.z),[u,v,q]=proj(b.x-b.vx*.045,alt+.02,b.z-b.vz*.045);
    if(d>.35&&q>.35){
-    ctx.save();ctx.strokeStyle=p.windShots===3?'#59eaff':'#ffe39c';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(x,y);ctx.stroke();
+    ctx.save();ctx.strokeStyle=b.iron?'#ff973b':p.windShots===3?'#59eaff':'#ffe39c';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(x,y);ctx.stroke();
     ctx.fillStyle='#fff7dc';ctx.fillRect(x-2,y-2,4,4);ctx.restore()
    }
    continue
@@ -5416,7 +5436,7 @@ function paint(){
  if(near)$('use').textContent=(gamepad?'A · ':touchUI?'':'E · ')+(lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
  $('jump').disabled=(airborne&&(edgeGrace<=0||plunge))||landing>.16||dash>.61||guard>.16||(swing>.14&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
- const hit=$('hit'),caption=(airborne?'Згори':echoCharge>0?'Луна':crossbowReady()?'Постріл':'Удар')+(gamepad?' · X':touchUI?'':' · J');
+ const hit=$('hit'),caption=(airborne?'Згори':echoCharge>0?'Луна':crossbowReady()?ironReady()?'Пробій':'Постріл':'Удар')+(gamepad?' · X':touchUI?'':' · J');
  const healLabel=gamepad?'Зілля · Y':touchUI?'Зілля '+p.pots:'Зілля · H';
  if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
  hit.style.setProperty('--wait',clamp(cd/(crossbowReady()?.78:.36)*100,0,100)+'%');
