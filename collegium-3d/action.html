@@ -1551,6 +1551,18 @@ function stepEcho(dt){
   }
  }
 }
+function blockProjectile(b){
+ if(inv>0||paused||guard<=0)return false;
+ const sender=b.owner;
+ if(guard>.32&&sender&&!sender.hidden&&!b.salvo){
+  // Resolve the counterattack on arrival, including any intervening cover.
+  shield(null);
+  if(p.bracer&&!memoryTrip&&(!training||training.siege))echoCharge=echoDuration;
+  Object.assign(b,{ally:true,to:sender,parried:true,power:12+2*p.level,t:2});
+  scatter(b,'#b4f9ff',10,.9);return true
+ }
+ b.t=0;shield(null);return true
+}
 function shield(e){
  if(guard<=0)return false;
  if(guard>.32){if(training?.j===5&&e&&!e.hidden){
@@ -4849,9 +4861,9 @@ function move(dt){
   }
   if(b.ally){
    let d=dist(b,b.to);if(b.to.hidden)b.t=0;
-   else if(d<.65){b.t=0;if(mirrorImpact(b))continue;hurt(b.to,b.returned?32:(b.power??35+p.level*4+4*p.talents[2]),1);if(!b.to.pulse&&!(b.to.boss&&objective()))b.to.freeze=training?.duel?.15:.7}
+   else if(d<.65){b.t=0;if(mirrorImpact(b))continue;hurt(b.to,b.returned?32:(b.power??35+p.level*4+4*p.talents[2]),1);if(!b.to.pulse&&!(b.to.boss&&objective())){b.to.freeze=b.parried?(training?.duel?.58:1.4):training?.duel?.15:.7;if(b.parried){b.to.wind=0;b.to.follow=0}}}
    else {b.x+=(b.to.x-b.x)*dt*14/d;b.z+=(b.to.z-b.z)*dt*14/d}
-  }else{b.x+=dt*b.vx;b.z+=dt*b.vz;if(intercept(b))continue;if(altitude<=1.04&&dist(b,p)<.64){b.t=0;damage(16,b.owner)}}
+  }else{b.x+=dt*b.vx;b.z+=dt*b.vz;if(intercept(b))continue;if(altitude<=1.04&&dist(b,p)<.64&&!blockProjectile(b)){b.t=0;damage(16,b.owner)}}
  }
  bolts=bolts.filter(b=>b.t>0);
  if(training?.windTrial&&training.shots>=8&&!training.finished&&!bolts.some(b=>b.quarrel))return leaveLesson(false);
@@ -5293,6 +5305,11 @@ function paint(){
     ctx.fillStyle='#fff7dc';ctx.fillRect(x-2,y-2,4,4);ctx.restore()
    }
    continue
+  }
+  if(b.parried&&!b.to.hidden){
+   const length=dist(b,b.to)||1,dx=(b.to.x-b.x)/length,dz=(b.to.z-b.z)/length;
+   const [u,v,q]=proj(b.x,1.2,b.z),[r,s,t]=proj(b.x-dx*.77,1.2,b.z-dz*.77);
+   if(q>.5&&t>.5){ctx.save();ctx.strokeStyle='#77fcfa';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(r,s);ctx.lineTo(u,v);ctx.stroke();ctx.restore()}
   }
   let [x,y,d]=proj(b.x,b.ally?1.2+(b.height?b.height*clamp(dist(b,b.to)/(b.range||1),0,1):0):.87,b.z);if(d>.25){ctx.shadowBlur=16;ctx.fillStyle=ctx.shadowColor=b.ally?'#8effff':'#ff5821';ctx.beginPath();ctx.arc(x,y,clamp(h*.15/d,5,24),0,7);ctx.fill();ctx.shadowBlur=0}}
  if(airborne){
