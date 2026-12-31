@@ -589,7 +589,7 @@ return function draw(state,width,height){
    else for(let j=0;j<indices.length;j+=3)tri(verts,indices[j]*3,indices[j+1]*3,indices[j+2]*3,pack(r*.63,g*.7,b*.85))
   }
  }
- if(!inspect&&windGuide)drawWindPath(route()[0],project,tri,pack);
+ if(!inspect&&(windGuide||settings.trailGuide))drawWindPath(route()[0],project,tri,pack);
  if(!inspect&&gpu){
   gpu.end(W,H,camX,camY,camZ,su,cu,F,Y,slot,localLights(px,pz,su,cu));
   return (x,y,z)=>{let [a,b,d]=project(x,y,z);return [a/scale,b/scale,d]}
@@ -1175,7 +1175,7 @@ function legClear(a,b){
  return true
 }
 function findPath(goal){
- const end=goal===stairs?1.33:goal===station?1.88:1.62,start={x:p.x,z:p.z};
+ const end=wisps.includes(goal)?.79:goal===stairs?1.33:goal===station?1.88:1.62,start={x:p.x,z:p.z};
  if(dist(start,goal)<end)return [start];
  const width=23,rows=59,size=width*rows;
  const from=new Int16Array(size).fill(-1),queue=new Int16Array(size),free=new Int8Array(size);
@@ -1217,12 +1217,16 @@ function guideTo(goal){
  lock=null;look=0;angle=Math.atan2(p.x-first.x,p.z-first.z)+.21
 }
 function drawWindPath(goal,project,tri,pack){
+ const stop=wisps.includes(goal)?.82:goal===stairs?1.33:1.65;
+ const automatic=!training&&settings.trailGuide>0&&(settings.trailGuide===2||!goal?.max);
+ if(!goal||dist(p,goal)<stop){windGuide=null;return}
+ if(windGuide&&(windGuide.goal!==goal||windGuide.until<ticks||windGuide.auto&&!automatic))windGuide=null;
+ if(lock)return;
+ if(!windGuide&&automatic)windGuide={goal,path:findPath(goal),auto:true,until:Infinity,last:ticks,x:goal.x,z:goal.z};
  const guide=windGuide;
  if(!guide)return;
- if(guide.goal!==goal||guide.until<ticks||dist(p,goal)<1.65){windGuide=null;return}
- if(lock)return;
- if(ticks-guide.last>.45&&dist(guide.path[0],p)>.56){
-  guide.last=ticks;guide.path=findPath(goal)
+ if(ticks-guide.last>.42&&(dist(guide.path[0],p)>.49||guide.x==null||dist(guide,goal)>.55)){
+  guide.last=ticks;guide.x=goal.x;guide.z=goal.z;guide.path=findPath(goal)
  }
  const path=guide.path;
  const faces=[0,1,2,0,2,3,3,2,4,3,4,5];
@@ -1239,8 +1243,9 @@ function drawWindPath(goal,project,tri,pack){
     if(gpu)verts.push(u,.145,v);
     else{const [cx,cy,t]=project(u,.145,v);verts.push(cx,cy,t>1?1/t:0)}
    }
-   if(gpu)gpu.mesh(verts,faces,0xffdc76,1);
-   else for(let j=0;j<faces.length;j+=3)tri(verts,faces[j]*3,faces[j+1]*3,faces[j+2]*3,pack(255,216,105))
+   const danger=!!goal.max;
+   if(gpu)gpu.mesh(verts,faces,danger?0xff8057:0xffdc76,1);
+   else for(let j=0;j<faces.length;j+=3)tri(verts,faces[j]*3,faces[j+1]*3,faces[j+2]*3,danger?pack(255,128,87):pack(255,216,105))
   }
   offset-=len
  }
@@ -1562,7 +1567,7 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 const configKey=key+'.config';
 function initialSettings(){
- return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,hurdle:0,floatPad:0,stroke:1,quickDash:0,adaptive:1,radar:1}
+ return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,hurdle:0,floatPad:0,stroke:1,quickDash:0,adaptive:1,trailGuide:0,radar:1}
 }
 const settings=initialSettings();
 try{
@@ -1626,6 +1631,7 @@ function configure(fromTitle,warning=''){
   ['distance','Камера',['Близько','Середня','Далеко']],
   ['motion','Хитання камери',['Увімкнено','Вимкнено']],
   ['quality','Деталізація',['Економна','Звичайна','Висока']],
+  ['trailGuide','Стежка до цілі',['За запитом','Завдання','Завжди']],
   ['radar','Мінімапа',['Вимкнено','Компактна','Велика']],
   ['adaptive','Автоматична роздільність',['Вимкнено','Увімкнено']]
  ];
@@ -4340,7 +4346,7 @@ function steer(vx,vz,dt){
  const orbit=lock&&!room?Math.asin(Math.min(settings.motion?.49:.746,1.27/Math.max(1,dist(p,lock)))):0;
  combatView+=(orbit-combatView)*(1-Math.exp(-7*dt));
  const narrow=clamp((.88-innerWidth/innerHeight)/.38,0,1);
- shoulder+=((lock?.89-.22*narrow:windGuide?.88:offset)-shoulder)*(1-Math.exp(-9*dt));
+ shoulder+=((lock?.89-.22*narrow:windGuide&&!windGuide.auto ? .88:offset)-shoulder)*(1-Math.exp(-9*dt));
  const framing=lock&&!settings.motion?Math.min(5.4,zoom+.55*narrow):zoom;
  followDistance+=(framing-followDistance)*(1-Math.exp(-10*dt));
  if(lock&&!room){
