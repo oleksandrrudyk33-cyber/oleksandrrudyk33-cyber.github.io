@@ -2184,13 +2184,14 @@ function rhythmMenu(){
  let mask=p.drums[p.i],base=mask&1?0:8,bonus=mask&2?0:4;
  modal('Бубни вітру','Ударяй по золотому бубну. На клавіатурі натискай 1, 2, 3 або J, K, L. Помилка залишає тебе на тому самому кроці.<br><br>За перше виконання в кожному розділі отримаєш 8 монет. За вправу на час — ще 4.',[
   ['Без таймера · '+(base?'+'+base+' мон.':'практика'),()=>playDrums(false)],
+  ['5 секунд на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true,5000)],
   ['3 секунди на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true)],
   ['Повернутися',resume]])
 }
-function playDrums(timed){
+function playDrums(timed,period=3000){
  const seq=Array.from({length:6+p.i%3},(_,j)=>(j*(p.i%2+1)+p.i+Math.floor(j/3)*(p.i%3))%3);
- const session={index:0,timed,seq,start:performance.now(),waiting:false};
- modal('Бубни вітру',(timed?'3 секунди на кожен удар':'Грай у своєму темпі')+
+ const session={index:0,timed,period,seq,start:performance.now(),waiting:false,misses:0,retries:0,frame:0};
+ modal('Бубни вітру',(timed?(period===5000?'5 секунд':'3 секунди')+' на кожен удар':'Грай у своєму темпі')+
   '<span id="rhythm"></span><span id="beatNote" role="status"></span><span id="beatMeter"><i id="beatBar"></i></span>',
   [...(controller.id!==null?['1 · X','2 · A','3 · Y']:['1 · J','2 · K','3 · L']).map((v,n)=>[v,()=>strikeDrum(n,session)]),['До вибору вправи',rhythmMenu]]);
  rhythm=session;
@@ -2209,30 +2210,33 @@ function playDrums(timed){
  if(timed)tickBeat(session)
 }
 function tickBeat(s){
- if(rhythm!==s||s.waiting)return;
- const left=Math.max(0,1-(performance.now()-s.start)/3000);
+ if(rhythm!==s||s.waiting||s.frozen!=null)return;
+ const left=clamp(1-(performance.now()-s.start)/s.period,0,1);
+ $('beatBar').style.background=left>.25?'#71eadb':'#ffd278';
  $('beatBar').style.transform='scaleX('+left+')';
  if(!left){
-  s.waiting=true;s.show('Повтори удар без поспіху');return
+  s.waiting=true;s.retries++;s.show('Повтори удар без поспіху');return
  }
- requestAnimationFrame(()=>tickBeat(s))
+ const id=++s.frame;
+ requestAnimationFrame(()=>{if(s.frame===id)tickBeat(s)})
 }
 function strikeDrum(n,s){
  if(s!==rhythm||!s||!paused)return;
  const now=performance.now();
- if(s.timed&&!s.waiting&&now-s.start>=3000){s.waiting=true;s.show('Повтори удар без поспіху');return}
- if(n!==s.seq[s.index])return s.show('Спробуй '+(s.seq[s.index]+1));
+ if(s.frozen!=null)return;
+ if(s.timed&&!s.waiting&&now-s.start>=s.period){s.waiting=true;s.retries++;s.show('Повтори удар без поспіху');return}
+ if(n!==s.seq[s.index]){s.misses++;return s.show('Спробуй '+(s.seq[s.index]+1))}
  beatSound(n);
  if(++s.index<s.seq.length){
   s.start=now;s.show('Далі '+(s.seq[s.index]+1));
-  if(s.waiting){s.waiting=false;tickBeat(s)}
+  if(s.timed){s.waiting=false;tickBeat(s)}
   return
  }
  const mask=p.drums[p.i],reward=(mask&1?0:8)+(s.timed&&!(mask&2)?4:0);
  p.drums[p.i]|=s.timed?3:1;p.coins+=reward;
  if(p.track==='drums')p.track='story';
  const ok=save();
- modal('Вітер озвався',(reward?'Зароблено '+reward+' монет.':'Вправу завершено.')+' У гаманці '+p.coins+'.'+(ok?'':'<br>'+storageMessage),
+ modal('Вітер озвався',(s.misses+s.retries?'Влучань · '+s.seq.length+' · помилок · '+s.misses+(s.timed?' · пауз · '+s.retries:''):'Усі '+s.seq.length+' ударів з першої спроби!')+'<br>'+(reward?'Зароблено '+reward+' монет.':'Вправу завершено.')+' У гаманці '+p.coins+'.'+(ok?'':'<br>'+storageMessage),
  [['До гри',()=>{resume();scatter(drums,'#ffdd8c',18,1.1)}],['Інша вправа',rhythmMenu]])
 }
 let traders=[],lecterns=[];
@@ -5482,7 +5486,13 @@ window.addEventListener?.('resize',()=>{
  if(paused)paint()
 });
 onkeyup=e=>delete held[e.code];onblur=()=>{controller.muted=true;releaseInputs();menu()};
-document.addEventListener?.('visibilitychange',()=>{if(document.hidden)window.onblur()});
+function freezeBeat(hidden){
+ const s=rhythm;
+ if(!s?.timed||s.waiting)return;
+ if(hidden&&s.frozen==null){s.frozen=performance.now();s.frame++}
+ else if(!hidden&&s.frozen!=null){s.start+=performance.now()-s.frozen;s.frozen=null;tickBeat(s)}
+}
+document.addEventListener?.('visibilitychange',()=>{freezeBeat(document.hidden);if(document.hidden)window.onblur()});
 $('gust').onpointerdown=e=>{e.preventDefault();castGust()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
 $('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
