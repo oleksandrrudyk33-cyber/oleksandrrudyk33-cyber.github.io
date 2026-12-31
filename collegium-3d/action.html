@@ -668,6 +668,7 @@ const gear={
   blade:['Клинок Луки','+5 до удару',24,'weapon'],
   staff:['Жезл бурі','+14 до «Світи»',28,'weapon'],
   mail:['Луска вовка','−4 шкоди від ворогів',30,'charm'],
+  star:['Полярна зоря','Ривок залишає зоряну пастку на 3 с · відновлення 6 с',0,'charm'],
   bell:['Срібний дзвін','+6 сили щосекунди',0,'charm']
 };
 const paths=[
@@ -802,6 +803,7 @@ function equipment(){
  if(p.folio===3)lines.push('Рукопис тиші · +3 сили щосекунди');
  else if(p.folio||inArchive())lines.push('Рукопис тиші · '+p.folio+'/3<br>'+(inArchive()?folios[p.folio][1]:'Шукай наступний знак у книгозбірні.'));
  if(p.settlement)lines.push(p.settlement==='gift'?'Знак громади · дошка 5 мон., трава 7 мон.':'Корній сплатив винагороду · 28 монет');
+ if(p.charm==='star')lines.push(starDelay>0?'Полярна зоря · '+Math.ceil(starDelay)+' с до пастки':'Полярна зоря готова · зроби ривок');
  if(p.rescued===3)lines.push('Книга Устини · зілля відновлює на 12 здоров’я більше');
  if(p.vault.prize)lines.push('Подих вітру · V · 30 сили · '+windDelay()+' с<br>Хвиля у радіусі 6 м відкидає тіні й повертає постріли стрільцям. Ящики зупиняють вітер.');
  let items=p.items.map(id=>{
@@ -1081,6 +1083,12 @@ function interiorUse(a){
 }
 let dials=[];
 function solvedSky(){return p.orbit?.every(n=>n===0)}
+function claimStar(){
+ if(!paused||!solvedSky()||p.items.includes('star')||memoryTrip||training)return;
+ p.items.push('star');
+ if(!save()){p.items.pop();return menuAfterError()}
+ modal('Полярна зоря','Оберіг у наплічнику. Під час ривка на землі лишається пастка. Перша тінь усередині активує спалах. Радіус дії 2,4 м. Укриття зупиняє хвилю.',[['Одягти зараз',()=>{p.charm='star';if(!save())return menuAfterError();resume()}],['До гри',resume]])
+}
 function skyMenu(){
  const inside=room==='stars';
  const rules='Кожна ручка повертає дві стрілки на третину оберту. Місяць рухає Зорю, Зоря — Сонце, Сонце — Місяць. Спрямуй усі стрілки до золотих рисок, на північ.';
@@ -1095,7 +1103,7 @@ function skyMenu(){
    const i=turns.findIndex(v=>v>0);resume();guideTo(dials[i]);tell('Поверни «'+dials[i].name+'» · '+turns[i]+' раз.');return
   }
  };
- modal('Обсерваторія',solvedSky()?'Зоряне коло відновлено.':rules+'<br><br>Нагорода · 30 монет. Положення стрілок зберігаються.',inside?[['Продовжити',resume],...(!solvedSky()?[['Підказати наступний хід',hint]]:[]),['Повернутися надвір',()=>{resume();leave()}]]:[['Піднятися до вежі',enterSky],['До гри',resume]])
+ modal('Обсерваторія',solvedSky()?'Зоряне коло відновлено.':rules+'<br><br>Нагорода · 30 монет. Положення стрілок зберігаються.',inside?[['Продовжити',resume],...(solvedSky()&&!p.items.includes('star')?[['Забрати Полярну зорю',claimStar]]:[]),...(!solvedSky()?[['Підказати наступний хід',hint]]:[]),['Повернутися надвір',()=>{resume();leave()}]]:[['Піднятися до вежі',enterSky],...(solvedSky()&&!p.items.includes('star')?[['Забрати Полярну зорю',claimStar]]:[]),['До гри',resume]])
 }
 function turnDial(a){
  if(a===exitDoor)return leave();
@@ -1108,7 +1116,7 @@ function turnDial(a){
  windGuide=null;
  if(solvedSky())p.coins+=30;
  if(!save())return menuAfterError();
- if(solvedSky())return modal('Небо на місці','Усі три стрілки завмерли на півночі. Під мідним диском відчинилася схованка.<br>+30 монет',[['Повернутися надвір',()=>{resume();leave()}],['Залишитися',resume]]);
+ if(solvedSky())return modal('Небо на місці','Усі три стрілки завмерли на півночі. Під мідним диском відчинилася схованка.<br>+30 монет',[['Забрати Полярну зорю',claimStar],['Повернутися надвір',()=>{resume();leave()}],['Залишитися',resume]]);
  tell('На північ · '+p.orbit.filter(v=>v===0).length+'/3')
 }
 function go(which){
@@ -2610,7 +2618,7 @@ function intercept(b){
  b.t=0;fox.cool=p.amber===3?9:12;scatter(b,'#76edff',17,.94);burst(fox,'Рудка · захист','#8feafa');return true
 }
 function enter(){
- boltCycle=0;
+ starDelay=0;boltCycle=0;
  if(![0,1,2,3].includes(p.echoes))p.echoes=0;
  if(!Number.isInteger(p.lifeUsed)||p.lifeUsed<0||p.lifeUsed>12)p.lifeUsed=-1;
  firebreak=null;pupils=[];p.rescued??=0;loadRanks();plantLights();seedSupplies();resetFox();lecterns=[];p.folio??=0;traders=[];halt();gust=null;gustCooldown=0;
@@ -3165,6 +3173,17 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   box('e8c58d',-.228,.858,.457,[.428,.036,.297],mainBody);
   box('e8c58d',-.228,.858,.457,[.041,.379,.302],mainBody);
   oval('a62f26',-.228,.858,.625,.109,.107,.038,mainBody)
+ });
+ gearParts('star',()=>{
+  for(let s of [-1,1]){
+   const z=s>0?.47:-.285;
+   oval('524087',0,1.16,z,.29,.29,.08,mainBody);
+   for(let j=0;j<8;j++){
+    const t=j*Math.PI/4;
+    oval(j%2?'d49a52':'ffdc94',.157*sin(t),1.16+.157*cos(t),z,.057,.057,.057,mainBody)
+   }
+   oval('97faff',0,1.16,z+.046*s,.136,.183,.09,mainBody)
+  }
  });
  gearParts('bell',()=>{
   for(let s of [-1,1]){
@@ -4291,7 +4310,29 @@ function stepMantle(dt){
  m.vUp+=(122*(lift*sway-m.up)-22.1*m.vUp)*dt;
  m.back+=m.vBack*dt;m.side+=m.vSide*dt;m.up+=m.vUp*dt
 }
+let starTrap=null,starDelay=0;
+function plantStar(){
+ if(p.charm!=='star'||starDelay>0||!p.talk||room||memoryTrip||training&&!training.siege||altitude)return;
+ starTrap={x:p.x,z:p.z,age:0,burstAt:null};starDelay=6
+}
+function stepStar(dt){
+ starDelay=Math.max(0,starDelay-dt);
+ const a=starTrap;
+ if(!a)return;
+ a.age+=dt;
+ if(a.burstAt!=null){if(a.age-a.burstAt>.36)starTrap=null;return}
+ if(a.age>=3){starTrap=null;return}
+ if(a.age<.24)return;
+ const victims=targets().filter(e=>dist(a,e)<=2.4&&!cover(a,e)&&!(e.boss&&objective()));
+ if(!victims.some(e=>dist(a,e)<1.35))return;
+ a.burstAt=a.age;scatter(a,'#aeedff',25,.6);
+ for(const e of victims){
+  hurt(e,18+3*p.level+2*p.talents[2],4);
+  if(!e.hidden&&!e.boss){e.freeze=Math.max(e.freeze,.92);e.wind=0;impulse(e,a,5)}
+ }
+}
 function halt(){
+ starTrap=null;
  Object.assign(mantle,{back:0,side:0,up:0,vBack:0,vSide:0,vUp:0,last:null});
  mapPin=null;
  echoPulse=null;echoCharge=0;
@@ -4748,7 +4789,7 @@ function combat(k,direction){if(room)return;
    if(mark&&mark.t<=.24){mark.redirect=true;mark.origin={x:mark.x,z:mark.z}}
    perfect=true;scoreLesson(4);focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);if(!training?.duet)tell('Вчасний ривок · наступний удар +50%')
   }
-  swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;pendingDodge=null;[dx,dz]=direction||dodgeDirection();if(perfect){if(p.thunderWon)p.mp+=5;recordExam('evades')}}return}
+  swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;plantStar();pendingDodge=null;[dx,dz]=direction||dodgeDirection();if(perfect){if(p.thunderWon)p.mp+=5;recordExam('evades')}}return}
  let e=lock&&!lock.hidden?lock:find(),d=e?dist(p,e):Infinity;
  if(k==='hit'&&echoCharge>0&&guard>0&&dash<=.45&&cd<=0)guard=0;
  if(k==='hit'&&guard<=0&&(cd>0||dash>.45)){if(cd<.16)queued=.17;return}
@@ -4913,7 +4954,7 @@ function move(dt){
    pendingDodge=null;combat('dodge',request.dir)
   }else if((request.time-=dt)<=0)pendingDodge=null
  }
- stepGust(dt);stepEcho(dt);followFox(dt);stepPupils(dt);if(paused)return;
+ stepGust(dt);stepEcho(dt);stepStar(dt);followFox(dt);stepPupils(dt);if(paused)return;
  if(room)return;
  if(!p.below&&p.i===9&&p.talk&&Math.abs(p.x)>5&&!cooled(p.x,p.z)&&inv<=0){
   damage(8);if(paused)return
@@ -5458,6 +5499,20 @@ function paint(){
    for(const e of targets())ring(e,.54,dist(p,e)<=echoRange?'#97ffd3':'#ff8657',0,Math.PI*2,.17)
   }
   ring(p,.71,'#ffd77a',0,Math.PI*2*echoCharge/echoDuration,.18)
+ }
+ if(starTrap){
+  const a=starTrap,boom=a.burstAt!=null,t=boom?(a.age-a.burstAt)/.36:0;
+  ctx.save();ctx.globalAlpha=boom?Math.max(0,1-t):clamp((3-a.age)*3,.14,.92);
+  ring(a,boom?1.35+t*1.2:1.35,'#91faff',0,Math.PI*2,.17);
+  ctx.beginPath();ctx.strokeStyle='#f6d298';ctx.lineWidth=2;
+  let visible=true;
+  for(let k=0;k<=8;k++){
+   const theta=k*Math.PI/4+(settings.motion?0:a.age*.55),r=(k%2?.35:1)*(1+t);
+   const [x,y,d]=proj(a.x+r*sin(theta),.19+t*.45,a.z+r*cos(theta));
+   if(d<.52){visible=false;break}ctx.lineTo(x,y)
+  }
+  if(visible)ctx.stroke();
+  ctx.restore()
  }
  if(echoPulse){
   const a=echoPulse;
