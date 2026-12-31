@@ -1431,7 +1431,7 @@ function journal(){
  modal('Журнал · '+(p.i+1)+'/13','<b>'+captionNow+'</b> · '+Math.round(dist(p,goal))+' м'+
  '<span class="note">Стрілка — ти · кільце — ціль · червоні — вороги · блакитні — знаки · золоті — місця й люди · квадрати — ящики</span>'+
  (done.length?'✓ '+done.join(' · ')+'<br>':'')+
- 'Торкнися позначки на мапі, щоб прокласти шлях. Після прибуття знову побачиш ціль завдання.',[['Повернутися до гри',resume],...tabs,...entries]);
+ 'Дотик до мінімапи відкриває журнал. Зелені точки — трави, мідні квадрати — деревина. Торкнися позначки, щоб прокласти шлях. Після прибуття знову побачиш ціль завдання.',[['Повернутися до гри',resume],...tabs,...entries]);
  journalOpen=true;
  const panel=$('panel'),plan=document.createElement('canvas');
  panel.insertBefore(plan,panel.querySelector('p'));drawPlan(plan,goal);
@@ -4875,7 +4875,10 @@ function warnText(a,yaw){
  const action=inv>a.eta?'Невразливість':guard>a.eta?'Під захистом':prompt[counterAction(a)]||(a.shot?'Постріл':'Вийди з кола');
  return (behind?'Ззаду · ':'')+action+' '+a.eta.toFixed(1)+' с'
 }
+let radarArea=null;
+function onRadar(x,y){return !!radarArea&&Math.hypot(x-radarArea.x,y-radarArea.y)<=radarArea.r}
 function drawRadar(w,h,yaw,goal){
+ radarArea=null;
  if(!settings.radar||room||h<310||w<300)return;
  const short=h<=500,portrait=w<=660&&!short;
  const r=Math.min(settings.radar===2?70:49,short?(h-222)*.34:portrait?w*.137:76);
@@ -4884,6 +4887,7 @@ function drawRadar(w,h,yaw,goal){
  const x=r+14,y=top+r;
  if(dangerMarks.some(m=>Math.hypot(m.x-x,m.y-y)<r+21))return;
  if(hitAreas.some(a=>a.e===lock&&Math.hypot(a.x-x,a.y-y)<r+32))return;
+ radarArea={x,y,r};
  const unit=r/9.4,cs=cos(yaw),sn=sin(yaw);
  const local=({x,z})=>[((x-p.x)*cs-(z-p.z)*sn)*unit,((x-p.x)*sn+(z-p.z)*cs)*unit];
  ctx.save();ctx.translate(x,y);
@@ -4907,9 +4911,25 @@ function drawRadar(w,h,yaw,goal){
   ctx.lineTo(...local(goal));ctx.strokeStyle='#ffdb7e91';ctx.lineWidth=1.8;ctx.stroke()
  }
  if(!training){
+  for(const a of suppliesOut)if(!a.hidden){
+   const [x,y]=local(a);
+   if(a.kind==='wood'){ctx.fillStyle='#e7ad66';ctx.fillRect(x-2,y-1.65,4,3.3)}
+   else circle(x,y,2.05,'#81ec88')
+  }
   for(const a of sites)if(!a.hidden)circle(...local(a),2.5,'#7fe7f7');
   for(const a of p.below?[gate,stairs]:[bench,shop,npc,stairs])circle(...local(a),2.3,'#f5c985');
   if(p.trail===3&&!fox.hidden)circle(...local(fox),2.4,'#fa9e53')
+ }
+ const storm=training?.storm?training:targets().find(e=>e.lastShadow);
+ for(const a of storm?.marks||[])if(!a.fired){
+  const [x,y]=local(a);
+  circle(x,y,a.r*unit,'#b87aff40','#d9a4ff');
+  circle(x,y,a.r*unit*clamp(a.t/1.55,0,1),null,'#f9e5ff')
+ }
+ for(const b of bolts)if(!b.ally&&b.t>0){
+  const [x,y]=local(b);
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(b.vx*cs-b.vz*sn)*unit*.26,y+(b.vx*sn+b.vz*cs)*unit*.26);
+  ctx.strokeStyle='#ff925b';ctx.lineWidth=1.4;ctx.stroke();circle(x,y,1.9,'#ffd29a')
  }
  for(const a of targets()){
   const [u,v]=local(a);
@@ -5555,7 +5575,11 @@ $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
    a.x=e.clientX;a.y=e.clientY;return
   }
   if(!a.drag){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)<5)return;a.drag=true}lock=null;angle-=(e.clientX-a.x)*.0055*sensitivity[settings.turn];look=clamp(look+(e.clientY-a.y)*.00086*sensitivity[settings.turn]*(settings.vertical?-1:1),-.13,.115);a.x=e.clientX;a.y=e.clientY}};
-$('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);if(tap&&e.type==='pointerup'&&e.pointerType==='mouse'&&e.button===0&&!tap.drag&&p.talk)combat('hit');if(tap&&!tap.drag&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<9&&e.type==='pointerup'&&e.pointerType==='touch'&&!paused&&p.talk&&!room){
+$('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);
+ if(tap&&!tap.drag&&!tap.pinch&&!paused&&e.type==='pointerup'&&(e.pointerType==='touch'||e.button===0)&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<8&&onRadar(tap.ox,tap.oy)&&onRadar(e.clientX,e.clientY)){
+  touches.delete(e.pointerId);return journal()
+ }
+ if(tap&&e.type==='pointerup'&&e.pointerType==='mouse'&&e.button===0&&!tap.drag&&p.talk)combat('hit');if(tap&&!tap.drag&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<9&&e.type==='pointerup'&&e.pointerType==='touch'&&!paused&&p.talk&&!room){
  let chosen=dangerMarks.find(a=>!a.e.hidden&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<23)||hitAreas.filter(a=>!a.e.hidden&&Math.abs(e.clientX-a.x)<=a.r&&e.clientY>=a.y-18&&e.clientY<=a.foot).sort((a,b)=>a.d-b.d)[0];
  if(chosen)selectEnemy(chosen.e)
 }if(tap?.joypad){
