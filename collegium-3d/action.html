@@ -4350,7 +4350,8 @@ function combat(k,direction){if(room)return;
   return
  }
  if(k==='guard'){if(guardCD<=0&&p.mp>=12){p.mp-=12;pendingDodge=null;guard=.72;guardCD=1.65;swing=0;strike=false;queued=0}return}
- if(k==='dodge'){if(dash<=0&&p.mp>=13){let perfect=false;if(guard<=0&&p.talk&&inv<=0&&(training?.storm&&training.marks.some(a=>!a.fired&&a.t>0&&a.t<=.24&&dist(p,a)<a.r)||targets().some(a=>!a.ranged&&!a.volley&&a.freeze<=0&&a.wind>0&&a.wind<=.24&&dist(p,a.mark)<(a.boss?2.6:1.65))||bolts.some(a=>!a.ally&&dist(p,a)<1.55&&(p.x-a.x)*a.vx+(p.z-a.z)*a.vz>0))){
+ if(k==='dodge'){if(dash<=0&&p.mp>=13){let perfect=false;if(guard<=0&&p.talk&&inv<=0&&(
+    imminentLightning()?.t<=.24||combatWarnings().some(a=>a.eta<=.24&&(!a.shot||a.source!==a.enemy)))){
    perfect=true;scoreLesson(4);focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);if(!training?.duet)tell('Вчасний ривок · наступний удар +50%')
   }
   swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;pendingDodge=null;[dx,dz]=direction||dodgeDirection();if(perfect)recordExam('evades')}return}
@@ -4598,6 +4599,14 @@ function boltETA(b,vx,vz,life){
  const eta=Math.max(0,dot/speed2-Math.sqrt((.64*.64-side2)/speed2));
  if(eta>=life||cover(b,{x:b.x+eta*vx,z:b.z+eta*vz}))return Infinity;
  return eta
+}
+function imminentLightning(){
+ const storm=training?.storm?training:targets().find(e=>e.lastShadow);
+ let next=null;
+ for(const a of storm?.marks||[]){
+  if(!a.fired&&a.t>0&&dist(p,a)<a.r&&(!next||a.t<next.t))next=a
+ }
+ return next
 }
 function combatWarnings(){
  const list=[];
@@ -5111,7 +5120,7 @@ function paint(){
   }
  }
  if(shadow?.marks.length){
-  const dangerZone=shadow.marks.find(a=>!a.fired&&dist(a,p)<a.r);
+  const dangerZone=imminentLightning();
   if(dangerZone){
    danger.hidden=false;danger.classList.toggle('ready',false);
    reaction='';
