@@ -1283,14 +1283,14 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 const configKey=key+'.config';
 function initialSettings(){
- return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,adaptive:1,radar:1}
+ return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,quickDash:0,adaptive:1,radar:1}
 }
 const settings=initialSettings();
 try{
  const lastSettings=JSON.parse(localStorage.getItem(configKey)||'{}');
  for(let field of Object.keys(settings)){
   let n=lastSettings[field];
-  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun','adaptive'].includes(field)?2:3))settings[field]=n
+  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun','quickDash','adaptive'].includes(field)?2:3))settings[field]=n
  }
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
@@ -1338,6 +1338,7 @@ function configure(fromTitle,warning=''){
  const controls=[
   ['hand','Джойстик',['Ліворуч','Праворуч']],
   ['autoRun','Біг за краєм стіка',['Вимкнено','Увімкнено']],
+  ['quickDash','Ривок жестом або двічі клавішею',['Вимкнено','Увімкнено']],
   ['turn','Чутливість огляду',['Низька','Звичайна','Висока']],
   ['vertical','Рух по вертикалі',['Звичайний','Інверсія']],
   ['distance','Камера',['Близько','Середня','Далеко']],
@@ -1362,7 +1363,7 @@ function configure(fromTitle,warning=''){
 }
 function help(fromTitle){
  const left=settings.hand?'права':'ліва',right=settings.hand?'ліворуч':'праворуч';
- modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. З арбалетом утримуй «Постріл» або J. Болт летить прямо до 13 метрів. Ящики зупиняють його. Після парирування з наручем спершу спрацює «Луна». Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Блакитна рамка підказує, яку кнопку натиснути. Золота рамка на ривку означає, що команду прийнято.<br><br>Мінімапа повертається разом із камерою. Золотий ромб показує ціль, червоні точки — ворогів. Розмір можна змінити в налаштуваннях.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
+ modal('Керування','Рух — WASD, стрілки або '+left+' частина екрана. Огляд — тягни мишею чи веди пальцем '+right+'. Колесо змінює відстань до героя. На телефоні розведи або зведи два пальці на боці огляду. Після зміни масштабу відпусти обидва пальці, щоб знову повертати камеру. Для бігу потягни стік за край кола, доки він не підсвітиться. Цей спосіб бігу можна вимкнути в налаштуваннях.<br><br>Shift — біг. C — стрибок. Стрибай на ящики, щоб атакувати «Світи» згори. Зелене кільце над ящиком показує, що ти над опорою. Можна стрибнути ще мить після сходу з краю. L або пробіл — ривок у напрямку руху. У налаштуваннях можна додати ривок жестом. Швидко проведи пальцем від центра стіка й відпусти або двічі натисни ту саму клавішу руху. Натисни ривок перед приземленням, і герой виконає його одразу після торкання землі. E — взаємодія.<br><br>J або клік — удар. З арбалетом утримуй «Постріл» або J. Болт летить прямо до 13 метрів. Ящики зупиняють його. Після парирування з наручем спершу спрацює «Луна». Утримуй J або кнопку удару для серії, натисни в повітрі для удару згори. Щитоносець захищений з боку золотої дуги. Обійди його, влуч тричі, відбий атаку або вдар згори, щоб опустити щит. K — «Світи». F або права кнопка — захист. H — зілля. V — «Подих вітру» після перемоги в підземеллі.<br><br>Q — приціл. T або ↻ — наступна ціль праворуч, Shift + T — ліворуч. Проведи по ↻ вліво або вправо, щоб обрати сусіднього ворога. На телефоні торкнися ворога або стрілки загрози, щоб взяти його на приціл. Сіра стрілка позначає ворога позаду. Помаранчева показує напрямок атаки, крапка під нею означає постріл. Блакитна рамка підказує, яку кнопку натиснути. Золота рамка на ривку означає, що команду прийнято.<br><br>Мінімапа повертається разом із камерою. Золотий ромб показує ціль, червоні точки — ворогів. Розмір можна змінити в налаштуваннях.<br><br>M — карта й журнал. P — таланти. I — спорядження. Esc — пауза.<br><br><b>Геймпад</b> · лівий стік — рух, натисни для бігу. Правий стік — огляд, натисни для прицілу. A — взаємодія або стрибок, B — ривок, X — удар, Y — зілля. LB — захист, RB — Світи, LT — вітер.<br><br>Хрестовина · ліворуч і праворуч — цілі, вгору — речі, вниз — таланти. View — журнал, Start — пауза. Меню — хрестовина, A — вибір, B — назад. Бубни — X, A, Y.',[['Назад',fromTitle?start:resume]])
 }
 const slotKey=n=>n===1?key:key+'.slot'+n;
 let slot=1,storageMessage='',knownSave=null;
@@ -3585,7 +3586,24 @@ function halt(){
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
  lock=null;releaseInputs()
 }
+let lastStep=null;
+function quickStep(x,z){
+ const r=Math.hypot(x,z);
+ if(!settings.quickDash||r<.1||room||paused)return;
+ combat('dodge',[(x*cos(angle)+z*sin(angle))/r,(z*cos(angle)-x*sin(angle))/r])
+}
+function stepKey(e){
+ if(!settings.quickDash||room||e.repeat||held[e.code])return;
+ const axes={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+ const pair=axes[e.code];
+ if(!pair)return;
+ const now=e.timeStamp??performance.now();
+ if(lastStep?.key===e.code&&now>=lastStep.t&&now-lastStep.t<=260){
+  lastStep=null;quickStep(...pair)
+ }else lastStep={key:e.code,t:now}
+}
 function releaseInputs(){
+ lastStep=null;
  clearPad();
  joy=[0,0];held={};runHeld=stickRun=pressHit=false;pendingDodge=null;queued=jumpBuffer=0;
  if(typeof touches!=='undefined'){touches.clear();cycleSwipe=null}
@@ -3896,7 +3914,7 @@ function combat(k,direction){if(room)return;
  if(!p.talk&&['hit','cast'].includes(k))return tell('Поговори з '+chapters[p.i][1]+' · E');if(k==='heal'){if(p.pots&&p.hp<maxHealth()){p.pots--;p.hp=Math.min(maxHealth(),p.hp+(p.talents[0]>=3?75:55));save();tell('Зілля відновило сили')}else tell(p.pots?'Здоров’я повне':'Зілля є в лавці');return}
  if(k==='dodge'&&(airborne||dash>0)){
   if(canQueueDodge()){
-   pendingDodge={time:.14,dir:dodgeDirection()};jumpBuffer=0
+   pendingDodge={time:.14,dir:direction||dodgeDirection()};jumpBuffer=0
   }
   return
  }
@@ -4822,7 +4840,7 @@ let touches=new Map();
 $('fx').onpointerdown=e=>{if(paused)return;if(e.pointerType==='mouse'&&e.button===2){combat('guard');return}let joypad=e.pointerType!=='mouse'&&(settings.hand?e.clientX>innerWidth*.53:e.clientX<innerWidth*.47);
  if(joypad&&[...touches.values()].some(t=>t.joypad))return;
  if(joypad){let pad=$('pad');let r=(pad.offsetWidth||106)/2;
- pad.style.left=(e.clientX-r)+'px';pad.style.top=(e.clientY-r)+'px';pad.style.transform='none';pad.style.bottom='auto'}touches.set(e.pointerId,{touch:e.pointerType==='touch',ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
+ pad.style.left=(e.clientX-r)+'px';pad.style.top=(e.clientY-r)+'px';pad.style.transform='none';pad.style.bottom='auto'}touches.set(e.pointerId,{started:e.timeStamp??performance.now(),touch:e.pointerType==='touch',ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
 $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
  if(a.joypad){let x=e.clientX-a.ox,z=e.clientY-a.oy,l=Math.hypot(x,z);
  if(l>8)a.drag=true;
@@ -4845,7 +4863,11 @@ $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
 $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);if(tap&&e.type==='pointerup'&&e.pointerType==='mouse'&&e.button===0&&!tap.drag&&p.talk)combat('hit');if(tap&&!tap.drag&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<9&&e.type==='pointerup'&&e.pointerType==='touch'&&!paused&&p.talk&&!room){
  let chosen=dangerMarks.find(a=>!a.e.hidden&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<23)||hitAreas.filter(a=>!a.e.hidden&&Math.abs(e.clientX-a.x)<=a.r&&e.clientY>=a.y-18&&e.clientY<=a.foot).sort((a,b)=>a.d-b.d)[0];
  if(chosen)selectEnemy(chosen.e)
-}if(tap?.joypad){stickRun=false;joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
+}if(tap?.joypad){
+ const elapsed=(e.timeStamp??performance.now())-tap.started;
+ const x=e.clientX-tap.ox,z=e.clientY-tap.oy;
+ if(tap.touch&&e.type==='pointerup'&&elapsed>=0&&elapsed<=185&&Math.hypot(x,z)>=52)quickStep(x,z);
+ stickRun=false;joy=[0,0];$('pad').removeAttribute('style');$('stick').style.transform=''}touches.delete(e.pointerId)};
 $('fx').onlostpointercapture=e=>{if(touches.has(e.pointerId))$('fx').onpointercancel(e)};
 $('fx').oncontextmenu=e=>e.preventDefault();
 onkeydown=e=>{
@@ -4861,7 +4883,7 @@ onkeydown=e=>{
  if(journalOpen&&!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))return resume();
  if(paused)return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault?.();
- if(e.code==='KeyM'&&!e.repeat)return journal();held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
+ if(e.code==='KeyM'&&!e.repeat)return journal();stepKey(e);held[e.code]=1;if(e.repeat)return;if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
 window.addEventListener?.('resize',()=>{
  releaseInputs();
  if(paused)paint()
