@@ -395,6 +395,7 @@ return function draw(state,width,height){
    if(along>(entity.crate ? .65:1.4)&&abs((entity.x-px)*cu-(entity.z-pz)*su-shoulder*along/dist)<(entity.crate?1.05:.85))continue
   }
   if(id===13)rgb=inspect==='hero'?0x1e3453:parseInt(cloakColor(),16);
+  if(entity===fox&&p.amber===3){if(part.h==='1c797e')rgb=0xae6123;if(part.h==='8dfbf2')rgb=0xffc339}
   if(entity?.freeze>0)rgb=0x5e9cb1;
 
   if(id>=16&&p.charm)rgb=p.charm==="mail"?0xadc6da:0x8efaff;
@@ -641,7 +642,7 @@ function equipment(){
  if(p.bracer)lines.push('Наруч відлуння · відбиття повертає до 24 сили й заряджає «Луну» на 4 с. Наступний наземний удар пошле хвилю на 4 м. Вона завдає 16 шкоди й відкидає звичайних ворогів. Ящики зупиняють хвилю.');
  if(p.job>=0)lines.push((p.packed?'Готово · ':'У роботі · ')+guild[p.job][0]);
  if(p.echoes===3)lines.push('Нитка пам’яті · '+(p.lifeUsed===p.i?'повернеться в наступному розділі':'захист від смерті готовий'));
- if(p.trail===3)lines.push('Рудка · '+(p.restFox?'відпочиває':fox.cool>0?'захист через '+Math.ceil(fox.cool)+' с':'перехопить постріл')+' · раз на 12 с');
+ if(p.trail===3)lines.push('Рудка · '+(p.restFox?'відпочиває':fox.cool>0?'захист через '+Math.ceil(fox.cool)+' с':'перехопить постріл')+(p.amber===3?' · бурштиновий нашийник · раз на 9 с':' · раз на 12 с'));
  if(p.folio===3)lines.push('Рукопис тиші · +3 сили щосекунди');
  else if(p.folio||inArchive())lines.push('Рукопис тиші · '+p.folio+'/3<br>'+(inArchive()?folios[p.folio][1]:'Шукай наступний знак у книгозбірні.'));
  if(p.vault.prize)lines.push('Подих вітру · V · 30 сили · 6 с<br>Хвиля у радіусі 6 м відкидає тіні й повертає постріли стрільцям. Ящики зупиняють вітер.');
@@ -814,6 +815,7 @@ function route(){
  }
  if(training)return [targets()[0]||enemies[0],lessonCue()+' · '+training.hits+'/'+lessons[training.j][3]];
  let key=p.track||(p.below?'vault':'story');
+ if(key==='amber'&&p.trail===3&&!p.restFox&&p.amber<3)return cacheRoute();
  if(key==='well'&&!p.below&&p.i<2&&p.echoes<3)return wellGoal();
  if(key==='fox'&&p.trail<3){
   if(p.below)return [stairs,'Повернись на поверхню'];
@@ -958,6 +960,7 @@ function drawPlan(canvas,goal){
  function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
  const places=memoryTrip?[npc,...lecterns]:room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
  if(!room){
+  for(const chest of caches)if(!chest.hidden)dot(chest,'#ffae36',12);
   if(atWell())dot(well,'#83cbdc',11);
   if(!memoryTrip&&!p.below&&p.trail<3)dot(tracks[p.trail],'#ec9854',8);
   if(p.trail===3&&!fox.hidden)dot(fox,'#ffa26c',7);
@@ -969,7 +972,7 @@ function drawPlan(canvas,goal){
  if(journalOpen&&!memoryTrip){
   const points=[...places];
   if(!room){
-   points.push(...crates.filter(c=>!c.hidden),...sites.filter(s=>!s.hidden),...targets());
+   points.push(...caches.filter(a=>!a.hidden),...crates.filter(c=>!c.hidden),...sites.filter(s=>!s.hidden),...targets());
    if(atWell())points.push(well);
    if(!p.below&&p.trail<3)points.push(tracks[p.trail])
   }
@@ -1102,6 +1105,7 @@ function journal(){
  if(!room&&!p.below&&p.i>4&&!lecterns.length&&p.folio<3)entries.push(['Спогад · Рукопис тиші · '+p.folio+'/3',()=>memoryCard('folio')]);
  if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
  if(p.i<2&&!p.below&&p.echoes<3)add('well','Криниця імен · '+p.echoes+'/3 · оберіг життя');
+ if(p.trail===3&&p.amber<3)entries.push([(p.track==='amber'?'◆ ':'')+'Бурштин Рудки · '+p.amber+'/3',amberCard]);
  if(p.trail<3)add('fox','Лисячий слід · '+p.trail+'/3 · супутниця');
  if(p.job>=0)add('guild',(p.packed?'Доставити · ':'Виготовити · ')+guild[p.job][0]);
  entries.push(['Книга ремесел · '+p.seals.length+'/7',guildBook]);
@@ -1313,6 +1317,7 @@ function validState(raw){
   if(a.end!=null&&![0,1,2].includes(a.end))return null;
   if(a.plus!=null&&typeof a.plus!=='boolean')return null;
   if(['parries','evades'].some(k=>a[k]!=null&&![0,1,2].includes(a[k])))return null;
+  if(a.amber!=null&&(![0,1,2,3].includes(a.amber)||a.amber>0&&a.trail!==3))return null;
   if(a.bracer!=null&&typeof a.bracer!=='boolean')return null;
   if(a.examPaid!=null&&(typeof a.examPaid!=='boolean'||a.examPaid&&!examReady(a)))return null;
   if(a.watchWon!=null&&typeof a.watchWon!=='boolean')return null;
@@ -1354,10 +1359,10 @@ function unpack(text){
   if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
   for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
   if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
-  if(!['story','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
+  if(!['story','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -1908,11 +1913,43 @@ function hearWell(note=''){
  };
  modal(story[0],(note?'<b>'+note+'</b><br>':'')+story[1],[...story.slice(2).map((s,n)=>[s,()=>answer(n)]),['Відійти',resume]])
 }
-let fox,tracks=[];
+let fox,tracks=[],caches=[];
+function cacheRoute(){
+ if(p.below)return [stairs,'Повернись на поверхню'];
+ if(room)return [exitDoor,'Вийди з Рудкою надвір'];
+ if(!p.talk)return [npc,'Спершу поговори · '+npc.name];
+ return [caches[p.amber], 'Бурштин · '+p.amber+'/3']
+}
+function amberCard(){
+ if(training||memoryTrip||p.trail!==3||p.amber>=3)return;
+ modal('Бурштин Рудки','На нашийнику Рудки три порожні гнізда. Лисиця бере слід смоли й тягне тебе до схованки.<br><br>Знайдено · '+p.amber+'/3. Веди Рудку до міток і відкривай скриньки разом із нею. За кожну отримаєш 6 монет. Повний нашийник скоротить час між перехопленнями пострілів із 12 до 9 секунд.',
+ [[p.restFox?'Покликати Рудку й шукати':'Шукати з Рудкою',()=>{
+  if(p.restFox){fox.x=p.x;fox.z=p.z;fox.path=[];p.restFox=false}
+  mapPin=null;p.track='amber';save();resume();guideTo(cacheRoute()[0]);paint()
+ }],['До гри',resume]])
+}
+function openCache(a){
+ if(a.hidden||dist(p,a)>2.15)return;
+ if(dist(fox,a)>3.6)return tell('Зачекай, поки Рудка підійде ближче');
+ const stories=['Під кришкою пахне хвоєю. У першій краплі бурштину застигла крихітна голка сосни.','Рудка відкидає лапою мох. У другому камінці видно крильце бджоли.','Останній камінець теплий, наче його щойно зняли з сонячного підвіконня. Рудка нахиляє голову й підставляє нашийник.'];
+ modal('Схованка · '+(a.n+1)+'/3',stories[a.n],[[a.n===2?'Завершити нашийник':'Вставити бурштин',()=>{
+  if(!paused||a.hidden||a!==caches[p.amber])return;
+  const old=p.track;
+  p.amber++;p.coins+=6;
+  if(p.amber===3)p.track='story';
+  if(!save()){p.track=old;p.amber--;p.coins-=6;return menuAfterError()}
+  resume();scatter(a,'#ffbe52',24,.44);
+  if(p.amber===3){fox.cool=Math.min(fox.cool,9);tell('+6 монет · Рудка захищає раз на 9 с')}
+  else {guideTo(caches[p.amber]);tell('+6 монет · бурштин '+p.amber+'/3')}
+  paint()
+ }],['Згодом',resume]])
+}
 function resetFox(){
  if(![0,1,2,3].includes(p.trail))p.trail=0;
  p.restFox=p.restFox===true;
  const marks=[[3.2,5.9],[-4.4,-1.8],[3.65,-8.2]];
+ p.amber??=0;
+ caches=[[-3.05,7.25],[3.02,-1.9],[-1.65,-13.7]].map(([x,z],n)=>({x,z,n,name:'Схованка Рудки',get hidden(){return !!(training||room||p.below||memoryTrip||p.restFox||p.track!=='amber'||p.trail!==3||p.amber!==n)}}));
  tracks=marks.map(([x,z],n)=>({x,z,n,name:n===2?'Звільнити Рудку':'Прочитати слід',get hidden(){return !!memoryTrip||p.trail!==n||!!p.below}}));
  fox={x:p.trail===3?-1.07:3.65,z:p.trail===3?12.6:-8.2,dir:Math.PI,pace:0,walk:0,cool:0,path:[],
   get hidden(){return p.trail<2||p.trail===2&&p.below||p.trail===3&&p.restFox}}
@@ -1936,6 +1973,7 @@ function freeFox(a){
 function callFox(){
  if(p.trail!==3)return;
  p.restFox=!p.restFox;
+ if(p.restFox&&p.track==='amber')p.track='story';
  if(!p.restFox){fox.x=p.x;fox.z=p.z;fox.path=[]}
  save();resume();tell(p.restFox?'Рудка відпочиває':'Рудка поруч')
 }
@@ -1962,7 +2000,7 @@ function followFox(dt){
 function intercept(b){
  if(p.trail!==3||fox.hidden||fox.cool>0||b.ally||dist(b,p)>1.23||dist(fox,p)>3.6||altitude>1||inv>0||guard>0)return false;
  if((p.x-b.x)*b.vx+(p.z-b.z)*b.vz<0)return false;
- b.t=0;fox.cool=12;scatter(b,'#76edff',17,.94);burst(fox,'Рудка · захист','#8feafa');return true
+ b.t=0;fox.cool=p.amber===3?9:12;scatter(b,'#76edff',17,.94);burst(fox,'Рудка · захист','#8feafa');return true
 }
 function enter(){
  if(![0,1,2,3].includes(p.echoes))p.echoes=0;
@@ -2895,6 +2933,16 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    oval(j>4?'ffdfb2':'c15123',0,.476+.043*j+.034*sin(j),.361+j*.092,w,w,.224,fox)
   }
  });
+ if(!p.below&&!training&&!memoryTrip)for(let a of caches){
+  box('58301f',0,.32,0,[1.07,.53,.65],a);
+  box('9c542a',0,.625,0,[1.12,.15,.7],a);
+  for(const s of [-1,1]){
+   box('cc9652',s*.34,.4,0,[.078,.65,.73],a);
+   box('d3a566',0,.43,s*.338,[1.1,.056,.065],a);
+   oval('ffbf46',0,.45,s*.38,.15,.19,.09,a)
+  }
+  oval('ffd655',0,.74,0,.22,.15,.22,a)
+ }
  if(!p.below)for(let a of tracks){
   if(a.n===2){
    for(let j=0;j<12;j++)cyl('78d3f5',.65*sin(j*.524),.31,.65*cos(j*.524),[.035,.015,.43+.15*sin(j)],a)
@@ -3414,6 +3462,7 @@ function solid(a){
   for(let b of sites)if(b.hidden)pushAway(a,b,rad+.43);
   pushAway(a,gate,rad+.89)
  }
+ for(const chest of caches)if(!chest.hidden)pushAway(a,chest,rad+.5);
  for(let b of targets())if(b!==a)pushAway(a,b,rad+(b.boss?.54:.33));
  if(a!==p)pushAway(a,p,rad+.33);
  for(let c of crates)if(!c.hidden){
@@ -3695,6 +3744,7 @@ function interact(){
  if(room)return interiorUse(a);
  if(memoryTrip&&a!==npc&&a!==well&&!lecterns.includes(a)&&!sites.includes(a))return memoryMenu();
  if(a===well)return hearWell();
+ if(caches.includes(a))return openCache(a);
  if(tracks.includes(a))return freeFox(a);
  if(a===drums&&!p.below)return rhythmMenu();
  if(traders.includes(a))return sellAt(a);
@@ -3840,7 +3890,7 @@ function move(dt){
   const options=!p.talk?[npc]:memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
   near=bestInteraction(options.filter(a=>dist(a,p)<2.15));return
  }
- near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
+ near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -4063,7 +4113,8 @@ function paint(){
    if(p.track==='fox'||dist(p,a)<3)label(a,a.n===2?'Рудка':'Лисячий слід',a.n===2?1.52:.77,'#ffe3a0')
   }
  }
- if(p.trail===3&&!fox.hidden&&fox.cool<=0)ring(fox,.43,'#82eeff88',ticks,2.5,.135);
+ for(const chest of caches)if(!chest.hidden&&dist(p,chest)<9){ring(chest,.78,'#ffd484',settings.motion?0:ticks,5.42,.14);label(chest,'Бурштин',1.36,'#ffdf8a')}
+ if(p.trail===3&&!fox.hidden&&fox.cool<=0)ring(fox,.43,p.amber===3?'#ffc452dd':'#82eeff88',ticks,2.5,.135);
  if(atWell()&&dist(p,well)<11){
   label(well,'Криниця імен',3.33,'#a2f4fa');
   if(!objective()){
