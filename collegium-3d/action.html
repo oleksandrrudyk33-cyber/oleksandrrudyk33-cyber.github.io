@@ -1556,13 +1556,19 @@ function configure(fromTitle,warning=''){
   ['radar','Мінімапа',['Вимкнено','Компактна','Велика']],
   ['adaptive','Автоматична роздільність',['Вимкнено','Увімкнено']]
  ];
- function sync(){
+ function sync(index){
+  const panel=$('panel'),scroll=panel.scrollTop,focus=controller.menuIndex>=0,
+   keyboard=document.activeElement===panel.querySelectorAll('button')[index];
   applySettings();let note='';
   try{localStorage.setItem(configKey,JSON.stringify(settings))}catch{note='Браузер не зберіг налаштування.'}
-  configure(fromTitle,note)
+  configure(fromTitle,note);
+  panel.scrollTop=scroll;
+  const row=panel.querySelectorAll('button')[index];
+  if(focus){controller.menuIndex=index;row.classList.toggle('padFocus',true)}
+  if(focus||keyboard)row.focus?.({preventScroll:true})
  }
- const options=controls.map(([k,l,values])=>[l,()=>{settings[k]=(settings[k]+1)%values.length;sync()}]);
- options.push(...screenAction(()=>configure(fromTitle)),['Стандартні налаштування',()=>{Object.assign(settings,initialSettings());sync()}],['Готово',fromTitle?start:resume]);
+ const options=controls.map(([k,l,values],j)=>[l,()=>{settings[k]=(settings[k]+1)%values.length;sync(j)}]);
+ options.push(...screenAction(()=>configure(fromTitle)),['Стандартні налаштування',()=>{Object.assign(settings,initialSettings());sync(options.length-2)}],['Готово',fromTitle?start:resume]);
  modal('Налаштування','Натисни на рядок, щоб змінити значення.<span class="prefs">'+(gpu?'WebGL 2':'Спрощена графіка')+' · '+(warning||'Налаштування спільні для трьох подорожей.')+'</span>',options);
  const rows=$('panel').querySelectorAll('button');
  controls.forEach(([k,l,values],j)=>{
@@ -5403,7 +5409,20 @@ onkeydown=e=>{
  if(draft&&!e.repeat&&(e.code==='KeyP'||e.code==='Escape'))return resume();
  if(!paused&&!e.repeat&&e.code==='KeyP')return talents();
  if(journalOpen&&!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))return resume();
- if(paused)return;
+ if(paused){
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target?.matches?.('input,textarea,select,[contenteditable]'))return;
+  if(e.code==='ArrowUp'||e.code==='ArrowDown'){
+   const panel=$('panel'),items=Array.from(panel.querySelectorAll('button')).filter(b=>!b.disabled&&!b.hidden&&b.parentElement===panel);
+   if(!items.length)return;
+   e.preventDefault?.();
+   controller.menuIndex=items.indexOf(document.activeElement);
+   padMenu(n=>n===(e.code==='ArrowUp'?12:13))
+  }else if(e.code==='Escape'&&!e.repeat){
+   const back=Array.from($('panel').querySelectorAll('button')).find(b=>!b.disabled&&!b.hidden&&/^(Готово|Назад|Повернутися до гри|До гри|Скасувати)$/.test(b.textContent));
+   if(back){e.preventDefault?.();back.click()}
+  }
+  return
+ }
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault?.();
  if(e.code==='KeyM'&&!e.repeat)return journal();stepKey(e);held[e.code]=1;if(e.repeat)return;if(e.code==='KeyX')return swapWeapon(e.shiftKey?-1:1);if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
 window.addEventListener?.('resize',()=>{
