@@ -249,6 +249,22 @@ function limbPose(sway,step,dip,inspect,weapon,body,rotation){
  }
  return bones
 }
+let pavement;
+function pavingMap(){
+ if(pavement)return pavement;
+ const tile=new Uint8Array(65536);
+ let seed=1337;
+ for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+  seed=(1664525*seed+1013904223)>>>0;
+  const x=i+((j>>5)&1)*32,y=j&31,u=x&63;
+  const seam=Math.min(y,31-y,u,63-u);
+  const patina=((((x>>6)&3)*131+(j>>5)*19)%27)-13;
+  const rough=(seed>>>27)-16;
+  const edge=seam<1?-78:seam<3?(u<3||y<3?24:-19):0;
+  tile[(j<<8)|i]=128+patina+rough+edge
+ }
+ return pavement=tile
+}
 function courtyard(canvas,objects,inspect=false){
 const ctx=canvas.getContext('2d',{alpha:false});
 const {cos,sin,abs,min,max,ceil,floor,PI}=Math;
@@ -515,7 +531,7 @@ return function draw(state,width,height){
   for(let i=0;i<T.length;i+=3){
    let f=colors[i/3]*light*(1-fog);
    if(id===13)f*=1.19;
-   if(id<0&&!entity&&P[1]<.1&&!inGrove()){let distance=(P[0]-px)**2+(P[2]-pz)**2;f*=1-.46*Math.exp(-distance*1.7)}
+   if(!settings.quality&&id<0&&!entity&&P[1]<.1&&!inGrove()){let distance=(P[0]-px)**2+(P[2]-pz)**2;f*=1-.46*Math.exp(-distance*1.7)}
    if(entity?.wind>0)f*=1.28;
    let col=part.h==='ffc475'?0xff86dfff:pack(red*f+fog*122,green*f+fog*145,blue*f+fog*172);
    tri(Q,T[i]*3,T[i+1]*3,T[i+2]*3,col)
@@ -542,6 +558,51 @@ return function draw(state,width,height){
  if(!inspect&&gpu){
   gpu.end(W,H,camX,camY,camZ,su,cu,F,Y,slot,localLights(px,pz,su,cu));
   return (x,y,z)=>{let [a,b,d]=project(x,y,z);return [a/scale,b/scale,d]}
+ }
+ if(!inspect&&settings.quality){
+  const stone=(settings.quality===2||settings.adaptive&&pacing.factor>=.88)&&!room&&!p.below&&!inArchive()&&!inGrove()&&!winter;
+  if(stone){
+   const pavement=pavingMap();
+   // Inverse projection keeps the tile pattern fixed to the ground during camera turns.
+   for(let row=Math.max(0,ceil(Y+F*camY/13));row<H;row++){
+    const v=(row-Y)/F,lo=v/(camY+.08),hi=v/(camY-.12);
+    const fade=min(1,max(0,(v-.2)*4.5));
+    let k=row*W;
+    for(let col=0;col<W;col++,k++){
+     const inv=depth[k];if(inv<lo||inv>hi)continue;
+     const d=1/inv,dx=(col-W*.5)*d/F;
+     const x=camX+cu*dx-su*d,z=camZ-su*dx-cu*d;
+     if(x< -4.2||x>4.2)continue;
+     const pix=pixels[k],r=pix&255,g=(pix>>>8)&255,b=(pix>>>16)&255;
+     if(r-g>20||g-r>20||r-b>28||b-r>33||b>187)continue;
+     const val=pavement[(((z*68+8192)&255)<<8)|((x*68+8192)&255)];
+     const f=1+(val-128)*fade*.005;
+     pixels[k]=0xff000000|((b*f)<<16)|((g*f)<<8)|(r*f)
+    }
+   }
+  }
+  // A depth test keeps contact shadows off boots and objects in front of the actor.
+  const actors=room?[p,keeper]:[p,...targets(),...(p.below?[]:[npc,fox,...pupils])];
+  for(const actor of actors){
+   if(!actor||actor.hidden)continue;
+   const [cx,cy,d]=project(actor.x,.05,actor.z);
+   if(d<.75||d>14)continue;
+   const radius=actor.boss?1.04:actor===fox?.41:.65;
+   const rx=F*radius/d,ry=rx*camY/d;
+   const alpha=actor===p?.55/(1+altitude):.45;
+   const left=max(0,floor(cx-rx)),right=min(W-1,ceil(cx+rx));
+   for(let j=max(0,floor(cy-ry));j<min(H,cy+ry+1);j++){
+    const distY=(j-cy)/ry,v=(j-Y)/F,lo=v/(camY+.13),hi=v/(camY-.125);
+    for(let i=left;i<=right;i++){
+     const k=j*W+i;
+     if(depth[k]<lo||depth[k]>hi)continue;
+     const u=(i-cx)/rx,t=1-u*u-distY*distY;
+     if(t<=0)continue;
+     const pix=pixels[k],f=1-alpha*t*t;
+     pixels[k]=0xff000000|((((pix>>>16)&255)*f)<<16)|((((pix>>>8)&255)*f)<<8)|((pix&255)*f)
+    }
+   }
+  }
  }
  ctx.putImageData(image,0,0);
  for(let [offset,actor] of lamps){
