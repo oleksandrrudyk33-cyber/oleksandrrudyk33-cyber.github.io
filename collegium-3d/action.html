@@ -1630,7 +1630,7 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 const configKey=key+'.config';
 function initialSettings(){
- return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,hurdle:0,floatPad:0,stroke:1,quickDash:0,adaptive:1,trailGuide:0,radar:1}
+ return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,hurdle:0,floatPad:0,stroke:1,quickDash:0,adaptive:1,reflex:0,trailGuide:0,radar:1}
 }
 const settings=initialSettings();
 try{
@@ -1694,6 +1694,7 @@ function configure(fromTitle,warning=''){
   ['distance','Камера',['Близько','Середня','Далеко']],
   ['motion','Хитання камери',['Увімкнено','Вимкнено']],
   ['quality','Деталізація',['Економна','Звичайна','Висока']],
+  ['reflex','Сповільнення перед ударом',['Вимкнено','До 65% швидкості','До 40% швидкості']],
   ['trailGuide','Стежка до цілі',['За запитом','Завдання','Завжди']],
   ['radar','Мінімапа',['Вимкнено','Компактна','Велика']],
   ['adaptive','Автоматична роздільність',['Вимкнено','Увімкнено']]
@@ -5673,8 +5674,9 @@ function paint(){
   let eta=arrival(pulse);
   let jumpNow=eta<=.52&&!airborne;reaction=jumpNow?'jump':'';
   danger.hidden=false;danger.classList.toggle('ready',jumpNow);
-  danger.textContent=airborne?'Хвиля · у повітрі':jumpNow?'Стрибай зараз! · C':'Хвиля · до удару '+eta.toFixed(1)+' с'
+  danger.textContent=airborne?'Хвиля · у повітрі':jumpNow?(controller.id!==null?'Стрибай зараз! · A':touchUI?'Стрибай зараз!':'Стрибай зараз! · C'):'Хвиля · до удару '+eta.toFixed(1)+' с'
  }
+ if(!danger.hidden&&settings.reflex&&reactionScale()<1)danger.textContent='◷ '+danger.textContent;
  if(guard>0){
   if(p.bracer)for(let k=0;k<6;k++)ring(p,.93,'#ffd783',k*Math.PI/3+(settings.motion?0:ticks*2),.68,1.1);
   for(let y of [.14,.82,1.38])ring(p,.88,'#aafaff',0,Math.PI*2,y)}
@@ -5823,11 +5825,19 @@ function sampleController(dt){
  if(edge(3))combat('heal');
  if(edge(2))combat('hit')
 }
+function reactionScale(){
+ if(!settings.reflex||room||paused||!p.talk||training&&!training.siege)return 1;
+ const mark=imminentLightning(),wave=targets().find(e=>e.pulse&&!e.pulse.passed)?.pulse;
+ const projectile=combatWarnings().find(a=>a.eta<=.53&&a.eta>inv&&a.eta>guard);
+ const storm=mark&&mark.t<=.43&&mark.t>inv;
+ const shock=wave&&!airborne&&dist(p,wave)<=pulseRange+.22&&arrival(wave)<=.6;
+ return projectile||storm||shock?(settings.reflex===1?.65:.4):1
+}
 function loop(t){
  const dt=clamp((t-last)/1000,0,.12);last=t;sampleController(dt);frameBudget(dt);
  if(!paused){
   const assist=lessonAssist();
-  accumulator+=dt*(assist?.55:focusTime>0?.42:1);
+  accumulator+=dt*Math.min(assist?.55:focusTime>0?.42:1,reactionScale());
   while(accumulator>=1/90&&!paused){move(1/90);accumulator-=1/90}
   paint()
  }else accumulator=0;
