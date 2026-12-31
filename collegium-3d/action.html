@@ -2208,20 +2208,29 @@ function beatSound(n){
   const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);source.start()
  }catch{}
 }
-function rhythmMenu(){
- let mask=p.drums[p.i],base=mask&1?0:8,bonus=mask&2?0:4;
- modal('Бубни вітру','Ударяй по золотому бубну. На клавіатурі натискай 1, 2, 3 або J, K, L. Помилка залишає тебе на тому самому кроці.<br><br>За перше виконання в кожному розділі отримаєш 8 монет. За вправу на час — ще 4.',[
-  ['Без таймера · '+(base?'+'+base+' мон.':'практика'),()=>playDrums(false)],
-  ['5 секунд на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true,5000)],
-  ['3 секунди на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true)],
+function drumBook(){
+ const list=chapters.slice(0,p.i+1).map(([name],i)=>{
+  const mark=p.drums[i];
+  return [(mark===3?'✓ ':'')+name+(mark===3?' · практика':mark===1?' · ще 4 мон.':' · до 12 мон.'),()=>rhythmMenu(i)]
+ });
+ modal('Книга ритмів','Зіграй вправу з пройденого розділу, не залишаючи подвір’я. Виплати за кожну вправу одноразові.',[...list,['Назад',()=>rhythmMenu()],['До гри',resume]])
+}
+function rhythmMenu(chapter=p.i){
+ let mask=p.drums[chapter],base=mask&1?0:8,bonus=mask&2?0:4;
+ modal(chapter===p.i?'Бубни вітру':chapters[chapter][0],'Ударяй по золотому бубну. На клавіатурі натискай 1, 2, 3 або J, K, L. Помилка залишає тебе на тому самому кроці.<br><br>За перше виконання в кожному розділі отримаєш 8 монет. За вправу на час — ще 4.',[
+  ['Без таймера · '+(base?'+'+base+' мон.':'практика'),()=>playDrums(false,3000,chapter)],
+  ['5 секунд на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true,5000,chapter)],
+  ['3 секунди на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true,3000,chapter)],
+  ...(p.i?[['Книга ритмів · '+(p.i+1)+'/13',drumBook]]:[]),
   ['Повернутися',resume]])
 }
-function playDrums(timed,period=3000){
- const seq=Array.from({length:6+p.i%3},(_,j)=>(j*(p.i%2+1)+p.i+Math.floor(j/3)*(p.i%3))%3);
- const session={index:0,timed,period,seq,start:performance.now(),waiting:false,misses:0,retries:0,frame:0};
+function playDrums(timed,period=3000,chapter=p.i){
+ if(!Number.isInteger(chapter)||chapter<0||chapter>p.i)return;
+ const seq=Array.from({length:6+chapter%3},(_,j)=>(j*(chapter%2+1)+chapter+Math.floor(j/3)*(chapter%3))%3);
+ const session={index:0,chapter,timed,period,seq,start:performance.now(),waiting:false,misses:0,retries:0,frame:0};
  modal('Бубни вітру',(timed?(period===5000?'5 секунд':'3 секунди')+' на кожен удар':'Грай у своєму темпі')+
   '<span id="rhythm"></span><span id="beatNote" role="status"></span><span id="beatMeter"><i id="beatBar"></i></span>',
-  [...(controller.id!==null?['1 · X','2 · A','3 · Y']:['1 · J','2 · K','3 · L']).map((v,n)=>[v,()=>strikeDrum(n,session)]),['До вибору вправи',rhythmMenu]]);
+  [...(controller.id!==null?['1 · X','2 · A','3 · Y']:['1 · J','2 · K','3 · L']).map((v,n)=>[v,()=>strikeDrum(n,session)]),['До вибору вправи',()=>rhythmMenu(chapter)]]);
  rhythm=session;
  const panel=$('panel');panel.classList.toggle('drumming',true);
  const pads=panel.querySelectorAll('button');
@@ -2260,12 +2269,12 @@ function strikeDrum(n,s){
   if(s.timed){s.waiting=false;tickBeat(s)}
   return
  }
- const mask=p.drums[p.i],reward=(mask&1?0:8)+(s.timed&&!(mask&2)?4:0);
- p.drums[p.i]|=s.timed?3:1;p.coins+=reward;
+ const mask=p.drums[s.chapter],reward=(mask&1?0:8)+(s.timed&&!(mask&2)?4:0);
+ p.drums[s.chapter]|=s.timed?3:1;p.coins+=reward;
  if(p.track==='drums')p.track='story';
  const ok=save();
  modal('Вітер озвався',(s.misses+s.retries?'Влучань · '+s.seq.length+' · помилок · '+s.misses+(s.timed?' · пауз · '+s.retries:''):'Усі '+s.seq.length+' ударів з першої спроби!')+'<br>'+(reward?'Зароблено '+reward+' монет.':'Вправу завершено.')+' У гаманці '+p.coins+'.'+(ok?'':'<br>'+storageMessage),
- [['До гри',()=>{resume();scatter(drums,'#ffdd8c',18,1.1)}],['Інша вправа',rhythmMenu]])
+ [['До гри',()=>{resume();scatter(drums,'#ffdd8c',18,1.1)}],['Інша вправа',()=>rhythmMenu(s.chapter)],...(p.i?[['Книга ритмів',drumBook]]:[])])
 }
 let traders=[],lecterns=[];
 const folios=[
@@ -4595,7 +4604,7 @@ function milestones(){
  ['Троє біля вогню',p.rescued,3,'Допоможи учням у Спаленій книгозбірні. Пізніше можна повернутися через спогад у журналі.'],
  ['Остання розписка',p.receipts+Number(!!p.settlement),4,'Після вибору в розділі «Зрада» знайди три сувої й віднеси їх на прилавок.'],
  ['Печатки ремісників',p.seals.length,7,'Візьми замовлення в книзі ремесел, виготов річ і передай замовнику.'],
- ['Бубни вітру',p.drums.filter(n=>n&1).length,13,'На кожному подвір’ї є бубни. Підійде навіть гра без таймера.'],
+ ['Бубни вітру',p.drums.filter(n=>n&1).length,13,'На подвір’ї підійди до бубнів. Від другого розділу «Книга ритмів» відкриває пропущені вправи. Підійде гра без таймера.'],
  ['Двір двобоїв',p.lessons.length,lessons.length,'Вибери вправу в бойовому розділі журналу.'],
  ['Громовий лицар',[p.watchWon,p.stormWon,p.duelWon,p.thunderWon].filter(Boolean).length,4,'Відбий варту брами й грозову варту. Переможи Дзвінкого лицаря, тоді виклич Громового.'],
  ['Дві чаші та князь',Number(!!p.vault.prize)+Number(!!p.mirrorWon),2,'Відкрий скриню в підземеллі, потім повернись до люка для бою з князем.'],
@@ -5380,7 +5389,7 @@ function clearPad(){
 }
 function padMenu(edge){
  if(rhythm){
-  if(edge(1))rhythmMenu();
+  if(edge(1))rhythmMenu(rhythm.chapter);
   else if(edge(2))strikeDrum(0,rhythm);
   else if(edge(0))strikeDrum(1,rhythm);
   else if(edge(3))strikeDrum(2,rhythm);
@@ -5506,7 +5515,7 @@ $('fx').oncontextmenu=e=>e.preventDefault();
 onkeydown=e=>{
  if(rhythm){
   if(e.repeat)return;
-  if(e.code==='Escape')return rhythmMenu();
+  if(e.code==='Escape')return rhythmMenu(rhythm.chapter);
   const n=['Digit1','Digit2','Digit3','KeyJ','KeyK','KeyL','Numpad1','Numpad2','Numpad3'].indexOf(e.code);
   if(n>=0){e.preventDefault?.();strikeDrum(n%3,rhythm)}
   return
