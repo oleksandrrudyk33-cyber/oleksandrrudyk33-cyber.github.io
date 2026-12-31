@@ -685,14 +685,18 @@ const guild=[
  ['Сопілка для Рути',1,0,14,'Вибрати гілку','Просвердлити канал','Вирізати отвори'],
  ['Корж для Пилипка',1,1,23,'Замісити тісто','Додати прянощі','Спекти на жару']
 ];
+function isMaster(){return p.seals.length===guild.length}
+function openJob(j){return !!guild[j]&&(isMaster()||!p.seals.includes(j))}
+function urgentOrder(){return isMaster()?((p.masterJobs||0)*3)%guild.length:-1}
+function commission(j){return guild[j][3]+(j===urgentOrder()?6:0)}
 function loadGuild(){
  p.seals=Array.isArray(p.seals)?guild.map((v,i)=>i).filter(i=>p.seals.includes(i)):[];
- if(!Number.isInteger(p.job)||!guild[p.job]||p.seals.includes(p.job))p.job=-1;
+ if(!Number.isInteger(p.job)||!openJob(p.job))p.job=-1;
  p.packed=p.job>=0&&p.packed===true;
  if(!Number.isSafeInteger(p.wood)||p.wood<0)p.wood=0
 }
 function recipe(j){
- let [,w,t,r]=guild[j];
+ let [,w,t]=guild[j],r=commission(j);
  return [w?'дошки × '+w:'',t?'трави × '+t:'',r+' мон.'].filter(Boolean).join(' · ')
 }
 function guildRoute(bracer=false){
@@ -723,19 +727,19 @@ function guildBook(){
  let rows=[];
  if(p.job>=0)rows.push(['Вести до цілі · '+guild[p.job][0],followJob]);
  guild.forEach(([name],j)=>{
-  if(!p.seals.includes(j))rows.push([(j===p.job?'◆ ':'')+trades[j]+' · '+name+' · '+recipe(j),()=>orderCard(j)])
+  if(openJob(j))rows.push([(j===p.job?'◆ ':'')+(j===urgentOrder()?'★ ':'')+trades[j]+' · '+name+' · '+recipe(j),()=>orderCard(j)])
  });
  rows.push(['До гри',resume]);
  modal('Книга ремесел','Печатки '+p.seals.length+'/7 · дошки '+p.wood+' · трави '+p.herbs+
  '<br>Лука дає основу виробу. Дошки з ящиків потрібні для роботи й розпалу, трави з тіней — для фарб і настоїв. Матеріали продає Корній.<br>'+
  (p.seals.length?'✓ '+p.seals.map(i=>trades[i]).join(' · ')+'<br>':'')+
- (p.seals.length===7?'Звання «Майстер семи ремесел» · +15 до здоров’я.':'Збери всі печатки заради +15 до здоров’я. Замовлення можна змінити до виготовлення.'),rows)
+ (p.seals.length===7?'Майстер семи ремесел · повторних замовлень '+(p.masterJobs||0)+'.<br>Можна повторити будь-яку роботу. ★ У ціну термінового замовлення входить доплата 6 монет. Замовлення із зіркою змінюється після кожної доставки.':'Збери всі печатки заради +15 до здоров’я. Замовлення можна змінити до виготовлення.'),rows)
 }
 function orderCard(j){
  const a=guild[j];
  let can=room==='work'&&dist(p,station)<2.45&&p.wood>=a[1]&&p.herbs>=a[2];
  function take(){
-  if(!paused||p.packed||p.seals.includes(j))return false;
+  if(!paused||p.packed||!openJob(j))return false;
   p.job=j;p.track='guild';save();return true
  }
  modal(a[0],trades[j]+' · '+recipe(j)+'<br>У тебе '+p.wood+' дощок і '+p.herbs+' трав.<br><br>Зроби виріб на ковадлі та занеси на прилавок Корнію. Порядок роботи<br>'+a.slice(4).join(' → '),
@@ -760,13 +764,16 @@ function delivery(){
  const j=p.job,a=guild[j];
  const atCounter=()=>room==='store'&&dist(p,station)<2.45;
  function handOver(){
-  if(!paused||p.job!==j||!p.packed||!atCounter()||p.seals.includes(j))return;
-  p.seals.push(j);p.coins+=a[3];p.crafted++;p.packed=false;p.job=-1;p.track='story';
-  if(p.seals.length===7)p.hp=Math.min(maxHealth(),p.hp+15);
+  if(!paused||p.job!==j||!p.packed||!atCounter()||!openJob(j))return;
+  const repeat=isMaster(),pay=commission(j);
+  if(repeat)p.masterJobs=(p.masterJobs||0)+1;
+  else p.seals.push(j);
+  p.coins+=pay;p.crafted++;p.packed=false;p.job=-1;p.track='story';
+  if(!repeat&&isMaster())p.hp=Math.min(maxHealth(),p.hp+15);
   let ok=save();
-  modal('Замовлення виконано',a[0]+' · +'+a[3]+' монет<br>Печатки '+p.seals.length+'/7'+(p.seals.length===7?'<br>Майстер семи ремесел · +15 до здоров’я':'')+(ok?'':'<br>'+storageMessage),[['До гри',resume],['Книга ремесел',guildBook]])
+  modal('Замовлення виконано',a[0]+' · +'+pay+' монет<br>Печатки '+p.seals.length+'/7'+(repeat?'<br>Наступне термінове · '+guild[urgentOrder()][0]:isMaster()?'<br>Майстер семи ремесел · +15 до здоров’я. Відкрито повторні замовлення.':'')+(ok?'':'<br>'+storageMessage),[['До гри',resume],['Книга ремесел',guildBook]])
  }
- modal('Виріб готовий',a[0]+' · '+a[3]+' монет<br>Занеси пакунок до прилавка в лавці Корнія.',[atCounter()?['Віддати пакунок',handOver]:['Вести до лавки',followJob],['До гри',resume]])
+ modal('Виріб готовий',a[0]+' · '+commission(j)+' монет<br>Занеси пакунок до прилавка в лавці Корнія.',[atCounter()?['Віддати пакунок',handOver]:['Вести до лавки',followJob],['До гри',resume]])
 }
 function materials(){
  function buy(key,cost){
@@ -1145,7 +1152,7 @@ function journal(){
  if(p.trail<3)add('fox','Лисячий слід · '+p.trail+'/3 · супутниця');
  const incomeStart=entries.length;
  if(p.job>=0)add('guild',(p.packed?'Доставити · ':'Виготовити · ')+guild[p.job][0]);
- entries.push(['Книга ремесел · '+p.seals.length+'/7',guildBook]);
+ entries.push(['Книга ремесел · '+p.seals.length+'/7'+(isMaster()?' · ★ '+commission(urgentOrder())+' мон.':''),guildBook]);
  const incomeEnd=entries.length;
  if(p.errand<4)add('bell','Срібний дзвін · '+['Лука','Корній','Ковадло','Віддай дзвін'][p.errand]);
  if(!p.vault.prize)add('vault','Дві чаші · '+p.vault.lit.length+'/2 · '+p.vault.dead.length+'/3 ворогів');
@@ -1413,13 +1420,15 @@ function unpack(text){
   for(let k of ['weapon','charm'])if(a[k]!==''&&(!a.items.includes(a[k])||gear[a[k]][3]!==k))return null;
   for(let k of ['f','talk','below','packed'])if(a[k]!=null&&typeof a[k]!=='boolean')return null;
   if(typeof a.vault.prize!=='boolean'||!Number.isSafeInteger(a.job)||a.job< -1||a.job>6||a.packed&&a.job<0)return null;
+  if(a.masterJobs!=null&&(!Number.isSafeInteger(a.masterJobs)||a.masterJobs<0||a.masterJobs>10000000||a.seals.length!==guild.length))return null;
+  if(a.job>=0&&a.seals.includes(a.job)&&a.seals.length!==guild.length)return null;
   if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
   for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
   if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
   if(!['story','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
