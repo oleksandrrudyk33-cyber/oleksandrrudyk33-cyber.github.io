@@ -1573,11 +1573,12 @@ const lessons=[
  ['Вчасний ривок','Ухились в останню мить','Дочекайся підказки «Ривок зараз!» і натисни «Ривок» або L. У цій вправі атака сповільнена.',1],
  ['У кільці тіней','Відбий обидва удари','Один суперник позаду, другий збоку. Помаранчева стрілка попереджає про замах. Коли вона стане блакитною, натисни «Захист» або F. Відбий по одному удару кожного суперника. Дотик до стрілки поверне камеру до нападника.',2],
  ['Ритм двобою','Відбий удар','Відбий удар кнопкою «Захист» або F, а під час наступного замаху зроби вчасний ривок кнопкою «Ривок» або L. Повтори цю пару без сповільнення. Блакитна рамка підкаже момент. Помилка не скидає рахунок.',4],
- ['Подвійна луна','Відбий удар і зачепи обох','Лука позичить наруч на час вправи. Відбий удар кнопкою «Захист» або F. За 4 секунди збери обох суперників у золотому колі й натисни «Луна» або J. Одна хвиля має зачепити обох. Повтори з іншою розстановкою. Здоров’я та спорядження в історії не зміняться.',2]
+ ['Подвійна луна','Відбий удар і зачепи обох','Лука позичить наруч на час вправи. Відбий удар кнопкою «Захист» або F. За 4 секунди збери обох суперників у золотому колі й натисни «Луна» або J. Одна хвиля має зачепити обох. Повтори з іншою розстановкою. Здоров’я та спорядження в історії не зміняться.',2],
+ ['Стрільбище Яреми','Влуч у мішень','Ярема позичить арбалет. Стій за 5–13 метрів від мішені. Стріляй кнопкою «Постріл» або J. Після першого влучання мішень поїде вбік. Дочекайся підказки «Стріляй!» біля розвороту. Потрібно п’ять влучань, спроби необмежені.',5]
 ];
 function trainingBook(){
  const done=p.lessons||[];
- modal('Двір двобоїв','Вправи з Лукою · '+done.length+'/'+lessons.length+'<br>Без втрати здоров’я, зіль і матеріалів. За перший успіх у кожній вправі отримаєш 5 монет. Після виходу повернешся до входу в розділ.',
+ modal('Двір двобоїв','Вправи з Лукою та Яремою · '+done.length+'/'+lessons.length+'<br>Без втрати здоров’я, зіль і матеріалів. За перший успіх у кожній вправі отримаєш 5 монет. Після виходу повернешся до входу в розділ.',
  [...lessons.map(([title],j)=>[(done.includes(j)?'✓ ':'')+title,()=>lessonCard(j)]),['Варта брами · 3 хвилі',watchCard],['До гри',resume]])
 }
 function lessonCard(j){
@@ -1587,14 +1588,14 @@ function lessonCard(j){
 function beginLesson(j){
  if(training)return;
  if(!save())return menuAfterError();
- training={origin:p,j,hits:0,finished:false,duet:j===6,echoTrial:j===7};
+ training={origin:p,j,hits:0,finished:false,range:j===8,rail:0,shots:0,duet:j===6,echoTrial:j===7};
  p=JSON.parse(JSON.stringify(p));
  Object.assign(p,{i:1,talk:true,track:'story',done:[0,1,2],dead:j===5||training.echoTrial?[]:[1],below:false,trail:3,restFox:true,crateChapter:1,crateLife:[0,0,0,0],hp:maxHealth(),mp:100,pots:0});
  if(training.echoTrial)p.bracer=true;
- if(p.weapon==='crossbow')p.weapon='';
+ if(training.range)p.weapon='crossbow';else if(p.weapon==='crossbow')p.weapon='';
  p.vault.prize=false;
  enter();
- p.x=0;p.z=1.9;resetRival();
+ p.x=0;p.z=training.range?3:1.9;resetRival();
  inv=0;paint();resume();tell(lessons[j][1])
 }
 function echoDrillSetup(){
@@ -1608,10 +1609,21 @@ function echoDrillSetup(){
  }));
  selectEnemy(enemies[0])
 }
+function railX(t){
+ const n=training.hits;
+ return n?(n<3?2.5:3.1)*sin(t*(n<3?1:1.26)):0
+}
+function rangeCue(e){
+ const d=dist(p,e);
+ if(d<5)return 'Відійди на 5 м';
+ if(d>13)return 'Підійди до 13 м';
+ if(cd>0)return 'Перезаряджання';
+ return Math.abs(railX(training.rail+d/19)-e.x)<.34?'Стріляй!':'Чекай розвороту'
+}
 function resetRival(){
  if(training.echoTrial)return echoDrillSetup();
  let e=enemies[0];
- e.x=0;e.z=training.j===1?-4:training.j>=3?.49:0;
+ e.x=0;e.z=training.range?-3:training.j===1?-4:training.j>=3?.49:0;
  e.dir=Math.PI;e.freeze=0;e.flash=0;e.wind=0;e.cool=1.15;e.kx=e.kz=0;
  e.hp=e.max=100;e.follow=0;
  if(training.j===5){
@@ -1623,19 +1635,20 @@ function resetRival(){
 }
 function leaveLesson(success=false){
  if(!training)return;
- const {origin,j}=training;
+ const {origin,j,range,shots,hits}=training;
  training=null;p=origin;
  let reward=success&&!p.lessons.includes(j);
  if(reward){p.lessons.push(j);p.coins+=5}
  enter();const ok=save();
  if(!success){resume();return}
- modal('Вправу виконано',lessons[j][0]+(reward?' · +5 монет':' · повторення')+'<br>Опановано '+p.lessons.length+'/'+lessons.length+(ok?'':'<br>'+storageMessage),
+ modal('Вправу виконано',lessons[j][0]+(reward?' · +5 монет':' · повторення')+(range?'<br>Влучань '+hits+' із '+shots+' · точність '+Math.round(100*hits/Math.max(1,shots))+'%':'')+'<br>Опановано '+p.lessons.length+'/'+lessons.length+(ok?'':'<br>'+storageMessage),
  [...(j+1<lessons.length?[['Наступна вправа',()=>lessonCard(j+1)]]:[]),['Усі вправи',trainingBook],['До гри',resume]])
 }
 function lessonDodge(){
  return training.j===4||training.duet&&training.hits%2===1
 }
 function lessonCue(){
+ if(training.range)return rangeCue(enemies[0])
  if(training.echoTrial){
   if(training.regroup>0)return 'Обох зачеплено';
   if(echoPulse)return 'Луна · '+echoPulse.hits+'/2';
@@ -2884,7 +2897,16 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    box('c48d57',s*.83,1.58,.08,[.073,1.95,.09],e)
   }
  }
- if(training&&n===0&&training.j<3){
+ if(training&&n===0&&(training.j<3||training.range)){
+  if(training.range){
+   for(const z of [-3,-5,-7]){
+    box('75472b',0,.075,z,[7.5,.12,.21]);
+    box('ae9462',0,.14,z,[7.5,.025,.09]);
+    for(const s of [-1,1])box('69432b',3.6*s,.18,z,[.2,.36,.38])
+   }
+   box('81532b',0,.18,0,[.98,.22,.68],e);
+   for(const s of [-1,1])oval('332321',s*.32,.14,-.26,.29,.29,.16,e)
+  }
   cyl('573521',0,1,0,[.084,.078,2],e);
   box('76482a',0,1.37,0,[1.94,.129,.145],e);
   for(let j=0;j<5;j++)cyl(['825426','c8984f','b18449','c99b4e','ac7331'][j],0,.74+j*.177,0,[.33,.34,.17],e);
@@ -3746,9 +3768,13 @@ function dodgeDirection(){
  return mag>.12?[x/mag,z/mag]:len>1?[speedX/len,speedZ/len]:[-sin(p.rot),-cos(p.rot)]
 }
 function crossbowReady(){
- return p.weapon==='crossbow'&&(!training||training.siege)
+ return p.weapon==='crossbow'&&(!training||training.siege||training.range)
 }
 function fireQuarrel(e,d){
+ if(training?.range){
+  if(d<5||d>13){tell(rangeCue(enemies[0]));cd=.15;return}
+  training.shots++
+ }
  const wood=!lock&&!altitude&&crates.find(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.38&&dist(a,p)<d);
  const aim=wood||d<=13&&e;
  if(aim)p.rot=Math.atan2(p.x-aim.x,p.z-aim.z);
@@ -3766,7 +3792,7 @@ function stepQuarrel(b,dt){
   if(wall){splinter(wall,1);b.t=0;return}
   b.x=end.x;b.z=end.z;
   const enemy=targets().find(a=>dist(b,a)<(a.boss?.66:.44));
-  if(enemy){hurt(enemy,b.power,0);b.t=0;return}
+  if(enemy){hurt(enemy,b.power,0);if(training?.range){scoreLesson(8,enemy);training.rail=0;enemy.x=0;enemy.z=training.hits<3?-5:-7}b.t=0;return}
  }
 }
 function combat(k,direction){if(room)return;
@@ -3955,6 +3981,7 @@ function move(dt){
    if(e.pulse){advancePulse(e,dt);if(paused)return;continue}
    if(e.nextPulse<=0&&e.wind<=0&&e.freeze<=0&&dist(e,p)<10){beginPulse(e);continue}
   }
+  if(training?.range){training.rail+=dt;e.x=railX(training.rail);continue}
   if(training&&training.j<3)continue;
   if(!p.talk||e.freeze>0||p.below&&e.boss&&objective())continue;
   if(attackGate(e,dt)){if(paused)return;continue}
@@ -4365,7 +4392,7 @@ function paint(){
     ctx.restore();
     if(!e.boss&&y>122){
      ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';ctx.fillStyle=col;
-     let info=(training&&!training.siege?(training.j<3?'Опудало':'Спаринг'):behind?'За ящиком':e.ranged?'Стрілець':e.sentry?e.stagger>0?'Щит опущено':'Щитоносець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
+     let info=(training&&!training.siege?(training.range?rangeCue(e):training.j<3?'Опудало':'Спаринг'):behind?'За ящиком':e.ranged?'Стрілець':e.sentry?e.stagger>0?'Щит опущено':'Щитоносець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
      let r=ctx.measureText(info).width/2+5,px=clamp(x,r,w-r);
      if(x>=0&&x<=w&&y>(w<560?158:100)){occupied.push([px-r,y-39,px+r,y]);ctx.strokeText(info,px,y-22);ctx.fillText(info,px,y-22)}
     }
