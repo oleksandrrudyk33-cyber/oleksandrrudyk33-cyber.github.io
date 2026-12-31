@@ -24,6 +24,9 @@
 #panel canvas{position:static;display:block;width:100%;height:auto;border-radius:10px;touch-action:pan-y}
 #panel .legend{font-size:12px;line-height:1.45;margin:6px 0 12px}
 #panel .note{display:block;font-size:13px;line-height:1.5;margin:8px 0;color:#abc8df}
+#panel button.section{display:inline-block;width:calc(25% - 3px);margin:10px 3px 3px 0;text-align:center;vertical-align:top;font-size:clamp(12px,3.3vw,14px);border-color:#507687;min-height:48px;padding:4px 0;color:#d4e6eb;background:#112739;touch-action:pan-y}
+#panel button.section[aria-pressed=true]{background:#18505c;border-color:#88e5e0;color:white;box-shadow:inset 0 -3px #88e5e0}
+#panel button.section small{display:block;color:inherit;letter-spacing:0;font-size:11px}
 #panel .track{border-color:#64ccce;background:#11384a;color:#c0fff4}
 @media(max-height:480px) and (max-width:660px){#goal{max-width:44vw;font-size:11px}#goal small{display:none}#top{width:40vw}}
 #top{cursor:pointer;pointer-events:auto;text-align:left;border:0;color:#fff6dd;line-height:1.25}
@@ -1126,36 +1129,56 @@ function journal(){
  }
  if(mapPin)entries.push(['Прибрати мітку · '+mapPin.title,()=>{mapPin=null;resume();guideTo(route()[0]);paint()}]);
  add('story','Сюжет · '+chapters[p.i][0]+' · '+(p.below?'на поверхню':p.done.length+'/'+sites.length+' знаків'));
+ const startCombat=entries.length;
  if(p.items.includes('crossbow')||p.lessons.includes(8)||p.windShots)entries.push([(p.windShots===3?'✓ ':'')+'Розсікти вітер · '+(p.windShots||0)+'/3',windCard]);
  if(p.examPaid&&!p.bracer)entries.push([(p.track==='bracer'?'◆ ':'')+'Наруч відлуння',bracerCard]);
  entries.push([(p.examPaid?'✓ Іспит Луки':examReady()?'Іспит Луки · забрати нагороду':'Іспит Луки · '+((p.parries||0)+(p.evades||0))+'/4'),examCard]);
  if(!room&&!p.below)entries.push([(p.duelWon?'✓ ':'')+'Дзвінкий лицар · двобій',duelCard]);
  if(!room&&!p.below)entries.push([(p.watchWon?'✓ ':'')+'Варта брами · 3 хвилі',watchCard]);
  if(!room&&!p.below&&p.watchWon)entries.push([(p.stormWon?'✓ ':'')+'Грозова варта',stormCard]);
+ if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
+ const endCombat=entries.length;
  if(!room&&!p.below&&p.i>1&&p.echoes<3)entries.push(['Спогад · Криниця імен · '+p.echoes+'/3',()=>memoryCard('echoes')]);
  if(!room&&!p.below&&p.i>4&&!lecterns.length&&p.folio<3)entries.push(['Спогад · Рукопис тиші · '+p.folio+'/3',()=>memoryCard('folio')]);
- if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
  if(p.i<2&&!p.below&&p.echoes<3)add('well','Криниця імен · '+p.echoes+'/3 · оберіг життя');
  if(p.trail===3&&p.amber<3)entries.push([(p.track==='amber'?'◆ ':'')+'Бурштин Рудки · '+p.amber+'/3',amberCard]);
  if(p.trail<3)add('fox','Лисячий слід · '+p.trail+'/3 · супутниця');
+ const incomeStart=entries.length;
  if(p.job>=0)add('guild',(p.packed?'Доставити · ':'Виготовити · ')+guild[p.job][0]);
  entries.push(['Книга ремесел · '+p.seals.length+'/7',guildBook]);
+ const incomeEnd=entries.length;
  if(p.errand<4)add('bell','Срібний дзвін · '+['Лука','Корній','Ковадло','Віддай дзвін'][p.errand]);
  if(!p.vault.prize)add('vault','Дві чаші · '+p.vault.lit.length+'/2 · '+p.vault.dead.length+'/3 ворогів');
  if(lecterns.length&&p.folio<3)add('book','Рукопис тиші · '+folios[p.folio][0]);
+ const shopsStart=entries.length;
  if(!p.below)add('drums','Бубни вітру · '+['до 12 монет','ще 4 монети','','✓ практика'][p.drums[p.i]]);
  add('work','Майстерня · дошки '+p.wood+' · трави '+p.herbs);
  add('store','Лавка · '+p.coins+' мон.');
  for(let t of traders)add(t.stock,t.name+' · '+t.goods+' × '+p[t.stock]);
  const done=[p.echoes===3?'Криниця імен':'',p.trail===3?'Лисячий слід':'',p.errand===4?'Срібний дзвін':'',p.vault.prize?'Дві чаші':'',p.folio===3?'Рукопис тиші':''].filter(Boolean);
  let captionNow=caption||(goal===gate?(p.below?'Скриня вітру':'До брами'):goal===npc?npc.name:goal.name||(goal.lastShadow?'Остання тінь':goal.boss?'Вартовий':'Тінь'));
+ const groups=entries.map((_,i)=>i>=startCombat&&i<endCombat?2:i>=incomeStart&&i<incomeEnd||i>=shopsStart?3:1);
+ const tabs=['Усі','Квести','Бій','Дохід'].map((name,i)=>[name,()=>choose(i)]);
+ function choose(n){
+  if(!journalOpen||!paused)return;
+  const rows=Array.from(panel.querySelectorAll('button'));
+  tabs.forEach((_,i)=>rows[i+1].setAttribute('aria-pressed',String(n===i)));
+  groups.forEach((group,i)=>rows[1+tabs.length+i].hidden=n!==0&&n!==group);
+  if(controller.menuIndex>=0)controller.menuIndex=n+1
+ }
  modal('Журнал · '+(p.i+1)+'/13','<b>'+captionNow+'</b> · '+Math.round(dist(p,goal))+' м'+
  '<span class="note">Стрілка — ти · кільце — ціль · червоні — вороги · блакитні — знаки · золоті — місця й люди · квадрати — ящики</span>'+
  (done.length?'✓ '+done.join(' · ')+'<br>':'')+
- 'Торкнися позначки на мапі, щоб прокласти шлях. Після прибуття знову побачиш ціль завдання.',[['Повернутися до гри',resume],...entries]);
+ 'Торкнися позначки на мапі, щоб прокласти шлях. Після прибуття знову побачиш ціль завдання.',[['Повернутися до гри',resume],...tabs,...entries]);
  journalOpen=true;
  const panel=$('panel'),plan=document.createElement('canvas');
  panel.insertBefore(plan,panel.querySelector('p'));drawPlan(plan,goal);
+ const tabButtons=panel.querySelectorAll('button');
+ tabs.forEach(([name],i)=>{
+  const b=tabButtons[i+1],count=i?groups.filter(g=>g===i).length:entries.length;
+  b.className='section';b.insertAdjacentHTML('beforeend','<small>'+count+'</small>')
+ });
+ choose(0);
  for(let b of panel.querySelectorAll('button'))if(b.textContent.startsWith('◆'))b.classList.toggle('track',true)
 }
 
@@ -4677,7 +4700,7 @@ function padMenu(edge){
   else if(edge(3))strikeDrum(2,rhythm);
   return
  }
- const items=Array.from($('panel').querySelectorAll('button')).filter(b=>!b.disabled&&b.parentElement===$('panel'));
+ const items=Array.from($('panel').querySelectorAll('button')).filter(b=>!b.disabled&&!b.hidden&&b.parentElement===$('panel'));
  if(!items.length)return;
  if(edge(1)||edge(9)){
   const back=items.find(b=>/^(Повернутися до гри|Продовжити$|До гри$|Скасувати|Назад|Відійти|Згодом|До початку|До спорядження|Готово|Вийти з меню)/.test(b.textContent));
