@@ -1455,6 +1455,7 @@ function validState(raw){
   if(a.end!=null&&![0,1,2].includes(a.end))return null;
   if(a.plus!=null&&typeof a.plus!=='boolean')return null;
   if(['parries','evades'].some(k=>a[k]!=null&&![0,1,2].includes(a[k])))return null;
+  if(!validCamp(a.camp))delete a.camp;
   if(a.rescued!=null&&![0,1,2,3].includes(a.rescued))return null;
   if(a.windShots!=null&&![0,1,2,3].includes(a.windShots))return null;
   if(a.amber!=null&&(![0,1,2,3].includes(a.amber)||a.amber>0&&a.trail!==3))return null;
@@ -1506,7 +1507,7 @@ function unpack(text){
   if(!['story','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -1616,7 +1617,7 @@ function beginWatch(storm=false,duel=false,mirror=false){
  if(storm&&!p.watchWon)return;
  if(training||memoryTrip||room||p.below)return;
  if(!save())return menuAfterError();
- training={origin:p,j:6,mirror,glass:3,salvo:0,volleyIn:1.65,lastBreak:0,storm,duel,marks:[],siege:true,seals:3,wave:0,count:0};
+ training={origin:p,yaw:angle,j:6,mirror,glass:3,salvo:0,volleyIn:1.65,lastBreak:0,storm,duel,marks:[],siege:true,seals:3,wave:0,count:0};
  p=JSON.parse(JSON.stringify(p));
  Object.assign(p,{i:duel?6:1,below:false,track:'story',done:[0,1,2],dead:[],talk:true,trail:3,restFox:true,hp:maxHealth(),mp:100,pots:2,crateChapter:duel?6:1,crateLife:[0,0,0,0],echoes:0,plus:false});
  if(mirror){p.below=true;p.vault.lit=[0,1];p.vault.dead=[]}
@@ -1642,11 +1643,11 @@ function startWave(){
 }
 function leaveWatch(won=false){
  if(!training?.siege)return;
- const {origin,seals,storm,duel,mirror}=training;
+ const {origin,seals,storm,duel,mirror,yaw}=training;
  training=null;p=origin;
  const flag=mirror?'mirrorWon':duel?'duelWon':storm?'stormWon':'watchWon',reward=won&&!p[flag];
  if(reward){p[flag]=true;p.coins+=mirror?40:duel?35:storm?45:30;if(duel&&!mirror)p.atk++}
- const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});solid(p);
+ const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
  if(!save())return menuAfterError();
  if(!won)return resume();
  if(mirror)return modal('Останній уламок',reward?'Охрім прикладає скло до твого вуха. У ньому гуде вітер.<br>+40 монет · «Подих вітру» відновлюється за 5 секунд.':'Князь знову переможений.',[['До гри',resume],['Ще один бій',mirrorCard]]);
@@ -1658,11 +1659,11 @@ function watchMenu(reason){
  if(!training?.siege)return;
  const t=training;
  if(t.mirror)return modal(reason||'Скляний князь','Цілих дзеркал · '+t.glass+'/3. Повертай снаряди «Вітром» або V, коли вони на відстані кількох кроків.',
- [...(reason?[]:[['Продовжити',resume]]),['Повторити бій',()=>{p=t.origin;training=null;beginWatch(false,true,true)}],['Повернутися в історію',()=>leaveWatch()]]);
+ [...(reason?[]:[['Продовжити',resume]]),['Повторити бій',()=>{angle=t.yaw;p=t.origin;training=null;beginWatch(false,true,true)}],['Повернутися в історію',()=>leaveWatch()]]);
  if(t.duel)return modal(reason||'Дзвінкий лицар','Здоров’я лицаря · '+Math.max(0,enemies[1].hp)+'/'+enemies[1].max+'<br>У другій фазі перестрибни кільце й атакуй одразу після приземлення.',
- [...(reason?[]:[['Продовжити',resume]]),['Повторити двобій',()=>{p=t.origin;training=null;beginWatch(false,true)}],['Повернутися в історію',()=>leaveWatch()]])
+ [...(reason?[]:[['Продовжити',resume]]),['Повторити двобій',()=>{angle=t.yaw;p=t.origin;training=null;beginWatch(false,true)}],['Повернутися в історію',()=>leaveWatch()]])
  modal(reason||(t.storm?'Грозова варта':'Варта брами'),'Хвиля '+(t.wave+1)+'/3 · печатки '+t.seals+'/3 · розвіяно тіней '+t.count+'/7',
- [...(reason?[]:[['Продовжити',resume]]),['Почати заново',()=>{p=t.origin;training=null;beginWatch(t.storm)}],['Повернутися в історію',()=>leaveWatch()]])
+ [...(reason?[]:[['Продовжити',resume]]),['Почати заново',()=>{angle=t.yaw;p=t.origin;training=null;beginWatch(t.storm)}],['Повернутися в історію',()=>leaveWatch()]])
 }
 function attackGate(e,dt){
  if(!training?.siege||training.duel||e.ranged)return false;
@@ -1731,7 +1732,7 @@ const lessons=[
 ];
 function trainingBook(){
  const done=p.lessons||[];
- modal('Двір двобоїв','Вправи з Лукою та Яремою · '+done.length+'/'+lessons.length+'<br>Без втрати здоров’я, зіль і матеріалів. За перший успіх у кожній вправі отримаєш 5 монет. Після виходу повернешся до входу в розділ.',
+ modal('Двір двобоїв','Вправи з Лукою та Яремою · '+done.length+'/'+lessons.length+'<br>Без втрати здоров’я, зіль і матеріалів. За перший успіх у кожній вправі отримаєш 5 монет. Після виходу повернешся на місце в розділі.',
  [...lessons.map(([title],j)=>[(done.includes(j)?'✓ ':'')+title,()=>lessonCard(j)]),['Варта брами · 3 хвилі',watchCard],['До гри',resume]])
 }
 function lessonCard(j){
@@ -1741,7 +1742,7 @@ function lessonCard(j){
 function beginLesson(j){
  if(training)return;
  if(!save())return menuAfterError();
- training={origin:p,j,hits:0,finished:false,range:j===8,rail:0,shots:0,duet:j===6,echoTrial:j===7};
+ training={origin:p,yaw:angle,j,hits:0,finished:false,range:j===8,rail:0,shots:0,duet:j===6,echoTrial:j===7};
  p=JSON.parse(JSON.stringify(p));
  Object.assign(p,{i:1,talk:true,track:'story',done:[0,1,2],dead:j===5||training.echoTrial?[]:[1],below:false,trail:3,restFox:true,crateChapter:1,crateLife:[0,0,0,0],hp:maxHealth(),mp:100,pots:0});
  if(training.echoTrial)p.bracer=true;
@@ -1788,11 +1789,11 @@ function resetRival(){
 }
 function leaveLesson(success=false){
  if(!training)return;
- const {origin,j,range,shots,hits}=training;
+ const {origin,j,range,shots,hits,yaw}=training;
  training=null;p=origin;
  let reward=success&&!p.lessons.includes(j);
  if(reward){p.lessons.push(j);p.coins+=5}
- enter();const ok=save();
+ const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);const ok=save();
  if(!success){resume();return}
  modal('Вправу виконано',lessons[j][0]+(reward?' · +5 монет':' · повторення')+(range?'<br>Влучань '+hits+' із '+shots+' · точність '+Math.round(100*hits/Math.max(1,shots))+'%':'')+'<br>Опановано '+p.lessons.length+'/'+lessons.length+(ok?'':'<br>'+storageMessage),
  [...(j+1<lessons.length?[['Наступна вправа',()=>lessonCard(j+1)]]:[]),['Усі вправи',trainingBook],['До гри',resume]])
@@ -1829,10 +1830,32 @@ function trainingMenu(){
  if(training?.siege){if(!paused)watchMenu();return}
  if(!training)return;
  const {j}=training;
- modal(lessons[j][0],lessons[j][2],[['Продовжити',resume],['Почати вправу заново',()=>{p=training.origin;training=null;beginLesson(j)}],['Вийти з тренування',()=>leaveLesson()]])
+ modal(lessons[j][0],lessons[j][2],[['Продовжити',resume],['Почати вправу заново',()=>{angle=training.yaw;p=training.origin;training=null;beginLesson(j)}],['Вийти з тренування',()=>leaveLesson()]])
+}
+function validCamp(c){
+ return Array.isArray(c)&&c.length===6&&c.every(Number.isFinite)&&Number.isInteger(c[0])&&c[0]>=0&&c[0]<13&&
+  (c[1]===0||c[1]===1)&&Math.abs(c[2])<=5.6&&c[3]>=-16.4&&c[3]<=13&&Math.abs(c[4])<=Math.PI&&Math.abs(c[5])<=Math.PI
+}
+function recordCamp(){
+ if(memoryTrip||training)return;
+ delete p.camp;
+ if(!p.talk||p.hp<=0||p.end!=null||airborne||altitude>0||targets().length||bolts.some(b=>!b.ally))return;
+ const [x,z,r,yaw]=room?returnPoint:[p.x,p.z,p.rot,angle];
+ if(!p.below&&p.i===9&&Math.abs(x)>4.75)return;
+ const wrap=a=>Math.atan2(sin(a),cos(a));
+ const camp=[p.i,+!!p.below,x,z,wrap(r),wrap(yaw)];
+ if(validCamp(camp))p.camp=camp
+}
+function restoreCamp(){
+ const c=p.camp;
+ if(!validCamp(c)||c[0]!==p.i||c[1]!==+!!p.below||!p.talk||targets().length||p.end!=null||!p.below&&p.i===9&&Math.abs(c[2])>4.75)return;
+ p.x=c[2];p.z=c[3];p.rot=c[4];angle=c[5];solid(p);
+ if(!fox.hidden){fox.x=p.x;fox.z=p.z;fox.path=[]}
+ for(const a of pupils)if(!a.hidden&&a.n>=p.rescued){a.x=p.x;a.z=p.z;a.steps=[]}
 }
 function save(){
  if(training)return true;
+ recordCamp();
  const k=slotKey(slot);
  try{
   let prev=readText(k);
@@ -1860,7 +1883,7 @@ function loadSlot(n,record){
  if(record.raw!==current.raw)return slots();
  let state=current.state||current.backup;
  if(!state)return slots();
- remember(n);knownSave=current.raw;p=state;enter();
+ remember(n);knownSave=current.raw;p=state;enter();restoreCamp();
  if(!current.state)save();
  if(p.end!=null)finish(p.end);else resume()
 }
@@ -1889,7 +1912,7 @@ function slotAction(n){
  if(record.state&&record.backup)buttons.push(['Попереднє збереження',()=>modal('Відновити копію?',summary(record.backup)+'<br>Поточний стан залишиться як попередня копія.',[
   ['Відновити',()=>{
    if(record.raw!==readSlot(n).raw)return slots();
-   knownSave=record.raw;remember(n);p=record.backup;enter();save();
+   knownSave=record.raw;remember(n);p=record.backup;enter();restoreCamp();save();
    if(p.end!=null)finish(p.end);else resume()
   }],['Скасувати',slots]])]);
  buttons.push(['Почати заново',()=>modal('Замінити подорож '+n+'?','Після вибору героя поточне проходження в цьому місці буде замінено.',[
@@ -4267,7 +4290,7 @@ function menu(){
 }
 function pausePanel(){
  modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],
-  'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br><span class="prefs">Подорож '+slot+' збережено. Після завантаження ти з’явишся біля входу.</span>',
+  'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br><span class="prefs">Подорож '+slot+' збережено. '+(p.camp?'Збережено місце й напрямок огляду.'+(room?' Повернешся надвір.':''):'Повернешся до входу. Після зачистки можна зберігати місце на землі.')+'</span>',
   [['Продовжити',resume],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),...(p.plus?[['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,pausePanel)]]:[]),...screenAction(pausePanel),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
 }
 function move(dt){
