@@ -1490,14 +1490,14 @@ let p,render,enemies,sites,npc,gate,bench,shop,bolts=[],effects=[],held={},pause
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),targets=()=>enemies.filter(e=>!e.hidden),find=()=>targets().sort((a,b)=>dist(a,p)-dist(b,p))[0];
 const configKey=key+'.config';
 function initialSettings(){
- return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,floatPad:0,stroke:1,quickDash:0,adaptive:1,radar:1}
+ return {hand:0,turn:1,distance:1,motion:0,quality:1,vertical:0,autoRun:1,hurdle:0,floatPad:0,stroke:1,quickDash:0,adaptive:1,radar:1}
 }
 const settings=initialSettings();
 try{
  const lastSettings=JSON.parse(localStorage.getItem(configKey)||'{}');
  for(let field of Object.keys(settings)){
   let n=lastSettings[field];
-  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun','floatPad','quickDash','adaptive'].includes(field)?2:3))settings[field]=n
+  if(Number.isInteger(n)&&n>=0&&n<(['hand','motion','vertical','autoRun','hurdle','floatPad','quickDash','adaptive'].includes(field)?2:3))settings[field]=n
  }
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
@@ -1547,6 +1547,7 @@ function configure(fromTitle,warning=''){
   ['floatPad','Центр джойстика',['На місці дотику','За пальцем']],
   ['stroke','Хід джойстика',['Короткий','Звичайний','Довгий']],
   ['autoRun','Біг за краєм стіка',['Вимкнено','Увімкнено']],
+  ['hurdle','Стрибок через ящики під час бігу',['Вручну','Автоматично']],
   ['quickDash','Ривок жестом або двічі клавішею',['Вимкнено','Увімкнено']],
   ['turn','Чутливість огляду',['Низька','Звичайна','Висока']],
   ['vertical','Рух по вертикалі',['Звичайний','Інверсія']],
@@ -4155,8 +4156,22 @@ function movementInput(){
  let x=joy[0]+controller.x+(+!!held.KeyD)-(+!!held.KeyA)+(+!!held.ArrowRight)-(+!!held.ArrowLeft),z=joy[1]+controller.z+(+!!held.KeyS)-(+!!held.KeyW)+(+!!held.ArrowDown)-(+!!held.ArrowUp),l=Math.max(1,Math.hypot(x,z)),vx=(x*cos(angle)+z*sin(angle))/l,vz=(z*cos(angle)-x*sin(angle))/l;
  return [vx,vz]
 }
+function clearObstacle(vx,vz){
+ if(room||training||p.below||!p.talk||altitude||airborne||landing>0||dash>0||guard>0||swing>0||pendingDodge||strike||lock||pressHit||held.KeyJ||controller.hit)return;
+ const l=Math.hypot(vx,vz);
+ if(l<.85||Math.hypot(impulseX,impulseZ)>.25)return;
+ const x=vx/l,z=vz/l;
+ // A normal leap reaches crate height in .225 s. Allow enough run-up at sprint speed.
+ for(const c of crates){
+  if(c.hidden)continue;
+  const dx=c.x-p.x,dz=c.z-p.z,forward=dx*x+dz*z;
+  if(forward<.94||forward>2.52||Math.abs(dx*z-dz*x)>.78)continue;
+  leap();return
+ }
+}
 function steer(vx,vz,dt){
  const sprint=held.ShiftLeft||held.ShiftRight||runHeld||stickRun||controller.run;
+ if(sprint&&settings.hurdle)clearObstacle(vx,vz);
  let rate=room?3.65:guard>0?2.4:sprint?6.55:4.55;
  if(dash>.45){speedX=dx*15;speedZ=dz*15}
  else{
