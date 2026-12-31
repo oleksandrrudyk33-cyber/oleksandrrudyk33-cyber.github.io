@@ -1714,7 +1714,7 @@ function importWhere(a){
    const k=slotKey(n);
    try{
     const current=readSlot(n);
-    if(current.raw!==old.raw||JSON.stringify(current.backup)!==JSON.stringify(old.backup))return importWhere(a);
+    if(!sameSlot(current,old))return importWhere(a);
     if(old.state)localStorage.setItem(k+'.backup',old.raw);
     localStorage.setItem(k,JSON.stringify(a));
     remember(n);start()
@@ -1724,6 +1724,9 @@ function importWhere(a){
   return [n+' · '+(previous?summary(previous):used?'Пошкоджено':'Вільне місце'),used?()=>modal('Замінити подорож '+n+'?',(previous?summary(previous):'Пошкоджене збереження')+'<br>Замість неї буде записано<br>'+summary(a),[['Замінити',commit],['Скасувати',()=>importWhere(a)]]):commit]
  });
  modal('Куди зберегти?',summary(a)+'<br>День '+chapters[a.i][5]+' · монети '+a.coins+' · печатки '+a.seals.length+'/7<br>Вибери місце для імпорту.',[...choices,['Скасувати',slots]])
+}
+function sameSlot(a,b){
+ return a.raw===b.raw&&JSON.stringify(a.backup)===JSON.stringify(b.backup)
 }
 function readSlot(n){
  const raw=readText(slotKey(n)),state=validState(raw),backup=validState(readText(slotKey(n)+'.backup'));
@@ -2049,9 +2052,9 @@ function save(){
  recordCamp();
  const k=slotKey(slot);
  try{
-  let prev=readText(k);
-  if(prev!==knownSave&&prev!==null){
-   storageMessage='Цю подорож змінили в іншій вкладці. Збережи копію в паузі.';
+  let prev=localStorage.getItem(k)??null;
+  if(prev!==knownSave){
+   storageMessage=prev===null?'Збереження видалено. Запиши копію в інше місце або завантаж файл.':'Цю подорож змінили в іншій вкладці. Збережи копію в паузі.';
    tell(storageMessage);return false
   }
   const state=progressState(),value=JSON.stringify(state);
@@ -2068,16 +2071,16 @@ function summary(a){
 }
 function loadSlot(n,record){
  let current=readSlot(n);
- if(record.raw!==current.raw)return slots();
+ if(!sameSlot(record,current))return slots();
  let state=current.state||current.backup;
  if(!state)return slots();
  remember(n);knownSave=current.raw;p=state;enter();restoreCamp();
- if(!current.state)save();
+ if(!current.state&&!save())return menuAfterError();
  if(p.end!=null)finish(p.end);else resume()
 }
 function chooseHero(n,record){
  const begin=f=>{
-  if(readSlot(n).raw!==record.raw)return slots();
+  if(!sameSlot(record,readSlot(n)))return slots();
   remember(n);knownSave=record.raw;fresh(f)
  };
  modal('Хто почує вітер?', 'Подорож '+n+' · обери персонажа.',[
@@ -2099,8 +2102,8 @@ function slotAction(n){
  if(a)buttons.push(['Завантажити файл подорожі',()=>downloadSave(a,slots)]);
  if(record.state&&record.backup)buttons.push(['Попереднє збереження',()=>modal('Відновити копію?',summary(record.backup)+'<br>Поточний стан залишиться як попередня копія.',[
   ['Відновити',()=>{
-   if(record.raw!==readSlot(n).raw)return slots();
-   knownSave=record.raw;remember(n);p=record.backup;enter();restoreCamp();save();
+   if(!sameSlot(record,readSlot(n)))return slots();
+   knownSave=record.raw;remember(n);p=record.backup;enter();restoreCamp();if(!save())return menuAfterError();
    if(p.end!=null)finish(p.end);else resume()
   }],['Скасувати',slots]])]);
  buttons.push(['Почати заново',()=>modal('Замінити подорож '+n+'?','Після вибору героя поточне проходження в цьому місці буде замінено.',[
@@ -2118,7 +2121,7 @@ function saveCopy(){
  const choices=[1,2,3].filter(n=>n!==slot).map(n=>{
   const old=readSlot(n);
   const copy=()=>{
-   if(readSlot(n).raw!==old.raw)return saveCopy();
+   if(!sameSlot(old,readSlot(n)))return saveCopy();
    const from=slot,wasKnown=knownSave;knownSave=old.raw;slot=n;
    if(save()){remember(n);resume();tell('Активна подорож · '+n)}
    else{slot=from;knownSave=wasKnown;menuAfterError()}
@@ -2165,7 +2168,7 @@ function start(){$("ui").hidden=true;
  $('panel').insertAdjacentHTML('afterbegin','<div class="windCrest" aria-hidden="true">'+Array.from({length:7},(_,j)=>'<i class="'+(j<count?'lit':'')+'"></i>').join('')+'</div>');
  $('panel').insertAdjacentHTML('beforeend','<a href="./?classic=1&amp;v=4">Класична історія · попередні збереження</a>')
 }
-function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();save();resume()}
+function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();if(!save())return menuAfterError();resume()}
 let crates=[],stairs;
 function changeDepth(below){
  if(below)p.track='vault';
