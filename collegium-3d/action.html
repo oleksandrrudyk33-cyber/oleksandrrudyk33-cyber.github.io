@@ -1804,7 +1804,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=141;
+const gameVersion=142;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -4763,10 +4763,10 @@ function pushAway(a,b,r){
  a.x=b.x+x/d*r;a.z=b.z+z/d*r
 }
 // Find the nearest wooden barricade along a finite segment in the ground plane.
-function cover(a,b,ignore=null){
+function cover(a,b,ignore=null,base=null){
  let best=Infinity,block=null;
  for(let c of crates){
-  if(c.hidden||c===ignore)continue;
+  if(c.hidden||c===ignore||c===base)continue;
   let lo=0,hi=1;
   for(let axis of ['x','z']){
    let delta=b[axis]-a[axis],v=c[axis]-a[axis];
@@ -5126,13 +5126,27 @@ function reinforce(){
  }
  modal('Пробій Яреми','Третій болт розбиває один ящик і летить далі. Без перешкод він завдає ще 12 шкоди. Зміна зброї не скидає серію.<br><br>Потрібен арбалет і дві печатки ремесел. Витрати · 2 дошки та 1 трава.<br>Печатки · '+p.seals.length+'/2 · дошки · '+p.wood+' · трави · '+p.herbs,[...(allowed()?[['Посилити арбалет',build]]:[]),['Книга ремесел',guildBook],['До гри',resume]])
 }
+function autoTarget(ranged,piercing=false){
+ if(lock&&!lock.hidden)return lock;
+ let closest=null,visible=null,nearDist=Infinity,openDist=Infinity;
+ for(const e of enemies){
+  if(e.hidden)continue;
+  const d=dist(p,e);
+  if(d<nearDist){closest=e;nearDist=d}
+  if(d>=openDist||(ranged?d>13:Math.hypot(d,altitude)>=2.6))continue;
+  const wall=heroCover(e);
+  if(wall&&(!piercing||cover(p,e,wall,altitude>=crateTop?support():null)))continue;
+  visible=e;openDist=d
+ }
+ return visible||closest
+}
 function fireQuarrel(e,d){
  if(training?.range){
   if(d<5||d>13){tell(rangeCue(enemies[0]));cd=.15;return}
   if(training.windTrial&&training.shots>=8)return;
   training.shots++
  }
- const wood=!lock&&!altitude&&crates.find(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.38&&dist(a,p)<d);
+ const wood=!lock&&!altitude&&(!e||d>13||heroCover(e))&&crates.find(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.38&&dist(a,p)<d);
  const iron=ironReady();
  if(p.ironBow&&!training?.range)boltCycle=(boltCycle+1)%3;
  const aim=iron&&d<=13&&e||wood||d<=13&&e;
@@ -5206,7 +5220,9 @@ function combat(k,direction){if(room||training?.course)return;
    perfect=true;scoreLesson(4);focusTime=.27;bonus=1.6;scatter(p,'#89faff',24);if(!training?.duet)tell('Вчасний ривок · наступний удар +50%')
   }
   swing=0;strike=false;queued=0;dash=.65;inv=.42;p.mp-=13;plantStar();pendingDodge=null;[dx,dz]=direction||dodgeDirection();if(perfect){if(p.thunderWon)p.mp+=5;recordExam('evades')}}return}
- let e=lock&&!lock.hidden?lock:find(),d=e?dist(p,e):Infinity;
+ if(k!=='hit'&&k!=='cast')return;
+ const bow=k==='hit'&&crossbowReady()&&echoCharge<=0;
+ const e=autoTarget(k==='cast'||bow,bow&&ironReady()),d=e?dist(p,e):Infinity;
  if(k==='hit'&&echoCharge>0&&guard>0&&dash<=.45&&cd<=0)guard=0;
  if(k==='hit'&&guard<=0&&(cd>0||dash>.45)){if(cd<.16)queued=.17;return}
  if(k==='hit'&&cd<=0&&guard<=0){
@@ -5214,7 +5230,7 @@ function combat(k,direction){if(room||training?.course)return;
   queued=0;strike=true;
   combo=cd>-.52?(combo+1)%3:0;cd=p.talents[1]>=3 ? .31 : .36;swing=.26;
   let wood=altitude?null:crates.filter(a=>!a.hidden&&dist(a,p)<2.35&&(p.x-a.x)*sin(p.rot)+(p.z-a.z)*cos(p.rot)>.5).sort((a,b)=>dist(a,p)-dist(b,p))[0];
-  if(wood&&!lock&&dist(wood,p)<d)p.rot=Math.atan2(p.x-wood.x,p.z-wood.z);
+  if(wood&&!lock&&dist(wood,p)<d&&(!e||Math.hypot(d,altitude)>=2.6||heroCover(e)))p.rot=Math.atan2(p.x-wood.x,p.z-wood.z);
   else if(d<3)p.rot=Math.atan2(p.x-e.x,p.z-e.z);
  }else if(k==='cast'&&spell<=0&&!strike){
   if(d>13)return tell('Підійди ближче до тіні');
