@@ -251,7 +251,7 @@ const DAILY=[
 ];
 /* ---------- стан і правила прогресу (без DOM) ---------- */
 function fresh(){return {v:2,cash:0,str:0,know:0,net:0,owned:{},ups:{},level:1,wins:0,won:false,t:Date.now(),
-  boost:{hammer:1,rocket:0,shuffle:0,moves:0},flags:{},ach:{},seen:[],stars:{},cnt:{},q:{},helpers:{},helper:null,chest:{},fails:{},tut:{},raidIn:0,weakFor:0,daily:null,
+  boost:{hammer:1,rocket:0,shuffle:0,moves:0},flags:{},ach:{},seen:[],stars:{},cnt:{},q:{},helpers:{},helper:null,chest:{},fails:{},tut:{},raidIn:0,weakFor:0,daily:null,look:{},till:{},
   stat:{bosses:0,maxCombo:0,boostUsed:0,bombs:0,rainbows:0,defended:0},opt:{music:true,sfx:true,vib:true}};}
 /* старе збереження (bomzh_v1) → нове; сам старий запис не чіпаємо */
 function migrate(d){
@@ -268,6 +268,9 @@ function migrate(d){
 }
 const up=(S,id)=>S.ups[id]||0;
 const incomeBase=S=>ITEMS.reduce((a,i)=>a+(S.owned[i.id]?i.inc:0),0)*(1+.1*up(S,'lever'));
+/* виручка: куплене потроху відкладає гроші, поки їх не забереш (до 15 хвилин) */
+const TILL_MIN=60,TILL_MAX=900;
+const tillOf=(S,i,now)=>{if(!S.owned[i.id])return 0;const dt=(now-(S.till[i.id]||0))/1000;return dt<TILL_MIN?0:i.inc*(1+.1*up(S,'lever'))*Math.min(dt,TILL_MAX)*.5;};
 const income=S=>incomeBase(S)*(S.weakFor>0?(S.flags.dach?.8:.6):1);
 const tier=S=>ITEMS.reduce((a,i)=>S.owned[i.id]?Math.max(a,i.tier):a,0);
 const ownedIn=(S,t)=>ITEMS.filter(i=>i.tier===t&&S.owned[i.id]).length;

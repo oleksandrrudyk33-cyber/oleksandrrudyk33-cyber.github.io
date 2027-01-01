@@ -13,12 +13,14 @@ const View=(()=>{
     const px=Math.max(8,Math.round(V.u*V.dpr));spr={};
     for(const k in raw){const c=document.createElement('canvas');c.width=c.height=px;try{c.getContext('2d').drawImage(raw[k],0,0,px,px);}catch(e){}spr[k]=c;}
   }
+  function fxSize(){const fd=Math.min(V.low?1:1.5,window.devicePixelRatio||1);V.fd=fd;const w=Math.round(innerWidth*fd),h=Math.round(innerHeight*fd);if(fxc.width!==w||fxc.height!==h){fxc.width=w;fxc.height=h;}}
+  V.fxSize=fxSize;fxSize();
   V.resize=()=>{
     const r=cv.parentElement.getBoundingClientRect();if(!r.width||!V.B)return;
     const u=Math.floor(Math.min((r.width-8)/W,(r.height-8)/H));V.u=u;V.w=u*W;V.h=u*H;
     V.dpr=Math.min(V.low?1.5:2.5,window.devicePixelRatio||1);
     cv.style.width=V.w+8+'px';cv.style.height=V.h+8+'px';cv.width=Math.round((V.w+8)*V.dpr);cv.height=Math.round((V.h+8)*V.dpr);
-    const fd=Math.min(V.low?1:1.5,window.devicePixelRatio||1);fxc.width=Math.round(innerWidth*fd);fxc.height=Math.round(innerHeight*fd);V.fd=fd;
+    fxSize();
     bake();drawBg();rect=cv.getBoundingClientRect();
   };
   function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}

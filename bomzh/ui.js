@@ -16,7 +16,7 @@ function load(snap){
   let d=snap&&snap.v===2?snap:null,old=false;
   if(!d)try{d=JSON.parse(localStorage.getItem(KEY));}catch(e){}
   if(!d||d.v!==2){d=null;try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&typeof o.cash==='number'&&(o.wins>0||o.cash>0)){d=migrate(o);old=true;}}catch(e){}}
-  if(d){const f=fresh();S=Object.assign(f,d);for(const k of['boost','stat','opt'])S[k]=Object.assign(fresh()[k],d[k]);
+  if(d){const f=fresh();S=Object.assign(f,d);for(const k of['boost','stat','opt','look','till'])S[k]=Object.assign(fresh()[k],d[k]);
     for(const k of['cash','str','know','net','wins'])if(!isFinite(S[k])||S[k]===null||S[k]<0)S[k]=0;S.level=Math.max(1,Math.floor(+S.level)||1);
     const dt=Math.max(0,Math.min((Date.now()-(S.t||Date.now()))/1000,4*3600)),gain=incomeBase(S)*dt*.35;
     if(gain>=5&&dt>90){S.cash+=gain;setTimeout(()=>toast('Поки тебе не було, накрапало '+uah(gain)),900);}}
@@ -42,15 +42,16 @@ async function wipe(fn){const w=$('#wipe');w.classList.remove('go');void w.offse
 
 /* ---------- верхня плашка ---------- */
 const HEROES={};
-const heroSvg=()=>{const k=tier(S)+':'+!!S.owned.partner;if(!HEROES[k])HEROES[k]=char(tier(S));return HEROES[k];};
+const heroKey=()=>tier(S)+':'+!!S.owned.partner+':'+[S.look.hat,S.look.eyes,S.look.coat].join();
+const heroSvg=()=>{const k=heroKey();if(!HEROES[k])HEROES[k]=char(tier(S));return HEROES[k];};
 let shownCash=0,topKey='';
 function drawTop(){
   $('#top').innerHTML=`<button class="av" id="av" aria-label="Життя">${heroSvg()}</button><div><div class="rank">${TIERS[tier(S)]}</div><div class="cash"><span id="cash"></span><small id="inc"></small></div><div class="res">${['str','know','net'].map(k=>`<span title="${RES.find(r=>r.k===k).n}">${rico(k)}<i id="r-${k}" style="font-style:normal"></i></span>`).join('')}</div></div><button class="rnd" id="gear" aria-label="Налаштування"><svg viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="15.500" cy="7" r="2.800" fill="#ffc21a" stroke="currentColor" stroke-width="2.500"/><circle cx="8.500" cy="17" r="2.800" fill="#ffc21a" stroke="currentColor" stroke-width="2.500"/></svg></button>`;
-  $('#gear').onclick=settings;$('#av').onclick=()=>go('life');topKey=tier(S)+':'+!!S.owned.partner;
+  $('#gear').onclick=settings;$('#av').onclick=()=>go('life');topKey=heroKey();
 }
 function tickTop(){
   shownCash+=(S.cash-shownCash)*.35;if(Math.abs(S.cash-shownCash)<Math.max(1,S.cash*.002))shownCash=S.cash;
-  if(topKey!==tier(S)+':'+!!S.owned.partner)drawTop();
+  if(topKey!==heroKey())drawTop();
   if(document.body.dataset.screen==='game'){const g=$('#gcash');const t=uah(shownCash);if(g._t!==t){g._t=t;g.innerHTML=ico(SPR.t0)+t;}return;}
   $('#cash').textContent=uah(shownCash);const b=incomeBase(S),i=$('#inc');i.textContent=b?'+'+fmt(income(S))+'/с':'';i.className=S.weakFor>0?'bad':'';$('.cash').classList.toggle('long',$('#cash').textContent.length+i.textContent.length>18);
   for(const k of['str','know','net'])$('#r-'+k).textContent=fmt(S[k]);
@@ -63,7 +64,7 @@ const TABS=[['map','Шлях',`<svg viewBox="0 0 100 100"><path d="M50 94 Q18 58
  ['ups','Команда',`<svg viewBox="0 0 100 100"><path d="M50 8 L88 48 H66 V90 H34 V48 H12Z" fill="#4cc36b" ${st(7)}/></svg>`],
  ['ach','Трофеї',`<svg viewBox="0 0 100 100"><path d="M26 12 H74 V40 Q74 62 50 64 Q26 62 26 40Z" fill="#ffc21a" ${st(7)}/><path d="M26 20 H10 Q10 44 28 46 M74 20 H90 Q90 44 72 46" fill="none" ${st(6)}/><path d="M50 64 V80 M30 90 H70" ${st(9)}/></svg>`]];
 function drawNav(){
-  const q=questBadge(),l=ITEMS.filter(i=>!S.owned[i.id]&&tierOpen(S,i.tier)&&afford(S,i.cost)).length,u=UPS.filter(x=>up(S,x.id)<x.max&&S.cash>=x.cost(up(S,x.id))).length,cur=document.body.dataset.screen;
+  const q=questBadge(),l=ITEMS.filter(i=>!S.owned[i.id]&&tierOpen(S,i.tier)&&afford(S,i.cost)).length+(newLooks().length?1:0),u=UPS.filter(x=>up(S,x.id)<x.max&&S.cash>=x.cost(up(S,x.id))).length,cur=document.body.dataset.screen;
   const html=TABS.map(([k,n,svg])=>{const d={quests:q,life:l,ups:u}[k]||0;return `<button data-go="${k}" aria-selected="${cur===k}">${ico(svg)}${n}${d?`<span class="dot">${d}</span>`:''}</button>`;}).join('');
   const el=$('#nav');if(el._h!==html){el._h=html;el.innerHTML=html;}
 }
@@ -77,7 +78,7 @@ let mapKey='';const scUrl={};
 const sceneImg=ch=>scUrl[ch]||(scUrl[ch]=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(scenery(ch).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="860" '));}));
 async function paint(c,ch,dim){const im=await sceneImg(ch);if(!im)return;const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);if(dim){g.fillStyle='rgba(44,22,82,.68)';g.fillRect(0,0,c.width,c.height);}}
 function drawMap(){
-  const cur=Math.min(S.level,LAST),key=S.level+':'+JSON.stringify(S.stars)+JSON.stringify(S.chest)+tier(S)+!!S.owned.partner;
+  const cur=Math.min(S.level,LAST),key=S.level+':'+JSON.stringify(S.stars)+JSON.stringify(S.chest)+heroKey();
   playbar();if(key===mapKey)return;mapKey=key;
   let h='';
   for(let ch=1;ch<=NCH;ch++){
@@ -397,20 +398,52 @@ $('#s-quests').addEventListener('click',async e=>{
 });
 
 /* ---------- життя ---------- */
+/* двір: прокручується вбік, над купленим збирається виручка */
+const yardZones=()=>Math.min(7,Math.max(1,tier(S),...ITEMS.filter(i=>tierOpen(S,i.tier)).map(i=>i.tier)));
+const tills=()=>{const now=Date.now();return ITEMS.map(i=>{if(S.owned[i.id]&&!S.till[i.id])S.till[i.id]=now-90e3;return [i,tillOf(S,i,now)];}).filter(x=>x[1]>0);};
+function yardHtml(){
+  const z=yardZones();return `<div class="card yardc"><div class="yardw" id="yard"><div style="position:relative;width:${z*YW*.92}px;height:${YH*.92}px">${yardSvg(S,z)}<div id="bubs"></div></div></div><div class="yardb"><button class="btn sm" id="take"></button><button class="btn sm ghost" id="ward">Гардероб${newLooks().length?`<span class="dot">${newLooks().length}</span>`:''}</button></div></div>`;
+}
+function drawTills(){
+  const b=$('#bubs');if(!b)return;const l=tills(),sum=l.reduce((a,x)=>a+x[1],0),k=l.map(x=>x[0].id).join();
+  if(b._k!==k){b._k=k;b.innerHTML=l.map(([i])=>`<button class="till" data-till="${i.id}" style="left:${YARD.P[i.id][0]*.92}px;top:${YARD.P[i.id][1]*.92}px" aria-label="Забрати виручку: ${i.name}">${ico(SPR.t0)}</button>`).join('');}
+  const t=$('#take');t.disabled=!l.length;t.textContent=l.length?'Забрати '+uah(sum):'Виручка збирається';
+}
+function takeTill(ids){
+  const now=Date.now();let sum=0;for(const i of ITEMS)if(ids.includes(i.id)){const v=tillOf(S,i,now);if(!v)continue;sum+=v;S.till[i.id]=now;const e=$(`[data-till="${i.id}"]`);if(e){const r=e.getBoundingClientRect();if(r.left>-40&&r.left<innerWidth)for(let k=0;k<3;k++)View.fly('t0',r.left+20,r.top+20,$('#cash'),()=>Snd.sfx('coin'),{life:480+k*90,s:30,e:16});}}
+  if(!sum)return;S.cash+=sum;count(S,'till');Snd.sfx('buy');save();drawTills();
+}
+function scrollYard(x,smooth){const y=$('#yard');if(y)y.scrollTo({left:x*.92-y.clientWidth/2,behavior:smooth?'smooth':'auto'});}
+/* гардероб */
+const allLooks=()=>Object.entries(LOOKS).flatMap(([k,l])=>l.map(x=>[k,x]));
+const newLooks=()=>allLooks().filter(([,x])=>lookOpen(S,x)&&!(S.tut.looks||[]).includes(x.id));
+function wardrobe(){
+  Snd.sfx('tap');const fresh_=newLooks().map(([,x])=>x.id);S.tut.looks=allLooks().filter(([,x])=>lookOpen(S,x)).map(([,x])=>x.id);save();
+  const T=Math.max(1,tier(S)),thumb=(k,x)=>`<svg viewBox="${k==='coat'?'42 92 116 104':'40 -8 120 120'}">${char(T===7&&k!=='coat'?6:T,{bare:1,look:x?{[k]:x.id}:{}})}</svg>`;
+  const wp=()=>`<svg viewBox="0 -6 200 230">${char(tier(S),{bare:1})}</svg>`;
+  const rows=()=>Object.entries({hat:'Шапки',eyes:'Окуляри',coat:'Одяг'}).map(([k,n])=>`<b>${n}</b><div class="wrow">${[null].concat(LOOKS[k]).map(x=>{const o=!x||lookOpen(S,x),on=(S.look[k]||'')===(x?x.id:'');return `<button data-k="${k}" data-l="${x?x.id:''}" class="${on?'on':''} ${o?'':'no'}" aria-label="${x?x.n:'Звичайне'}">${thumb(k,x)}${o?(x&&fresh_.includes(x.id)?'<i class="dot">!</i>':''):`<span>${x.w?ico(DAY_ICO)+x.w:ico(SPR.star)+x.s}</span>`}</button>`;}).join('')}</div>`).join('');
+  modal({title:'Гардероб',html:`<div class="wprev eart">${wp()}</div><p id="wn">Нові речі відкриваються за зірки й рівні дня.</p><div class="wrows">${rows()}</div>`,buttons:[{label:'Готово',cls:'pink',fn:()=>{if(document.body.dataset.screen==='life')drawLife();drawNav();checkAch();}}],
+    ready:v=>{v.querySelector('.wrows').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,x=LOOKS[k].find(y=>y.id===b.dataset.l),n=v.querySelector('#wn');
+      if(x&&!lookOpen(S,x)){Snd.sfx('bad');n.textContent=x.n+(x.w?`: пройди рівнів дня ${Math.min(S.week||0,x.w)} з ${x.w}`:`: зірок ${allStars()} з ${x.s}`);return;}
+      S.look[k]=x?x.id:'';Snd.sfx('goal');save();n.textContent=x?x.n:'Як завжди';v.querySelector('.wprev').innerHTML=wp();b.parentNode.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===b));tickTop();};}});
+}
 const costs=c=>Object.entries(c).map(([k,v])=>`<span class="cost ${S[k]<v?'no':''}">${k==='cash'?ico(SPR.cash):rico(k)}${fmt(v)}</span>`).join('');
 function drawLife(){
   const n=ITEMS.filter(i=>S.owned[i.id]).length,cur=Math.min(7,Math.max(1,...ITEMS.filter(i=>tierOpen(S,i.tier)).map(i=>i.tier)));
-  let h=`<div class="hd"><h2>Життя</h2><span>Куплено ${n} з ${ITEMS.length}</span></div>`;
+  const yx=$('#yard')?$('#yard').scrollLeft:-1;
+  let h=`<div class="hd"><h2>Мій двір</h2><span>Куплено ${n} з ${ITEMS.length}</span></div>`+yardHtml();
   const order=[];for(let t=cur;t>=1;t--)order.push(t);for(let t=cur+1;t<=7;t++)order.push(t);
   for(const t of order){const open=tierOpen(S,t);h+=`<div class="hd"><h2 style="font-size:18px">Етап ${t}: ${TIERS[t]}</h2><span>${open?'':(t>6?'Спершу стань мільярдером':'Переможи боса розділу '+(t-1))}</span></div>`;
     if(!open&&t>cur+1)continue;
-    for(const i of ITEMS.filter(x=>x.tier===t)){const has=S.owned[i.id];h+=`<div class="card row ${has?'owned':open?'':'locked'}"><div class="pic">${ITEM_ICO[i.id]}</div><div><div class="r2"><h3>${i.name}</h3><span class="tag">+${fmt(i.inc)} ₴/с</span></div><p>${i.desc}</p></div>${has?'':`<div class="act">${costs(i.cost)}${open?`<button class="btn sm" data-item="${i.id}" ${afford(S,i.cost)?'':'disabled'}>Купити</button>`:''}</div>`}</div>`;}}
-  $('#s-life').innerHTML=h;
+    for(const i of ITEMS.filter(x=>x.tier===t)){const has=S.owned[i.id];h+=`<div class="card row ${has?'owned':open?'':'locked'}" data-card="${i.id}"><div class="pic">${ITEM_ICO[i.id]}</div><div><div class="r2"><h3>${i.name}</h3><span class="tag">+${fmt(i.inc)} ₴/с</span></div><p>${i.desc}</p></div>${has?'':`<div class="act">${costs(i.cost)}${open?`<button class="btn sm" data-item="${i.id}" ${afford(S,i.cost)?'':'disabled'}>Купити</button>`:''}</div>`}</div>`;}}
+  $('#s-life').innerHTML=h;if(yx>=0)$('#yard').scrollLeft=yx;else scrollYard((Math.max(1,tier(S))-.5)*YW);
+  $('#bubs').onclick=e=>{const b=e.target.closest('[data-till]');if(b)takeTill([b.dataset.till]);};$('#take').onclick=()=>takeTill(tills().map(x=>x[0].id));$('#ward').onclick=wardrobe;drawTills();
 }
 $('#s-life').addEventListener('click',async e=>{
+  const y_=e.target.closest('[data-y]');if(y_){const i=ITEMS.find(x=>x.id===y_.dataset.y);if(S.owned[i.id]){hitEl2(y_,'jig');Snd.sfx('tap');toast(i.name+': +'+fmt(i.inc)+' ₴/с');}else{const c=$(`[data-card="${i.id}"]`);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});hitEl2(c,'jig');}}return;}
   const b=e.target.closest('[data-item]');if(!b)return;const i=ITEMS.find(x=>x.id===b.dataset.item);if(!i||S.owned[i.id]||!afford(S,i.cost))return;const t0=tier(S),r=b.getBoundingClientRect();
-  for(const[k,v]of Object.entries(i.cost))S[k]-=v;S.owned[i.id]=1;count(S,'buy');if(i.id==='partner'){S.helpers.wife=Math.max(1,S.helpers.wife||0);if(!S.helper)S.helper='wife';}
-  Snd.sfx('buy');View.burstAt(b,'#ffc21a',26);save();checkAch();const y=$('#s-life').scrollTop;drawLife();$('#s-life').scrollTop=y;drawNav();
+  for(const[k,v]of Object.entries(i.cost))S[k]-=v;S.owned[i.id]=1;S.till[i.id]=Date.now();count(S,'buy');if(i.id==='partner'){S.helpers.wife=Math.max(1,S.helpers.wife||0);if(!S.helper)S.helper='wife';}
+  Snd.sfx('buy');View.burstAt(b,'#ffc21a',26);save();checkAch();drawLife();$('#s-life').scrollTo({top:0,behavior:'smooth'});scrollYard(YARD.P[i.id][0],true);{const g=$(`[data-y="${i.id}"]`);g&&g.classList.add('grow');}drawNav();
   if(tier(S)>t0){View.confetti(130);Snd.sfx('win');await ask({top:`<div class="eart" style="height:220px;overflow:hidden">${char(tier(S))}</div>`,title:TIERS[tier(S)]+'!',body:'Новий етап життя. Подивись, який став!',buttons:[{label:'Красень!',cls:'pink'}]});}else toast(i.name+': тепер твоє');
 });
 
@@ -448,6 +481,7 @@ const ACH=[
  A('mix','Гримуча суміш','25 поєднань спецфішок','БУМ','#ff7a3d',()=>(S.cnt.mix||0)>=25),A('bst','Майстер бустерів','Використай 10 бустерів','10х','#14b8a6',()=>S.stat.boostUsed>=10),A('def','Дах працює','Відбийся від конкурента','ДАХ','#8fb7ff',()=>S.stat.defended>=1),
  A('mmm','Вижив після МММ','Втрать гроші в піраміді','МММ','#e08a14',()=>!!S.flags.mmmLost),A('hon','Чесна людина','Віддай знайдений гаманець','★','#ffc21a',()=>!!S.flags.walletHonest),A('inc','Тисяча на секунду','Дохід ₴1000 за секунду','1т/с','#7fe0d3',()=>incomeBase(S)>=1000),
  A('hot5','На куражі','5 нових рівнів поспіль без поразки','5','#ff7a3d',()=>(S.stat.hot||0)>=5),A('hot12','Не зупинити','12 нових рівнів поспіль','12','#ff7a3d',()=>(S.stat.hot||0)>=12),A('day7','Людина звички','Пройди 7 рівнів дня','7д','#4fd1ff',()=>(S.cnt.day||0)>=7),
+ A('look','Модник','Вдягни шапку, окуляри й обновку','ШИК','#ff8fb0',()=>!!(S.look.hat&&S.look.eyes&&S.look.coat)),A('till','Касир','Забери виручку 30 разів','₴','#4cc36b',()=>(S.cnt.till||0)>=30),
  A('q14','Своя людина','Виконай 14 справ','14','#b8e986',()=>Object.values(S.q).filter(q=>q.s).length>=14),A('q28','Легенда району','Виконай усі справи','40','#b8e986',()=>QUESTS.every(q=>S.q[q.id]&&S.q[q.id].s)),A('all','Усе куплено','Купи все в «Житті»','ВСЕ','#ffc21a',()=>ITEMS.every(i=>S.owned[i.id]))
 ];
 function checkAch(){for(const a of ACH){if(S.ach[a.id]||!a.test())continue;S.ach[a.id]=1;const c=Math.round(reward(Math.min(S.level,LAST))*.3);S.cash+=c;toast('Трофей: '+a.name+' (+'+uah(c)+')');Snd.sfx('goal');save();}}
@@ -466,8 +500,8 @@ document.addEventListener('click',e=>{
   else if(c){const ch=+c.dataset.chest,i=chestReady(S,ch);if(i<0){toast('Збирай зірки цього розділу, щоб відкрити скриню');return;}const r=openChest(S,ch,i);save();View.confetti(80);Snd.sfx('win');mapKey='';drawMap();modal({top:`<div style="width:130px;margin:auto">${CHEST}</div>`,title:'Скриня розділу',chips:chip(SPR.cash,'+'+uah(r.cash))+r.b.map(b=>chip(BOOST_ICO[b],'+1')).join(''),buttons:[{label:'Забрати'}]});}
 });
 let lastT=Date.now(),saveT=0;
-setInterval(()=>{const n=Date.now(),dt=Math.min((n-lastT)/1000,5);lastT=n;S.cash+=income(S)*dt;saveT+=dt;tickTop();if(saveT>4){saveT=0;checkAch();if(syncDaily(S,new Date())&&document.body.dataset.screen==='map')playbar();if(!G.busy)save();if(document.body.dataset.screen!=='game')drawNav();}},120);
-addEventListener('resize',()=>{if(document.body.dataset.screen==='game')View.resize();});
+setInterval(()=>{const n=Date.now(),dt=Math.min((n-lastT)/1000,5);lastT=n;S.cash+=income(S)*dt;saveT+=dt;tickTop();if(saveT>4){saveT=0;checkAch();if(syncDaily(S,new Date())&&document.body.dataset.screen==='map')playbar();if(!G.busy)save();if(document.body.dataset.screen!=='game')drawNav();if(document.body.dataset.screen==='life')drawTills();}},120);
+addEventListener('resize',()=>{View.fxSize();if(document.body.dataset.screen==='game')View.resize();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 async function start(snap){
   let old=false;try{old=load(snap);}catch(e){S=fresh();}
