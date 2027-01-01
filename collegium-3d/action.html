@@ -1645,7 +1645,7 @@ function journal(){
  if(!room&&!p.below)entries.push([(p.watchWon?'✓ ':'')+'Варта брами · 3 хвилі',watchCard]);
  if(!room&&!p.below&&p.stormWon&&p.duelWon)entries.push([(p.thunderWon?'✓ ':'')+'Громовий лицар',thunderCard]);
  if(!room&&!p.below&&p.watchWon)entries.push([(p.stormWon?'✓ ':'')+'Грозова варта',stormCard]);
- if(!room&&!p.below&&p.vault.prize)entries.push([(p.bellBest!=null?'✓ ':'')+'Хід маятників',bellTrialCard]);
+ if(!room&&!p.below&&p.vault.prize)entries.push([(p.bellBest===0?'✓ ':'')+'Хід маятників'+(p.bellBest>0?' · рекорд '+p.bellBest:''),bellTrialCard]);
  if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
  if(canRelay(p)&&!room&&!p.below&&!memoryTrip)entries.push([(p.relayWon?'✓ ':'')+'Три випробування Гордія',relayCard]);
  if(p.vault.prize&&!room&&!p.below)entries.push([(p.mirrorWon?'✓ ':'')+'Скляний князь · зала дзеркал',mirrorCard]);
@@ -1824,7 +1824,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=145;
+const gameVersion=146;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -5429,7 +5429,11 @@ function interact(){
  if(p.below)return vaultUse(a);
  if(a===stairs){
   if(!p.talk)return tell('Спершу поговори з персонажем біля входу');
-  if(p.vault.prize)return mirrorCard();
+  if(p.vault.prize)return modal('Роздоріжжя під Колегією','Праворуч за склом палають три вогні. Ліворуч ланцюги скриплять у такт ударам дзвонів.<br><br>У випробуваннях ти збережеш здоров’я й зілля.',[
+   [(p.mirrorWon?'✓ ':'')+'Скляний князь · бій',mirrorCard],
+   [(p.bellBest===0?'✓ ':'')+'Хід маятників · спритність',bellTrialCard],
+   ['До гри',resume]
+  ]);
   return modal('Підземелля · Дві чаші','Під плитами чути кроки. Запали дві чаші, здолай вартового і дістань Серце вітру зі скрині. Коли в нього лишиться половина здоров’я, перестрибни вогняну хвилю за блакитною підказкою. Нагорода — бойове вміння «Подих вітру», 30 монет і +5 до удару. Люк позаду поверне тебе на поверхню.',[['Спуститися',()=>changeDepth(true)],['Залишитися',resume]])
  }
  if(a===npc){
@@ -5498,6 +5502,7 @@ function milestones(){
  ['Лист без адреси',Math.min(p.post||0,3),3,'Від другого розділу поговори з наставником і знайди конверт на мапі біля входу. Віднеси лист Луці, потім Корнію.'+postEnding(),p.i&&!(p.post>=3)?['Показати шлях',()=>{mapPin=null;p.track='post';if(!save())return menuAfterError();resume();guideTo(postRoute()[0])}]:null],
  ['Крила ластівки',Number(!!p.jumpBest)+Number(p.jumpBest===4),2,'Спочатку пройди «Стежку над двором». Для другої відзнаки подолай її за чотири стрибки.'+(p.jumpBest?'<br>Найменше стрибків · '+p.jumpBest:''),['До стежки',jumpCard]],
  ['Поперечний вітер',Number(p.lessons.includes(8))+Number(!!p.windBest),2,'Пройди стрільбище Яреми, а тоді влуч п’ять разів за вісім пострілів із бічним вітром.',p.lessons.includes(8)?['До випробування',windTrialCard]:['На стрільбище',()=>lessonCard(8)]],
+ ['Хід маятників',Number(p.bellBest!=null)+Number(p.bellBest===0),2,'Здобудь Серце вітру зі скрині й повернись до люка. Пройди всі три кола. Для другої відзнаки уникни всіх ударів.'+(p.bellBest!=null?'<br>Найменше ударів · '+p.bellBest:''),p.vault.prize?['До маятників',bellTrialCard]:null],
  ['Багряна гроза',[p.duelWon,p.mirrorWon,p.thunderWon,p.relayWon].filter(Boolean).length,4,'Здолай Дзвінкого лицаря, Скляного князя й Громового лицаря. Потім переможи всіх трьох за одну серію.'+(challenge?'':'<br>Забери Серце вітру в підземеллі.'),challenge]
  ];
  const rows=journey.map(([title,n,total,clue,action])=>[(n===total?'✓ ':'')+title+' · '+n+'/'+total,()=>modal(title,clue+'<br><br>Виконано · '+n+'/'+total,[...(outside&&action?[action]:[]),['Назад',milestones],['До гри',resume]])]);
