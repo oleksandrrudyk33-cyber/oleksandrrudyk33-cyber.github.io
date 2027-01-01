@@ -46,7 +46,7 @@ const STAGES = [
   { n: 'Лоханський', d: 'Тут крутять вири. Тримайтеся від них збоку.', L: 215, led: 3, drop: 1.05 },
   { n: 'Дзвонецький', d: 'Чути, як вода дзвенить об камінь.', L: 220, led: 4, drop: 1.1 },
   { n: 'Ненаситець', d: 'Найгрізніший, Дід. Блискавка б’є туди, де світиться коло.', L: 300, led: 9, drop: 1.6 },
-  { n: 'Вовнизький', d: 'Онук Ненаситця. Після грози ліг туман.', L: 220, led: 4, drop: 1.25 },
+  { n: 'Вовнизький', d: 'Після грози ліг туман. У глибині чатує сом-велетень.', L: 220, led: 4, drop: 1.25 },
   { n: 'Будилівський', d: 'Хто задрімав, того він розбудить. Упоперек ходять плоти.', L: 230, led: 5, drop: 1.2 },
   { n: 'Лишній', d: 'З берега летять стріли. Тікайте з червоних кіл.', L: 220, led: 4, drop: 1.1 },
   { n: 'Вільний', d: 'Останній поріг. За ним Хортиця.', L: 260, led: 7, drop: 1.4 }
@@ -143,18 +143,20 @@ function build(seed) {
   const clear = (q, o, ds, r) => !ents.some(e => e.k !== 'coin' && Math.abs(e.s - q) < ds && Math.abs(e.o - o) < r + (e.r || 0));
   const spot = (g, ds, r, off) => { for (let n = 0; n < 24; n++) { const q = r2(g.s1 + 16, g.s2 - 14), o = clamp(pathAt(q) + off(), -hw(q) + 3, hw(q) - 3); if (clear(q, o, ds, r) && ledges.every(l => Math.abs(l.s - q) > 6)) return [q, o]; } return null; }, r2 = (a, b) => a + R() * (b - a);
   STAGES.forEach((g, i) => {
-    const n = [0, 0, 0, 0, 5, 0, 0, 3, 5][i] + (i > 3 ? lap : 0), sub = i === 4 ? 'bolt' : 'arrow';
+    const n = [0, 0, 0, 0, 5, 4, 0, 3, 5][i] + (i > 3 ? lap : 0), sub = i === 4 ? 'bolt' : i === 5 ? 'som' : 'arrow';
     for (let j = 0; j < n; j++) for (let t = 0; t < 12; t++) { const q = g.s1 + 14 + (g.L - 30) * (j + r2(.05, .95)) / n, o = clamp(pathAt(q) + r2(-1.2, 1.2), -hw(q) + 3, hw(q) - 3); if (ledges.some(l => Math.abs(l.s - q) < 6.5) || ents.some(e => e.k === 'whirl' && Math.abs(e.s - q) < 9 && Math.abs(e.o - o) < 9)) continue; ents = ents.filter(e => !((e.k === 'rock' || e.k === 'log') && Math.abs(e.s - q) < 5 + e.r && Math.abs(e.o - o) < 6.2 + e.r)); add('strike', q, o, 2.5, { sub }); break; }
     for (let j = 0; j < [0, 0, 0, 1, 0, 2, 4, 2, 2][i]; j++) for (let t = 0; t < 30; t++) { const q = r2(g.s1 + 14, g.s2 - 14); if (ents.some(e => e.k !== 'coin' && Math.abs(e.s - q) < 7 && Math.abs(e.o) < 8 + e.r)) continue; add('raft', q, 0, 2.1, { A: r2(4.5, 6.5), w: r2(.75, 1.05) * (R() < .5 ? -1 : 1), ph: R() * TAU }); break; }
     const a = spot(g, 6, 2.2, () => (R() < .5 ? -1 : 1) * r2(3, 5.5)); if (a) add('man', a[0], a[1], .9);
     if ([2, 4, 6, 8].includes(i)) { const b = spot(g, 4, 1.4, () => r2(-1.5, 1.5)); if (b) add('charm', b[0], b[1], 1); }
     if ([1, 3, 5, 7].includes(i)) { const b = spot(g, 4, 1.4, () => r2(-1.5, 1.5)); if (b) add('kobza', b[0], b[1], 1); }
   });
+  // скарб кожного порога лежить осторонь спокійного шляху
+  STAGES.forEach((g, i) => { for (let t = 0; t < 60; t++) { const q = r2(g.s1 + g.L * .25, g.s1 + g.L * .85), o = pathAt(q) + (R() < .5 ? -1 : 1) * r2(4.6, 7); if (Math.abs(o) > hw(q) - 3 || (t < 50 && !clear(q, o, 4.5, 1.5)) || ledges.some(l => Math.abs(l.s - q) < 5)) continue; if (t >= 50) ents = ents.filter(e => !(['rock', 'log'].includes(e.k) && Math.abs(e.s - q) < 4 + e.r && Math.abs(e.o - o) < 2 + e.r)); add('find', q, o, 1, { i }); break; } });
   ents.sort((a, b) => a.s - b.s);
 }
 
 /* ---------- збереження, верф і накази ---------- */
-const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], seas: 0, gfx: 0, lv: -1, day: '', dayBest: 0, runs: 0, wins: 0, hint: 0 };
+const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], hel: 0, hels: [0], finds: [], seas: 0, gfx: 0, lv: -1, day: '', dayBest: 0, runs: 0, wins: 0, hint: 0 };
 try { const o = JSON.parse(localStorage.getItem('porohy-save') || 'null'); if (o && o.v === 1) { const up = Object.assign({}, save.up, o.up); Object.assign(save, o); save.up = up; while (save.stars.length < 10) save.stars.push(0); } } catch (e) { }
 const persist = () => { try { localStorage.setItem('porohy-save', JSON.stringify(save)); } catch (e) { } };
 const UP = [
@@ -164,6 +166,25 @@ const UP = [
   { k: 'luck', n: 'Сак для дукатів', d: l => l ? `Дістає на ${l * 20}% далі` : 'Дукати ловляться здалеку', c: [60, 150, 300, 500] },
   { k: 'tar', n: 'Вправні смолярі', d: l => l ? `Після удару ${(1.7 + .5 * l).toFixed(1).replace('.', ',')} с захисту` : 'Довший захист після удару', c: [120, 300, 600] },
   { k: 'gun', n: 'Влучний фальконет', d: l => l ? `Б’є галеру на ${l * 20}% частіше` : 'Частіше б’є по галері', c: [150, 350, 700] }
+];
+// стернові: хист змінює похід
+const HELS = [
+  { n: 'Лоцман', c: 0, d: 'Раз за похід рятує човен від останнього удару', a: [0xb3203a, 0x2f4a7c] },
+  { n: 'Кобзар', c: 300, d: 'Кобза дзвенить удвічі довше, дукати дістає здалеку', a: [0xf3ecdc, 0x7a2a8c] },
+  { n: 'Пушкар', c: 500, d: 'Фальконет сам трощить каміння просто по носу', a: [0x3f6a4a, 0x2a2220] },
+  { n: 'Характерник', c: 800, d: 'Після удару оберіг береже ще дві секунди, а знайдений діє довше', a: [0x2b2733, 0xc9c2b4] }
+];
+// скарби порогів: назва й правдива дрібниця про пороги або чайку
+const FINDS = [
+  ['Ядро з Кодака', 'Фортецю Кодак збудували 1635 року. Того ж серпня її взяли козаки Сулими.'],
+  ['Лоцманська бляха', 'Біля Кодака жили лоцмани. Вони проводили судна крізь пороги під час повені.'],
+  ['Грецька амфора', 'Порогами йшов шлях із варягів у греки.'],
+  ['Візантійська монета', 'Імператор Костянтин Багрянородний записав назви семи порогів ще в X столітті.'],
+  ['Меч дружинника', 'За легендою, на цьому порозі загинув князь Святослав.'],
+  ['Мідний казан', 'Пороги тяглися майже на 90 кілометрів, аж до Запоріжжя.'],
+  ['Очеретяна в’язка', 'Очерет уздовж бортів беріг чайку від куль і не давав їй потонути.'],
+  ['Малий фальконет', 'Чайка брала до шести таких гармат і пів сотні козаків.'],
+  ['Лоцманський ліхтар', '1932 року пороги сховала вода Дніпрогесу.']
 ];
 // барви: поле прапора, облямівка, зоря, смуга на борту
 const LOOKS = [
@@ -184,9 +205,12 @@ const QUESTS = [
   { t: 'Пройдіть Ненаситець без жодного удару', k: 'did', n: 1, r: 260, one: 1 }, { t: 'Зберіть 300 дукатів за похід', k: 'coin', n: 300, r: 220, one: 1 }, { t: 'Пройдіть 6 порогів без ударів за похід', k: 'clean', n: 6, r: 260, one: 1 },
   { t: 'Пройдіть упритул 30 разів за похід', k: 'near', n: 30, r: 260, one: 1 }, { t: 'Зберіть 20 зірок на порогах', k: 'stars', n: 20, r: 350, one: 1 }, { t: 'Допливіть до Хортиці двічі поспіль', k: 'win', n: 2, r: 500, one: 1 }, { t: 'Зберіть 27 зірок на порогах', k: 'stars', n: 27, r: 1000, one: 1 },
   { t: 'Врятуйте козака з води', k: 'man', n: 1, r: 50, one: 1 }, { t: 'Розбийте 6 каменів під захистом оберега', k: 'smash', n: 6, r: 120 }, { t: 'Врятуйте 5 козаків за похід', k: 'man', n: 5, r: 200, one: 1 }, { t: 'Ухиліться від 10 стріл і блискавок', k: 'dodge', n: 10, r: 150 }, { t: 'Врятуйте 30 козаків за всі походи', k: 'man', n: 30, r: 300 }, { t: 'Розбийте 12 каменів за похід', k: 'smash', n: 12, r: 250, one: 1 },
-  { t: 'Потопіть турецьку галеру', k: 'boss', n: 1, r: 500, one: 1 }, { t: 'Потопіть галеру без жодного удару', k: 'bossclean', n: 1, r: 700, one: 1 }
+  { t: 'Потопіть турецьку галеру', k: 'boss', n: 1, r: 500, one: 1 }, { t: 'Потопіть галеру без жодного удару', k: 'bossclean', n: 1, r: 700, one: 1 },
+  { t: 'Знайдіть скарб порога', k: 'find', n: 1, r: 80 },
+  { t: 'Ухиліться від сома-велетня 3 рази', k: 'som', n: 3, r: 120 },
+  { t: 'Підніміть 5 скарбів за похід', k: 'find', n: 5, r: 260, one: 1 }
 ];
-const QORD = [0, 1, 2, 3, 25, 4, 5, 6, 7, 8, 26, 9, 10, 11, 12, 27, 13, 14, 28, 15, 16, 17, 18, 19, 20, 31, 29, 21, 22, 30, 32, 23, 24];
+const QORD = [0, 1, 2, 33, 3, 25, 4, 5, 6, 7, 8, 26, 9, 10, 11, 12, 34, 27, 13, 35, 14, 28, 15, 16, 17, 18, 19, 20, 31, 29, 21, 22, 30, 32, 23, 24];
 const starSum = () => save.stars.reduce((a, b) => a + b, 0);
 let run = {};
 const qVal = i => { const q = QUESTS[i]; return Math.min(q.n, save.qp[i] === -1 ? q.n : q.k === 'stars' ? starSum() : q.one ? run[q.k] || 0 : save.qp[i] || 0); };
@@ -536,7 +560,7 @@ const crew = [], oars = [];
   const oarG = model([[Cyl(.035, .045, 3, 5), 0xb98d5b, TR(1.05, 0, 0, 0, 0, PI / 2)], [Box(.7, .035, .24), 0xd3a970, TR(2.75, 0, 0)]]);
   for (let i = 0; i < 10; i++) { const t = -.5 + (i >> 1) * .235, sd = i & 1 ? 1 : -1, c = new T.Mesh(cossack(...look[i]), M); c.position.set(sd * beam(t) * .47, .38, t * 3.7 + .1); c.castShadow = true; hullG.add(c); crew.push(c); const o = new T.Mesh(oarG, M), g = new T.Group(); g.position.set(sd * (beam(t) * .8), .78, t * 3.7 - .3); if (sd < 0) g.rotation.y = PI; g.add(o); o.castShadow = true; hullG.add(g); oars.push({ o, sd }); }
 }
-const helm = new T.Mesh(cossack(0xb3203a, 0x2f4a7c), M); helm.position.set(0, .72, 2.75); helm.scale.setScalar(1.22); helm.castShadow = true; hullG.add(helm);
+const helmG = HELS.map(h => cossack(...h.a)), helm = new T.Mesh(helmG[0], M); helm.position.set(0, .72, 2.75); helm.scale.setScalar(1.22); helm.castShadow = true; hullG.add(helm);
 const rudder = new T.Mesh(model([[Cyl(.045, .05, 3, 5), 0xb98d5b, TR(0, -.35, .95, -1.15)], [Box(.05, .3, .75), 0xd3a970, TR(0, -.98, 2.35, .42)]]), M); rudder.position.set(0, 1.25, 2.9); hullG.add(rudder);
 const flagK = []; const flag = (() => { const g = new T.PlaneGeometry(2.1, .95, 28, 14).toNonIndexed(), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, e = Math.abs(y) > .39 || x < -.96, an = Math.atan2(y, x + .2), st = Math.hypot(x + .2, y) < .17 + .1 * Math.max(0, Math.cos(an * 8)); for (let k = 0; k < 3; k++) { c.push(1, 1, 1); flagK.push(e ? 1 : st ? 2 : 0); } } for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 1.05; if (x > 1.9) p.setX(i, x - (.38 - Math.abs(p.getY(i)) * .8)); else p.setX(i, x); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const m = new T.Mesh(g, wmat({ side: T.DoubleSide, flatShading: true }, 'transformed.z+=sin(position.x*3.4-uT*8.)*.16*position.x; transformed.y+=sin(position.x*2.2-uT*6.)*.06*position.x-position.x*.06;')); m.position.set(0, 3.55, -.75); m.rotation.y = -1.0; m.castShadow = true; hullG.add(m); return m; })();
 
@@ -568,6 +592,14 @@ const gal = new T.Group(), galIn = new T.Group(); gal.add(galIn); gal.visible = 
   const fl = new T.Mesh((() => { const g = new T.PlaneGeometry(2.4, 1.3, 12, 6).toNonIndexed(), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, r = Math.hypot(x, y), k = r < .45 && Math.hypot(x - .17, y) > .33; for (let z = 0; z < 3; z++) c.push(...rgb(k ? 0xfff0c8 : 0x1f7a52)); } for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + 1.2); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; })(), wmat({ side: T.DoubleSide }, 'transformed.z+=sin(position.x*2.8-uT*7.)*.18*position.x;')); fl.position.set(0, 10.2, 2.2); fl.rotation.y = -.5; galIn.add(fl);
 }
 const balls = pool(model([[Ball(.42, 1), 0x24252a, null, .03]]), M, 24), powders = pool(model([[new T.CylinderGeometry(.55, .55, 1.25, 10, 1), 0xa8243a, null, .08], [Cyl(.62, .62, .46, 10), 0xa8243a, null, .08], [Cyl(.63, .63, .1, 10), 0xe8b53c, TR(0, .3, 0)], [Cyl(.63, .63, .1, 10), 0xe8b53c, TR(0, -.3, 0)], [Cyl(.05, .05, .5, 4), 0xf3ecdc, TR(0, .85, 0, .2)], [Ball(.13, 0), 0xffb03a, TR(.02, 1.1, .06), 0]]), wmat({ emissive: 0x3a0c08 }), 3);
+
+/* скриня зі скарбом і сом-велетень */
+const chests = pool(model([[Box(1.3, .7, .85), 0x7a4a2a, null, .08], [new T.CylinderGeometry(.43, .43, 1.3, 9, 1, false, 0, PI), 0x8a5632, TR(0, .35, 0, 0, 0, PI / 2), .08], [Box(.1, .74, .9), 0xffcf5a, TR(-.42, 0, 0), 0], [Box(.1, .74, .9), 0xffcf5a, TR(.42, 0, 0), 0], [Box(.26, .3, .1), 0xffe9a0, TR(0, .28, .46), 0]]), wmat({ emissive: 0x4a2c08 }), 3, false);
+const somM = new T.Mesh(model([
+  [Ball(1, 2), (x, y, z, i) => y < -.25 ? [.82, .8, .7] : mixc(rgb(0x3f4a44), rgb(0x2a3336), hash(i, 2)), TR(0, 0, 0, 0, 0, 0, 1.05, .92, 2.9), .08], [Ball(1, 2), (x, y, z, i) => y < -.2 ? [.86, .82, .72] : mixc(rgb(0x46524b), rgb(0x303a3a), hash(i, 2)), TR(0, .02, -2.1, 0, 0, 0, 1.25, .78, 1.15), .08],
+  [Box(1.9, .16, .5), 0x8c2f38, TR(0, -.18, -3.06), 0], [Cone(.75, 2.2, 5), 0x2f3a3b, TR(0, 0, 3.3, PI / 2, 0, 0, .5, 1, 1.25)], [Cone(1, 1.5, 4), 0x38464a, TR(0, 0, 4.3, -PI / 2, 0, 0, .16, 1, 1.35)], [Cone(.5, 1, 4), 0x38464a, TR(0, .95, -.3, .5, 0, 0, .2, 1, 1)],
+  ...[-1, 1].flatMap(d => [[Cyl(.03, .08, 2.6, 4), 0x59655c, TR(d * 1.75, .1, -2.9, 0, d * .35, d * -1.35)], [Ball(.17, 1), 0xffd35a, TR(d * .82, .42, -2.75), 0], [Ball(.08, 0), 0x101010, TR(d * .87, .45, -2.9), 0], [Cone(.5, 1.1, 4), 0x38464a, TR(d * 1.25, -.2, -.9, .4, 0, d * 1.9, 1, 1, .25)]])
+]), MD); somM.frustumCulled = false; somM.visible = false; somM.castShadow = false; scene.add(somM); let som = null;
 
 /* птахи */
 const birds = pool((() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, -.42, .07, 0, .3, -.07, 0, .3, 0, .02, -.22, 1.5, 0, .12, .06, .02, .1, 0, .02, -.22, -.06, .02, .1, -1.5, 0, .12], 3)); g.setAttribute('color', new T.Float32BufferAttribute(new Array(27).fill(.97), 3)); g.computeVertexNormals(); return g; })(), wmat({ side: T.DoubleSide, emissive: 0x333333 }, `
@@ -665,12 +697,12 @@ function hud() {
   once('score', Math.round(G.score), v => ui.score.textContent = fmt(v)); once('combo', G.combo, v => { ui.combo.textContent = '×' + v; ui.combo.classList.toggle('on', v > 1); });
   once('hull', G.hull + G.max * 10, () => { const v = G.hull; [...ui.hull.children].forEach((e, i) => { e.className = i < v ? '' : 'lost'; e.hidden = i >= Math.max(G.max, v); }); ui.hull.setAttribute('aria-label', 'Міцність човна: ' + v); }); 
   once('pw', Math.round(G.pw * 50), v => ui.pw.style.transform = `scaleX(${v / 50})`);
-  once('buff', G.ch > 0 ? 'c' + Math.ceil(G.ch * 8) : G.kb > 0 ? 'k' + Math.ceil(G.kb * 8) : '', v => { const b = $('buff'); b.className = v ? 'on ' + v[0] : ''; if (v) { b.firstChild.textContent = v[0] === 'c' ? 'Оберіг' : 'Кобза'; b.lastChild.style.transform = `scaleX(${v[0] === 'c' ? G.ch / 7 : G.kb / 9})`; } });
+  once('buff', G.ch > 0 ? 'c' + Math.ceil(G.ch * 8) : G.kb > 0 ? 'k' + Math.ceil(G.kb * 8) : '', v => { const b = $('buff'); b.className = v ? 'on ' + v[0] : ''; if (v) { b.firstChild.textContent = v[0] === 'c' ? 'Оберіг' : 'Кобза'; b.lastChild.style.transform = `scaleX(${v[0] === 'c' ? G.ch / G.chM : G.kb / G.kbM})`; } });
   once('boss', B && !B.dead ? B.hp + ':' + B.max : '', v => { $('boss').className = v ? 'on' : ''; ui.beads.style.visibility = v ? 'hidden' : ''; if (v) $('boss').lastChild.style.setProperty('--k', Math.max(0, B.hp / B.max)); });
   const i = clamp(G.stage, 0, 8), g = STAGES[i], k = clamp((G.s - g.s0) / (g.s2 - g.s0)); once('bead', i + ':' + Math.round(k * 30), () => [...ui.beads.children].forEach((e, j) => { e.style.setProperty('--k', j < i ? 1 : j > i ? 0 : k); e.className = j === i ? 'now' : ''; }));
 }
 let cardTm = 0, wakeOk = false;
-function card(n, d) { ui.cn.textContent = n; ui.cd.textContent = d; ui.card.classList.remove('show'); void ui.card.offsetWidth; ui.card.classList.add('show'); clearTimeout(cardTm); cardTm = setTimeout(() => ui.card.classList.remove('show'), 3600); }
+function card(n, d, ms = 3600) { ui.cn.textContent = n; ui.cd.textContent = d; ui.card.classList.remove('show'); void ui.card.offsetWidth; ui.card.classList.add('show'); clearTimeout(cardTm); cardTm = setTimeout(() => ui.card.classList.remove('show'), ms); }
 function show(m) { G.mode = m; if (m !== 'play' && !save.gfx) shade(LV[save.lv][1]); if (m === 'pause') $('fps').textContent = smooth(); if (wakeOk) keepAwake(m === 'play'); document.body.dataset.mode = m; ui.title.hidden = m !== 'title'; ui.over.hidden = m !== 'over' && m !== 'win'; ui.pause.hidden = m !== 'pause'; ui.hud.hidden = m !== 'play' && m !== 'pause'; }
 function setSeason(k) { k = Math.min(k, 2); const c = [[1, 1, 1], [2.05, 1.08, .55], [1.9, 1.5, 2.3]][k], r = [[1, 1, 1], [1.04, .98, .92], [1.3, 1.36, 1.45]][k]; U.uLeaf.value.set(...c); U.uSnow.value = k === 2 ? 1 : 0; MR.color.setRGB(...r); if (k !== season) { season = k; for (const l of landGeo) l.c = null; } }
 let stageCoins = [];
@@ -684,7 +716,7 @@ function start(stage = 0, keep = false, day = false) {
   if (!keep) lap = day ? [...today()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 3 & 1 : Math.min(save.seas, 2); setSeason(lap); build(20 + lap * 7 + (keep ? 0 : day ? 9000 + ([...today()].reduce((a, c) => a * 33 + c.charCodeAt(0) | 0, 5) >>> 1) % 90000 : Math.floor(Math.random() * 5000)));
   const gs = stage === 9; if (gs) stage = 8; B = null; gal.visible = false; shots.length = 0; G.ks = gs; const s = gs ? END - 12 : stage ? STAGES[stage].s0 - 6 : 8;
   if (!keep) run = {}; save.runs++; stageCoins = STAGES.map(g => ents.filter(e => e.k === 'coin' && e.s >= g.s0 && e.s < g.s2).length); G.max = 4 + save.up.hull;
-  Object.assign(G, { ch: 0, kb: 0, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
+  som = null; gshots.length = 0; Object.assign(G, { saved: 0, gt: 2, ch: 0, kb: 0, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
   if (!keep) Object.assign(G, { score: 0, coins: 0, near: 0, hits: 0 });
   inp.ax = 0; inp.pid = null; trail.length = 0; camI = 0; for (const l of landGeo) l.c = null; warm = true; updLand(s); warm = false; fortC = null; for (const p of parts) p.l = 0; show('play');
 }
@@ -700,9 +732,9 @@ function finish(win) {
   show(win ? 'win' : 'over');
 }
 function hurt(x, y, z, why) {
-  if (G.ch > 0 || G.inv > 0 || G.mode !== 'play') return; G.hull--; G.hits++; G.sh++; G.inv = 1.7 + .5 * save.up.tar; G.combo = 1; G.shake = 1; G.slow = 1; snd.hit(); splash(x, y + .3, z, 34, 8); for (let i = 0; i < 14; i++) spark(x, y + .8, z, rnd(5), rnd(3, 9), rnd(5), rnd(.7, 1.3), rnd(.1, .24), [.55, .38, .24], 1, 16);
+  if (G.ch > 0 || G.inv > 0 || G.mode !== 'play') return; const sv = G.hull <= 1 && save.hel === 0 && !G.saved; if (sv) { G.saved = 1; G.hull++; } G.hull--; G.hits++; G.sh++; G.inv = 1.7 + .5 * save.up.tar; G.combo = 1; G.shake = 1; G.slow = 1; snd.hit(); splash(x, y + .3, z, 34, 8); for (let i = 0; i < 14; i++) spark(x, y + .8, z, rnd(5), rnd(3, 9), rnd(5), rnd(.7, 1.3), rnd(.1, .24), [.55, .38, .24], 1, 16);
   ui.hurt.classList.remove('on'); void ui.hurt.offsetWidth; ui.hurt.classList.add('on'); try { navigator.vibrate && navigator.vibrate(60); } catch (e) { }
-  if (G.hull <= 0) { G.mode = 'sink'; document.body.dataset.mode = 'sink'; G.sink = 0; snd.lose(); } else pop(why);
+  if (G.hull <= 0) { G.mode = 'sink'; document.body.dataset.mode = 'sink'; G.sink = 0; snd.lose(); } else { pop(sv ? 'Лоцман урятував човен!' : why, sv); if (save.hel === 3) G.ch = G.chM = 2.3; }
 }
 const addCombo = () => { G.combo = Math.min(G.combo + 1, 9); G.comboT = 5; track('combo', G.combo, 1); };
 
@@ -725,12 +757,18 @@ function bossStep(dt) {
   B.d = damp(B.d, 27 + Math.sin(B.t * .7) * 2.5, 1.3, dt); if (!play) return;
   if ((B.turn -= dt) < 0) { B.turn = rnd(1.8, 3.2); const L = 6.8; B.to = clamp(rnd(L), -L, L); if (Math.abs(B.to - B.o) < 2.5) B.to = B.to > 0 ? -L * .7 : L * .7; } B.o = damp(B.o, B.to, B.hp / B.max < .5 ? 1.25 : .9, dt);
   if (B.d < 34 && (B.next -= dt) < 0) { B.next = (B.hp / B.max < .5 ? 1.95 : 2.5) - Math.min(lap * .2, .6); enemyFire(); }
-  if (B.d < 34 && (B.cd -= dt) < 0 && Math.abs(G.o - B.o) < 2.9) { B.cd = .95 / (1 + .2 * save.up.gun); fire(0); }
+  if (B.d < 34 && (B.cd -= dt) < 0 && Math.abs(G.o - B.o) < 2.9) { B.cd = .95 / (1 + .2 * save.up.gun + (save.hel === 2 ? .3 : 0)); fire(0); }
   if ((B.pw -= dt) < 0) { B.pw = 8; const s = G.s + 75, o = (Math.random() < .5 ? -1 : 1) * rnd(3, 8), keg = G.hull < G.max && B.pk !== 'keg'; B.pk = keg ? 'keg' : 'powder'; ents.push({ k: B.pk, s, o, r: 1, v: ents.length, a: 0, h: 1, dead: 0 }); for (let j = 0; j < 6; j++) ents.push({ k: 'coin', s: s + 22 + j * 2.6, o: -o * .6, r: .8, v: 0, a: 0, h: 1, dead: 0 }); ents = ents.filter(e => e.s > G.s - 30).sort((a, b) => a.s - b.s); }
   for (const q of shots) { q.t += dt / .5; if (q.t < 1 || q.dead) continue; q.dead = 1; const z = G.s + B.d - 8.5, X = cx(z) + lerp(q.o, B.o, q.big ? 1 : .6); if (!q.big && Math.abs(q.o - B.o) > 3.6) { splash(cx(z) + q.o, G.y, -z, 16, 7, -G.v); continue; }
     const dm = q.big ? 3 : 1; B.hp -= dm; const p = 50 * dm * G.combo; G.score += p; addCombo(); pop((q.big ? 'Бочка пороху! +' : 'Влучили +') + p); snd.boom(); for (let i = 0; i < 20 * dm; i++) spark(X + rnd(1), G.y + rnd(1, 3), -z + .4, rnd(6), rnd(1, 8), rnd(1, 6) - G.v * .8, rnd(.4, 1), rnd(.12, .4), i % 3 ? [.55, .3, .2] : [1, .7, .3], 1, 14); G.shake = Math.max(G.shake, .25);
     if (B.hp <= 0) { B.dead = .001; for (const e of ents) if (e.k === 'strike') e.dead = 1; G.inv = 9; const sc = 1500 * (1 + lap); G.score += sc; save.bank += 200; save.sunk++; save.seaMax = Math.max(save.seaMax || 0, Math.min(lap + 1, 2)); pop('Галеру потоплено! +' + fmt(sc), 1); snd.win(); U.uFlash.value = calmMotion ? .2 : .7; const clean = G.hits === B.hits0, n = 1 + (clean ? 1 : 0) + (B.t < 45 ? 1 : 0); save.stars[9] = Math.max(save.stars[9], n); track('boss'); if (clean) track('bossclean'); track('stars', 0); persist(); break; } }
   for (let i = shots.length - 1; i >= 0; i--) if (shots[i].dead) shots.splice(i, 1);
+}
+const gshots = [];
+function smash(e) { e.dead = e.near = 1; const X = cx(e.s) + e.o, p = 30 * G.combo; G.score += p; pop('Друзки! +' + p); track('smash'); snd.smash(); G.shake = Math.max(G.shake, .5); const wd = e.k !== 'rock'; for (let q = 0; q < 34; q++) spark(X + rnd(e.r), G.y + rnd(.2, 1.6), -e.s + rnd(e.r), rnd(8), rnd(3, 11), rnd(5) - G.v * .7, rnd(.6, 1.2), rnd(.14, .42), wd ? [.55, .38, .24] : [.62 * rnd(.7, 1.1), .56, .53], 1, 18); splash(X, G.y, -e.s, 14, 7); }
+function gunner(dt) { // пушкар стріляє в камінь, що лежить по носу
+  if (!B && (G.gt -= dt) < 0) { const e = ents.find(e => (e.k === 'rock' || e.k === 'log') && !e.dead && e.s > G.s + 11 && e.s < G.s + 27 && Math.abs(e.o - G.o - (e.s - G.s) * Math.tan(G.yaw) * .8) < e.r + .9); if (e) { G.gt = 3.6; gshots.push({ t: 0, e, x: cx(G.s) + G.o, s: G.s + 3.5 }); snd.gun(); for (let i = 0; i < 12; i++) spark(cx(G.s + 3.5) + G.o + rnd(.3), G.y + 1.3, -G.s - 3.6, rnd(1.2), rnd(0, 1.5), -G.v - rnd(2, 7), rnd(.35, .8), rnd(.2, .45), [.9, .88, .84], .75, -.5); } else G.gt = .12; }
+  for (let i = gshots.length - 1; i >= 0; i--) { const q = gshots[i]; if ((q.t += dt / .3) < 1) continue; if (!q.e.dead) { smash(q.e); snd.boom(); } gshots.splice(i, 1); }
 }
 let hintT = 0;
 const HINTS = [[() => G.t > .8 && G.s < 200, () => touch ? 'Ведіть пальцем ліворуч або праворуч' : 'Стрілки ліворуч і праворуч повертають човен', () => Math.abs(G.st) > .5], [() => G.s > 62, () => 'Ловіть дукати: за них верф поліпшить човен', () => G.coins > 2], [() => G.s > 105, () => touch ? 'Тримайте «Веслуй!», щоб розігнатися' : 'Тримайте пробіл, щоб розігнатися', () => G.dash], [() => G.stage > 0 && G.hull < G.max, () => 'Бочка смоли полагодить борти', () => G.hull >= G.max]];
@@ -764,7 +802,8 @@ function step(dt) {
   for (const e of ents) {
     if (e.s > G.s + 46) break; if (e.s < G.s - 9 || (e.s > G.s + 9 && e.k !== 'strike')) continue; if (e.k === 'log' && play) e.o = clamp(e.o + e.dr * dt, -hw(e.s) + 3, hw(e.s) - 3); if (e.dead || !play) continue;
     if (e.k === 'powder') { if (B && !B.dead && Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o) < 2) { e.dead = 1; fire(1); splash(cx(e.s) + e.o, G.y, -e.s, 10, 4); } continue; }
-    if (e.k === 'coin' || e.k === 'keg') { if (Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 1.75 * (1 + .2 * save.up.luck)) { e.dead = 1; const X = cx(e.s) + e.o; if (e.k === 'coin') { G.coins++; G.sc++; save.bank += lap ? (lap > 1 ? 2 : 1 + G.coins % 2) : 1; track('coin'); G.score += 10 * G.combo; snd.coin(G.coins); G.comboT = Math.max(G.comboT, 3); if (G.coins % 6 === 0) addCombo(); for (let q = 0; q < 7; q++) spark(X, G.y + 1.1, -e.s, rnd(3), rnd(1, 5), rnd(3) - G.v * .6, .45, .1, [1, .82, .35], 1, 6); } else { G.hull = Math.min(G.max + 1, G.hull + 1); G.pw = 1; snd.keg(); track('keg'); pop('Просмолено: +1 до міцності', 1); splash(X, G.y, -e.s, 12, 5); } } continue; }
+    if (e.k === 'coin' || e.k === 'keg') { if (Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 1.75 * (1 + .2 * save.up.luck + (save.hel === 1 ? .35 : 0))) { e.dead = 1; const X = cx(e.s) + e.o; if (e.k === 'coin') { G.coins++; G.sc++; save.bank += lap ? (lap > 1 ? 2 : 1 + G.coins % 2) : 1; track('coin'); G.score += 10 * G.combo; snd.coin(G.coins); G.comboT = Math.max(G.comboT, 3); if (G.coins % 6 === 0) addCombo(); for (let q = 0; q < 7; q++) spark(X, G.y + 1.1, -e.s, rnd(3), rnd(1, 5), rnd(3) - G.v * .6, .45, .1, [1, .82, .35], 1, 6); } else { G.hull = Math.min(G.max + 1, G.hull + 1); G.pw = 1; snd.keg(); track('keg'); pop('Просмолено: +1 до міцності', 1); splash(X, G.y, -e.s, 12, 5); } } continue; }
+    if (e.k === 'find') { if (Math.abs(e.s - G.s) < 3.4 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 2.1) { e.dead = 1; const X = cx(e.s) + e.o, nw = !save.finds.includes(e.i), all = nw && save.finds.length === 8; for (let q = 0; q < 34; q++) spark(X, G.y + 1, -e.s, rnd(5), rnd(3, 9), rnd(5) - G.v * .6, rnd(.5, 1), .14, [1, .84, .38], 1, 8); if (nw) save.finds.push(e.i); save.bank += all ? 660 : nw ? 60 : 25; track('find'); addCombo(); persist(); snd.charm(); if (nw) { card(FINDS[e.i][0], FINDS[e.i][1], 5200); pop(all ? 'Усі скарби зібрано: +660' : 'Скарб порога: +60', 1); } else pop(FINDS[e.i][0] + ': +25', 1); } continue; }
     if (e.k === 'whirl') continue;
     if (e.k === 'strike') {
       if (e.t === undefined) { if ((e.s - G.s) / Math.max(G.v, 8) < 1.45) { e.t = 0; e.sd = hash(e.v, 3) > .5 ? 1 : -1; if (e.sub === 'arrow') snd.arrows(); } continue; }
@@ -773,23 +812,24 @@ function step(dt) {
     if (e.k === 'man' || e.k === 'charm' || e.k === 'kobza') {
       if (Math.abs(e.s - G.s) < 3.4 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 2.1) { e.dead = 1; const X = cx(e.s) + e.o, c = e.k === 'man' ? foamC : e.k === 'charm' ? [.6, 1, .85] : [1, .8, .4]; for (let q = 0; q < 26; q++) spark(X, G.y + 1, -e.s, rnd(5), rnd(2, 8), rnd(5) - G.v * .6, rnd(.5, .9), .13, c, 1, 8);
         if (e.k === 'man') { G.men++; save.bank += 10; const p = 60 * G.combo; G.score += p; pop('Козака врятовано +' + p); snd.keg(); track('man'); addCombo(); }
-        else if (e.k === 'charm') { G.ch = 7; G.inv = 0; snd.charm(); pop('Оберіг: трощіть каміння!', 1); } else { G.kb = 9; snd.kobza(); pop('Кобза кличе дукати', 1); } }
+        else if (e.k === 'charm') { G.ch = G.chM = save.hel === 3 ? 11 : 7; G.inv = 0; snd.charm(); pop('Оберіг: трощіть каміння!', 1); } else { G.kb = G.kbM = save.hel === 1 ? 18 : 9; snd.kobza(); pop('Кобза кличе дукати', 1); } }
       continue;
     }
     if (e.k === 'raft') e.o = raftO(e);
     let best = 99, bx = 0; for (const q of [-2.5, 0, 2.6]) { const px = G.o + q * sy, ps = G.s + q * cy; if (e.k === 'rock') { const d = Math.hypot(e.o - px, e.s - ps) - e.r * 1.0 - .72; if (d < best) { best = d; bx = e.o - px; } } else if (e.k === 'raft') { const d = Math.hypot(Math.max(Math.abs(e.o - px) - 2.5, 0), Math.max(Math.abs(e.s - ps) - 1.6, 0)) - .7; if (d < best) { best = d; bx = e.o - px; } } else for (const w of [-1.9, -.6, .6, 1.9]) { const d = Math.hypot(e.o + Math.cos(e.a) * w - px, e.s + Math.sin(e.a) * w - ps) - .5 - .72; if (d < best) { best = d; bx = e.o - px; } } }
     e.m = Math.min(e.m === undefined ? 99 : e.m, best);
-    if (best < 0 && G.ch > 0) { e.dead = e.near = 1; const X = cx(e.s) + e.o, p = 30 * G.combo; G.score += p; pop('Друзки! +' + p); track('smash'); snd.smash(); G.shake = Math.max(G.shake, .5); const wd = e.k !== 'rock'; for (let q = 0; q < 34; q++) spark(X + rnd(e.r), G.y + rnd(.2, 1.6), -e.s + rnd(e.r), rnd(8), rnd(3, 11), rnd(5) - G.v * .7, rnd(.6, 1.2), rnd(.14, .42), wd ? [.55, .38, .24] : [.62 * rnd(.7, 1.1), .56, .53], 1, 18); splash(X, G.y, -e.s, 14, 7); continue; }
+    if (best < 0 && G.ch > 0) { smash(e); continue; }
     if (best < 0) { const ex = cx(e.s) + e.o - Math.sign(bx) * e.r * .7; hurt(ex, G.y, -(G.s + 1), e.k === 'log' ? 'Колода!' : e.k === 'raft' ? 'Пліт!' : 'Камінь!'); G.o -= Math.sign(bx || 1) * Math.min(-best, .5); G.yaw -= Math.sign(bx || 1) * .25; if (e.k === 'log') { e.dead = 1; splash(cx(e.s) + e.o, G.y, -e.s, 20, 6); } e.near = 1; }
     else if (!e.near && e.s < G.s - 1 && e.m < 1.05 && G.inv <= 0) { e.near = 1; G.near++; track('near'); const p = 25 * G.combo; G.score += p; addCombo(); snd.near(); pop('Впритул +' + p); }
   }
-  if (B) bossStep(dt);
+  if (B) bossStep(dt); if (play && save.hel === 2) gunner(dt);
   // удари з неба й берега
-  for (const e of ents) { if (e.s > G.s + 46) break; if (e.k !== 'strike' || e.t === undefined || e.dead) continue; e.t += dt; if (e.t < 1.45) continue; e.dead = 1; const X = cx(e.s) + e.o, Y = riverH(e.o, e.s), d = Math.min(...[-2.5, 0, 2.6].map(q => Math.hypot(e.o - G.o - q * sy, e.s - G.s - q * cy)));
-    if (e.sub === 'bolt') { strikeBolt(X, Y, -e.s); U.uFlash.value = calmMotion ? .3 : 1; snd.zap(); splash(X, Y, -e.s, 40, 11); G.shake = Math.max(G.shake, .6); } else if (e.sub === 'ball') { snd.splash(1); splash(X, Y, -e.s, 34, 10); } else { snd.thud(); splash(X, Y, -e.s, 16, 4); }
-    if (d < e.r + .5) hurt(X, G.y, -e.s, e.sub === 'bolt' ? 'Блискавка!' : e.sub === 'ball' ? 'Ядро!' : 'Стріли!'); else if (play && d < 14) { track('dodge'); const p = 20 * G.combo; G.score += p; if (d < 6) pop('Ухилилися +' + p); } }
+  for (const e of ents) { if (e.s > G.s + 46) break; if (e.k !== 'strike' || e.t === undefined || e.dead) continue; e.t += dt; if (e.sub === 'som' && e.t > .75 && !e.go) { e.go = 1; som = { s: e.s, o: e.o, t: 0, d: e.o > G.o ? -1 : 1 }; snd.splash(1.2); splash(cx(e.s) + e.o - som.d * 4, riverH(e.o, e.s), -e.s, 40, 9); } if (e.t < 1.45) continue; e.dead = 1; const X = cx(e.s) + e.o, Y = riverH(e.o, e.s), d = Math.min(...[-2.5, 0, 2.6].map(q => Math.hypot(e.o - G.o - q * sy, e.s - G.s - q * cy)));
+    if (e.sub === 'bolt') { strikeBolt(X, Y, -e.s); U.uFlash.value = calmMotion ? .3 : 1; snd.zap(); splash(X, Y, -e.s, 40, 11); G.shake = Math.max(G.shake, .6); } else if (e.sub === 'som') { G.shake = Math.max(G.shake, .5); } else if (e.sub === 'ball') { snd.splash(1); splash(X, Y, -e.s, 34, 10); } else { snd.thud(); splash(X, Y, -e.s, 16, 4); }
+    if (d < e.r + .5) hurt(X, G.y, -e.s, e.sub === 'bolt' ? 'Блискавка!' : e.sub === 'ball' ? 'Ядро!' : e.sub === 'som' ? 'Сом-велетень!' : 'Стріли!'); else if (play && d < 14) { track('dodge'); if (e.sub === 'som') track('som'); const p = 20 * G.combo; G.score += p; if (d < 6) pop('Ухилилися +' + p); } }
   if (season && !(G.mode === 'title' && calmMotion)) { const n = dt * (season === 2 ? 95 : 16); for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const a = rnd(-4, 42), X = cx(G.s + a) + rnd(17); season === 2 ? spark(X, G.y + rnd(5, 14), -G.s - a, rnd(1.5) + 1, -rnd(2.2, 3.6), rnd(1), rnd(2, 3.2), rnd(.07, .13), [.95, .97, 1], .95, 0) : spark(X, G.y + rnd(5, 11), -G.s - a, rnd(2) + 1.5, -rnd(.6, 1.6), rnd(1.5), rnd(2.5, 4), rnd(.1, .17), Math.random() < .5 ? [.86, .5, .14] : [.78, .28, .1], 1, .25); } }
   if (season < 2 && (fishT -= dt) < 0) { fishT = rnd(2.5, 7); const a = G.s + rnd(16, 40), o = (Math.random() < .5 ? -1 : 1) * rnd(3, hw(a) - 2); fish.push({ s: a, o, t: 0, d: Math.random() < .5 ? -1 : 1 }); splash(cx(a) + o, riverH(o, a), -a, 5, 3); }
+  if (som && (som.t += dt / 1.25) > 1) { splash(cx(som.s) + som.o + som.d * 4, riverH(som.o, som.s), -som.s, 60, 11); snd.splash(1.2); som = null; }
   for (let i = fish.length - 1; i >= 0; i--) { const q = fish[i]; if ((q.t += dt / .95) > 1) { splash(cx(q.s) + q.o + q.d * 2.6, riverH(q.o, q.s), -q.s, 9, 4); fish.splice(i, 1); } }
   if (G.ch > 0) { G.ch -= dt; if (Math.random() < dt * 60) { const a = rnd(PI); spark(cx(G.s) + G.o + Math.cos(a) * 1.7, G.y + rnd(0, 1.6), -G.s + Math.sin(a) * 3.8, rnd(.5), rnd(1, 3), -G.v * .5, .6, .16, Math.random() < .5 ? [1, .85, .4] : [.55, 1, .85], 1, -1); } if (G.ch <= 0) { G.ch = 0; G.inv = Math.max(G.inv, 1); } }
   if (G.kb > 0) { G.kb = Math.max(0, G.kb - dt); for (const e of ents) { if (e.s > G.s + 20) break; if (e.k !== 'coin' || e.dead || e.s < G.s - 3) continue; const k = 1 - Math.exp(-dt * 7); e.o += (G.o - e.o) * k; e.s += (G.s + 1 - e.s) * k * .5; } }
@@ -830,7 +870,9 @@ function frame(dt) {
   let bn2 = 0, np = 0; if (B) { const z = S + B.d, gx = cx(z) + B.o, w = wave(gx, z, t, .25), sk = B.dead ? Math.min(B.dead, 6) : 0; gal.position.set(gx, riverH(0, z) + .1 + w - sk * sk * .32, -z); gal.rotation.set(sk * .12, -Math.atan((cx(z + 1) - cx(z - 1)) / 2) - (B.to - B.o) * .035, Math.sin(t * .9) * .03 + sk * .1); for (let i = 0; i < 18; i++) { const ph = t * 3.6 + (i >> 1) * .12, q = galOars[i]; q.o.rotation.set(0, q.sd * Math.sin(ph) * .4, -.34 + Math.max(0, Math.cos(ph)) * .3); } gal.visible = S + B.d > S - 30 && sk < 6; }
   for (const q of shots) { const z = lerp(S + 3.5, S + (B ? B.d : 30) - 8.5, q.t), X = lerp(q.x, cx(z) + (q.big && B ? B.o : q.o), q.t), r = q.big ? 1.25 : .6; m4.compose(v1.set(X, G.y + 1.5 + Math.sin(q.t * PI) * 1.6, -z), qt.identity(), v2.set(r, r, r)); if (bn2 < 24) balls.setMatrixAt(bn2++, m4); if (Math.random() < .7) spark(X, G.y + 1.5 + Math.sin(q.t * PI) * 1.6, -z, rnd(.3), rnd(.3), -G.v * .6, .4, q.big ? .3 : .16, [.9, .88, .85], .5, 0); }
   { let n = 0; for (const q of fish) { if (n >= 6) break; const a = (q.t - .5) * 2.4; m4.compose(v1.set(cx(q.s) + q.o + q.d * 2.6 * q.t, riverH(q.o, q.s) + Math.sin(q.t * PI) * 2.1, -q.s), qt.setFromEuler(eu.set(0, q.d < 0 ? PI : 0, -a)), v2.set(1.25, 1.25, 1.25)); fishM.setMatrixAt(n++, m4); } setN(fishM, n); sent(fishM, n); }
-  qn = 0; if (B && gal.visible) { const z = S + B.d, x = cx(z) + B.o; quad(x, z, 4.2, 10.5, 1, .8); quad(x, z - 12, 3, 7, 1, .55); quad(x, z, 3.6, 9.6, 3, .8); } const cnt = rocks.map(() => 0), cnN = rocks.map(() => 0); let nl = 0, nc = 0, nk = 0, nr = 0, nh = 0, nz = 0, nm = 0, na = 0, ng = 0; const mo = U.uMapO.value.set(Math.round((cx(S + 26) * .5 + cx(S) * .5) * 4) / 4, S - 13);
+  somM.visible = !!som; if (som) { const a = (som.t - .5), y = riverH(som.o, som.s); somM.position.set(cx(som.s) + som.o + som.d * a * 9, y - 1.6 + Math.sin(som.t * PI) * 4.6, -som.s); somM.rotation.set(0, som.d > 0 ? -PI / 2 : PI / 2, 0); somM.rotateX(-a * 2.3); somM.rotateZ(Math.sin(som.t * 9) * .18); const q = 1.15; somM.scale.set(q, q, q); }
+  for (const q of gshots) { m4.compose(v1.set(lerp(q.x, cx(q.e.s) + q.e.o, q.t), G.y + 1.3 + Math.sin(q.t * PI) * .7, -lerp(q.s, q.e.s, q.t)), qt.identity(), v2.set(.6, .6, .6)); if (bn2 < 24) balls.setMatrixAt(bn2++, m4); }
+  let nf2 = 0; qn = 0; if (som) { quad(cx(som.s) + som.o - som.d * 4, som.s, 3, 3, 1, .9 * (1 - som.t)); } if (B && gal.visible) { const z = S + B.d, x = cx(z) + B.o; quad(x, z, 4.2, 10.5, 1, .8); quad(x, z - 12, 3, 7, 1, .55); quad(x, z, 3.6, 9.6, 3, .8); } const cnt = rocks.map(() => 0), cnN = rocks.map(() => 0); let nl = 0, nc = 0, nk = 0, nr = 0, nh = 0, nz = 0, nm = 0, na = 0, ng = 0; const mo = U.uMapO.value.set(Math.round((cx(S + 26) * .5 + cx(S) * .5) * 4) / 4, S - 13);
   for (const e of ents) {
     if (e.s < S - 22) continue; if (e.s > S + 235) break; const X = cx(e.s) + e.o, Y = riverH(e.o, e.s), inMap = e.s < S + 124;
     if (e.k === 'rock') { if (e.dead) continue; const j = e.v % 5, r = e.r; if (cnt[j] < 70) { m4.compose(v1.set(X, Y - r * .1, -e.s), qt.setFromEuler(eu.set(0, e.a, 0)), v2.set(r, r * e.h, r)); rocks[j].setMatrixAt(cnt[j]++, m4); if (e.s < S + 66) cnN[j] = cnt[j]; } if (inMap) quad(X, e.s + r * 2.75, r * 3, r * 5, 0, .75 + turb(e.s) * .4, 0); }
@@ -839,15 +881,16 @@ function frame(dt) {
     else if (e.k === 'keg') { if (e.dead || nk >= 4) continue; m4.compose(v1.set(X, Y + .55 + Math.sin(t * 2 + e.s) * .12, -e.s), qt.setFromEuler(eu.set(.25 + Math.sin(t * 1.6) * .15, t * .5, .2)), v2.set(1.15, 1.15, 1.15)); kegs.setMatrixAt(nk++, m4); if (inMap) { quad(X, e.s, 1.9, 1.9, 1, .6); } }
     else if (e.k === 'raft') { if (e.dead || nr >= 8) continue; const o = raftO(e), x = cx(e.s) + o, w = wave(x, e.s, t, ampOf(turb(e.s))); m4.compose(v1.set(x, riverH(o, e.s) + w * .7 + .05, -e.s), qt.setFromEuler(eu.set(Math.sin(t * 1.2 + e.ph) * .06, Math.sin(t * .5 + e.ph) * .15, w * .1)), v2.set(1, 1, 1)); rafts.setMatrixAt(nr++, m4); if (inMap) { quad(x, e.s, 3.6, 2.7, 1, .8); quad(x, e.s, 3.4, 2.4, 3, .6); } }
     else if (e.k === 'charm' || e.k === 'kobza') { const c = e.k === 'charm'; if (e.dead || (c ? nh : nz) >= 3) continue; m4.compose(v1.set(X, Y + 1.7 + Math.sin(t * 2.2 + e.s) * .2, -e.s), qt.setFromEuler(eu.set(0, t * 1.8, c ? 0 : .35)), v2.set(1.25, 1.25, 1.25)); (c ? charms : kobzas).setMatrixAt(c ? nh++ : nz++, m4); halo.push([X, Y + 1.7, -e.s, c]); if (inMap) quad(X, e.s, 2, 2, 1, .5); }
+    else if (e.k === 'find') { if (e.dead || nf2 >= 3 || e.s > S + 160) continue; const w = wave(X, e.s, t, ampOf(turb(e.s))); m4.compose(v1.set(X, Y + w * .7 + .35, -e.s), qt.setFromEuler(eu.set(Math.sin(t * 1.3) * .12, Math.sin(t * .6) * .5, w * .25)), v2.set(1.15, 1.15, 1.15)); chests.setMatrixAt(nf2++, m4); halo.push([X, Y + 1.1, -e.s, 0]); if (inMap) { quad(X, e.s, 1.9, 1.6, 1, .6); quad(X, e.s, 1.6, 1.4, 3, .6); } }
     else if (e.k === 'man') { if (e.dead || nm >= 4) continue; const w = wave(X, e.s, t, ampOf(turb(e.s))); m4.compose(v1.set(X, Y + w - .4, -e.s), qt.setFromEuler(eu.set(.12 + Math.sin(t * 2) * .1, PI + Math.sin(t * .8 + e.a) * .4, Math.sin(t * 5 + e.a) * .14)), v2.set(1.5, 1.5, 1.5)); men.setMatrixAt(nm++, m4); if (inMap) quad(X, e.s, 1.8, 1.8, 1, .7); }
-    else if (e.k === 'strike') { if (e.t === undefined || e.dead) { if (e.dead && e.sub === 'arrow' && inMap && e.t < 1.46 + 1) quad(X, e.s, 2, 2, 1, .4); continue; } const k = e.t / 1.45, w = wave(X, e.s, t, ampOf(turb(e.s))); for (const q of [1, 1 - k]) if (ng < 16 && q > .03) { const r = (e.r + .3) * q; m4.compose(v1.set(X, Y + w + .55, -e.s), qt.identity(), v2.set(r, 1, r)); rings.setMatrixAt(ng, m4); rings.setColorAt(ng++, tcol.set(e.sub === 'bolt' ? 0x9fd0ff : 0xff5a4a)); }
+    else if (e.k === 'strike') { if (e.t === undefined || e.dead) { if (e.dead && e.sub === 'arrow' && inMap && e.t < 1.46 + 1) quad(X, e.s, 2, 2, 1, .4); continue; } if (e.sub === 'som' && inMap) quad(X, e.s, 3.4, 3.4, 2, .9); const k = Math.min(e.t / 1.45, 1), w = wave(X, e.s, t, ampOf(turb(e.s))); for (const q of [1, 1 - k]) if (ng < 16 && q > .03) { const r = (e.r + .3) * q; m4.compose(v1.set(X, Y + w + .55, -e.s), qt.identity(), v2.set(r, 1, r)); rings.setMatrixAt(ng, m4); rings.setColorAt(ng++, tcol.set(e.sub === 'bolt' ? 0x9fd0ff : e.sub === 'som' ? 0xffb03a : 0xff5a4a)); }
       if (e.sub === 'ball' && bn2 < 24) { const q = k, sx = cx(e.bs) + e.bx, pz = lerp(e.bs, e.s, q); m4.compose(v1.set(lerp(sx, X, q), Y + 1.8 * (1 - q) + 30 * q * (1 - q), -pz), qt.identity(), v2.set(1.35, 1.35, 1.35)); balls.setMatrixAt(bn2++, m4); }
       if (e.sub === 'arrow' && k > .35) { const q = (k - .35) / .65; for (let i = 0; i < 9 && na < 60; i++) { const ox = (hash(i, e.v) - .5) * 3.8, oz = (hash(i + 40, e.v) - .5) * 3.8, sx = X + e.sd * 24, a = (1 - q), px = lerp(sx, X + ox, q), py = Y + 9 * a + 34 * q * a, pz = -e.s + oz; const vx = X + ox - sx, vy = -9 + 34 * (1 - 2 * q); m4.compose(v1.set(px, py, pz), qt.setFromUnitVectors(v3.set(0, 0, -1), v2.set(vx, vy, 0).normalize()), v2.set(1.3, 1.3, 1.3)); arrows.setMatrixAt(na++, m4); } } }
     else if (e.k === 'powder') { if (e.dead || np >= 3) continue; m4.compose(v1.set(X, Y + .55 + Math.sin(t * 2 + e.s) * .12, -e.s), qt.setFromEuler(eu.set(.2 + Math.sin(t * 1.6) * .12, t * .5, .15)), v2.set(1.25, 1.25, 1.25)); powders.setMatrixAt(np++, m4); halo.push([X, Y + 1.6, -e.s, 0]); if (inMap) quad(X, e.s, 1.9, 1.9, 1, .6); }
     else if (e.k === 'whirl' && inMap) { quad(X, e.s, e.r * 1.35, e.r * 1.35, 2, 1); }
   }
   rocks.forEach((m, i) => { setN(m, cnt[i], cnN[i]); sent(m, cnt[i]); });
-  for (const [m, n] of [[logs, nl], [coins, nc], [kegs, nk], [rafts, nr], [charms, nh], [kobzas, nz], [men, nm], [arrows, na], [rings, ng], [balls, bn2], [powders, np]]) { setN(m, n); sent(m, n); } if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
+  for (const [m, n] of [[logs, nl], [coins, nc], [kegs, nk], [rafts, nr], [charms, nh], [kobzas, nz], [men, nm], [arrows, na], [rings, ng], [balls, bn2], [powders, np], [chests, nf2]]) { setN(m, n); sent(m, n); } if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
   for (const q of trail) if (q.a) { const f = Math.max(0, 1 - q.l / 3.2), w = .85 + q.l * .85; quad(q.x, q.s, w, 1.3, 1, f * .5); }
   const f3 = G.air > .05 ? .15 : 1; quad(x, S, 2.1, 4.6, 1, .55 * f3, -(G.yaw + tan)); quad(x + .35, S - .2, 1.9, 4.5, 3, .7, -(G.yaw + tan)); qGeo.instanceCount = qn; qA.needsUpdate = qB.needsUpdate = true;
   // вітряки
@@ -885,7 +928,7 @@ let from = 0, sheetOn = null;
 function questHtml() { return save.q.length ? save.q.map(i => { const q = QUESTS[i], v = qVal(i), done = save.qp[i] === -1; return `<li class="${done ? 'done' : ''}"><b>${q.t}</b><span>${done ? 'Виконано' : `${fmt(v)} з ${fmt(q.n)}`}</span><em>${q.r}</em><i style="--k:${v / q.n}"></i></li>`; }).join('') : '<li class="done"><b>Усі накази кошового виконано. Слава веслярам!</b></li>'; }
 function bankUi() {
   for (const e of document.querySelectorAll('.bank')) e.textContent = fmt(save.bank);
-  const t = UP.some(u => save.up[u.k] < u.c.length && u.c[save.up[u.k]] <= save.bank); for (const e of document.querySelectorAll('.toYard')) e.classList.toggle('dot', t);
+  const t = HELS.some((h, j) => !save.hels.includes(j) && h.c <= save.bank) || UP.some(u => save.up[u.k] < u.c.length && u.c[save.up[u.k]] <= save.bank); for (const e of document.querySelectorAll('.toYard')) e.classList.toggle('dot', t);
   $('day').classList.toggle('new', save.day !== today()); $('day').hidden = save.max < 1; $('pick').hidden = save.max < 1; document.body.classList.toggle('more', save.max > 0); $('keys').hidden = save.runs > 1 && save.max >= 1; const nS = save.gal ? 10 : 9; if (from !== 9 || !save.gal) from = Math.min(from, save.max);
   $('pickRow').innerHTML = [...STAGES, { n: 'Турецька галера' }].slice(0, nS).map((g, i) => `<button type="button" data-i="${i}" ${i < 9 && i > save.max ? 'disabled' : ''} class="${i === from ? 'on' : ''}" aria-label="${g.n}, зірок: ${save.stars[i]}"><b>${i < 9 ? i + 1 : 'Бій'}</b><span>${i < 9 && i > save.max ? '' : '★'.repeat(save.stars[i]) + '☆'.repeat(3 - save.stars[i])}</span></button>`).join('');
   const sm = save.seaMax || 0; $('seas').hidden = !sm; $('seas').innerHTML = SEAS.map((n, i) => `<button type="button" data-s="${i}" ${i > sm ? 'disabled' : ''} class="${i === save.seas ? 'on' : ''}">${n}${i ? `<small>дукати ×${i === 1 ? '1,5' : '2'}</small>` : '<small>спокійніше</small>'}</button>`).join('');
@@ -893,16 +936,18 @@ function bankUi() {
 }
 function yardUi() {
   $('ups').innerHTML = UP.map((u, j) => { const l = save.up[u.k], full = l >= u.c.length, c = u.c[l]; return `<li><div><b>${u.n}</b><span>${u.d(l)}</span><i>${u.c.map((_, i) => `<u class="${i < l ? 'on' : ''}"></u>`).join('')}</i></div><button type="button" data-u="${j}" ${full || c > save.bank ? 'disabled' : ''} class="${full ? 'full' : ''}">${full ? 'Готово' : `<em>${fmt(c)}</em>`}</button></li>`; }).join('');
+  $('hels').innerHTML = HELS.map((h, j) => { const own = save.hels.includes(j), on = save.hel === j; return `<li class="${on ? 'on' : ''}"><div><b>${h.n}</b><span>${h.d}</span></div><button type="button" data-h="${j}" ${on || (!own && h.c > save.bank) ? 'disabled' : ''} class="${on ? 'full' : ''}">${on ? 'За стерном' : own ? 'Обрати' : `<em>${fmt(h.c)}</em>`}</button></li>`; }).join('');
   $('looks').innerHTML = LOOKS.map((L, j) => { const own = save.looks.includes(j), h = c => '#' + c.toString(16).padStart(6, '0'); return `<button type="button" data-l="${j}" class="${save.look === j ? 'on' : ''}" ${!own && L.c > save.bank ? 'disabled' : ''}><i style="background:${h(L.f)};border-color:${h(L.e)}"></i><span>${L.n}</span>${own ? `<small>${save.look === j ? 'Обрано' : 'Ваша'}</small>` : `<em>${fmt(L.c)}</em>`}</button>`; }).join('');
   bankUi();
 }
 function sheet(id) {
   sheetOn = id; for (const k of ['yard', 'tasks']) $(k).hidden = k !== id; document.body.classList.toggle('sheet', !!id);
-  if (id === 'yard') yardUi(); if (id === 'tasks') { $('taskList').innerHTML = questHtml(); $('taskSum').textContent = `Виконано ${save.qd} з ${QUESTS.length}`; }
+  if (id === 'yard') yardUi(); if (id === 'tasks') { $('taskList').innerHTML = questHtml(); $('taskSum').textContent = `Виконано ${save.qd} з ${QUESTS.length}`; $('findSum').textContent = `Скарби порогів: ${save.finds.length} з 9`; $('findList').innerHTML = FINDS.map((f, i) => save.finds.includes(i) ? `<li class="on"><b>${f[0]}</b><span>${f[1]}</span></li>` : `<li><b>${STAGES[i].n} поріг</b><span>${i > save.max ? 'Скриня чекає далі за течією' : 'Скриня гойдається осторонь від дукатів'}</span></li>`).join(''); }
 }
 const Q = {}; function qReset() { Object.assign(Q, { n: 0, a: 0, m: 0, slow: 0, cap: 0, stop: 0, from: save.lv }); }
 const btn = (e, k) => { const b = e.target.closest ? e.target.closest('button') : null; return b && !b.disabled && b.dataset[k] !== undefined ? +b.dataset[k] : -1; };
 $('ups').onclick = e => { const j = btn(e, 'u'); if (j < 0) return; const u = UP[j], l = save.up[u.k]; if (l >= u.c.length || u.c[l] > save.bank) return; save.bank -= u.c[l]; save.up[u.k]++; snd.init(); snd.keg(); persist(); yardUi(); };
+$('hels').onclick = e => { const j = btn(e, 'h'); if (j < 0) return; if (!save.hels.includes(j)) { if (HELS[j].c > save.bank) return; save.bank -= HELS[j].c; save.hels.push(j); snd.init(); snd.keg(); } save.hel = j; helm.geometry = helmG[j]; persist(); yardUi(); };
 $('looks').onclick = e => { const j = btn(e, 'l'); if (j < 0) return; if (!save.looks.includes(j)) { if (LOOKS[j].c > save.bank) return; save.bank -= LOOKS[j].c; save.looks.push(j); snd.init(); snd.keg(); } save.look = j; paint(j); persist(); yardUi(); };
 $('seas').onclick = e => { const j = btn(e, 's'); if (j < 0) return; save.seas = j; persist(); setSeason(j); warm = true; updLand(G.s); warm = false; bankUi(); };
 $('pickRow').onclick = e => { const j = btn(e, 'i'); if (j < 0) return; from = j; bankUi(); };
@@ -947,7 +992,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 addEventListener('blur', () => { inp.l = inp.r = inp.dash = 0; }); addEventListener('resize', resize);
 
 /* ---------- запуск ---------- */
-build(20); G.o = pathAt(G.s); G.y = riverH(0, G.s); gfx(); updLand(G.s); warm = false; paint(save.look); setSeason(save.seas); warm = true; updLand(G.s); warm = false; bankUi(); show('title'); gal.visible = bolt.visible = true; frame(0.016); gal.visible = bolt.visible = false; qReset(); // перший кадр готує всі шейдери
+build(20); G.o = pathAt(G.s); G.y = riverH(0, G.s); gfx(); updLand(G.s); warm = false; paint(save.look); helm.geometry = helmG[save.hel] || helmG[0]; setSeason(save.seas); warm = true; updLand(G.s); warm = false; bankUi(); show('title'); gal.visible = bolt.visible = somM.visible = true; frame(0.016); gal.visible = bolt.visible = somM.visible = false; qReset(); // перший кадр готує всі шейдери
  document.body.classList.add('ready');
 /* геймпад: лівий стік або хрестовина повертають, хрестик чи R2 додають ходу, Options ставить паузу */
 const pad0 = {}; function pad() {
@@ -969,6 +1014,6 @@ function tune(raw) { // підлаштування якості під прис�
 }
 let last = 0;
 function loop(now) { requestAnimationFrame(loop); pad(); const raw = (now - last) / 1000; last = now; if (G.mode === 'pause' || document.hidden) return; frame(clamp(raw, .001, .05)); tune(raw); }
-if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish, tune, smooth, Q, get landC() { return landGeo.map(l => l.c); }, get gen() { return gen; } });
+if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish, hurt, FINDS, HELS, get som() { return som; }, gshots, tune, smooth, Q, get landC() { return landGeo.map(l => l.c); }, get gen() { return gen; } });
 else { wakeOk = true; requestAnimationFrame(n => { last = n; loop(n); }); }
 })();
