@@ -493,6 +493,15 @@ p.gold,b.gold{display:block;text-align:center;margin:10px 0}p.gold:before,b.gold
 .lookbox{display:flex;gap:14px;align-items:center}#lookPrev{flex:none;width:130px;height:170px;border:2px solid var(--gold2);border-radius:14px;background:radial-gradient(circle at 50% 36%,#4a96a5,#14404b 74%);touch-action:pan-y;cursor:grab}
 .lookopt{flex:1;min-width:0}.lookopt>b{display:block;margin:0 0 5px;color:var(--pearl)}.sws{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .sw{width:40px;height:40px;padding:0;border-radius:50%;border:2px solid #071a21;background:var(--sw);box-shadow:0 0 0 1.5px var(--gold2);cursor:pointer}.sw.on{box-shadow:0 0 0 2px #071a21,0 0 0 5px var(--gold)}
+#skills{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:12px;z-index:2;touch-action:manipulation}
+#skills button{position:relative;width:62px;height:62px;padding:0;border-radius:50%;border:2.5px solid var(--gold2);background:radial-gradient(circle at 50% 35%,#2f7583,#0d2c35 78%);box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#skills .it{position:absolute;left:10px;top:5px;width:38px;height:38px;filter:grayscale(.75) brightness(.7)}#skills span{position:absolute;left:0;right:0;bottom:5px;text-align:center;font:800 12px/1 "Alegreya Sans",sans-serif;color:var(--pearl);text-shadow:0 1px 2px #000,0 0 3px #000}
+#skills u{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(4,16,20,.72) var(--cd,0deg),transparent 0);z-index:1}#skills span{z-index:2}
+#skills .rdy{border-color:#ffd97a}#skills .rdy .it{filter:none}#skills .act{border-color:#fff6de;box-shadow:0 0 0 4px rgba(255,216,74,.45),0 3px 10px rgba(0,0,0,.45)}#skills button:active{transform:scale(.93)}
+#skills .hot{animation:skhot .5s ease-in-out infinite alternate}@keyframes skhot{to{transform:scale(1.16);box-shadow:0 0 0 5px rgba(255,90,50,.55),0 0 22px #ff8a3a}}
+@media(max-width:900px) and (orientation:portrait){#skills{bottom:66px;gap:16px}#skills button{width:72px;height:72px}#skills .it{left:13px;top:6px;width:44px;height:44px}#skills span{bottom:7px;font-size:13px}}
+@media(max-height:500px) and (orientation:landscape){#skills{bottom:6px;gap:10px}#skills button{width:54px;height:54px}#skills .it{left:9px;top:3px;width:33px;height:33px}}
+@media(prefers-reduced-motion:reduce){#skills .hot{animation:none;box-shadow:0 0 0 5px rgba(255,90,50,.7)}}
 </style>
 </head>
 <body>
@@ -507,6 +516,7 @@ p.gold,b.gold{display:block;text-align:center;margin:10px 0}p.gold:before,b.gold
     <div id="bossBar"><div id="bossName"></div><div class="bar bs"><div id="bossFill"></div></div></div>
     <div id="perkRow"></div>
     <div id="toasts"></div>
+    <div id="skills"><button id="sk_s" data-ic="might" aria-label="Могутній удар"><u></u><span>Удар</span></button><button id="sk_b" data-ic="shield" aria-label="Щит"><u></u><span>Щит</span></button><button id="sk_c" data-ic="horn" aria-label="Бойовий клич"><u></u><span>Клич</span></button></div>
     <button id="btnSnd" aria-label="Звук"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path class="w" d="M15 8.5a5 5 0 010 7M17.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M15 9l6 6M21 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
   <div id="bar">
@@ -518,13 +528,13 @@ p.gold,b.gold{display:block;text-align:center;margin:10px 0}p.gold:before,b.gold
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=103"></script>
-<script src="audio.js?v=103"></script>
-<script src="sprites.js?v=103"></script>
-<script src="sprites2.js?v=103"></script>
-<script src="extras.js?v=103"></script>
-<script src="icons.js?v=103"></script>
-<script src="game.js?v=103"></script>
+<script src="data.js?v=104"></script>
+<script src="audio.js?v=104"></script>
+<script src="sprites.js?v=104"></script>
+<script src="sprites2.js?v=104"></script>
+<script src="extras.js?v=104"></script>
+<script src="icons.js?v=104"></script>
+<script src="game.js?v=104"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   (function () {   /* самоперевірка: якщо на сервері новіша версія — скидаємо кеші й завантажуємо заново */
