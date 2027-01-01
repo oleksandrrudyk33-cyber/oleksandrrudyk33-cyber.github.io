@@ -96,6 +96,16 @@ body[data-screen=map] .playbar.two{display:grid;grid-template-columns:minmax(0,1
 .ach b{font:900 13px/1.15 var(--font-d)}.ach small{font-size:12px;line-height:1.2;color:var(--muted)}.ach .no{background:#cfc4e2;box-shadow:none}
 .steps{display:flex;gap:4px;margin-top:4px}.steps i{width:22px;height:9px;border:2.5px solid var(--ink);border-radius:5px;background:#fff}.steps i.on{background:var(--pink)}
 
+/* двір і гардероб */
+.yardc{padding:0;overflow:hidden;min-height:302px}.yardw{height:234px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;border-bottom:4px solid var(--ink);scrollbar-width:none}.yardw::-webkit-scrollbar{display:none}
+.yard{position:absolute;left:0;top:0;width:100%;height:100%}.yard [data-y]{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%}.yard .ghost{filter:grayscale(1) brightness(1.7);opacity:.24}
+.yard .grow{animation:grow .9s cubic-bezier(.3,1.6,.5,1)}@keyframes grow{0%{transform:scale(.1,0)}60%{transform:scale(1.06,1.1)}}.jig{animation:jig .4s}@keyframes jig{30%{transform:scale(1.05,.93)}65%{transform:scale(.97,1.05)}}
+.yardb{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:9px;padding:10px}.yardb .btn{position:relative;padding:6px}
+.till{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;padding:4px;animation:hop .6s infinite alternate ease-in-out}.till .ico{width:36px;height:36px;filter:drop-shadow(0 2px 0 rgba(36,21,58,.5))}
+.wprev{height:min(200px,25vh);overflow:hidden;background:#cdeefb}.wprev svg{height:100%;width:auto;margin:0 auto}.wrows{display:grid;gap:5px;font:900 14px/1.2 var(--font-d)}.wrow{display:flex;gap:7px;overflow-x:auto;padding:5px 3px 7px;scrollbar-width:none}.wrow::-webkit-scrollbar{display:none}
+.wrow button{position:relative;flex:none;width:64px;height:64px;padding:2px;border:3px solid var(--ink);border-radius:12px;background:#e6f6fd;overflow:hidden}.wrow button svg{width:100%;height:100%}.wrow button.on{background:var(--sun);box-shadow:0 0 0 3px var(--pink)}
+.wrow .no>svg{filter:grayscale(1);opacity:.35}.wrow span{position:absolute;left:0;right:0;bottom:1px;display:flex;align-items:center;justify-content:center;gap:2px;font-size:13px}.wrow span .ico{position:static;width:17px;height:17px}.wrow .dot{right:0;top:0;font-style:normal}
+
 /* рівень */
 .game{position:absolute;inset:0;display:none;flex-direction:column;gap:7px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 body[data-screen=game] .game{display:flex}body[data-screen=game] .top,body[data-screen=game] .screens,body[data-screen=game] .nav,body[data-screen=game] .playbar{display:none}
