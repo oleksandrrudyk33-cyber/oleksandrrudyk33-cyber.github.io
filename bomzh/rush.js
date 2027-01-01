@@ -32,7 +32,7 @@ async function startRush(){
   for(let i=0;i<3;i++)G.rush.cl[i]=newClient();rushGoals();
   await View.ready;
   await wipe(()=>{document.body.dataset.screen='game';paint($('#gbg'),4,1);rushDraw();View.resize();});
-  Snd.mode='boss';say('Черга до рогу!');await View.load(G.B);G.active=true;G.idle=Date.now();
+  Snd.mode='rush';say('Черга до рогу!');await View.load(G.B);G.active=true;G.idle=Date.now();
   if(!S.tut.rush){S.tut.rush=1;bubble('Збирай те, що на картках клієнтів',5000);}
 }
 function rushDraw(){
