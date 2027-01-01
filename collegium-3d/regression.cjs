@@ -21,6 +21,33 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+bells(){
+const {run,click}=createGame()
+run(`fresh(true);p.talk=true;const originalPos=[p.x,p.z],gold0=p.coins;p.vault.prize=true;p.vault.lit=[0,1];p.vault.dead=[0,1,2];journal()`)
+click('Хід маятників');click('Увійти')
+run(`function traverse(hit){
+ let n=0,pass=-1;
+ while(training&&n++<4000){
+  const t=training,b=t.bells[t.hits],x=b.bob.x;
+  if(p.z-b.z<1.45&&(hit?Math.abs(x)<.86&&x*b.omega<0:Math.abs(x)>1.35&&x*b.omega>0))pass=t.hits;
+  joy=[0,p.z-b.z>1.43||pass===t.hits?-1:0];advance(1);
+  if(hit&&t.misses){assert.equal(p.z,b.z+2.34);assert.equal(p.hp,t.origin.hp);return}
+ }
+ assert(!training&&!hit,'stuck '+p.z+' '+training?.misses)
+}
+traverse(true);menu()`)
+click('Продовжити')
+run('traverse(false);assert.equal(p.coins,gold0+24);assert.equal(p.bellBest,1)')
+for(let k=0;k<2;k++){
+ click('Повторити')
+ run('traverse(false);assert.equal(p.coins,gold0+36);assert.equal(unpack(bundle(p)).bellBest,0)')
+}
+click('Повторити');run('menu()');click('Вийти з випробування')
+run('assert.deepEqual([p.x,p.z],originalPos);assert(!training&&p.vault.prize)')
+click('До гри');run('near=stairs;interact()');click('✓ Хід маятників');click('До гри');run('milestones()');click('✓ Хід маятників · 2/2');click('До маятників');click('Увійти');run('assert(training.bells)')
+console.log('PASS three swinging bells, impact reset, clean bonus, replay and exit')
+
+},
 flinch(){
 const {run}=createGame()
 run(`fresh(true);p.talk=true;settings.motion=0
@@ -167,7 +194,8 @@ goals(){
 const {run,click,buttons}=createGame()
 run('fresh(true);p.talk=true;menu()')
 click('Здобутки подорожі')
-require('assert').equal(buttons.length,17)
+require('assert').equal(buttons.length,18)
+click('Хід маятників');require('assert').equal(buttons.length,2);click('Назад')
 click('Крила ластівки');click('До стежки');click('Почати стрибки')
 run('assert(training.course);endJumps();resume();go("work");milestones()')
 click('Крила ластівки');require('assert').equal(buttons.length,2)
