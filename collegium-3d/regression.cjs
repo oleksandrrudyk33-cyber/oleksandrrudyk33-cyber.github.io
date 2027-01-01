@@ -21,6 +21,88 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+shop(){
+const h=createGame(),{run,click}=h
+run(`fresh(true);p.talk=true;p.job=2;p.coins=25;go('store');materials()`)
+click('Докупити')
+run(`assert(p.coins===8&&p.wood===1&&p.herbs===1&&route()[0]===exitDoor)
+p.job=1;p.coins=7;p.settlement="gift";materials()`)
+click('Докупити')
+run(`assert(p.coins===0&&p.herbs===2&&p.wood===1);p.job=4;materials()`)
+click('Зібрати матеріали')
+run(`assert(!room&&!paused&&route()[0].kind==="wood")
+go('store');p.coins=20;materials();localStorage.setItem=()=>{throw Error('no space')}`)
+click('Докупити')
+run(`assert(paused&&storageMessage)`)
+require('assert')(h.buttons.some(b=>b.textContent.startsWith("Зберегти копію")))
+console.log('PASS order supplies, partial stock, discount, no money and recovery')
+
+},
+tags(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;p.z=10
+const drawn=[],strokeOriginal=ctx.strokeText.bind(ctx)
+ctx.strokeText=(s,x,y)=>{if(s==='Майстерня')drawn.push({x,y});strokeOriginal(s,x,y)}
+innerWidth=720;innerHeight=405;settings.radar=1;paint()
+assert(radarArea&&drawn.length===1&&drawn[0].y-15>radarArea.y+radarArea.r)
+settings.radar=0;paint();assert(drawn.length===2&&drawn[1].y<drawn[0].y)
+`)
+console.log('PASS signed workshop outside minimap, recovery with radar off')
+
+},
+slide(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true
+speedX=4;speedZ=3;impulseX=-5;impulseZ=2;slideContact(-1,0)
+assert(speedX===0&&speedZ===3&&impulseX===-5&&impulseZ===2)
+speedX=3;speedZ=4;slideContact(-3,-4);assert(Math.hypot(speedX,speedZ)<1e-5)
+for(const b of [bench,shop]){p.x=b.x;p.z=b.z;solid(p);assert(Math.abs(p.z-b.z)>.84)}
+halt();enemies=[];sites=[];crates=[];caches=[];p.x=5.6;p.z=4;impulseX=8
+steer(.71,.71,1/90);assert(p.x===5.6&&p.z>4&&!speedX&&!impulseX)
+steer(-1,0,1/90);assert(p.x<5.6)
+p.x=1;p.z=4;crates=[{x:2,z:4}];speedX=6;speedZ=0;steer(1,0,1/60)
+assert(p.x<=1.041&&speedX===0)
+`)
+console.log('PASS slide, separation, impact, wall reversal and crate')
+
+},
+multitouch(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;settings.hand=false;paint()
+const surface=$('fx'),btn=$('hit')
+function finger(type,id,x,y=210){
+ surface['on'+type]({pointerType:'touch',type,pointerId:id,clientX:x,clientY:y,button:0})
+}
+finger('pointerdown',1,70);finger('pointermove',1,106)
+const startYaw=angle,initialZoom=zoom
+finger('pointerdown',2,300);finger('pointerdown',3,402);finger('pointerdown',4,480)
+assert(touches.size===3);finger('pointermove',3,451);assert(zoom<initialZoom&&angle===startYaw)
+finger('pointercancel',3,451);finger('pointermove',2,327);assert(angle!==startYaw&&joy[0]>0)
+finger('pointerup',2,327);assert(!paused);finger('pointerup',1,106);assert(!touches.size&&!joy[0])
+for(const pointerId of [5,6])btn.onpointerdown({pointerId,preventDefault(){}})
+btn.onpointerup({pointerId:6});assert(pressHit);btn.onlostpointercapture({pointerId:5});assert(!pressHit)
+btn.onpointerdown({pointerId:7,preventDefault(){}});releaseInputs();assert(!pressHit&&!hitPointers.size)
+`)
+console.log('PASS pinch to pan, joystick, hold attack, release and cancellation')
+
+},
+meters(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;p.ironBow=true;p.weapon='crossbow';p.charm='star'
+const atk=$('hit'),roll=$('dodge')
+for(const el of [atk,roll]){
+ el.setAttribute=(k,v)=>el[k]=String(v);el.removeAttribute=k=>delete el[k]
+}
+for(const [x,y] of [[0,0],[1,3],[2,6]]){
+ boltCycle=x;starDelay=y;paint();assert(+atk['data-charge']===x&&+roll['data-star']===10*y)
+}
+assert(atk.textContent.startsWith('Пробій'))
+echoCharge=1;paint();assert(!atk['data-charge']);echoCharge=0
+p.weapon="";p.charm="";paint();assert(!atk['data-charge']&&!roll['data-star'])
+`)
+console.log('PASS combat indicators, charge, charm, echo and unequip')
+
+},
 save(){
 const game=createGame,assert=require('assert')
 let a=game(),b=game(a.storage)
