@@ -215,6 +215,16 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
 <div id="overlay"><article id="panel"></article></div>
 <script>
 // Solve the elbow and knee positions in the hero's local frame.
+function hitPose(e){
+ const force=e.impact;
+ if(settings.motion||!force)return null;
+ const t=ticks-force.time;
+ if(t<0||t>.36)return null;
+ // Damped angular response about the hips, expressed in the enemy's local frame.
+ const tilt=force.strength*sin(13*t)*Math.exp(-6*t);
+ const c=cos(e.dir||0),s=sin(e.dir||0);
+ return {x:(force.x*c-force.z*s)*tilt,z:(force.z*c+force.x*s)*tilt,drop:.5*tilt*tilt}
+}
 function enemyMotion(e){
  const charge=e.wind>0?clamp(1-e.wind/e.total,0,1):0;
  const after=clamp((e.follow||0)/.36,0,1);
@@ -508,7 +518,11 @@ return function draw(state,width,height){
   if(id>=16&&p.charm)rgb=p.charm==="mail"?0xadc6da:0x8efaff;
   if(entity?.enraged&&part.h==='164b68')rgb=entity.exposed>0?0x37afaf:0x992f26;
   if(entity?.pulse?.wait>0&&part.h==='81dbea')rgb=0xffae4a;
-  if(entity?.flash>0)rgb=0xffe2aa;
+  if(entity?.flash>0){
+   const mix=clamp(entity.flash/.12,0,1)*(settings.motion?.18:.62);
+   const tone=(v,light)=>Math.round(v+(light-v)*mix);
+   rgb= tone(rgb>>16,255)<<16 | tone(rgb>>8&255,226)<<8 | tone(rgb&255,170)
+  }
   let d=id<0&&!entity?(camX-P[0])*su+(camZ-P[2])*cu:dist;
   if(id<0&&!entity&&(d+r<.1||abs((P[0]-camX)*cu-(P[2]-camZ)*su)>d*W/(2*F)+r*2))continue;
   if(part.foliage==='grass'&&d>(settings.quality===0?8:16))continue;
@@ -520,6 +534,7 @@ return function draw(state,width,height){
   const gait=entity?.gait||0,phase=entity?.phase||0;
   const limb=part.leg,footPhase=limb?phase+(limb<0?Math.PI:0):0;
   const strideZ=limb ? .245*gait*sin(footPhase):0,footY=limb ? .135*gait*max(0,-cos(footPhase)):0;
+  const flinch=entity?.max&&!inspect?hitPose(entity):null;
   const attack=entity?.max&&(entity.wind>0||entity.follow>0)?enemyMotion(entity):null;
   const stride=part.joint===2?.37*sin(ticks*3.3):part.joint?part.joint*.65*fox.walk*sin(fox.pace):0;
   if(gpu&&!inspect&&!entity&&id<0&&(!part.foliage||part.foliage==='pine')){
@@ -582,7 +597,10 @@ return function draw(state,width,height){
       z-=attack.lean*max(0.,y-.3*k)
      }
      if(entity.sentry&&entity.stagger>0&&['c08e45','194456','d6ac5f','f6d886'].includes(part.h)){x-=.33;y-=.4;z+=.32}
-     if(entity.flash>0&&!limb)z+=.13*clamp(y/scale,0,1)*sin(entity.flash/.12*Math.PI)
+     if(flinch){
+      const arm=max(0,y-.69*scale);
+      x+=arm*flinch.x;z+=arm*flinch.z;y-=arm*flinch.drop
+     }
     }
     const tx=x*ca+z*sa;
     z=z*ca-x*sa+pose.z;x=tx+pose.x;y+=pose.y||0
@@ -1804,7 +1822,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=143;
+const gameVersion=144;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -4842,6 +4860,7 @@ function impactCrate(e,c,axis,sign){
  const normal=-sign*(axis==='x'?e.kx:e.kz);
  if(normal<3.6)return;
  e.heavy=false;
+ e.impact={time:ticks,x:axis==='x'?sign:0,z:axis==='z'?sign:0,strength:.34};
  const n=Math.round(Math.min(18,normal*1.8));
  splinter(c,normal>=7?2:1);
  hurt(e,n,5);
@@ -4890,7 +4909,10 @@ function driftEnemy(e,dt){
 }
 function impulse(a,from,power){
  const d=dist(a,from)||1,x=(a.x-from.x)*power/d,z=(a.z-from.z)*power/d;
- if(a===p){impulseX=x;impulseZ=z}else{a.kx=x;a.kz=z;a.heavy=power>=6&&!a.boss}
+ if(a===p){impulseX=x;impulseZ=z}else{
+  a.kx=x;a.kz=z;a.heavy=power>=6&&!a.boss;
+  if(power>0&&a.max)a.impact={time:ticks,x:x/power,z:z/power,strength:Math.min(.34,.074+power*.04)*(a.boss?.66:1)}
+ }
 }
 function movementInput(){
  let x=joy[0]+controller.x+(+!!held.KeyD)-(+!!held.KeyA)+(+!!held.ArrowRight)-(+!!held.ArrowLeft),z=joy[1]+controller.z+(+!!held.KeyS)-(+!!held.KeyW)+(+!!held.ArrowDown)-(+!!held.ArrowUp),l=Math.max(1,Math.hypot(x,z)),vx=(x*cos(angle)+z*sin(angle))/l,vz=(z*cos(angle)-x*sin(angle))/l;
