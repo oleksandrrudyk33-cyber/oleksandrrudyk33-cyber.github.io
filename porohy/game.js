@@ -154,7 +154,7 @@ function build(seed) {
 }
 
 /* ---------- збереження, верф і накази ---------- */
-const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], seas: 0, gfx: 0, dpr: 0, runs: 0, wins: 0, hint: 0 };
+const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], seas: 0, gfx: 0, dpr: 0, day: '', dayBest: 0, runs: 0, wins: 0, hint: 0 };
 try { const o = JSON.parse(localStorage.getItem('porohy-save') || 'null'); if (o && o.v === 1) { const up = Object.assign({}, save.up, o.up); Object.assign(save, o); save.up = up; while (save.stars.length < 10) save.stars.push(0); } } catch (e) { }
 const persist = () => { try { localStorage.setItem('porohy-save', JSON.stringify(save)); } catch (e) { } };
 const UP = [
@@ -654,9 +654,10 @@ function passStage(i) { // зірки: пройдено, без ударів, 70
   const clean = G.sh === 0, n = 1 + (clean ? 1 : 0) + (G.sc >= stageCoins[i] * .7 ? 1 : 0); G.sh = G.sc = 0; if (clean) { track('clean'); if (i === 4) track('did'); }
   if (n > save.stars[i]) { save.stars[i] = n; track('stars', 0); } save.max = Math.max(save.max, Math.min(i + 1, 8)); persist(); pop('★'.repeat(n) + '☆'.repeat(3 - n) + ' ' + STAGES[i].n, 1);
 }
-function start(stage = 0, keep = false) {
-  sheet(null);
-  if (!keep) lap = Math.min(save.seas, 2); setSeason(lap); build(20 + lap * 7 + (keep ? 0 : Math.floor(Math.random() * 5000)));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, dayName = () => new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+function start(stage = 0, keep = false, day = false) {
+  sheet(null); if (!keep) G.day = day;
+  if (!keep) lap = day ? [...today()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 3 & 1 : Math.min(save.seas, 2); setSeason(lap); build(20 + lap * 7 + (keep ? 0 : day ? 9000 + ([...today()].reduce((a, c) => a * 33 + c.charCodeAt(0) | 0, 5) >>> 1) % 90000 : Math.floor(Math.random() * 5000)));
   const gs = stage === 9; if (gs) stage = 8; B = null; gal.visible = false; shots.length = 0; G.ks = gs; const s = gs ? END - 12 : stage ? STAGES[stage].s0 - 6 : 8;
   if (!keep) run = {}; save.runs++; stageCoins = STAGES.map(g => ents.filter(e => e.k === 'coin' && e.s >= g.s0 && e.s < g.s2).length); G.max = 4 + save.up.hull;
   Object.assign(G, { ch: 0, kb: 0, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
@@ -665,12 +666,13 @@ function start(stage = 0, keep = false) {
 }
 function finish(win) {
   const rec = G.score > G.best; if (rec) { G.best = Math.round(G.score); try { localStorage.setItem('porohy-best', G.best); } catch (e) { } }
+  let dayT = ''; if (G.day) { const t = today(), first = save.day !== t; if (first) { save.day = t; save.dayBest = 0; save.bank += 75; } const r = G.score > save.dayBest; if (r) save.dayBest = Math.round(G.score); dayT = `Похід дня, ${dayName()}. ` + (first ? 'Винагорода 75 дукатів. ' : '') + (r ? 'Найкращий результат за сьогодні' : 'Найкращий за сьогодні ' + fmt(save.dayBest)); }
   const g = STAGES[clamp(G.stage, 0, 8)]; persist(); $('overTasks').innerHTML = questHtml(); nextQuests(); bankUi();
   $('overTitle').textContent = win ? 'Хортиця вітає!' : 'Чайку розбито';
   $('overText').textContent = win ? 'Дев’ять порогів позаду, галера на дні. Справжні пороги на початку 1930-х сховала під воду гребля Дніпрогесу.' : B ? `Галера вистояла: у неї лишилося ${Math.max(1, Math.round(B.hp / B.max * 100))}% міцності.` : `Поріг ${g.n} виявився сильнішим.`;
-  $('overScore').textContent = fmt(G.score); $('overBest').textContent = rec ? 'Новий рекорд' : 'Рекорд ' + fmt(G.best); $('overCoins').textContent = fmt(G.coins); $('overMen').textContent = fmt(G.men); $('overNear').textContent = fmt(G.near);
-  $('again').textContent = win ? ['Осінній похід, швидший', 'Зимовий похід, ще швидший', 'Ще один похід, швидший'][Math.min(lap, 2)] : 'Ще раз';
-  $('cont').hidden = win ? false : G.stage < 1; $('cont').textContent = win ? 'Спочатку' : B ? 'Ще раз до галери' : `Продовжити: ${g.n}`; G.won = win; G.atB = !!B;
+  $('overScore').textContent = fmt(G.score); $('overBest').textContent = dayT ? dayT : rec ? 'Новий рекорд' : 'Рекорд ' + fmt(G.best); $('overCoins').textContent = fmt(G.coins); $('overMen').textContent = fmt(G.men); $('overNear').textContent = fmt(G.near);
+  $('again').textContent = G.day ? 'Ще раз похід дня' : win ? ['Осінній похід, швидший', 'Зимовий похід, ще швидший', 'Ще один похід, швидший'][Math.min(lap, 2)] : 'Ще раз';
+  $('cont').hidden = win ? false : G.stage < 1 || G.day; $('cont').textContent = win ? 'Спочатку' : B ? 'Ще раз до галери' : `Продовжити: ${g.n}`; G.won = win; G.atB = !!B;
   show(win ? 'win' : 'over');
 }
 function hurt(x, y, z, why) {
@@ -859,7 +861,7 @@ function questHtml() { return save.q.length ? save.q.map(i => { const q = QUESTS
 function bankUi() {
   for (const e of document.querySelectorAll('.bank')) e.textContent = fmt(save.bank);
   const t = UP.some(u => save.up[u.k] < u.c.length && u.c[save.up[u.k]] <= save.bank); for (const e of document.querySelectorAll('.toYard')) e.classList.toggle('dot', t);
-  $('pick').hidden = save.max < 1; document.body.classList.toggle('more', save.max > 0); $('keys').hidden = save.runs > 1 && save.max >= 1; const nS = save.gal ? 10 : 9; if (from !== 9 || !save.gal) from = Math.min(from, save.max);
+  $('day').classList.toggle('new', save.day !== today()); $('day').hidden = save.max < 1; $('pick').hidden = save.max < 1; document.body.classList.toggle('more', save.max > 0); $('keys').hidden = save.runs > 1 && save.max >= 1; const nS = save.gal ? 10 : 9; if (from !== 9 || !save.gal) from = Math.min(from, save.max);
   $('pickRow').innerHTML = [...STAGES, { n: 'Турецька галера' }].slice(0, nS).map((g, i) => `<button type="button" data-i="${i}" ${i < 9 && i > save.max ? 'disabled' : ''} class="${i === from ? 'on' : ''}" aria-label="${g.n}, зірок: ${save.stars[i]}"><b>${i < 9 ? i + 1 : 'Бій'}</b><span>${i < 9 && i > save.max ? '' : '★'.repeat(save.stars[i]) + '☆'.repeat(3 - save.stars[i])}</span></button>`).join('');
   const sm = save.seaMax || 0; $('seas').hidden = !sm; $('seas').innerHTML = SEAS.map((n, i) => `<button type="button" data-s="${i}" ${i > sm ? 'disabled' : ''} class="${i === save.seas ? 'on' : ''}">${n}${i ? `<small>дукати ×${i === 1 ? '1,5' : '2'}</small>` : '<small>спокійніше</small>'}</button>`).join('');
   $('pickName').textContent = from === 9 ? 'Бій із галерою' : `${STAGES[from].n} поріг`; $('pickStars').textContent = `★ ${starSum()} з ${nS * 3}`;
@@ -887,10 +889,14 @@ function gfx() { const k = save.gfx; dpr = k === 1 ? Math.min(1, dprMax) * .85 :
 $('gfx').onclick = () => { save.gfx = (save.gfx + 1) % 3; if (!save.gfx) { save.dpr = 0; save.nosh = 0; } persist(); gfx(); };
 function resize() { W = canvas.clientWidth || innerWidth; Hh = canvas.clientHeight || innerHeight; ren.setPixelRatio(dpr); ren.setSize(W, Hh, false); cam.aspect = W / Math.max(Hh, 1); cam.updateProjectionMatrix(); }
 const go = () => { snd.init(); start(from); };
-function primary() { if (sheetOn) return; if (G.mode === 'title') go(); else if (G.mode === 'over') { snd.init(); start(0); } else if (G.mode === 'win') { lap++; start(0, true); } else if (G.mode === 'pause') resume(); }
+function primary() { if (sheetOn) return; if (G.mode === 'title') go(); else if (G.mode === 'over' || (G.mode === 'win' && G.day)) { snd.init(); start(0, false, G.day); } else if (G.mode === 'win') { lap++; start(0, true); } else if (G.mode === 'pause') resume(); }
 function pause() { if (G.mode !== 'play') return; persist(); show('pause'); snd.sleep(1); inp.l = inp.r = inp.dash = inp.bdash = inp.ax = 0; }
 function resume() { snd.sleep(0); show('play'); }
-$('go').onclick = primary; $('again').onclick = primary; $('resume').onclick = resume; $('restart').onclick = () => { snd.sleep(0); start(0); }; $('home').onclick = () => { snd.sleep(0); persist(); nextQuests(); toTitle(); }; $('overHome').onclick = () => toTitle();
+$('go').onclick = primary; $('again').onclick = primary; $('resume').onclick = resume; $('restart').onclick = () => { snd.sleep(0); start(0, false, G.day); }; $('day').onclick = () => { snd.init(); start(0, false, true); };
+$('share').onclick = async () => {
+  const text = `${G.day ? `Похід дня, ${dayName()}` : '«Дев’ять порогів»'}: ${fmt(G.score)} очок${G.won ? ', галеру потоплено' : ''}. Спробуйте побити!`, url = 'https://oleksandrrudyk33-cyber.github.io/porohy/';
+  try { if (navigator.share) await navigator.share({ title: 'Дев’ять порогів', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'Скопійовано'; setTimeout(() => $('share').textContent = 'Похвалитися', 1800); } } catch (e) { }
+}; $('home').onclick = () => { snd.sleep(0); persist(); nextQuests(); toTitle(); }; $('overHome').onclick = () => toTitle();
 function toTitle() { B = null; gal.visible = false; sheet(null); lap = 0; setSeason(save.seas); build(20); Object.assign(G, { s: 8, o: pathAt(8), y: riverH(0, 8), v: 10, yaw: 0, st: 0, sink: 0, inv: 0, stage: -1, slow: 0, air: 0, vy: 0 }); camI = 0; trail.length = 0; for (const l of landGeo) l.c = null; warm = true; updLand(8); warm = false; from = 0; bankUi(); show('title'); }
 $('cont').onclick = () => { snd.init(); start(G.won ? 0 : G.atB ? 9 : clamp(G.stage, 0, 8)); };
 $('pauseBtn').onclick = () => G.mode === 'pause' ? resume() : pause();
