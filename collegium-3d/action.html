@@ -488,7 +488,7 @@ return function draw(state,width,height){
  }
  F=min(.82*H,1.28*W)*min(1,dist/3.85);
  // Keep the player's feet in frame at the wall, even with camera shake.
- const raised=!inspect&&training?.course?1.65:0;
+ const raised=inspect?0:training?.course?1.65:training?.bells?1.42:0;
  Y=min((.39+look)*H,H*.932-2.76*F/dist)-raised*F/dist;if(inspect){F=H*(p.weapon==='staff'?1.38:1.55);Y=H*(p.weapon==='staff' ? .515:.465)}if(!inspect&&gpu)gpu.begin();else{if(inspect||space)pixels.set(sky);else softwareSky(slot,yaw);depth.fill(0)}
  if(inspect==='speaker'){F=H*2.6;Y=H*.42}
  if(inspect==='hero'){F=H*1.81;Y=H*.405}
@@ -613,6 +613,10 @@ return function draw(state,width,height){
       const arm=max(0,y-.69*scale);
       x+=arm*flinch.x;z+=arm*flinch.z;y-=arm*flinch.drop
      }
+    }
+    if(pose.rollSin){
+     const u=x*pose.rollCos-y*pose.rollSin;
+     y=x*pose.rollSin+y*pose.rollCos;x=u
     }
     const tx=x*ca+z*sa;
     z=z*ca-x*sa+pose.z;x=tx+pose.x;y+=pose.y||0
@@ -1836,7 +1840,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=147;
+const gameVersion=148;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2297,14 +2301,18 @@ function startBells(){
  p=JSON.parse(JSON.stringify(p));
  Object.assign(p,{i:1,talk:true,track:'story',below:true,trail:3,restFox:true,weapon:''});
  p.vault={lit:[0,1],dead:[0,1,2],prize:false};
- enter();p.x=0;p.z=4.1;look=.04;resume();paint();tell('Пройди перше коло')
+ enter();p.x=0;p.z=4.1;look=.04;shoulder=.48;resume();paint();tell('Пройди перше коло')
 }
 function syncBell(b){
- const x=b.length*sin(b.angle),drop=b.length*cos(b.angle)-(b.lift||0);
+ const length=b.length-(b.lift||0),s=sin(b.angle),c=cos(b.angle);
+ const x=length*s,drop=length*c;
+ b.bob.rollSin=s;b.bob.rollCos=c;
  b.bob.x=x;b.bob.y=1.05+b.length-drop;
  b.links.forEach((link,i)=>{
-  const t=(i+1)/(b.links.length+1);
-  link.x=x*t;link.y=1.05+b.length-drop*t
+  const d=(i+.5)*b.length/b.links.length;
+  link.hidden=d>length-.24;
+  link.rollSin=s;link.rollCos=c;
+  link.x=s*d;link.y=1.05+b.length-c*d
  })
 }
 function stepBells(t,dt){
@@ -3848,12 +3856,16 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    for(const side of [-1,1])box('a3814c',side*4.7,(y+6.87)*.5,b.z,[.14,6.87-y,.21]);
    for(let i=0;i<13;i++){
     const link={x:0,y:0,z:b.z};b.links.push(link);
-    oval(i%2?'9b835c':'695743',0,0,0,.145,.145,.145,link)
+    box(i%2?'9b835c':'695743',0,0,0,i%2?[.09,b.length/13+.01,.051]:[.052,b.length/13+.01,.09],link);
+    if(i%2)box('f3bd65',0,.05,0,[.134,.068,.134],link)
    }
    cyl('9c6736',0,.05,0,[.56,.31,.72],b.bob);
    cyl('e2aa5b',0,-.33,0,[.62,.58,.14],b.bob);
    oval('c78d43',0,.39,0,.62,.39,.62,b.bob);
    oval('ffdf7e',0,-.49,0,.23,.25,.23,b.bob);
+   cyl('f0b158',0,.28,0,[.39,.39,.048],b.bob);
+   box('ffe196',0,.015,.236,[.074,.27,.036],b.bob);
+   box('ffe196',0,.07,.236,[.19,.054,.036],b.bob);
    cyl('ffc475',0,.1,0,[.47,.47,.044],b.coin);
    syncBell(b)
   }
@@ -5069,7 +5081,7 @@ function steer(vx,vz,dt){
  const orbit=lock&&!room?Math.asin(Math.min(settings.motion?.49:.746,1.27/Math.max(1,dist(p,lock)))):0;
  combatView+=(orbit-combatView)*(1-Math.exp(-7*dt));
  const narrow=clamp((.88-innerWidth/innerHeight)/.38,0,1);
- shoulder+=((lock?.89-.22*narrow:windGuide&&!windGuide.auto ? .88:offset)-shoulder)*(1-Math.exp(-9*dt));
+ shoulder+=((training?.bells ? .48:lock?.89-.22*narrow:windGuide&&!windGuide.auto ? .88:offset)-shoulder)*(1-Math.exp(-9*dt));
  const framing=lock&&!settings.motion?Math.min(5.4,zoom+.55*narrow):zoom;
  followDistance+=(framing-followDistance)*(1-Math.exp(-10*dt));
  if(lock&&!room){
