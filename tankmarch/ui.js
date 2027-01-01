@@ -10,6 +10,10 @@ function shopItems(tab){
  }else if(tab===1){
   h+=`<div class="sub">Засоби ураження (одноразові заряди)</div>`;
   for(const k in ABIL){const u=ABIL[k],can=cr>=u.cost&&G.ab[k]<u.max;h+=`<div class="it"><div><b>${u.n} · є ${G.ab[k]}/${u.max}</b><span>${u.d}</span></div><button class="buy" data-abil="${k}" ${can?'':'disabled'}>${u.cost}</button></div>`;}
+ }else if(tab===3){
+  h+=`<div class="sub">Навички: по одній на 2 і 4 рівні</div>`;
+  for(const c of T.crew){const S0=SKILLS[c.role],has=c.sk||[],n=picks(c);
+   h+=`<div class="man"><b>${ROLE_UA[c.role]} «${c.cs}», рівень ${c.lvl}</b><span>${has.length?has.map(k=>S0[k][0]+': '+S0[k][1]).join('<br>'):n>0?'':`Навичка з’явиться на рівні ${SKAT[0]}`}${has.length&&!n&&has.length<2?`<br>Наступна на рівні ${SKAT[has.length]}`:''}</span>${n>0?`<div class="sk">${Object.keys(S0).filter(k=>!has.includes(k)).map(k=>`<button type="button" data-sk="${c.role}:${k}"><b>${S0[k][0]}</b><span>${S0[k][1]}</span></button>`).join('')}</div>`:''}</div>`;}
  }else{
   const ev=Object.keys(EVO).filter(k=>EVO[k].tier===TIER[T.kind]+1);
   if(ev.length){h+=`<div class="sub">Пересісти на іншу машину (екіпаж і покращення залишаються)</div>`;
@@ -20,7 +24,8 @@ function shopItems(tab){
  return h;
 }
 function shopBuy(b){
- shopBuy0(b);saveGame('shop',snapshot());
+ if(b.dataset.sk){const[r,k]=b.dataset.sk.split(':'),c=crewOf(r);if(c&&picks(c)>0&&!(c.sk||[]).includes(k)){c.sk=[...(c.sk||[]),k];refit(G.T);}}
+ else if(b.dataset.adv)advise();else shopBuy0(b);saveGame('shop',snapshot());
 }
 function shopBuy0(b){
  const T=G.T;
@@ -37,27 +42,47 @@ const GEN = ['Вовчанська', 'Шебекіна', 'Курська', 'Ор
 function showShop(first, reset) {
   const old = document.querySelector('#ov .list'), st = old && !reset ? old.scrollTop : 0, tab = G.tab || 0;
   const notes = G.restNotes && G.restNotes.length && !first ? `<p>${G.restNotes.join('<br>')}</p>` : '';
-  const tabs = ['Колона', 'Засоби ураження', 'Танк'].map((t, i) => `<button type="button" data-tab="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
-  const title = first ? 'Збір колони' : `Штаб постачання · лінію біля ${GEN[G.nextLoc - 1]} прорвано`;
-  showOv(`<div class="hd"><h2>${title}</h2><button type="button" class="go" id="goon">${first ? 'Вирушити' : 'Вперед: ' + LOCS[G.nextLoc].n}</button></div><div class="stats"><span>Кредити: <b>${G.credits}</b></span><span>Знищено: <b>${G.kills}</b></span><span>Колона: <b>${G.allies.length}/${MAXA}</b></span></div>${notes}<div class="tabs">${tabs}</div><div class="list">${shopItems(tab)}</div>`, 'shop');
+  const np = G.T.crew.reduce((a, c) => a + Math.max(0, picks(c)), 0), tabs = ['Колона', 'Удари', 'Танк', 'Екіпаж' + (np ? ` <i>${np}</i>` : '')].map((t, i) => `<button type="button" data-tab="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
+  const title = G.replay ? 'Рейд: ' + LOCS[G.nextLoc].n : first ? (G.plus ? `Виток ${G.plus + 1}: збір колони` : 'Збір колони') : `Штаб постачання · лінію біля ${GEN[G.nextLoc - 1]} прорвано`;
+  showOv(`<div class="hd"><h2>${title}</h2><button type="button" class="go" id="goon">${first || G.replay ? 'Вирушити' : 'Вперед: ' + LOCS[G.nextLoc].n}</button></div><div class="stats"><span>Кредити: <b>${G.credits}</b></span><span>Знищено: <b>${G.kills}</b></span><button type="button" id="adv" data-adv="1">Закупити за мене</button></div><div class="tasks">${tasksHtml(G.nextLoc)}</div>${notes}<div class="tabs">${tabs}</div><div class="list">${shopItems(tab)}</div>`, 'shop');
   const lst = document.querySelector('#ov .list'); lst.scrollTop = st;
   document.querySelectorAll('#ov [data-tab]').forEach(b => b.onclick = () => { G.tab = +b.dataset.tab; showShop(first, true); });
-  lst.onclick = e => { const b = e.target.closest('[data-unit],[data-abil],[data-evo],[data-up]'); if (!b || b.disabled) return; shopBuy(b); SFX.kaz(); showShop(first, false); };
-  $('goon').onclick = () => { G.cp = snapshot(); saveGame('level'); hideOv(); G.state = 'play'; enterLoc(G.nextLoc); };
+  lst.onclick = e => { const b = e.target.closest('[data-unit],[data-abil],[data-evo],[data-up],[data-sk]'); if (!b || b.disabled) return; shopBuy(b); SFX.kaz(); showShop(first, false); };
+  $('adv').onclick = () => { shopBuy($('adv')); SFX.kaz(); showShop(first, false); };
+  $('goon').onclick = () => { if (!G.replay) { META.max = Math.max(META.max || 0, G.nextLoc); saveMeta(); } G.cp = snapshot(); saveGame('level'); hideOv(); G.state = 'play'; enterLoc(G.nextLoc); };
 }
 function gameOver(reason) {
   if (G.state === 'over') return; G.state = 'over'; bigBoom(G.T.x, G.T.y, 70);
   setTimeout(() => {
-    const L = LOCS[G.loc]; showOv(`<h2>Танк втрачено</h2><p>${reason}.</p><div class="stats"><span>Дійшли до: <b>${L.n}</b></span><span>Знищено: <b>${G.kills}</b></span><span>Час: <b>${timeTxt()}</b></span></div><p>Контрольна точка: початок локації «${LOCS[G.cp ? G.cp.loc : G.loc].n}». Техніка, екіпаж, кредити й заряди повернуться такими, якими були на старті рівня.</p><div class="row"><button type="button" class="go" id="retry">Перезапустити рівень</button><button type="button" id="hq">Назад у штаб</button><button type="button" class="alt" id="again">Нова гра</button></div>`, 'end');
-    $('retry').onclick = restartLevel; $('hq').onclick = backToShop; $('again').onclick = () => { hideOv(); startRun(); };
+    const L = LOCS[G.loc]; showOv(`<h2>Танк втрачено</h2><p>${reason}.</p><div class="stats"><span>Дійшли до: <b>${L.n}</b></span><span>Знищено: <b>${G.kills}</b></span><span>Час: <b>${timeTxt()}</b></span></div><p>Контрольна точка: початок локації «${LOCS[G.cp ? G.cp.loc : G.loc].n}». Техніка, екіпаж, кредити й заряди повернуться такими, якими були на старті рівня.</p><div class="row"><button type="button" class="go" id="retry">Перезапустити рівень</button><button type="button" id="hq">Назад у штаб</button><button type="button" class="alt" id="again">${G.replay ? 'До локацій' : 'Нова гра'}</button></div>`, 'end');
+    $('retry').onclick = restartLevel; $('hq').onclick = backToShop; $('again').onclick = G.replay ? showLocs : () => { hideOv(); startRun(); };
   }, 1900);
 }
-function victory() { if (G.state !== 'play') return; G.state = 'won'; clearSave(); showOv(`<h2>Місію виконано!</h2><p>Т-14 знищено, дорога на МКАД відкрита. Екіпаж повертається додому героями.</p><div class="row"><button type="button" class="go" id="again">Грати знову</button></div>`, 'end won'); $('again').onclick = () => { hideOv(); startRun(); }; }
+const ST = v => `<svg viewBox="0 0 24 24" class="${v ? 'y' : ''}"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.400l-5.900 3.300 1.300-6.600L2.500 9.500l6.600-.8z"/></svg>`;
+const tasksHtml = L => { const a = META.s[L] || [0, 0, 0]; return TASKS[L].map((q, i) => `<span>${ST(a[i + 1])}${q.t}</span>`).join(''); };
+/* підсумок локації: зірки по черзі, час, премія */
+function showResult(w) {
+  const q = ['Лінію прорвано', ...TASKS[w.L].map(t => t.t)], last = w.L === NLOC - 1;
+  showOv(`<h2>${last && !G.replay ? 'Москву взято!' : LOCS[w.L].n + ': прорив!'}</h2><div class="big3">${w.got.map((v, i) => `<div style="--i:${i}" class="${v ? 'got' : ''}">${ST(v)}<span>${q[i]}</span></div>`).join('')}</div><div class="stats"><span>Час: <b>${Math.floor(w.t / 60)}:${String(Math.floor(w.t % 60)).padStart(2, '0')}</b>${w.rec ? ' рекорд' : ''}</span><span>Знищено: <b>${w.kills}</b></span><span>Втрати: <b>${w.lost}</b></span>${w.bonus ? `<span>Премія: <b>+${w.bonus}</b></span>` : ''}</div><div class="row">${G.replay ? '<button type="button" class="go" id="toMap">До локацій</button><button type="button" class="alt" id="again">Ще раз</button>' : last ? `<button type="button" class="go" id="plus">Виток ${G.plus + 2}: вороги сильніші</button><button type="button" class="alt" id="toMap">До локацій</button>` : '<button type="button" class="go" id="next">У штаб</button>'}</div>`, last ? 'end won' : 'end res');
+  w.got.forEach((v, i) => v && setTimeout(() => SFX.kaz(), 350 + i * 380));
+  if ($('next')) $('next').onclick = () => showShop(false, true); if ($('toMap')) $('toMap').onclick = showLocs; if ($('again')) $('again').onclick = () => startRaid(w.L); if ($('plus')) $('plus').onclick = nextPlus;
+}
+function victory() { if (G.state !== 'play') return; const w = finishLoc(); G.state = 'won'; if (!G.replay) { META.wins = (META.wins || 0) + 1; saveMeta(); repairAll(); const sn = plusSnap(); G.cp = null; G.shopSnap = sn; saveGame('shop', sn); } showResult(w); }
+const plusSnap = () => Object.assign(snapshot(), { loc: 0, x: 0, y: 0, plus: G.plus + 1 });
+/* новий виток: техніка, екіпаж і кредити лишаються, вороги міцніші */
+function nextPlus() { restoreSnap(G.shopSnap); G.state = 'rest'; G.tab = 0; showShop(true, true); }
+/* вибір локації */
+function showLocs() {
+  const m = maxLoc(); newGame('title'); G.replay = true;
+  showOv(`<div class="hd"><h2>Локації</h2><span class="sum">${ST(1)}<b>${allStars()}</b> з ${NLOC * 3}</span><button type="button" class="alt" id="back">Назад</button></div><div class="locs">${LOCS.map((q, i) => { const open = i <= m, a = META.s[i] || [0, 0, 0], b = META.best[i]; return `<button type="button" data-l="${i}" ${open ? '' : 'disabled'} style="--c:${LC[i]}"><b>${q.n.replace(' · МКАД', '')}</b><u>${a.map(ST).join('')}</u><span>${open ? TASKS[i].map(t => t.t).join('<br>') + (b ? `<br>Рекорд ${Math.floor(b / 60)}:${String(Math.floor(b % 60)).padStart(2, '0')}` : '') : 'Дійдіть сюди в кампанії'}</span></button>`; }).join('')}</div>`, 'pickl');
+  $('back').onclick = () => { newGame('title'); showTitle(); }; document.querySelectorAll('.locs button').forEach(b => b.onclick = () => { snd.init(); startRaid(+b.dataset.l); });
+}
+const LC = ['#8a7a3c', '#8f9a4a', '#4f6470', '#8f8a52', '#9a4f34', '#6f86a3', '#33406e'];
 function showTitle() {
   const sv = loadSave(), sn = sv ? (sv.phase === 'shop' ? (sv.cur || sv.shopSnap) : sv.cp) : null, can = sv && sn;
-  showOv(`<h1>Танковий марш</h1><p>Сім ліній оборони від Вовчанська до Москви. Ведіть колону й бережіть екіпаж. Кулемет і гармата стріляють самі, за вами маневр, дим і закупівлі у штабі.</p><div class="row">${can ? `<button type="button" class="go" id="cont">Продовжити: ${sn.credits} кр.</button><button type="button" class="alt" id="go">Нова гра</button>` : '<button type="button" class="go" id="go">Вперед на Москву</button>'}</div><p class="keys"><span class="tch">Лівий палець веде танк, дотик праворуч б’є гарматою в це місце. Дим зриває наведення ракет.</span><span class="kbd"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ведуть танк, миша цілить, ліва кнопка стріляє вручну, <kbd>Q</kbd> пускає дим, <kbd>G</kbd> показує мапу, <kbd>P</kbd> ставить паузу.</span></p><p id="turn">Зручніше грати, коли телефон лежить горизонтально.</p>`, 'title');
+  showOv(`<h1>Танковий марш</h1><p>Сім ліній оборони від Вовчанська до Москви. Ведіть колону й бережіть екіпаж. Кулемет і гармата стріляють самі, за вами маневр, дим і закупівлі у штабі.</p><div class="row">${can ? `<button type="button" class="go" id="cont">Продовжити: ${sn.credits} кр.</button><button type="button" class="alt" id="go">Нова гра</button>` : '<button type="button" class="go" id="go">Вперед на Москву</button>'}${maxLoc() > 0 || sv ? `<button type="button" class="alt" id="locs">Локації: ${allStars()}/${NLOC * 3} зірок</button>` : ''}</div><p class="keys"><span class="tch">Лівий палець веде танк, дотик праворуч б’є гарматою в це місце. Дим зриває наведення ракет.</span><span class="kbd"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ведуть танк, миша цілить, ліва кнопка стріляє вручну, <kbd>Q</kbd> пускає дим, <kbd>G</kbd> показує мапу, <kbd>P</kbd> ставить паузу.</span></p><p id="turn">Зручніше грати, коли телефон лежить горизонтально.</p>`, 'title');
   const start = f => () => { snd.init(); if (touchMode) goFull(true); hideOv(); f(); };
-  if (can) $('cont').onclick = start(() => continueRun(sv)); $('go').onclick = start(startRun);
+  if (can) $('cont').onclick = start(() => continueRun(sv)); $('go').onclick = start(() => startRun()); if (sv) { META.max = Math.max(META.max || 0, (sv.cp || sv.shopSnap).loc || 0); } if ($('locs')) $('locs').onclick = () => { snd.init(); showLocs(); };
 }
 
 /* ---------- бойова панель ---------- */
@@ -107,7 +132,7 @@ function placeTags() {
 
 /* ---------- керування ---------- */
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
-function togglePause(v) { if (G.state !== 'play') return; if (big) { setBig(false); return; } if (mapOn) { setMap(false); return; } paused = v === undefined ? !paused : v; $('stop').hidden = !paused; if (paused) { $('fpsT').textContent = fpsText(); input.fire = false; joyRaw.on = false; } }
+function togglePause(v) { if (G.state !== 'play') return; if (big) { setBig(false); return; } if (mapOn) { setMap(false); return; } paused = v === undefined ? !paused : v; $('stop').hidden = !paused; if (paused) { $('fpsT').textContent = fpsText(); $('stopT').innerHTML = TASKS[G.loc].map(q => { const o = q.ok(G.run); return `<span>${ST(o)}${q.t}${o === false ? ': не вийшло' : q.n && o === null ? ` (${q.n(G.run)})` : ''}</span>`; }).join(''); input.fire = false; joyRaw.on = false; } }
 addEventListener('keydown', e => {
   const on = e.target && e.target.tagName === 'BUTTON'; if (KEYS[e.code]) { input[KEYS[e.code]] = 1; if (G.state === 'play') e.preventDefault(); return; } if (e.repeat) return;
   if (e.code === 'Space') { if (on && G.state !== 'play') return; input.fire = true; e.preventDefault(); } else if (e.code === 'KeyQ') smoke(); else if (e.code === 'Digit1') G.T.shell = 0; else if (e.code === 'Digit2') G.T.shell = 1; else if (e.code === 'KeyE') G.T.shell = 1 - G.T.shell; else if (e.code === 'KeyP' || e.code === 'Escape') togglePause(); else if (e.code === 'KeyM') $('mute').onclick(); else if (e.code === 'KeyT') autoGun = !autoGun; else if (e.code === 'KeyF') launchMlrs(); else if (e.code === 'KeyV') launchFpv(); else if (e.code === 'KeyR') setBig(!big); else if (e.code === 'KeyG') setMap(!mapOn);

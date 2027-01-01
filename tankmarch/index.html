@@ -75,6 +75,13 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
 .sub{font-weight:600;font-size:16px;color:var(--gold);margin:8px 0 4px}
 .it{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,246,224,.16)}.it b{display:block;font-weight:600;font-size:17px;line-height:1.2}.it span{display:block;font-size:14px;line-height:1.35;color:var(--dim)}.it i{font-style:normal;color:var(--ok);font-weight:700}
 .buy{min-width:76px;min-height:44px;padding:8px 10px;flex:none;font-size:19px}.buy:disabled{background:rgba(255,246,224,.1);color:rgba(255,246,224,.5);box-shadow:none;cursor:default;filter:none;transform:none}
+.tasks{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;font-weight:700;color:var(--dim);margin:4px 0 0}.tasks span{display:inline-flex;align-items:center;gap:5px}.tasks svg{width:17px;height:17px;margin:0}.tasks svg,.big3 svg,.locs svg,.sum svg{stroke:rgba(255,246,224,.55);stroke-width:1.6}svg.y{fill:var(--gold);stroke:#a8650f!important}
+#stopT{justify-content:center;margin-top:18px;font-size:15px}.stats #adv{margin-left:auto;font-size:15px;min-height:36px;padding:6px 12px;background:rgba(255,246,224,.15);box-shadow:none}.stats{align-items:center}
+.tabs i{display:inline-block;font-style:normal;background:var(--fire);color:#fff;border-radius:10px;min-width:20px;padding:0 6px;font-size:14px;line-height:20px}
+.man{padding:9px 0;border-bottom:1px solid rgba(255,246,224,.16)}.man>b{font:600 17px/1.2 "Oswald",sans-serif;display:block}.man span{font-size:14px;color:var(--dim)}.sk{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.sk button{padding:7px 10px;min-height:48px;text-align:left;font-size:15px;background:rgba(95,122,51,.55);box-shadow:none;border:1px solid rgba(255,246,224,.3)}.sk b{display:block;color:var(--gold)}.sk span{display:block;font:500 13px/1.25 "Golos Text",sans-serif;color:var(--ink)}
+.big3{display:flex;justify-content:center;gap:26px;margin:20px 0 4px}.big3 div{width:150px;font-weight:700;font-size:14px;line-height:1.25;color:var(--dim)}.big3 svg{width:74px;height:74px;margin-bottom:6px}.big3 .got{color:var(--ink)}.big3 .got svg{animation:star .45s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(.3s + var(--i)*.38s)}@keyframes star{0%{transform:scale(0) rotate(-50deg)}100%{transform:none}}
+.pickl #ov{background:rgba(23,26,17,.9);display:flex;justify-content:center;align-items:center;padding:14px 3vw}.pickl #ov .p{width:100%;max-width:1100px;max-height:100%;display:flex;flex-direction:column;gap:12px}.pickl h2{font-size:34px}.sum{display:flex;align-items:center;gap:6px;font-weight:700;margin-left:auto}.sum svg{width:22px;height:22px;margin:0}.sum b{color:var(--gold);font-size:19px}
+.locs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;overflow:auto;touch-action:pan-y;padding-bottom:6px}.locs button{text-align:left;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 45%,#171a11));box-shadow:none;padding:12px 14px;display:flex;flex-direction:column;gap:5px;min-height:150px;border-radius:8px}.locs b{font-size:22px}.locs u{display:flex;gap:3px;text-decoration:none}.locs svg{width:24px;height:24px;margin:0}.locs span{font:500 13px/1.35 "Golos Text",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.5)}.locs button:disabled{background:rgba(255,246,224,.09);color:rgba(255,246,224,.5);cursor:default;filter:none;transform:none}
 .end #ov{align-items:center;justify-content:center;text-align:center;padding:18px;background:rgba(23,26,17,.7)}.end #ov .p{max-width:600px}.end #ov h2{font-size:58px;line-height:1}.end #ov p{font-size:17px;margin:12px auto 0;max-width:500px}.end .stats,.end .row{justify-content:center;margin-top:18px}
 #stop{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(23,26,17,.84)}#stop h2{font-size:54px;margin-bottom:20px}#fpsT{margin-top:16px;color:var(--dim);font-size:15px;min-height:21px}
 #turn{display:none}
@@ -91,15 +98,15 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
  #gauges{bottom:8px;width:216px;margin-left:-118px;gap:4px}#gauges div{padding:3px 7px 4px;font-size:13px}#gauges .num{font-size:17px}#radio{bottom:62px;font-size:14px;max-width:46vw}#banner{font-size:32px;top:25%}
  h1{font-size:50px}.title #ov{padding:10px 34px}.title #ov .p{max-width:370px}.title #ov p{font-size:15px;margin:8px 0 12px}.title #ov p.keys{font-size:14px;margin-top:12px}
  .shop #ov .p{padding:9px 14px 4px}.shop #ov h2{font-size:21px}.shop .stats{margin:4px 0 0;font-size:14px;gap:14px}.shop .tabs{margin:3px 0 2px}.shop .tabs button{min-height:40px;font-size:15px}.it{padding:6px 0}.it b{font-size:15px}.it span{font-size:13px}.hd button{padding:8px 16px;min-height:44px;font-size:16px}
- .end #ov h2{font-size:36px}.end #ov p{font-size:15px;margin-top:6px}.end .stats,.end .row{margin-top:10px}
+ .end #ov h2{font-size:36px}.big3{margin:8px 0 0;gap:16px}.big3 svg{width:56px;height:56px;margin-bottom:3px}.big3 div{width:140px;font-size:13px}#stop h2{font-size:36px;margin-bottom:12px}#stopT{margin-top:12px;font-size:14px}#fpsT{margin-top:8px;font-size:14px}.pickl h2{font-size:24px}.pickl #ov{padding:8px 14px}.pickl #ov .p{gap:6px}.locs{gap:7px}.locs button{min-height:0;padding:8px 11px;gap:3px}.locs b{font-size:18px}.locs svg{width:19px;height:19px}.locs span{font-size:12.5px;line-height:1.28}.shop .tasks{font-size:13px;margin:0}.stats #adv{min-height:34px;font-size:14px}.end #ov p{font-size:15px;margin-top:6px}.end .stats,.end .row{margin-top:10px}
 }
 @media (max-width:760px) and (min-height:541px){
  #mini{right:10px;top:64px;width:120px;height:120px}#route{flex-wrap:wrap;gap:10px 0}#route li{flex:0 0 25%}#mapBox{padding:16px}
  #cutBox{left:10px;top:86px;width:190px;height:110px}#side{display:none}#col{left:10px;top:204px;bottom:auto;flex-direction:column;gap:4px;align-items:flex-start}#goal #goalTxt{font-size:12px;letter-spacing:-.2px;white-space:nowrap}#goal{left:12px;margin:0;width:calc(100vw - 172px);text-align:left;top:10px}#goalTop{font-size:16px;overflow:hidden;text-overflow:ellipsis}#goalTxt{font-size:13px}#topr{right:8px;top:8px;gap:5px}#topr button{width:44px;height:44px;min-height:44px}
  #acts{right:10px;bottom:14px;grid-template-columns:repeat(2,74px)}#gauges{left:10px;margin:0;bottom:14px;width:128px;grid-template-columns:1fr;gap:4px}#gauges div{display:flex;justify-content:space-between;align-items:baseline;padding:3px 8px}#gauges .num{font-size:18px}#radio{bottom:auto;top:41%;max-width:92vw;width:max-content;font-size:15px}#banner{font-size:32px;top:33%}
  .title #ov{align-items:flex-end;padding:20px 22px 30px;background:linear-gradient(0deg,rgba(23,26,17,.95) 0%,rgba(23,26,17,.82) 40%,rgba(23,26,17,0) 66%)}h1{font-size:min(17vw,76px)}.title #ov p{font-size:17px;margin:10px 0 16px}
- .shop #ov{align-items:flex-end}.shop #ov .p{width:100%;height:66%}.shop #ov h2{font-size:22px}#turn{display:block;font-size:14px;color:var(--gold);margin-top:12px!important}
- .big #cutBox{left:50%;top:26%;width:94vw;height:55vw;transform:translate(-50%,-50%)}.big #cutInfo{left:18px;right:18px;max-width:none;top:44%;transform:none;max-height:54vh}.end #ov h2{font-size:42px}
+ .shop #ov{align-items:flex-end}.shop .stats span:nth-child(2){display:none}.shop #ov .p{width:100%;height:66%}.shop #ov h2{font-size:22px}#turn{display:block;font-size:14px;color:var(--gold);margin-top:12px!important}
+ .big #cutBox{left:50%;top:26%;width:94vw;height:55vw;transform:translate(-50%,-50%)}.big #cutInfo{left:18px;right:18px;max-width:none;top:44%;transform:none;max-height:54vh}.end #ov h2{font-size:42px}.locs{grid-template-columns:1fr 1fr}.big3{gap:8px}.big3 div{width:31%}.big3 svg{width:58px;height:58px}
 }
 @media (max-width:700px) and (max-height:540px){#goal{width:210px;margin-left:-96px}#gauges{display:none}.shop #ov .p{width:66vw}}
 @media (prefers-reduced-motion:reduce){#view,#radio{transition:none}#acts .alarm{animation:none}}
@@ -134,17 +141,17 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
   </div>
 </div>
 <div id="ov"></div>
-<div id="stop" hidden><div><h2>Пауза</h2><div class="row" style="justify-content:center"><button id="resume" class="go" type="button">Далі</button><button id="relvl" class="alt" type="button">Почати рівень знову</button><button id="gfxB" class="alt" type="button"></button></div><p id="fpsT"></p></div></div>
+<div id="stop" hidden><div><h2>Пауза</h2><div class="row" style="justify-content:center"><button id="resume" class="go" type="button">Далі</button><button id="relvl" class="alt" type="button">Почати рівень знову</button><button id="gfxB" class="alt" type="button"></button></div><div id="stopT" class="tasks"></div><p id="fpsT"></p></div></div>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
-<script src="three.min.js?v=3"></script>
-<script src="sound.js?v=3"></script>
-<script src="sim.js?v=3"></script>
-<script src="gfx.js?v=3"></script>
-<script src="models.js?v=3"></script>
-<script src="world.js?v=3"></script>
-<script src="cut.js?v=3"></script>
-<script src="view.js?v=3"></script>
-<script src="map.js?v=3"></script>
-<script src="ui.js?v=3"></script>
+<script src="three.min.js?v=4"></script>
+<script src="sound.js?v=4"></script>
+<script src="sim.js?v=4"></script>
+<script src="gfx.js?v=4"></script>
+<script src="models.js?v=4"></script>
+<script src="world.js?v=4"></script>
+<script src="cut.js?v=4"></script>
+<script src="view.js?v=4"></script>
+<script src="map.js?v=4"></script>
+<script src="ui.js?v=4"></script>
 </body>
 </html>
