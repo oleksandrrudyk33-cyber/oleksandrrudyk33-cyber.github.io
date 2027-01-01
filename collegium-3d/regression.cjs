@@ -21,6 +21,56 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+post(){
+const create=createGame
+for(const support of [true,false]){
+ const h=create(),{run,click}=h
+ run('fresh(true);assert(satchel.hidden);p.i=1;enter();p.talk=true;journal()')
+ click('Лист без адреси')
+ run(`assert(route()[0]===satchel);p.x=3.8;p.z=12;advance(1);paint();assert(near===satchel);interact()`)
+ click('Віднести Луці')
+ run(`assert(p.post===1&&satchel.hidden&&route()[0]===bench);go('work');p.x=keeper.x;p.z=keeper.z+1.1;advance(1);assert(near===keeper);interact()`)
+ click('Передати Корнію')
+ run('assert(p.post===2&&route()[0]===exitDoor);leave();assert(route()[0]===shop)')
+ const b=create(h.storage);b.click('Продовжити')
+ b.run(`assert(p.post===2&&route()[0]===shop);go('store');p.x=keeper.x;p.z=keeper.z+1.1;advance(1);interact()`)
+ const old=b.buttons[support?1:0]
+ old.onclick();old.onclick()
+ b.run('assert(p.post==='+ (support?4:3)+'&&p.coins==='+ (support?22:38)+'&&p.pots==='+ (support?6:3)+'&&p.errand===0&&postEnding()&&unpack(bundle(p)).post===p.post)')
+}
+console.log('PASS found letter, both deliveries, reload, choices, single payout and epilogue')
+
+},
+guide(){
+const {run}=createGame()
+run(`fresh(true);const labelButton=$('goal')
+function pressGoal(t,x=0,cancel=false){
+ const a={pointerId:8,clientX:80,clientY:96,button:0,timeStamp:50}
+ labelButton.onpointerdown(a)
+ if(cancel){labelButton.onpointercancel(a);return}
+ labelButton.onpointerup({...a,timeStamp:50+t,clientX:80+x});labelButton.onclick({detail:1})
+}
+pressGoal(600);assert(!paused&&windGuide.goal===npc);windGuide=null
+pressGoal(510,40);assert(!windGuide&&!paused);pressGoal(500,0,true);assert(!windGuide&&!goalPress)
+pressGoal(150);assert(paused&&journalOpen);resume()
+onkeydown({code:"KeyG"});assert(windGuide.goal===npc)
+windGuide=null;combat('hit');assert(windGuide.goal===npc)
+p.talk=true;windGuide=null;pressGoal(550);assert(windGuide.goal===objective())
+`)
+console.log('PASS long press, drag, tap, cancel, G and pre-dialogue route')
+
+},
+loot(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;let victim=enemies[0];hurt(victim,500,5);hurt(victim,500,5)
+assert(p.coins===14&&p.herbs===1&&p.xp===15)
+assert(effects.filter(a=>a.vanish).length===1&&effects.find(a=>a.vanish).text.includes('+4 мон.'))
+advance(33);paint();settings.motion=1;paint();advance(95);assert(!effects.some(a=>a.vanish))
+p.plus=true;hurt(enemies[1],500,5);assert(p.coins===22&&effects.find(a=>a.vanish).text.includes('+8 мон.'))
+`)
+console.log('PASS visible rewards, double hit protection, NG+, reduced motion and expiry')
+
+},
 goals(){
 const {run,click,buttons}=createGame()
 run('fresh(true);p.talk=true;menu()')
