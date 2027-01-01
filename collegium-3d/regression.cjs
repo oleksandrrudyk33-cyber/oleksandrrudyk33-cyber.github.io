@@ -21,6 +21,58 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+forecast(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;startJumps()
+function prediction(x,z,sprint){
+ angle=0;p.z=4.35;p.x=0;halt();training.hits=0
+ joy=[x,z];runHeld=sprint;advance(5);leap();advance(12)
+ const guess=forecastJump();assert(guess)
+ for(let k=0;k<105&&airborne;k++)advance(1)
+ assert(!airborne&&dist(p,guess)<.001&&guess.h===altitude&&guess.onTarget===(training.hits===1))
+ return guess.onTarget
+}
+assert(prediction(0,-1,false));assert(!prediction(.9,-.3,false))
+prediction(.14,-.97,true);prediction(0,-.4,false);prediction(0,0,false)
+`)
+console.log('PASS jump forecasts at walking, sprinting, analog and stationary speeds')
+
+},
+jumps(){
+const h=createGame(),{run,click}=h
+run(`fresh(true);p.talk=true;const homePos=[p.x,p.z];journal()`)
+click('Стежка над двором');click('Почати стрибки')
+run(`function doCourse(){
+ for(let i=0;i<4;i++){
+  const goal=route()[0];assert(goal===crates[i]);angle=Math.atan2(p.x-goal.x,p.z-goal.z)
+  joy=[0,-1];advance(i?11:5);leap();assert(airborne)
+  for(let n=0;n<110&&airborne;n++){if(dist(p,goal)<.35)joy=[0,0];advance(1)}
+
+  assert(training.hits===i+1);joy=[0,0];advance(25)
+ }
+ assert(paused&&!training&&p.jumpBest===4&&p.coins===30&&p.x===homePos[0]&&p.z===homePos[1])
+}
+doCourse()`)
+click('Повторити');run('doCourse();assert(unpack(bundle(p)).jumpBest===4)')
+click('Повторити');run('trainingMenu()');click('Завершити спробу');run('assert(p.coins===30&&!training)')
+console.log('PASS four live jumps, replay, exit, saved record, no second reward')
+
+
+},
+ledge(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;p.x=0;p.z=4;p.rot=angle=0;altitude=crateTop
+const ledge=crates[0],other=crates[1],foe=enemies[0]
+Object.assign(ledge,{x:0,z:4});Object.assign(other,{x:4,z:4});crates=[ledge,other]
+Object.assign(foe,{x:0,z:2.5,hp:200,max:200,cool:10,freeze:10});enemies=[foe]
+const hpBox=p.crateLife[ledge.n];assert(cover(p,foe)===ledge&&!heroCover(foe))
+combat('hit');advance(14);paint();assert(pBlade.tilt<-.6);assert(foe.hp<200&&p.crateLife[ledge.n]===hpBox)
+const after=foe.hp;foe.z=1.55;foe.kx=foe.kz=0;advance(25);combat('hit');advance(14);assert(foe.hp===after)
+other.x=0;other.z=2.65;assert(heroCover(foe)===other)
+`)
+console.log('PASS elevated melee, shorter reach, support protection and second cover')
+
+},
 shop(){
 const h=createGame(),{run,click}=h
 run(`fresh(true);p.talk=true;p.job=2;p.coins=25;go('store');materials()`)
