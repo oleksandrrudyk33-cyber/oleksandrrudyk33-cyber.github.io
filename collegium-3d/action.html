@@ -5493,14 +5493,21 @@ function paint(){
    occupied.push([0,h-157,left,h],[w-right,h-157,w,h]);
    if(!room)occupied.push([settings.hand?0:w-107,h-208,settings.hand?107:w,h-157])
   }
+  const overlapsMap=(x,y,r)=>{
+   if(!radarArea)return false;
+   const m=radarArea;
+   const dx=Math.max(0,Math.abs(m.x-x)-r),dy=m.y-clamp(m.y,y-15,y+7);
+   return Math.hypot(dx,dy)<m.r+4
+  };
   tags.sort((a,b)=>a.priority-b.priority||a.d-b.d);
   for(let {x,b,txt,color,priority} of tags){
    let r=Math.ceil(ctx.measureText(txt).width/2)+5,px=clamp(x,r,w-r);
    if(Math.abs(px-x)>r*.75||b<top-22)continue;
-   for(let off of [0,-23,23,-46,46]){
+   const shift=overlapsMap(px,b,r)?Math.ceil(radarArea.y+radarArea.r+20-b):0;
+   for(let off of [0,-23,23,-46,46,...(shift>0&&shift<=61?[shift]:[])]){
     let py=Math.round(b+off);
     if(py<top||py>h-12||occupied.some(([l,t,u,v])=>px+r>l&&px-r<u&&py+7>t&&py-15<v))continue;
-    if(Math.abs(off)>22&&priority>2)continue;
+    if(overlapsMap(px,py,r)||Math.abs(off)>22&&priority>2&&off!==shift)continue;
     ctx.strokeText(txt,px,py);ctx.fillStyle=color;ctx.fillText(txt,px,py);
     occupied.push([px-r,py-15,px+r,py+7]);break
    }
@@ -5943,10 +5950,10 @@ function paint(){
  if(lock&&!lock.hidden)ring(lock,.69,heroCover(lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
- drawTags();
  $("ui").classList.toggle("course",!!training?.course);$("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
  let [goal,pinned]=route();
  drawRadar(w,h,viewYaw,goal);
+ drawTags();
  let bearing=Math.atan2(p.x-goal.x,p.z-goal.z)-viewYaw;
  let arrow=['↑','↖','←','↙','↓','↘','→','↗'][((Math.round(bearing*4/Math.PI)%8)+8)%8];
  let task=p.below?(objective()?'Запали чаші · '+p.vault.lit.length+'/2':clear()?'Відкрий скриню':'Здолай охорону · '+targets().length):room?goal.name:!p.talk?'Розмова · '+c[1]:clear()?'До брами':sites.some(a=>!a.hidden)?'Знайди '+c[3]+' · '+p.done.length+'/'+sites.length:'Розвій тіні · '+targets().length;
