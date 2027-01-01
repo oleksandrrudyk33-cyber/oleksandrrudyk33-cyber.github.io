@@ -351,7 +351,7 @@ function localLights(x,z,su,cu){
 }
 for(let index=inspect?1:0;index<objects.length;index++){
  let [kind,h,A,B,C,P,D]=objects[index],id=inspect==='speaker'?-1:index-objects.length+20;
- let V=[],T=[],stitch=null,smooth=inspect&&kind==='SphereMesh'?[]:null;
+ let V=[],T=[],crest=null,stitch=null,smooth=inspect&&kind==='SphereMesh'?[]:null;
  function point(x,y,z){V.push(...P.map((p,k)=>p+A[k]*x+B[k]*y+C[k]*z));return V.length/3-1}
  function quad(a,b,c,d){T.push(a,b,c,a,c,d)}
  if(kind==='BoxMesh'){
@@ -361,6 +361,11 @@ for(let index=inspect?1:0;index<objects.length;index++){
   for(let v of D)T.push(point(...v));
   if(id===13&&D.length===864){
    stitch=[];
+   crest={bells:[],archer:[]};
+   const patterns={
+    bells:['.....##.....','...######...','..##....##..','..##....##..','.##......##.','############','.....##.....'],
+    archer:['.....##.....','...######...','.##..##..##.','.....##.....','.....##.....','...######...','..##.##.##..']
+   };
    // Interpolate narrow gold bindings along the existing panel edges.
    function binding(a,b,c,d,w){
     const offset=(u,v,t)=>point(u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,u[2]+(v[2]-u[2])*t+.004);
@@ -370,6 +375,16 @@ for(let index=inspect?1:0;index<objects.length;index++){
     const col=k/6%18,row=Math.floor(k/108);
     if(col===0)binding(D[k],D[k+1],D[k+2],D[k+5],.33);
     if(col===17)binding(D[k+2],D[k+5],D[k],D[k+1],.33);
+    if(row>=2&&row<=5&&col>=3&&col<15){
+     // Use the same panel coordinates as the moving cloak.
+     const q=(u,v)=>point(...[0,1,2].map(j=>(1-v)*((1-u)*D[k][j]+u*D[k+2][j])+v*((1-u)*D[k+1][j]+u*D[k+5][j])+(j===2?.012:0)));
+     for(const half of [0,1]){
+      const marks=Object.keys(patterns).filter(id=>patterns[id][2*(row-2)+half]?.[col-3]==='#');
+      if(!marks.length)continue;
+      const v=half*.5,a=q(0,v),b=q(1,v),c=q(1,v+.49),d=q(0,v+.49);
+      for(const id of marks)crest[id].push(a,b,c,a,c,d)
+     }
+    }
     if(row===6&&(col<7||col>10)){
      const q=(u,v)=>point(...[0,1,2].map(j=>(1-v)*((1-u)*D[k][j]+u*D[k+2][j])+v*((1-u)*D[k+1][j]+u*D[k+5][j])+(j===2?.009:0)));
      const a=q(.5,.13),b=q(.94,.48),c=q(.5,.83),d=q(.06,.48);
@@ -408,7 +423,7 @@ for(let index=inspect?1:0;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({smooth,stitch,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({smooth,stitch,crest,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky,shade;
 function softwareSky(slot,yaw){
@@ -520,7 +535,9 @@ return function draw(state,width,height){
    if(entity.max&&entity.occludesHero)continue;
    if(along>(entity.crate ? .65:1.4)&&abs((entity.x-px)*cu-(entity.z-pz)*su-shoulder*along/dist)<(entity.crate?1.05:.85))continue
   }
-  const thread=part.stitch&&inspect!=='hero'&&colorsOfWind[validDye(p.dye)]?.[5];
+  if(id>=16&&id<=19&&inspect!=='hero'&&[14,15].includes(validDye(p.dye)))continue;
+  const cloth=part.stitch&&inspect!=='hero'&&colorsOfWind[validDye(p.dye)];
+  const thread=cloth?.[5],emblem=thread&&part.crest[cloth[3]];
   if(id===13)rgb=inspect==='hero'?0x1e3453:parseInt(cloakColor(),16);
   if(entity===pBlade&&p.windShots===3&&p.weapon==='crossbow'&&(part.h==='d0bd92'||part.h==='e1ad66'))rgb=0x50ddff;
   if(entity===fox&&p.amber===3){if(part.h==='1c797e')rgb=0xae6123;if(part.h==='8dfbf2')rgb=0xffc339}
@@ -661,11 +678,12 @@ return function draw(state,width,height){
    gpu.mesh(Q,T,rgb,part.material);
    if(part.binding)gpu.mesh(Q,part.binding,thread||0xd2a65d,2);
    if(thread)gpu.mesh(Q,part.stitch,thread,2);
+   if(emblem)gpu.mesh(Q,emblem,thread,2);
    continue
   }
   if(part.binding){
    const rgb=thread||0xdba854,col=pack((rgb>>16)*light,(rgb>>8&255)*light,(rgb&255)*light);
-   for(const edge of thread?[part.binding,part.stitch]:[part.binding])
+   for(const edge of emblem?[part.binding,part.stitch,emblem]:thread?[part.binding,part.stitch]:[part.binding])
     for(let i=0;i<edge.length;i+=3)tri(Q,edge[i]*3,edge[i+1]*3,edge[i+2]*3,col)
   }
   let red=rgb>>16,green=rgb>>8&255,blue=rgb&255;
@@ -853,12 +871,15 @@ const colorsOfWind=[
  ['Білий попіл','c4cbcf',5],['Чорний камінь','211c2e',6],['Золото майстрів','d99b32',7],['Зоряна варта','5288bc',0],['Грозоцвіт','8743cc',0],
  ['Полярне сяйво','124479',0,'star','Обсерваторія',0x8ff5ff],
  ['Крила ластівки','285148',0,'jump','Стежка за 4 стрибки',0xefedc8],
- ['Багряна гроза','741737',0,'relay','Три випробування Гордія',0xffbd6a]
+ ['Багряна гроза','741737',0,'relay','Три випробування Гордія',0xffbd6a],
+ ['Тиша бронзи','123d48',0,'bells','Дзвони без ударів',0xffc36b],
+ ['Срібна стріла','353263',0,'archer','П’ять влучань за п’ять пострілів на вітрі',0xa2fcff]
 ];
 function validDye(n){
  if(n===9&&!p.watchWon)return 0;
  if(n===10&&!p.stormWon)return 0;
  const condition=colorsOfWind[n]?.[3];
+ if(condition==='bells'&&p.bellBest!==0||condition==='archer'&&p.windBest!==5)return 0;
  if(condition==='star'&&!p.items?.includes('star')||condition==='jump'&&p.jumpBest!==4||condition==='relay'&&!p.relayWon)return 0;
  return Number.isInteger(n)&&colorsOfWind[n]&&colorsOfWind[n][2]<=p.seals.length?n:0
 }
@@ -1840,7 +1861,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=148;
+const gameVersion=149;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2343,7 +2364,7 @@ function finishBells(won=false){
  if(won){p.coins+=reward;p.bellBest=Math.min(p.bellBest??misses,misses)}
  const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
  if(!save())return menuAfterError();
- modal(won?'Третій дзвін':'Повернення до двору',won?'Ударів · '+misses+'　Найкраще · '+p.bellBest+(reward?'<br>Нагорода · '+reward+' монет.':''):'Спробу завершено.',[['До гри',resume],['Повторити',startBells]])
+ modal(won?'Третій дзвін':'Повернення до двору',won?'Ударів · '+misses+'　Найкраще · '+p.bellBest+(reward?'<br>Нагорода · '+reward+' монет.':'')+(misses?'':'<br>У спорядженні доступний плащ «Тиша бронзи».'):'Спробу завершено.',[['До гри',resume],['Повторити',startBells]])
 }
 function startJumps(){
  if(training||room||p.below||memoryTrip)return;
@@ -2452,7 +2473,7 @@ function leaveLesson(success=false){
   if(first)p.coins+=25;
   const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
   if(!save())return menuAfterError();
-  return modal(success?'Вітер підкорився':'Поперечний вітер','Влучань · '+hits+'/5 · пострілів · '+shots+'/8'+(first?'<br>Винагорода Яреми · 25 монет':'')+(p.windBest?'<br>Найкраще · '+p.windBest+' постр.':''),[['До гри',resume],['Повторити',()=>beginLesson(8,true)]])
+  return modal(success?'Вітер підкорився':'Поперечний вітер','Влучань · '+hits+'/5 · пострілів · '+shots+'/8'+(first?'<br>Винагорода Яреми · 25 монет':'')+(p.windBest?'<br>Найкраще · '+p.windBest+' постр.':'')+(success&&shots===5?'<br>У спорядженні доступний плащ «Срібна стріла».':''),[['До гри',resume],['Повторити',()=>beginLesson(8,true)]])
  }
  let reward=success&&!p.lessons.includes(j);
  if(reward){p.lessons.push(j);p.coins+=5}
