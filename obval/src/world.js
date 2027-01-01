@@ -28,7 +28,17 @@ export const LOOK = [
   // вишневий сад
   { top: 0x5a9ad0, hor: 0xffe0e4, glow: 0xfff0dc, gd: [-.3, .3, -1], sun: [-.68, .8, .6], sc: 0xfff0dc, si: 2.7, sky: 0xd0dcf4, gr: 0x8a8068, hi: 1.35, fog: 0xf0d4dc, fd: .0125, g1: 0x7fa85a, g2: 0xa4c070, r1: 0x7a7480, r2: 0xa09aa4, dirt: 0xd0c0a8, hill: 3.6, deep: 3, wy: -1.9, water: 0x4f9aa0, mt: [0x8ca0b4, 0xb0b8cc, 0xd8d4e0], cloud: .45, leaf: 0xf4a8c4, flora: { tree: 40, fir: 8, tuft: 220, flower: 90, fern: 20, rock: 26 }, fl: [0xffffff, 0xf8b0cc], fly: 'petal', fc: 0xffc4d8 },
   // зоряна ніч над годинником
-  { top: 0x10183c, hor: 0x5c6cb0, glow: 0xffd890, gd: [.25, .22, -1], sun: [.52, .78, .66], sc: 0xffecc8, si: 2.6, sky: 0x8c9ce0, gr: 0x4a4a70, hi: 1.75, fog: 0x4e5c98, fd: .0145, g1: 0xc4d0e6, g2: 0xe2eaf6, r1: 0x4c5680, r2: 0x707ca6, dirt: 0xa8b0cc, hill: 4.4, deep: 4.4, wy: -2.4, water: 0x3c64a8, mt: [0x38447c, 0x56649c, 0x8090c0], cloud: .25, star: 1, aurora: 1, flora: { fir: 54, snowy: 1, rock: 30 }, fly: 'snow', night: .7 }
+  { top: 0x10183c, hor: 0x5c6cb0, glow: 0xffd890, gd: [.25, .22, -1], sun: [.52, .78, .66], sc: 0xffecc8, si: 2.6, sky: 0x8c9ce0, gr: 0x4a4a70, hi: 1.75, fog: 0x4e5c98, fd: .0145, g1: 0xc4d0e6, g2: 0xe2eaf6, r1: 0x4c5680, r2: 0x707ca6, dirt: 0xa8b0cc, hill: 4.4, deep: 4.4, wy: -2.4, water: 0x3c64a8, mt: [0x38447c, 0x56649c, 0x8090c0], cloud: .25, star: 1, aurora: 1, flora: { fir: 54, snowy: 1, rock: 30 }, fly: 'snow', night: .7 },
+  // льодовий ранок
+  { top: 0x4a90d8, hor: 0xffd4dc, glow: 0xffc8a8, gd: [.3, .14, -1], sun: [.64, .62, .62], sc: 0xffe8dc, si: 2.6, sky: 0xbcdcfa, gr: 0x7890b0, hi: 1.45, fog: 0xd8dcf0, fd: .015, g1: 0xcfe6f2, g2: 0xf4fbff, r1: 0x5a90b8, r2: 0x86bcd8, dirt: 0xbcd4e4, hill: 4.2, deep: 4, wy: -1.9, water: 0x3f9cc8, mt: [0x90b4d4, 0xb4cce4, 0xe0e4f0], cloud: .35, flora: { crys: 30, fir: 30, snowy: 1, rock: 20 }, fly: 'spark', fc: 0xffffff },
+  // ярмарок у сутінках
+  { top: 0x2c2466, hor: 0xf09870, glow: 0xff8a5a, gd: [-.35, .06, -1], sun: [-.58, .6, .68], sc: 0xffc8a0, si: 2.6, sky: 0x9488d0, gr: 0x6a5048, hi: 1.55, fog: 0xa87890, fd: .0125, g1: 0x5f8a4a, g2: 0x86a858, r1: 0x6a5060, r2: 0x8c6c78, dirt: 0xc09a74, hill: 2.2, deep: 3, wy: -2.2, water: 0x3a5a9c, mt: [0x5c4880, 0x7e5c90, 0xa8748c], cloud: .4, star: .7, flora: { poplar: 18, tree: 14, tuft: 210, flower: 80, rock: 14 }, fl: [0xffe070, 0xff8a9c, 0xffffff], fly: 'spark', fc: 0xffd070, night: .8 },
+  // болото
+  { top: 0x2c4a44, hor: 0xc0d078, glow: 0xe0f090, gd: [.25, .12, -1], sun: [.56, .74, .6], sc: 0xeaf4b8, si: 2.4, sky: 0x98b890, gr: 0x4a5434, hi: 1.55, fog: 0x8aa068, fd: .0235, g1: 0x56703c, g2: 0x7c9048, r1: 0x4a4c3c, r2: 0x68684e, dirt: 0x7c7650, hill: 2.4, deep: 2.4, wy: -.9, water: 0x4f7a34, mt: [0x54704c, 0x708a5a, 0x94a86c], cloud: .8, leaf: 0x6a7c34, flora: { tree: 30, fern: 90, tuft: 260, flower: 30, rock: 24 }, fl: [0xc8a0f0, 0xe8f0a0], fly: 'spark', fc: 0xb8ff70, night: .6 },
+  // небесна гавань
+  { top: 0x2a78c0, hor: 0xfff0d0, glow: 0xffe8b0, gd: [-.25, .28, -1], sun: [-.66, .78, .58], sc: 0xfff0d4, si: 2.9, sky: 0xbcdcf8, gr: 0xa09888, hi: 1.35, fog: 0xe4eaf0, fd: .009, g1: 0x8cb45a, g2: 0xb4cc70, r1: 0xb08a68, r2: 0xd0ac84, dirt: 0xdcc8a4, hill: -7, deep: 7, wy: -9, water: 0, clouds: 1, mt: [0xa4bcd4, 0xc4d4e4, 0xe8ecf0], cloud: .65, flora: { tree: 12, poplar: 6, tuft: 190, flower: 70, rock: 18 }, fl: [0xffffff, 0xf4a03c, 0xe85a4c], fly: 'mote' },
+  // Місяць
+  { top: 0x05060e, hor: 0x1c2238, glow: 0x243256, gd: [-.3, .3, -1], sun: [.68, .66, .6], sc: 0xfff6ea, si: 3.3, sky: 0x8c98b8, gr: 0x5a5c68, hi: 1.15, fog: 0x2a3048, fd: .0085, g1: 0x8a8c98, g2: 0xaeb0ba, r1: 0x5c5e6c, r2: 0x82848f, dirt: 0xb8b8be, hill: 3.4, crater: 1, deep: 4.4, wy: -9, water: 0, mt: [0x5c5e6e, 0x777988, 0x9294a0], cloud: 0, star: 1, earth: 1, flora: { rock: 60 }, fly: 'mote', fc: 0x8090c0, night: .5 }
 ];
 
 /* ---------- рельєф ---------- */
@@ -40,7 +50,7 @@ export function heightFn(L, seed) {
     const ex = Math.max(0, Math.abs(x) - PLATE.x + n2 * .3), ez = Math.max(0, z < 0 ? PLATE.z0 - z : 0), plate = 1 - sst(0, 2.6, Math.hypot(ex, ez));
     let h = n * 1.1 + n2 * .25;
     const far = sst(3.6, 13, Math.hypot(x * 1.1, Math.min(0, z + 3) * .8));
-    if (L.hill > 0) { h += far * L.hill * (.35 + fbm(x * .11 + seed, z * .11) * 1.3) - sst(4, 14, -z) * (L.canyon ? 0 : 1.6); if (L.dune) h += Math.sin(x * .55 + z * .32 + n * 4) * .5 * far; if (L.canyon) h = lerp(h, Math.floor(h / 1.5) * 1.5 + sst(.72, 1, h / 1.5 - Math.floor(h / 1.5)) * 1.5, .8); }
+    if (L.hill > 0) { h += far * L.hill * (.35 + fbm(x * .11 + seed, z * .11) * 1.3) - sst(4, 14, -z) * (L.canyon ? 0 : 1.6); if (L.crater) { const cx = Math.floor(x / 5), cz = Math.floor(z / 5), px = (cx + .3 + hash(cx, cz) * .4) * 5, pz = (cz + .3 + hash(cz, cx + 7) * .4) * 5, rr = 1 + hash(cx + 3, cz + 5) * 1.3, d = Math.hypot(x - px, z - pz) / rr; h += far * (d < 1 ? -.9 * (1 - d * d) + .45 * d * d : .45 * Math.max(0, 1 - (d - 1) * 2.2)) * rr * .8; } if (L.dune) h += Math.sin(x * .55 + z * .32 + n * 4) * .5 * far; if (L.canyon) h = lerp(h, Math.floor(h / 1.5) * 1.5 + sst(.72, 1, h / 1.5 - Math.floor(h / 1.5)) * 1.5, .8); }
     else h += far * L.hill * (.7 + n);
     h *= 1 - plate; 
     // яр між майданчиком і метальником
@@ -183,6 +193,7 @@ export class World {
      sk.frustumCulled = false; this.sky = sk;
     add(terrain(L, H, i + 1), this.gm); add(mountains(L, seed), this.gm, 0).renderOrder = 1;
     if (L.water) { const w = water(L); w.uniforms.uTime = U.uTime; w.uniforms.uNz = NZ; const q = add(new T.PlaneGeometry(130, 90).rotateX(-Math.PI / 2), w, 0); q.position.set(0, L.wy, -26); q.renderOrder = 1; }
+    if (L.earth) { const m = new T.ShaderMaterial({ fog: false, uniforms: { uNz: NZ, uTime: U.uTime }, vertexShader: 'varying vec3 n, p; void main(){ n = normalize(normalMatrix * normal); p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 n, p; uniform float uTime; ${NOISE_GLSL} void main(){ vec3 q = normalize(p); vec2 u = vec2(atan(q.x, q.z) * 2.4 + uTime * .01, q.y * 3.); float l = vn(u) * .6 + vn(u * 2.3 + 3.) * .4, c = vn(u * 1.7 + vec2(uTime * .02, 9.)) * .55 + vn(u * 4.2) * .45; vec3 k = mix(vec3(.05, .2, .55), vec3(.18, .42, .16), smoothstep(.5, .56, l)); k = mix(k, vec3(.95), smoothstep(.54, .7, c)); float d = smoothstep(-.15, .6, dot(n, normalize(vec3(.7, .45, .55)))); gl_FragColor = vec4(k * (.04 + d) + vec3(.25, .5, 1.) * pow(1. - max(n.z, 0.), 2.5) * (.2 + d * .8), 1.);\n#include <colorspace_fragment>\n}` }); const e = add(new T.SphereGeometry(7.5, 28, 20), m, 0); e.position.set(-15, 23, -92); e.rotation.set(.3, 0, .35); e.renderOrder = 1; }
     if (L.fall) { const w = waterfall(L), hx = 2.35; w.position.set(3.1, 1.6, -7.4); w.scale.set(1.15, .92, 1); root.add(w); }
     // рослини
     const D = new T.Object3D(), col = new T.Color(), o = { seed: i + 3, snowy: L.flora.snowy, leaf: L.leaf, tuft: C(L.g2).multiplyScalar(.95).getHex(), rock: L.r2 };

@@ -39,7 +39,7 @@ export function daily(k) {
   let h = 2166136261; for (const c of k + 'обвал') h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   const K = kit(h), R = K.R, pick = a => a[R() * a.length | 0], chance = p => R() < p, int = (a, b) => a + (R() * (b - a + 1) | 0);
   for (let i = 0; i < 5; i++) R();
-  const look = R() * (k < '2027-01-02' ? 10 : 15) | 0, item = R() * 30 | 0, [S, W, T, D, F, G] = pick(PAL);
+  const look = R() * (k < '2027-01-02' ? 10 : k < '2027-01-03' ? 15 : 20) | 0, item = R() * 30 | 0, [S, W, T, D, F, G] = pick(PAL);
   const { keg, square, round, logs, column, frame } = modules(K, [S, W, T, D, F, G], int, chance);
   const kinds = [square, round, logs, column, frame], tall = { 0: [5, 7], 1: [4, 7], 2: [5, 8], 3: [5, 7], 4: [2, 3] };
   const put = (x, z, big) => { const t = int(0, 4), [a, b] = tall[t]; return kinds[t](x, z, Math.max(2, big ? b : int(a, b - 1))); };
