@@ -1371,7 +1371,7 @@ let campTimer = 0;
 function showCamp() {
   const sc = $('modalBox'), keep = sc.scrollTop, T = Math.round(campTotal() * .75);
   let html = '<div class="invhead"><h2>Табір · ' + townName(T) + ' <small class="ver">v' + VER + '</small></h2><div class="gold" title="Золото"><b>' + fmt(P.gold) + '</b></div><button class="x" data-a="close">✕</button></div>' +
-    (use3d() ? '<div id="townWrap" class="t3"><canvas id="townCv"></canvas><div class="t3b"><button class="btn" data-a="tzoom" data-d="-1" aria-label="Далі">−</button><button class="btn" data-a="tzoom" data-d="1" aria-label="Ближче">+</button></div></div><p class="hint" style="margin:6px 0 8px">Проведи пальцем, щоб обійти табір. Торкнись споруди, щоб розвинути її.</p>' + EXT.funHtml() + '<h3>Споруди</h3><div class="bl">' :
+    (use3d() ? '<div id="townWrap" class="t3"><canvas id="townCv"></canvas><div class="t3b"><button class="btn" data-a="tzoom" data-d="-1" aria-label="Далі">−</button><button class="btn" data-a="tzoom" data-d="1" aria-label="Ближче">+</button></div></div><p class="hint" style="margin:6px 0 8px">Проведи пальцем, щоб обійти табір. Торкнись споруди, щоб розвинути її.' + (wonders() ? ' Золоті позначки: славетні споруди.' : '') + '</p>' + EXT.funHtml() + '<h3>Споруди</h3><div class="bl">' :
     '<div class="tz"><button class="btn" data-a="tzoom" data-d="-1">−</button><span>Табір · ' + Math.round(tzv() * 100) + '% · щипок — масштаб</span><button class="btn" data-a="tzoom" data-d="1">+</button></div><div id="townWrap"><canvas id="townCv" style="width:' + Math.round(tzv() * 100) + '%" width="' + (TOWN.w * K) + '" height="' + (TOWN.h * K) + '"></canvas></div><p class="hint" style="margin:6px 0 8px">Вкладай золото в поселення: воно росте на очах і дає постійні бонуси героєві.</p>' + EXT.funHtml() + '<div class="bl">');
   for (const b of BUILDINGS) {
     const lv = campLv(b.id), max = lv >= CAMP_MAX, can = campCanBuild(b.id), cost = campCost(b.id);
@@ -1382,9 +1382,9 @@ function showCamp() {
         '<button class="btn" data-a="build" data-id="' + b.id + '"' + (P.gold < cost ? ' disabled' : '') + '>' + (lv ? 'Покращити до ' + (lv + 1) : 'Збудувати') + ' · ' + fmt(cost) + ' з.</button>') + '</div>';
   }
   html += '</div>' + wonderHtml();
-  openModal(html, 'invbox'); ui.inv = true; ui.panel = 'camp'; sc.scrollTop = keep;
+  openModal(html, 'invbox'); ui.inv = true; ui.panel = 'camp'; sc.scrollTop = ui.toTown && use3d() ? 0 : keep; ui.toTown = 0;
   const lvs = {}; for (const b of BUILDINGS) lvs[b.id] = campLv(b.id);
-  if (use3d()) { clearInterval(campTimer); try { camp3d($('townCv'), lvs, T); return; } catch (e) { console.warn(e); } }
+  if (use3d()) { lvs.wd = wonders(); lvs.wo = wonderOpen() ? 1 : 0; if (c3.wd == null) { c3.wd = 1; if (lvs.wd || lvs.wo) c3.zoom = lvs.wd > 2 ? .64 : .74; } clearInterval(campTimer); try { camp3d($('townCv'), lvs, T); return; } catch (e) { console.warn(e); } }
   const cv_ = $('townCv'), g2 = cv_.getContext('2d'); g2.imageSmoothingEnabled = REALG;
   { const tw = $('townWrap'); tw.scrollLeft = ui.tl == null ? 0 : ui.tl; tw.addEventListener('scroll', () => { ui.tl = tw.scrollLeft; }, { passive: true }); }
   const draw = () => SPR.drawTown(g2, lvs, performance.now() / 1000, T);
@@ -1396,13 +1396,13 @@ function camp3d(cv, lvs, T) {
   const id = ++c3id, q = Math.min(1.75, devicePixelRatio || 1), W = cv.parentNode.clientWidth, H = Math.round(Math.min(W * .92, innerHeight * .5)); cv.style.width = '100%'; cv.style.height = H + 'px'; cv.width = Math.round(W * q); cv.height = Math.round(H * q);
   const g = cv.getContext('2d'); let last = performance.now(), pts = [], drag = null, moved = 0, two = null; const P2 = new Map();
   cv.onpointerdown = e => { P2.set(e.pointerId, [e.clientX, e.clientY]); drag = e.clientX; moved = 0; if (P2.size === 2) { const [a, b] = [...P2.values()]; two = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: c3.zoom }; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} };
-  cv.onpointermove = e => { if (!P2.has(e.pointerId)) return; P2.set(e.pointerId, [e.clientX, e.clientY]); if (P2.size === 2 && two) { const [a, b] = [...P2.values()]; c3.zoom = clamp(two.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / two.d, .8, 2.2); moved = 99; return; } if (drag != null) { const d = e.clientX - drag; moved += Math.abs(d); c3.yaw -= d * .008; c3.vy = -d * .3; drag = e.clientX; } };
-  const up = e => { P2.delete(e.pointerId); if (P2.size < 2) two = null; if (drag != null && moved < 8 && e.type === 'pointerup') { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * q, y = (e.clientY - r.top) * q; let b = null, bd = 60 * q; for (const p of pts) { const d = Math.hypot(p[1] - x, p[2] - y); if (d < bd) { bd = d; b = p; } } if (b) { const el = $('bd_' + b[0]); if (el) { snd('click'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } } if (!P2.size) drag = null; };
+  cv.onpointermove = e => { if (!P2.has(e.pointerId)) return; P2.set(e.pointerId, [e.clientX, e.clientY]); if (P2.size === 2 && two) { const [a, b] = [...P2.values()]; c3.zoom = clamp(two.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / two.d, .6, 2.2); moved = 99; return; } if (drag != null) { const d = e.clientX - drag; moved += Math.abs(d); c3.yaw -= d * .008; c3.vy = -d * .3; drag = e.clientX; } };
+  const up = e => { P2.delete(e.pointerId); if (P2.size < 2) two = null; if (drag != null && moved < 8 && e.type === 'pointerup') { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * q, y = (e.clientY - r.top) * q; let b = null, bd = 60 * q; for (const p of pts) { const d = Math.hypot(p[1] - x, p[2] - y); if (d < bd) { bd = d; b = p; } } if (b && b[0].length === 2) { const w = WONDERS[+b[0][1]]; snd('click'); toast('<b>' + w.n + '</b>, ' + w.y); } else if (b) { const el = $('bd_' + b[0]); if (el) { snd('click'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } } if (!P2.size) drag = null; };
   cv.onpointerup = cv.onpointercancel = up;
   const draw = now => {
     const dt = Math.min(.06, (now - last) / 1000); last = now; if (drag == null) { c3.yaw += c3.vy * dt * .5; c3.vy *= Math.exp(-3 * dt); }
     pts = G3.camp(cv, lvs, T, c3, dt); g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const [k, x, y0] of pts) { const lv = lvs[k], can = campCanBuild(k) && P.gold >= campCost(k), t = lv ? String(lv) : '+', r = 11 * q, y = Math.max(r + 4 * q, y0 - r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = can ? '#2f8a4a' : lv ? '#123842' : 'rgba(18,56,66,.72)'; g.fill(); g.lineWidth = 2 * q; g.strokeStyle = can ? '#fff0b0' : '#e3b34c'; g.stroke(); g.fillStyle = '#fff6de'; g.font = '800 ' + 13 * q + 'px "Alegreya Sans",sans-serif'; g.fillText(t, x, y + q); }
+    for (const [k, x, y0] of pts) { if (k[0] === 'w' && k.length === 2) { const y = Math.max(8 * q, y0 - 7 * q); g.beginPath(); g.arc(x, y, 6 * q, 0, 7); g.fillStyle = '#f4c542'; g.fill(); g.lineWidth = 2 * q; g.strokeStyle = '#7a2a1c'; g.stroke(); continue; } const lv = lvs[k], can = campCanBuild(k) && P.gold >= campCost(k), t = lv ? String(lv) : '+', r = 11 * q, y = Math.max(r + 4 * q, y0 - r); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = can ? '#2f8a4a' : lv ? '#123842' : 'rgba(18,56,66,.72)'; g.fill(); g.lineWidth = 2 * q; g.strokeStyle = can ? '#fff0b0' : '#e3b34c'; g.stroke(); g.fillStyle = '#fff6de'; g.font = '800 ' + 13 * q + 'px "Alegreya Sans",sans-serif'; g.fillText(t, x, y + q); }
   };
   draw(last); (function f(now) { if (id !== c3id || !cv.isConnected || ui.panel !== 'camp') return; if (now - last > 30 && !document.hidden) draw(now); requestAnimationFrame(f); })(last);
 }
@@ -1428,7 +1428,7 @@ function wonderHtml() {
 }
 function buildWonder() {
   const w = WONDERS[wonders()]; if (!w || !wonderOpen() || P.gold < w.c) { snd('hurt'); return false; }
-  P.gold -= w.c; P.st.wd = wonders() + 1; snd('victory'); if (R) refreshStats(true); save(); checkAch(); toast('Зведено: <b>' + w.n + '</b>', 'big'); return true;
+  P.gold -= w.c; P.st.wd = wonders() + 1; snd('victory'); if (R) refreshStats(true); save(); checkAch(); toast('Зведено: <b>' + w.n + '</b>', 'big'); c3.yaw = [.1, -.15, .2, .8, .5, -.5, -.5, -.8][wonders() - 1]; c3.zoom = .64; c3.vy = 0; ui.toTown = 1; return true;
 }
 function tryBuild(id) {
   if (!campCanBuild(id) || P.gold < campCost(id)) { snd('hurt'); return false; }
@@ -1612,7 +1612,7 @@ const actions = {
   perk(d) { choosePerk(R.offers[+d.i].id); },
   fork(d) { applyFork(+d.i); closeModal(); R.state = 'run'; toast('Обрано: <b>' + FORK_OPTIONS[+d.i].n + '</b>', 'big'); },
   rank() { showRank(); },
-  tzoom(d) { if (use3d()) { c3.zoom = clamp(c3.zoom * (+d.d > 0 ? 1.22 : 1 / 1.22), .8, 2.2); return; } ui.tz = clamp(tzv() * (+d.d > 0 ? 1.3 : 1 / 1.3), 1, 4.5); tzApply(); },
+  tzoom(d) { if (use3d()) { c3.zoom = clamp(c3.zoom * (+d.d > 0 ? 1.22 : 1 / 1.22), .6, 2.2); return; } ui.tz = clamp(tzv() * (+d.d > 0 ? 1.3 : 1 / 1.3), 1, 4.5); tzApply(); },
   rankback() { if (R && R.endModal && (R.state === 'victory' || R.state === 'dead')) openModal(R.endModal); else closeModal(); },
   promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); if (R) refreshStats(true); save(); checkAch(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n + '. Бонуси: ' + rankBonusTxt(nx)); },
   arena() { if (!arenaOpen()) { toast('Герць відкриється після 3 рівня', 'big'); return; } closeModal(); startArena(); },
