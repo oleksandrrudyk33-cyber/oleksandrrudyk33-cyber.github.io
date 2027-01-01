@@ -1169,11 +1169,44 @@ function forge(){
   forgeStep++;if(forgeStep===4){forgeStep=0;advanceBell(2)}else forge()
  }]),['Відійти',resume]])
 }
+const satchel={x:3.68,z:11.5,name:'Сумка листоноші',get hidden(){return !!(p.i<1||p.post||p.below||!p.talk||training||room||memoryTrip)}};
+function postRoute(){
+ if(p.below)return [stairs,'Повернись на поверхню'];
+ if(!p.post){
+  if(room)return [exitDoor,'Вийди до сумки'];
+  return p.talk?[satchel,'Знайди сумку листоноші']:[npc,'Спочатку поговори · '+npc.name]
+ }
+ const work=p.post===1,msg=work?'Віднеси лист Луці':'Передай лист Корнію';
+ if(room)return room===(work?'work':'store')?[keeper,msg]:[exitDoor,'Вийди надвір'];
+ return [work?bench:shop,msg]
+}
+function postEnding(){
+ if(p.post===3)return '<br><br>На воротах висить новий дзвіночок. Щоп’ятниці на його голос приходить листоноша з торбою листів від дому.';
+ if(p.post===4)return '<br><br>На підвіконні лавки з’явилась скринька без замка. Учні кладуть у неї листи рідним. За доставку тепер платить Корній.';
+ return ''
+}
+function postStep(){
+ const stage=p.post||0,person=keeper;
+ function accept(next){
+  if(!paused||training||memoryTrip||(p.post||0)!==stage)return;
+  if(!stage?(satchel.hidden||dist(p,satchel)>=2.15):person!==keeper||room!==(stage===1?'work':'store')||dist(p,keeper)>=2.05)return;
+  p.post=next;p.track=next<3?'post':'story';mapPin=null;
+  if(next===3)p.coins+=28;
+  if(next===4){p.coins+=12;p.pots+=3}
+  if(!save())return menuAfterError();
+  if(next>=3)return modal('Лист дійшов',next===3?'Корній відраховує 28 монет і замовляє в Луки поштовий дзвоник.':'Корній оплачує доставку на рік. Тобі лишає 12 монет і три зілля.',[['До гри',resume]]);
+  resume();guideTo(postRoute()[0]);tell(postRoute()[1])
+ }
+ if(!stage)return modal('Лист без адреси','На потертій сумці — відбиток мідного дзвоника. Під клапаном сухий конверт. На ньому виведено «Тому, хто навчив мене кувати».',[['Віднести Луці',()=>accept(1)],['Залишити',resume]]);
+ if(stage===1)return modal('Знайомий почерк','Лука проводить пальцем по воску. «Це від моєї учениці Марти. Вона просить, щоб ми з Корнієм знову возили листи до гірських сіл. Я зроблю дзвоник. А от хто заплатить за дорогу?»',[['Передати Корнію',()=>accept(2)],['Згодом',resume]]);
+ if(stage===2)return modal('Ціна дороги','«За повернену сумку належить 28 монет, — каже Корній. — Лишиш шістнадцять на перші поїздки, я докладу решту. Цілий рік учні писатимуть додому безплатно».',[['Взяти 28 монет',()=>accept(3)],['Підтримати пошту · 12 монет і 3 зілля',()=>accept(4)],['Згодом',resume]])
+}
 function interiorUse(a){
  if(room==='stars')return turnDial(a);
  if(a===exitDoor){leave();return}
  if(a===station&&room==='store'&&p.track==='ledger'&&hasLedger()&&p.receipts===3&&!p.settlement)return settleLedger();
  if(a===keeper){
+  if(p.track==='post'&&(room==='work'&&p.post===1||room==='store'&&p.post===2))return postStep();
   if(room==='work'&&p.errand===0)return modal('Лука Бескид','Коли зник перший учень, на дзвоні з’явилась тріщина. Корній забрав уламок за борги. Принесеш його?',[['Розшукати уламок',()=>advanceBell(0)],['Згодом',resume]]);
   if(room==='store'&&p.errand===1)return modal('Корній','За цей шматочок срібла я віддав дві монети. Забирай. Тільки пообіцяй, що перший удар буде за тих, хто не повернувся.',[['Даю слово',()=>advanceBell(1)],['Відійти',resume]]);
   if(room==='work'&&p.errand===3)return modal('Лука Бескид','Чуєш? Дзвін відповів. Носи його при собі, і він повертатиме силу навіть у бою.',[['Отримати оберіг і 16 монет',()=>advanceBell(3)]]);
@@ -1256,6 +1289,7 @@ function route(){
  if(training)return [targets()[0]||enemies[0],lessonCue()+' · '+training.hits+'/'+lessons[training.j][3]];
  let key=p.track||(p.below?'vault':'story');
  if(lightTrail())return [wisps[wispCount()],(wispCount()%2?'Стрибни в кільці':'Вогники Рути')+' · '+wispCount()+'/5'];
+ if(key==='post'&&p.i>=1&&!(p.post>=3)&&!memoryTrip)return postRoute();
  if(key==='ledger'&&hasLedger()&&!p.settlement)return ledgerRoute();
  if(key==='rescue'&&p.i===9&&p.rescued<3)return rescuePath();
  if(key==='amber'&&p.trail===3&&!p.restFox&&p.amber<3)return cacheRoute();
@@ -1598,6 +1632,7 @@ function journal(){
  if(p.i<2&&!p.below&&p.echoes<3)add('well','Криниця імен · '+p.echoes+'/3 · оберіг життя');
  if(p.trail===3&&p.amber<3)entries.push([(p.track==='amber'?'◆ ':'')+'Бурштин Рудки · '+p.amber+'/3',amberCard]);
  if(p.trail<3)add('fox','Лисячий слід · '+p.trail+'/3 · супутниця');
+ if(p.i>=1&&!memoryTrip&&!(p.post>=3))add('post','Лист без адреси · '+(p.post||0)+'/3');
  const incomeStart=entries.length;
  if(p.job>=0)add('guild',(p.packed?'Доставити · ':'Виготовити · ')+guild[p.job][0]);
  entries.push(['Книга ремесел · '+p.seals.length+'/7'+(isMaster()?' · ★ '+commission(urgentOrder())+' мон.':''),guildBook]);
@@ -1611,7 +1646,7 @@ function journal(){
  add('work','Майстерня · дошки '+p.wood+' · трави '+p.herbs);
  add('store','Лавка · '+p.coins+' мон.');
  for(let t of traders)add(t.stock,t.name+' · '+t.goods+' × '+p[t.stock]);
- const done=[p.settlement?'Остання розписка':'',p.echoes===3?'Криниця імен':'',p.trail===3?'Лисячий слід':'',p.errand===4?'Срібний дзвін':'',p.vault.prize?'Дві чаші':'',p.folio===3?'Рукопис тиші':''].filter(Boolean);
+ const done=[p.post>=3?'Лист без адреси':'',p.settlement?'Остання розписка':'',p.echoes===3?'Криниця імен':'',p.trail===3?'Лисячий слід':'',p.errand===4?'Срібний дзвін':'',p.vault.prize?'Дві чаші':'',p.folio===3?'Рукопис тиші':''].filter(Boolean);
  let captionNow=caption||(goal===gate?(p.below?'Скриня вітру':'До брами'):goal===npc?npc.name:goal.name||(goal.lastShadow?'Остання тінь':goal.boss?'Вартовий':'Тінь'));
  const groups=entries.map((_,i)=>i>=startCombat&&i<endCombat?2:i>=incomeStart&&i<incomeEnd||i>=shopsStart?3:1);
  const tabs=['Усі','Квести','Бій','Дохід'].map((name,i)=>[name,()=>choose(i)]);
@@ -1930,10 +1965,11 @@ function unpack(text){
   if(a.verdict!=null&&!['рада','таємниця'].includes(a.verdict))return null;
   for(const k of ['coins','xp','pots','atk','sy','herbs','wood','crafted','level','dye'])if(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>10000000)return null;
   if(a.sy>7||a.mp>100||a.hp>175||a.end!=null&&a.i!==12)return null;
-  if(!['story','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
+  if(a.post!=null&&(![1,2,3,4].includes(a.post)||a.i<1))return null;
+  if(!['story','post','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='relayWon jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='post relayWon jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -3943,6 +3979,16 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    oval(j>4?'ffdfb2':'c15123',0,.476+.043*j+.034*sin(j),.361+j*.092,w,w,.224,fox)
   }
  });
+ if(i>=1&&!p.below&&!training&&!memoryTrip){
+  box('763b24',0,.31,0,[.8,.56,.42],satchel);
+  box('aa5b2c',0,.49,.055,[.84,.27,.45],satchel);
+  for(const s of [-1,1]){
+   box('47291e',s*.24,.36,.023,[.075,.59,.54],satchel);
+   box('e7af5a',s*.24,.388,.299,[.11,.12,.034],satchel)
+  }
+  box('fff1c4',0,.738,0,[.44,.26,.045],satchel);
+  oval('b52e29',0,.723,.032,.10,.10,.05,satchel)
+ }
  if(!p.below&&!training&&!memoryTrip)for(const a of suppliesOut){
   if(a.kind==='wood'){
    for(const s of [-1,1]){
@@ -5166,7 +5212,7 @@ function chronicle(a,back){
 }
 function endingScreen(){
  const n=p.end;
- modal(endings[n][0],endings[n][1]+ledgerEnding()+(p.rescued===3?'<br><br>У новій книгозбірні Соломія, Данило й Устина вголос читають імена з урятованої книги.':'')+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted+(storageMessage?'<br>'+storageMessage:''),[
+ modal(endings[n][0],endings[n][1]+ledgerEnding()+postEnding()+(p.rescued===3?'<br><br>У новій книгозбірні Соломія, Данило й Устина вголос читають імена з урятованої книги.':'')+'<br><br>Дім '+p.house+' · рівень '+p.level+' · замовлень '+p.crafted+(storageMessage?'<br>'+storageMessage:''),[
   ['Нова подорож+',nextJourney],['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,endingScreen)],
   ['Завантажити файл подорожі',()=>downloadSave(p,endingScreen)],['До початку',start]])
 }
@@ -5229,6 +5275,7 @@ function interact(){
  if(room)return interiorUse(a);
  if(memoryTrip&&a!==npc&&a!==well&&!lecterns.includes(a)&&!sites.includes(a))return memoryMenu();
  if(a===well)return hearWell();
+ if(a===satchel&&!a.hidden)return postStep();
  if(suppliesOut.includes(a))return gather(a);
  if(records.includes(a))return readReceipt(a);
  if(caches.includes(a))return openCache(a);
@@ -5437,7 +5484,7 @@ function move(dt){
   const options=!p.talk?[npc]:memoryTrip.field==='rescued'?sites.filter(a=>!a.hidden):memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
   near=bestInteraction(options.filter(a=>dist(a,p)<2.15));return
  }
- near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...suppliesOut.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
+ near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(satchel.hidden?[]:[satchel]),...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...suppliesOut.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -5763,6 +5810,7 @@ function paint(){
   const a=wisps[wispCount()];
   ring(a,1.04,a.j%2?'#9afaff':'#ffdd72');label(a,a.name,a.j%2?3.56:2.49)
  }
+ if(!satchel.hidden&&dist(p,satchel)<6){ring(satchel,.66,'#eab970');label(satchel,'Лист без адреси',1.35)}
  for(const a of suppliesOut)if(!a.hidden&&dist(p,a)<7){
   ring(a,.62,a.kind==='wood'?'#ffcb84':'#9bf286');
   if(dist(p,a)<3.3||a===route()[0])label(a,a.name,1.36)
