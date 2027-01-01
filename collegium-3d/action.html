@@ -4474,7 +4474,8 @@ function solid(a){
  }
  for(let b of p.below?[]:[bench,shop]){
   let x=clamp(a.x,b.x-.95,b.x+.95),z=clamp(a.z,b.z-.54,b.z+.54);
-  if(x!==a.x||z!==a.z)pushAway(a,{x,z},rad)
+  if(x!==a.x||z!==a.z)pushAway(a,{x,z},rad);
+  else a.z=b.z+(a.z<b.z?-1:1)*(.54+rad)
  }
  if(!p.below&&p.i<2)for(let x of [-3.8,3.8])for(let z of [9,1,-7,-14])pushAway(a,{x,z},rad+.19);
  for(let b of sites)if(!b.hidden)pushAway(a,b,rad+.43);
@@ -4573,6 +4574,17 @@ function clearObstacle(vx,vz){
   leap();return
  }
 }
+// Project motion onto the contact plane so releasing a direction at a wall
+// never leaves a stored push. Keep the velocity parallel to the surface.
+function slideContact(x,z){
+ const len=Math.hypot(x,z);
+ if(len<1e-7)return;
+ x/=len;z/=len;
+ const drive=Math.min(0,speedX*x+speedZ*z);
+ const knock=Math.min(0,impulseX*x+impulseZ*z);
+ speedX-=drive*x;speedZ-=drive*z;
+ impulseX-=knock*x;impulseZ-=knock*z
+}
 function steer(vx,vz,dt){
  const sprint=held.ShiftLeft||held.ShiftRight||runHeld||stickRun||controller.run;
  if(sprint&&settings.hurdle)clearObstacle(vx,vz);
@@ -4592,7 +4604,8 @@ function steer(vx,vz,dt){
   if(!room&&!p.talk&&Math.abs(x-npc.x)<1.16&&p.z>=npc.z+.94&&z<npc.z+.94){p.z=npc.z+.94;speedZ=0}
   else p.z=z;
   p.x=x;solid(p);
-  if(room)walkShop()
+  if(room)walkShop();
+  if(p.x!==x||p.z!==z)slideContact(p.x-x,p.z-z)
  }
  impulseX*=Math.exp(-10*dt);impulseZ*=Math.exp(-10*dt);
  const length=Math.hypot(p.x-ox,p.z-oz);
