@@ -56,7 +56,7 @@ function rushTile(t,i){
   if(full)rushGoals();
 }
 function served(k,c){
-  const q=G.rush;if(!q)return;const add=Math.max(2,5-q.n*.15);q.n++;q.t+=add;const e=$(`.cli[data-c="${k}"]`);
+  const q=G.rush;if(!q)return;const add=Math.max(2,5-q.n*.15);q.n++;q.t+=add;count(S,'rushc');const e=$(`.cli[data-c="${k}"]`);
   Snd.sfx('goal');mood('happy');say(['Смачного!','Наступний!','Приходьте ще!','З подвійним соусом!','Без черги не можна!'][rnd(5)]);
   if(e){View.burstAt(e,'#5fd13a',20);e.classList.add('bye');}const r=$('#mv').getBoundingClientRect();View.text('+'+Math.round(add)+' с',r.left+r.width/2-6,r.top+26,28,'#ffc21a');hitEl2($('#mv'),'x');
   if(MEDAL.includes(q.n))View.big(MED_N[MEDAL.indexOf(q.n)+1]+'!',MED_C[MEDAL.indexOf(q.n)+1]);
@@ -71,12 +71,13 @@ async function rushSettle(){charge();tools();checkAch();rushGoals();if(G.rush.t<
 async function rushEnd(){
   const q=G.rush;if(!q||q.over)return;q.over=true;G.active=false;View.setHint(null);View.armed=null;bubble();Snd.sfx(q.n>=MEDAL[0]?'win':'lose');View.big('ЧАС!','#ff4a80');await View.wait(1000);
   const R=rushS(),d=new Date().toDateString();if(R.day!==d){R.day=d;R.n=0;}const full=R.n<3;R.n++;R.all+=q.n;const rec=q.n>R.best;R.best=Math.max(R.best,q.n);
-  const cash=Math.round(reward(Math.min(S.level,LAST))*q.n*.1*(full?1:.3));S.cash+=cash;count(S,'rush');
+  const cash=Math.round(reward(Math.min(S.level,LAST))*q.n*.1*(full?1:.3));S.cash+=cash;count(S,'rush');const gum=full?addGum(1+m0(q.n)):0;
   const m=MEDAL.filter(x=>q.n>=x).length,nw=Math.max(0,m-R.med),b=[];for(let i=0;i<nw;i++)b.push(...[['hammer','shuffle'],['rocket','moves'],['hammer','rocket','moves','moves']][R.med+i]);R.med=Math.max(R.med,m);b.forEach(x=>S.boost[x]++);const toys=q.n>=MEDAL[0]&&full?xmasAdd(2):0;
   save();checkAch();if(rec&&q.n)View.confetti(110);
   const v=await ask({top:`<div class="meds one"><div class="on">${ico(medalSvg(m))}</div></div>`,title:q.n?'Нагодовано: '+q.n:'Ніхто не дочекався',body:rec&&q.n?'Новий рекорд!':m<3?`До нагороди «${MED_N[m+1].toLowerCase()}» треба ${MEDAL[m]}. Рекорд: ${R.best}.`:'Рекорд: '+R.best+'.',
-    chips:(cash?chip(SPR.cash,'+'+uah(cash)):'')+Object.entries(b.reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{})).map(([x,n])=>chip(BOOST_ICO[x],'+'+n)).join('')+(toys?chip(TREE_ICO(),'+'+toys):''),buttons:[{label:'Ще раз',cls:'pink',v:'again'},{label:'На мапу',cls:'ghost',v:'map'}]});
+    chips:(cash?chip(SPR.cash,'+'+uah(cash)):'')+Object.entries(b.reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{})).map(([x,n])=>chip(BOOST_ICO[x],'+'+n)).join('')+(gum?chip(GUM,'+'+gum):'')+(toys?chip(TREE_ICO(),'+'+toys):''),buttons:[{label:'Ще раз',cls:'pink',v:'again'},{label:'На мапу',cls:'ghost',v:'map'}]});
   if(v==='again')return startRush();await toMap();
 }
 function rushBtn(){let b=$('#rbtn');if(S.level<RUSH_MIN){if(b)b.remove();return;}if(!b){b=document.createElement('button');b.id='rbtn';b.setAttribute('aria-label','Година пік');b.onclick=openRush;document.querySelector('.screens').appendChild(b);}const k=rushS().med+''+(R0()?1:0);if(b._k!==k){b._k=k;b.innerHTML=ico(RUSH_ICO)+(R0()?'<span class="dot">!</span>':'');}}
+const m0=n=>MEDAL.filter(x=>n>=x).length;
 const R0=()=>!rushS().best;
