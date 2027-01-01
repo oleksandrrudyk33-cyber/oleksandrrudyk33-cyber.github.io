@@ -42,7 +42,7 @@ const EXT = (() => {
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
-      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.cw = COMPS.some(c => c.id === s.cw) ? s.cw : ''; o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.cm = Math.max(0, Math.min(10, Math.round(+s.cm || 0)));
@@ -72,6 +72,7 @@ const EXT = (() => {
     dodge: { n: n => 'Ухились або відбий удари: ' + n, base: 8, sc: .3 },
     hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 },
     parry: { n: n => 'Відбий щитом важкі удари: ' + n, base: 3, sc: 0 },
+    hpts: { n: n => 'Набери очок на полюванні: ' + n, base: 30, sc: 0 },
     wave: { n: n => 'Відбий хвиль у герці: ' + n, base: 7, sc: 0 },
     power: { n: n => 'Завдай могутніх ударів: ' + n, base: 15, sc: 0 }
   };
@@ -463,7 +464,7 @@ const EXT = (() => {
       '<button class="btn ib" data-a="fdice">' + icT('dice') + 'Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
       '<button class="btn ib" data-a="farch">' + icT('target') + 'Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
       '<button class="btn ib" data-a="fanvil">' + icT('anvil') + 'Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
-      '<button class="btn ib" data-a="fcm">' + icT('swords') + 'Дружинник-супутник' + ((P.rk | 0) >= 5 ? ' <small>(рів. ' + (x.cm | 0) + ')</small>' : ' <small>(з чину Дружинник)</small>') + '</button>' +
+      '<button class="btn ib" data-a="fcm">' + icT('paw') + 'Супутники <small>(' + (compOf() ? compOf().n : 'після 5 рівня') + ')</small></button>' +
       '<button class="btn ib" data-a="fhunt">' + icT('bow') + 'Полювання <small>(рекорд ' + (x.hb | 0) + ', ' + triesLeft('hunt', 3) + '/3)</small></button>' +
       '<button class="btn ib" data-a="ffort">' + icT('rune') + 'Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
   }
@@ -574,7 +575,7 @@ const EXT = (() => {
   }
   function finishHunt(h) {
     h.over = 1; ui.hunt = 0; if (hunt === h) hunt = null; setTimeout(() => { if (!hunt && typeof G3 !== 'undefined' && G3 && G3.dropHunt) try { G3.dropHunt(); } catch (e) {} }, 30000); const x = ensure(), sc = h.score, ms = pdn(), g = Math.round(sc * huntPt()); P.gold += g; P.st.gold = (P.st.gold || 0) + g;
-    const list = Object.keys(h.got).map(k => (h.got[k] > 1 ? GAMEK[k].m + ' ×' + h.got[k] : GAMEK[k].n)).join(', '), rec = sc > (x.hb | 0); if (rec) x.hb = sc;
+    const list = Object.keys(h.got).map(k => (h.got[k] > 1 ? GAMEK[k].m + ' ×' + h.got[k] : GAMEK[k].n)).join(', '), rec = sc > (x.hb | 0); if (rec) x.hb = sc; if (sc) qEv('hpts', sc);
     let tx = '<p class="gold">' + (list ? 'Здобич: ' + list + '. ' : 'Цього разу без здобичі. ') + 'Очок: ' + sc + (g ? ', +' + fmt(g) + ' з.' : '.') + (rec && sc ? ' Новий рекорд!' : '') + '</p>';
     if (sc >= 30) { const it = genItem(ms, { min: sc >= 55 ? 2 : 1, boost: sc >= 55 ? 1.2 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += '<p class="gold">Мисливці дарують: ' + it.name + '</p>'; } else { P.gold += sellPrice(it); tx += '<p class="gold">Дарунок продано: торба повна.</p>'; } }
     snd(sc >= 30 ? 'perk' : 'coin'); save(); checkAch(); if (ui.panel === 'fun' && $('huntCv')) showHunt(tx); return sc;
@@ -596,13 +597,18 @@ const EXT = (() => {
     g.strokeStyle = '#f4e0b0'; g.lineWidth = 1.6; for (const s of h.shots) { const q = Math.min(1, s.t / s.T), ex = s.u * 200, ey = s.v * H / k, x = 104 + (ex - 104) * q, y = H / k + (ey - H / k) * q, dx = ex - 104, dy = ey - H / k, l = Math.hypot(dx, dy) || 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - dx / l * 14, y - dy / l * 14); g.stroke(); }
   }
   const cmCost = lv => Math.round(250 * Math.pow(1.7, lv));
-  const compMul = () => .18 + .03 * (ensure().cm | 0);
+  const compOf = () => { const x = ensure(); return COMPS.find(c => c.id === x.cw && c.ok()) || COMPS.find(c => c.id === 'guard' && c.ok()) || COMPS.find(c => c.id === 'dog' && c.ok()) || null; };
+  const compMul = c => { c = c || compOf(); return c ? c.m + c.l * (ensure().cm | 0) : 0; };
+  function compNews() { const x = ensure(); for (const c of COMPS) if (!x.stat['c_' + c.id] && c.ok()) { x.stat['c_' + c.id] = 1; toast('Новий супутник: <b>' + c.n + '</b><br><span class="dim">Обрати його можна в таборі</span>', 'big'); snd('perk'); } }
   function showComp(note) {
-    const x = ensure(), lv = x.cm | 0, ok = (P.rk | 0) >= 5, c = cmCost(lv);
-    frame('Дружинник-супутник', '<p class="flavor">Княжий дружинник їде поруч і б\'ється пліч-о-пліч. Його бій: <b>' + Math.round(compMul() * 100) + '%</b> твоєї атаки.</p>' + (note ? '<p class="gold">' + note + '</p>' : '') +
-      (ok ? '<p class="gold">Рівень: <b>' + lv + ' / 10</b></p><div class="btns"><button class="btn big" data-a="cmup"' + (lv >= 10 || P.gold < c ? ' disabled' : '') + '>' + (lv >= 10 ? 'Найвищий рівень' : 'Навчити за ' + fmt(c) + ' з.') + '</button></div>' : '<p class="hint">Дружинник приєднається з чину «Дружинник».</p>'));
+    const x = ensure(), lv = x.cm | 0, cur = compOf(), c = cmCost(lv), any = COMPS.some(q => q.ok());
+    frame('Супутники', (note ? '<p class="gold">' + note + '</p>' : '<p class="flavor">Один супутник іде з тобою в бій. Інші чекають у таборі.</p>') + '<div class="tree" style="grid-template-columns:1fr">' + COMPS.map(q => {
+      const ok = q.ok(), on = cur === q;
+      return '<button class="sk' + (on ? ' maxed' : ok ? ' can' : ' lock') + '" data-a="cpick" data-id="' + q.id + '"' + (ok ? '' : ' disabled') + '><img src="' + iconURL(q.ic) + '"><span class="st"><b>' + q.n + (on ? ' · з тобою' : '') + '</b><em>' + q.d + (ok ? ' Сила: ' + Math.round(compMul(q) * 100) + '% твоєї атаки.' : '') + '</em>' + (ok ? '' : '<em class="need">' + q.need + '</em>') + '</span></button>';
+    }).join('') + '</div>' + (any ? '<p class="gold">Вишкіл супутників: <b>' + lv + ' / 10</b></p><div class="btns"><button class="btn big" data-a="cmup"' + (lv >= 10 || P.gold < c ? ' disabled' : '') + '>' + (lv >= 10 ? 'Найвищий рівень' : 'Навчити всіх за ' + fmt(c) + ' з.') + '</button></div>' : ''));
   }
-  function upComp() { const x = ensure(), lv = x.cm | 0, c = cmCost(lv); if ((P.rk | 0) < 5 || lv >= 10 || P.gold < c) return; P.gold -= c; x.cm = lv + 1; snd('perk'); save(); showComp('Дружинник став сильнішим!'); }
+  function pickComp(id) { const q = COMPS.find(c => c.id === id); if (!q || !q.ok()) return; ensure().cw = id; snd('equip'); save(); showComp(q.n + ' іде з тобою.'); }
+  function upComp() { const x = ensure(), lv = x.cm | 0, c = cmCost(lv); if (!compOf() || lv >= 10 || P.gold < c) return; P.gold -= c; x.cm = lv + 1; snd('perk'); save(); showComp('Супутники стали сильнішими!'); }
   let anv = null;
   function showAnvil(first) {
     ensure(); const left = triesLeft('anvil', 2);
@@ -721,7 +727,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, cpick(d) { pickComp(d.id); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
@@ -740,5 +746,5 @@ const EXT = (() => {
       }
     });
   }
-  return { huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
+  return { compOf, compNews, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
 })();

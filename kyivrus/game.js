@@ -542,7 +542,7 @@ function onKill(e) {
     if (bst) R.boostN++;
     for (let i = 0; i < cnt; i++) giveItem(genItem(n, { min: i === 0 ? 1 : 0, boost: (bst ? 1 : 0) + 1 }), e.x + i * 8);
     R.bossDead = true; R.endT = 0;
-  } else if (Math.random() < .12 * (1 + R.stats.luck * .6) * R.mod.drop * R.df.pay * R.stats.dropMul) giveItem(genItem(n), e.x);
+  } else if (Math.random() < .12 * (1 + R.stats.luck * .6) * R.mod.drop * R.df.pay * R.stats.dropMul * (R.comp && R.comp.k === 'dog' ? 1.12 : 1)) giveItem(genItem(n), e.x);
 }
 function openChest(ev) {
   snd('chest'); P.st.chests = (P.st.chests || 0) + 1; EXT.qEv('chest');
@@ -627,9 +627,20 @@ function step(dt) {
   } else if (target && h.cd <= 0 && !(h.guard > 0)) {
     h.cd = S.cd * (h.chillT > 0 ? 1.3 : 1); h.atk = { t: 0, dur: Math.min(.45, S.cd * .8), hit: false, tgt: target }; snd('swing');
   }
-  if ((P.rk | 0) >= 5 && r.state === 'run') {
-    const c = r.comp || (r.comp = { x: h.x - 18, cd: .6, sw: 0 }), want = h.x - 17; c.mv = Math.abs(want - c.x) > 1.5; c.x += (want - c.x) * Math.min(1, dt * 6); c.cd -= dt; if (c.sw > 0) c.sw -= dt;
-    if (c.cd <= 0) { const t = r.en.find(e => e.hp > 0 && e.x - c.x < 38 && e.x > c.x - 4); if (t) { c.cd = 1.15; c.sw = .4; heroHit(t, EXT.compMul()); if (r.state !== 'run') return; } }
+  const CQ = EXT.compOf();
+  if (CQ && r.state === 'run') {
+    const c = r.comp && r.comp.k === CQ.id ? r.comp : (r.comp = { k: CQ.id, q: CQ, x: h.x - 18, cd: .6, sw: 0 }), want = h.x - (CQ.back || 17); c.mv = Math.abs(want - c.x) > 1.5; c.x += (want - c.x) * Math.min(1, dt * 6); c.cd -= dt; if (c.sw > 0) c.sw -= dt;
+    if (c.cd <= 0) {
+      const t = r.en.find(e => e.hp > 0 && e.x - c.x < (CQ.far || 38) && e.x > c.x - 4);
+      if (t) {
+        c.cd = CQ.cd; c.sw = .4;
+        if (CQ.id === 'archer') r.fx.push({ k: 'a', x: c.x + 6, y: GY - 27, vx: 420, c: '#e8d8a8', t: 0, life: Math.max(.05, Math.min(.4, (t.x - c.x) / 420)) });
+        if (CQ.heal && h.hp < h.max) { const v = h.max * (CQ.heal + CQ.hl * (P.x.cm | 0)); h.hp = Math.min(h.max, h.hp + v); fx(h.x - 8, GY - 24, 'text', '+' + fmt(v), '#9ff5a0'); ringFx(h.x, GY - 20, '#9ff5a0', 12); }
+        if (!t.boss && CQ.id === 'dog') t.cdT = Math.max(t.cdT || 0, .45);
+        if (!t.boss && CQ.id === 'bear') { t.cdT = Math.max(t.cdT || 0, 1); t.atkT = -1; t.kb = 7; shake(.8); }
+        heroHit(t, EXT.compMul(CQ)); if (r.state !== 'run') return;
+      }
+    }
   }
   // вороги
   r.en.sort((a, b) => a.x - b.x);
@@ -846,7 +857,7 @@ function enemyHit(e, hv) {
   if (Math.random() < S.dodge) { EXT.qEv('dodge'); h.dodgeT = .3; snd('dodge'); fx(h.x, GY - 30, 'text', 'Ухилився', '#bfe8ff'); return; }
   if (S.fx.block && Math.random() < S.fx.block) { EXT.qEv('dodge'); h.blockT = .3; snd('block'); ringFx(h.x + 8, GY - 26, '#ffe27a', 9); fx(h.x, GY - 30, 'text', 'Відбив!', '#ffe27a'); return; }
   const K = defK(r.dn);
-  const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed) * (h.guard > 0 ? .25 : 1); if (h.guard > 0) parry(e); else addRage(3);
+  const dmg = e.atk * rnd(.9, 1.1) * K / (K + S.def) * (1 - S.dmgRed) * (r.comp && r.comp.k === 'guard' ? .94 : 1) * (h.guard > 0 ? .25 : 1); if (h.guard > 0) parry(e); else addRage(3);
   snd('hurt'); r.foe = e.name; r.took = (r.took || 0) + dmg;
   if (dmg >= .5) fx(h.x, GY - 30, 'dmg', '−' + fmt(dmg), '#ff6a5a');
   if (e.vamp) e.hp = Math.min(e.max, e.hp + dmg * e.vamp);
@@ -1073,7 +1084,7 @@ function renderScene() {
     if ((!e.boss && e.hp < e.max) || e.elite) { const bw = 16 * Math.max(TS, .75), bx = Math.round(e.x - r.cam) - bw / 2, by = GY - 36 * Math.max(1, e.sc * .7) - 2; ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(bx - .6, by - .6, bw + 1.2, 2.4 * Math.max(TS, .8)); ctx.fillStyle = '#c0392b'; ctx.fillRect(bx, by, Math.max(.8, bw * e.hp / e.max), 1.2 * Math.max(TS, .8)); }
   }
   // супутник
-  if (r.comp && r.state !== 'dead') { const c = r.comp; shadow(c.x, 15); const pz = c.sw > 0 ? { atk: Math.round((1 - c.sw / .4) * 8) / 8 } : c.mv ? { moving: 1, walk: Math.floor(r.t * 9 + 2) % 4 } : { idle: Math.floor(r.t * 3 + 1) % 4 }; drawSpr(SPR.humanoid(COMP_LOOK, pz), c.x + (c.sw > 0 ? 1.5 : 0), GY, false, 1, false); }
+  if (r.comp && r.state !== 'dead') { const c = r.comp; shadow(c.x, 15); const pz = c.sw > 0 ? { atk: Math.round((1 - c.sw / .4) * 8) / 8 } : c.mv ? { moving: 1, walk: Math.floor(r.t * 9 + 2) % 4 } : { idle: Math.floor(r.t * 3 + 1) % 4 }; if (c.q.beast) drawSpr(SPR.beast(c.q.beast, c.q.pal, { leg: c.mv ? Math.floor(r.t * 9) % 4 : 1, lunge: c.sw > .15 ? 1 : 0 }), c.x + (c.sw > 0 ? 3 : 0), GY, false, c.q.sc, false); else drawSpr(SPR.humanoid(c.q.look, pz), c.x + (c.sw > 0 ? 1.5 : 0), GY, false, 1, false); }
   // герой
   shadow(h.x, 16);
   let pose;
@@ -1193,7 +1204,6 @@ function chronicleHtml() {
   return '<h3>Літопис походу</h3><div class="sum"><div><b>' + RANKS[P.rk | 0].n + '</b>чин</div><div><b>' + P.lv + '</b>рівень героя</div><div><b>' + (s.bosses | 0) + '</b>босів</div><div><b>' + (s.chests | 0) + '</b>скринь</div></div>' +
     '<div class="sum"><div><b>' + (s.events | 0) + '</b>подій</div><div><b>' + (s.elites | 0) + '</b>ватажків</div><div><b>' + (s.items | 0) + '</b>речей</div><div><b>' + fmt(s.gold || 0) + '</b>золота за все</div></div>';
 }
-const COMP_LOOK = { body: 'chain', bodyMain: '#8a5a3a', helm: 'nasal', boots: 'boots', wType: 'sword', wTier: 2, skin: '#d9a98a', hair: '#3a2a1a', beard: 1, cloak: '#3f6a3a' };
 function showVictory() {
   save(); snd('victory'); EXT.qEv('stage'); EXT.hint(R.n >= 2 ? 'forge' : 'camp'); if (R.n >= 3) EXT.hint('type'); EXT.noteRun(R.gold, R.t);
   const n = R.n, items = R.loot.slice().sort((a, b) => b.rar - a.rar).slice(0, 8);
@@ -1261,6 +1271,7 @@ function showHowto() {
     li('Небезпеки', 'у болоті, горах, холоді, печерах та степу бувають негоди й обвали: на мить сповільнюють або б\'ють.') +
     li('Боси', 'мають прийоми: могутній удар, щитова стіна, землетрус, шипи, підмога, випивання життя. Уважно стеж за написами.') +
     li('Прикмети', 'на початку рівня випадає прикмета: вона змінює умови бою.') +
+    li('Супутники', 'пес, лучник, ведмідь, дружинник і волхв. Кожен має свій хист, обирай у таборі.') +
     li('Герць', 'у таборі або на карті: хвилі ворогів без упину, кожна п\'ята з босом. Що далі тримаєшся, то краща нагорода.') +
     li('Випробування', 'у «Карті шляху» увімкни режим і повтори пройдений рівень посиленим: сильніші вороги, краща нагорода, ★ за першу перемогу.') +
     li('Досягнення', 'кожне дає назавжди невеликий бонус до атаки й здоров\'я.') +
@@ -1691,7 +1702,7 @@ function frame(now) {
   }
   moodT -= dt; if (moodT <= 0) { moodT = .5; try { SND.mood(curMood()); } catch (e) {} }
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
-  achT += dt; if (achT > 1.5) { achT = 0; checkAch(); }
+  achT += dt; if (achT > 1.5) { achT = 0; checkAch(); EXT.compNews(); }
   tickGold(dt); idleN = ui.modal ? (idleN + 1) % 5 : 0; if (!idleN && !ui.hunt) render(); updateHud();
   requestAnimationFrame(frame);
 }

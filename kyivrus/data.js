@@ -655,6 +655,17 @@ const COMBAT = [
     { id: 'cr', n: 'Гаряча кров', ic: 'blood', d: 'Лють росте на 10% швидше' } ] }
 ];
 const COMBAT_IDS = COMBAT.flatMap(b => b.l.map(x => x.id));
+/* супутники: m — частка атаки героя, l — приріст за рівень вишколу, cd — секунд між діями */
+const COMPS = [
+  { id: 'dog', n: 'Пес Вірко', ic: 'paw', m: .1, l: .018, cd: .9, beast: 'wolf', pal: 'dog', sc: .78, d: 'Хапає ворога за ноги й сповільнює його. На 12% частіше знаходить речі.', need: 'Пройди 5 рівнів', ok: () => P.maxStage > 5 },
+  { id: 'archer', n: 'Лучник Мирослав', ic: 'bow', m: .2, l: .03, cd: 1.3, far: 170, back: 34, d: 'Стріляє здалеку й дістає задні ряди.', need: 'Пройди 20 рівнів', ok: () => P.maxStage > 20,
+    look: { body: 'leather', bodyMain: '#4a6a3a', helm: 'cap', boots: 'boots', wType: 'bow', wTier: 3, skin: '#d9a98a', hair: '#8a4a24', cloak: '#7a5a2e' } },
+  { id: 'bear', n: 'Ведмідь Бурко', ic: 'might', m: .34, l: .05, cd: 2.4, beast: 'bear', pal: 'bear', sc: .72, d: 'Б\'є рідко, зате важко: відкидає й приголомшує.', need: 'Набери 45 очок на полюванні', ok: () => P.x && (P.x.hb | 0) >= 45 },
+  { id: 'guard', n: 'Дружинник Ратибор', ic: 'shield', m: .18, l: .03, cd: 1.15, d: 'Б\'ється пліч-о-пліч і бере на себе частину ударів: −6% шкоди.', need: 'Дійди до чину «Дружинник»', ok: () => (P.rk | 0) >= 5,
+    look: { body: 'chain', bodyMain: '#8a5a3a', helm: 'nasal', boots: 'boots', wType: 'sword', wTier: 2, skin: '#d9a98a', hair: '#3a2a1a', beard: 1, cloak: '#3f6a3a' } },
+  { id: 'volkhv', n: 'Волхв Велимир', ic: 'regen', m: .08, l: .012, cd: 4.5, far: 170, back: 30, heal: .016, hl: .0016, d: 'Лікує тебе в бою й палить ворогів.', need: 'Пройди 60 рівнів', ok: () => P.maxStage > 60,
+    look: { body: 'shirt', bodyMain: '#e8e4d8', boots: 'lapti', wType: 'club', wTier: 1, staff: 1, hair: '#f0f0f0', skin: '#d9a98a', beard: 1, cloak: '#8a93a8' } }
+];
 const TIER_PTS = 5; // очок у гілці на кожен рівень глибини
 
 /* ---------- комплекти предметів ---------- */

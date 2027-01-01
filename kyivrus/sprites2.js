@@ -377,6 +377,7 @@ const SPR2 = (() => {
 
   /* ================= ЗВІРІ ================= */
   const PAL = {
+    dog: { fur: '#b8824c', dark: '#6e4626', belly: '#f0dcb8', eye: '#3a2414' },
     wolf: { fur: '#9aa0aa', dark: '#4d5260', belly: '#d6dae0', eye: '#f2c14e' },
     darkwolf: { fur: '#5e626e', dark: '#262830', belly: '#8c909a', eye: '#ff5a3a' },
     werewolf: { fur: '#8a4a3c', dark: '#3a1d18', belly: '#c08070', eye: '#ffdd44' },
