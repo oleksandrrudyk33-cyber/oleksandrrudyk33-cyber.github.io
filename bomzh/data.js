@@ -95,7 +95,7 @@ const RIVALS=[
  {n:'Тітка Люда з кіоску навпроти',bg:'#ffb3c8',weak:0,atk:'lure',o:{jacket:'#e8336d',pants:'#4a5568',hair:'#c07a2c'}}
 ];
 /* ходи підібрані пробними іграми бота: tools/tune.cjs */
-const MOVES=/*MOVES*/[13,13,17,19,26,25,27,28,26,24,18,20,22,21,20,22,23,21,24,24,17,19,19,17,20,19,21,18,22,23,20,24,16,20,20,23,21,22,22,22,21,21,23,21,19,19,21,22,22,25,14,24,19,20,18,22,22,21,23,22,22,22,22,23,22,22,22,24,19,26]/*END*/;
+const MOVES=/*MOVES*/[13,13,17,19,26,25,27,28,26,24,18,20,22,21,20,22,23,21,24,24,17,19,19,17,20,19,21,18,22,23,18,22,14,18,18,21,19,20,20,22,20,20,22,20,18,18,20,21,21,25,13,23,18,19,17,21,21,20,22,22,22,22,22,23,22,22,22,24,19,26]/*END*/;
 function levelCfg(L){
   let n=L;if(L>LAST){n=30+((L-LAST-1)%40)+1;}
   const [map,goals,colors]=LV[n-1];const c={L,map:MAPS[map],moves:MOVES[n-1]||25,goals:[],colors:colors||5};
@@ -246,13 +246,13 @@ function claimQuest(S,q){
 /* щоденні */
 const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 function syncDaily(S,now){
-  const key=dayKey(now);if(S.daily&&S.daily.d===key)return false;
+  const key=dayKey(now);if(S.daily&&S.daily.d===key){if(!S.daily.lv&&S.level>=DAYMIN)S.daily.lv=daySpec(S,key);return false;}
   const prev=S.daily,y=new Date(now);y.setDate(y.getDate()-1);
   const streak=prev&&prev.got&&prev.d===dayKey(y)?(prev.streak||0):0;
   let h=0;for(const c of key)h=h*31+c.charCodeAt(0)|0;const r=rngD(h);
   const pool=DAILY.filter(q=>!(q.k==='power'&&!S.helper)&&!((q.k==='box')&&S.level<3)),pick=[];
   while(pick.length<3){const q=pool.splice(Math.floor(r()*pool.length),1)[0];pick.push({k:q.k,n:q.n,t:q.t,b:S.cnt[q.k]||0});}
-  S.daily={d:key,list:pick,got:0,streak};return true;
+  S.daily={d:key,list:pick,got:0,streak};if(S.level>=DAYMIN)S.daily.lv=daySpec(S,key);return true;
 }
 function rngD(s){return()=>{s=Math.imul(s^s>>>15,2246822519)+0x9E3779B9|0;return((s^s>>>13)>>>0)/4294967296;};}
 const dHave=(S,q)=>Math.max(0,Math.min(q.n,(S.cnt[q.k]||0)-q.b));
@@ -275,10 +275,10 @@ function winLevel(S,L,left,max,opt){
   count(S,'win');if(st===3)count(S,'win3');if(!opt.boosted)count(S,'clean');
   const gift=[];if(boss){S.stat.bosses++;count(S,'boss');if(L===LAST)count(S,'boss7');gift.push('hammer','rocket','moves');}else if(first&&L%3===0)gift.push(['hammer','shuffle','rocket','moves'][(L/3|0)%4]);
   gift.forEach(g=>S.boost[g]++);
-  if(first&&L===S.level)S.level++;
+  if(first&&L===S.level){S.level++;S.hot=(S.hot||0)+1;S.stat.hot=Math.max(S.stat.hot||0,S.hot);}
   return {st,cash,res,gift,first,better:st>old};
 }
-function loseLevel(S,L){S.fails[L]=(S.fails[L]||0)+1;}
+function loseLevel(S,L){S.fails[L]=(S.fails[L]||0)+1;if(L===S.level)S.hot=0;}
 /* скриня розділу за 12, 20 і 28 зірок */
 const CHESTS=[12,20,28];
 const chStars=(S,ch)=>{let n=0;for(let L=(ch-1)*PER+1;L<=ch*PER;L++)n+=S.stars[L]||0;return n;};
@@ -286,5 +286,36 @@ const chestReady=(S,ch)=>CHESTS.findIndex((n,i)=>chStars(S,ch)>=n&&!(S.chest[ch+
 function openChest(S,ch,i){S.chest[ch+'-'+i]=1;const cash=Math.round(reward(ch*PER)*[.4,.7,1.2][i]),b=[['hammer','shuffle'],['rocket','moves'],['hammer','rocket','moves']][i];S.cash+=cash;b.forEach(x=>S.boost[x]++);return{cash,b};}
 /* фора: після двох поразок поспіль на рівні +2 ходи, максимум +6 */
 const mercy=(S,L)=>Math.min(6,Math.max(0,(S.fails[L]||0)-1)*2);
-const startSpecials=(S,L)=>{const a=[];if(up(S,'bomb'))a.push('bomb');if(up(S,'rainbow')&&L%3===0)a.push('disco');return a;};
-if(typeof module!=='undefined')module.exports={TIERS,CHAPTERS,MAPS,LV,BOSSES,MOVES,levelCfg,raidCfg,reward,ITEMS,UPS,BOOSTS,boostCost,contCost,QUESTS,DAILY,fresh,migrate,up,incomeBase,income,tier,ownedIn,tierOpen,afford,fat,bossNeeds,starsFor,helperNeed,earnTiles,count,syncQuests,qHave,qReady,claimQuest,syncDaily,dReady,applyStats,winLevel,loseLevel,mercy,startSpecials,chapterOf,isBoss,LAST,PER,GOAL,chestReady,openChest,HELPERS};
+/* кураж: перемоги на нових рівнях поспіль дають фішки на старті; поразка гасить */
+const HOT=[[3,'r'],[6,'bomb'],[10,'disco']];
+const hotStart=(S,L)=>L===S.level&&L>4?HOT.filter(h=>(S.hot||0)>=h[0]).map(h=>h[1]):[];
+const startSpecials=(S,L)=>{const a=[];if(up(S,'bomb'))a.push('bomb');if(up(S,'rainbow')&&L%3===0)a.push('disco');return a.concat(hotStart(S,L));};
+/* рівень дня: поле з уже пройдених місць і одна дивина. Числа: mv зміна ходів, k множник цілей */
+const TWISTS=[
+ {id:'rockets',n:'Ракетний день',t:'На полі вже чекають чотири ракети.',start:['r','r','r','r'],mv:-1},
+ {id:'four',n:'Пейджери вимерли',t:'Чотири кольори замість п’яти: каскади так і сиплються.',colors:4,mv:-8},
+ {id:'disco',n:'Диско-ніч',t:'Дві диско-кулі на старті. Поєднай їх, якщо зможеш.',start:['disco','disco'],mv:-2},
+ {id:'birds',n:'Голубина пошта',t:'П’ять голубів уже на полі й чекають доручень.',start:['bird','bird','bird','bird','bird'],mv:0},
+ {id:'blitz',n:'Бліц',t:'Удвічі менше цілей і ходів. Думай швидко!',k:.5,mk:.6,mv:0},
+ {id:'frost',n:'Ожеледь',t:'За ніч підмерзло: внизу лежить лід.',ice:1,mv:-1},
+ {id:'bombs',n:'День піротехніка',t:'Три петарди на старті. Бережи вуха.',start:['bomb','bomb','bomb'],mv:-1}
+];
+const DAYMIN=5;
+function daySpec(S,key){
+  let h=7;for(const c of key)h=h*33+c.charCodeAt(0)|0;const r=rngD(h^0x5bd1);r();
+  const top=Math.min(S.level-1,LAST),pool=[];for(let L=Math.max(3,top-24);L<=top;L++)if(!isBoss(L)&&LV[L-1][0]!=='full')pool.push(L);
+  return {n:pool[Math.floor(r()*pool.length)]||3,tw:TWISTS[Math.floor(r()*TWISTS.length)].id,seed:Math.floor(r()*1e9)};
+}
+function dayCfg(S){
+  const d=S.daily.lv,c=levelCfg(d.n),w=TWISTS.find(x=>x.id===d.tw)||TWISTS[0];c.L=S.level;c.kind='day';c.tw=w;
+  if(w.colors){c.colors=w.colors;const t4=c.goals.find(g=>g.k==='t4');if(t4){c.goals=c.goals.filter(g=>g!==t4);const o=c.goals.find(g=>g.k==='t1');if(o)o.need+=Math.round(t4.need/2);else c.goals.push({k:'t1',need:t4.need});}}
+  if(w.k)c.goals.forEach(g=>{if(/^t\d/.test(g.k))g.need=Math.max(5,Math.round(g.need*w.k));});
+  if(w.ice){c.map=c.map.map((row,r)=>r<5?row:row.replace(/\./g,'i'));if(!c.goals.some(g=>g.k==='ice'))c.goals=c.goals.slice(0,2).concat([{k:'ice',need:0}]);c.goals.forEach(g=>{if(/^t\d/.test(g.k))g.need=Math.round(g.need*.75);});}
+  c.moves=Math.max(8,Math.round(c.moves*(w.mk||1))+w.mv);c.dstart=w.start||[];return c;
+}
+/* доріжка на сім перемог у рівні дня; пропущені дні нічого не забирають */
+const WEEK=[['hammer'],['shuffle','shuffle'],['rocket'],['moves'],['hammer','rocket'],['moves','moves'],['hammer','hammer','rocket','rocket','moves','moves']];
+function winDay(S){
+  const i=(S.week||0)%7,cash=Math.round(reward(Math.min(S.level,LAST))*(i===6?3:.9)),b=WEEK[i];S.week=(S.week||0)+1;S.daily.won=1;S.cash+=cash;b.forEach(x=>S.boost[x]++);count(S,'day');return {i,cash,b};
+}
+if(typeof module!=='undefined')module.exports={TIERS,CHAPTERS,MAPS,LV,BOSSES,MOVES,levelCfg,raidCfg,reward,ITEMS,UPS,BOOSTS,boostCost,contCost,QUESTS,DAILY,fresh,migrate,up,incomeBase,income,tier,ownedIn,tierOpen,afford,fat,bossNeeds,starsFor,helperNeed,earnTiles,count,syncQuests,qHave,qReady,claimQuest,syncDaily,dReady,applyStats,winLevel,loseLevel,mercy,startSpecials,chapterOf,isBoss,LAST,PER,GOAL,chestReady,openChest,HELPERS,HOT,hotStart,TWISTS,daySpec,dayCfg,winDay,DAYMIN};

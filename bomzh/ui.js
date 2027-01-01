@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const rnd=n=>Math.floor(Math.random()*n),sleep=ms=>new Promise(r=>setTimeout(r,ms/View.speed));
 const KEY='bomzh_v2',OLD='bomzh_v1';
 let S=fresh();
-const G={B:null,L:0,raid:false,ch:0,cont:0,boosted:false,shown:{},active:false,idle:0,tut:null,earned:[0,0,0,0]};
+const G={B:null,L:0,raid:false,day:false,ch:0,cont:0,boosted:false,shown:{},active:false,idle:0,tut:null,earned:[0,0,0,0]};
 const plural=(n,a,b,c)=>{const x=n%100,y=n%10;return x>10&&x<20?c:y===1?a:y>1&&y<5?b:c;};
 function fmt(n){
   if(n<10)return String(Math.round(n*10)/10).replace('.',',');if(n<10000)return Math.floor(n).toLocaleString('uk-UA').replace(/\u00a0/g,' ');
@@ -98,7 +98,8 @@ function drawMap(){
 const CHEST=`<svg viewBox="0 0 100 90"><path d="M8 40 Q8 10 34 10 H66 Q92 10 92 40Z" fill="#c98544" ${st(6)}/><rect x="8" y="38" width="84" height="44" rx="5" fill="#a8652c" ${st(6)}/><path d="M26 12 V80 M74 12 V80" stroke="#ffc21a" stroke-width="8"/><rect x="40" y="30" width="20" height="24" rx="4" fill="#ffc21a" ${st(5)}/><circle cx="50" cy="42" r="3.500" fill="${INK}"/></svg>`;
 const bossFace=i=>{const b=BOSSES[i];return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${b.bg}"/>${person(50,186,1.35,b.o)}</svg>`;};
 function scrollMap(L,smooth){const n=$(`.node[data-lv="${L}"]`),s=$('#s-map');if(!n)return;const y=n.parentElement.offsetTop+nodeAt(L).y-s.clientHeight*.55;s.scrollTo({top:y,behavior:smooth?'smooth':'auto'});}
-function playbar(){const el=$('#playbar');const t=S.level>LAST?'Грати вільний рівень '+S.level:isBoss(S.level)?'До бою: бос!':'Грати рівень '+S.level;el.innerHTML=`<button class="btn" id="play">${t}</button>`;$('#play').onclick=()=>openLevel(S.level);}
+function playbar(){const el=$('#playbar');const t=S.level>LAST?'Грати вільний рівень '+S.level:isBoss(S.level)?'До бою: бос!':'Грати рівень '+S.level;const on=S.level>=DAYMIN&&S.daily&&S.daily.lv;el.innerHTML=`<button class="btn" id="play">${t}</button>`+(on?`<button class="btn dayb ${S.daily.won?'off':''}" id="dayb" aria-label="Рівень дня">${ico(DAY_ICO)}${S.daily.won?'':'<i class="dot">!</i>'}</button>`:'');el.classList.toggle('two',!!on);$('#play').onclick=()=>openLevel(S.level);if(on)$('#dayb').onclick=openDay;}
+const DAY_ICO=`<svg viewBox="0 0 100 100"><rect x="10" y="18" width="80" height="72" rx="10" fill="#fff" ${st(7)}/><path d="M10 40 V28 Q10 18 20 18 H80 Q90 18 90 28 V40Z" fill="#e8336d" ${st(7)}/><path d="M30 8 V26 M70 8 V26" ${st(8)}/><polygon points="50,46 56,58 69,60 59,69 62,82 50,76 38,82 41,69 31,60 44,58" fill="#ffc21a" ${st(4)}/></svg>`;
 /* герой переходить на наступну точку */
 async function hop(from,to){
   mapKey='';const old=S.level;S.level=from;drawMap();S.level=old;const me=$('#me');if(!me)return;scrollMap(from);await sleep(350);
@@ -118,7 +119,7 @@ async function openLevel(L,again){
   const c=levelCfg(L);if(L<3&&!S.wins)return startLevel(L);
   const hs=Object.keys(HELPERS).filter(h=>S.helpers[h]);
   modal({title:isBoss(L)?'Бос: '+c.boss.n:'Рівень '+L,top:isBoss(L)?bossArt(c.boss):'',body:isBoss(L)?'«'+c.boss.say+'»':'',
-    html:(isBoss(L)?`<div class="chips">${chip(SPR['t'+c.boss.weak],'б’є втричі сильніше')}</div><p>${c.boss.tip}.</p>`:`<div class="chips">${goalChips(c)}</div>`)+(hs.length?`<div class="pickh">${hs.map(h=>`<button data-h="${h}" class="${S.helper===h?'on':''}" aria-label="${HELPERS[h].n}">${WHO[h]}</button>`).join('')}</div><p id="hd"></p>`:''),
+    html:(L===S.level&&L>4?hotHtml():'')+(isBoss(L)?`<div class="chips">${chip(SPR['t'+c.boss.weak],'б’є втричі сильніше')}</div><p>${c.boss.tip}.</p>`:`<div class="chips">${goalChips(c)}</div>`)+(hs.length?`<div class="pickh">${hs.map(h=>`<button data-h="${h}" class="${S.helper===h?'on':''}" aria-label="${HELPERS[h].n}">${WHO[h]}</button>`).join('')}</div><p id="hd"></p>`:''),
     buttons:[{label:'Грати',cls:'pink',fn:()=>startLevel(L)},{label:'Назад',cls:'ghost'}],
     ready:v=>{const d=()=>{const e=v.querySelector('#hd');if(e&&S.helper)e.innerHTML=`<b>${HELPERS[S.helper].n}:</b> ${HELPERS[S.helper].desc[S.helpers[S.helper]-1].toLowerCase()}`;};d();
       v.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{S.helper=b.dataset.h;Snd.sfx(S.helper==='dog'?'bark':'tap');v.querySelectorAll('[data-h]').forEach(x=>x.classList.toggle('on',x===b));d();save();});}});
@@ -136,29 +137,30 @@ const TUT={ // перше знайомство: показуємо рукою, �
  4:{sp:['bird'],t:'Квадрат 2×2 кличе голуба',then:'Торкнись голуба!'},5:{t:'Збирай фішки просто на льоду'},6:{sp:['bomb'],t:'Кут або літера Т роблять петарду',then:'Торкнись петарди!'},
  7:{boost:'hammer',t:'Молоток розбиває все. Спробуй!'},8:{pair:1,t:'Поєднай дві спецфішки!'},9:{boost:'rocket',t:'Запусти ракету навхрест'},12:{sp:['disco'],t:'П’ять у ряд дають диско',then:'Поміняй кулю з фішкою'}};
 function buildBoard(cfg,L){
-  const t=!G.raid&&!S.tut['l'+L]&&L===S.level?TUT[L]:null;G.tut=null;
-  let B=new Board(cfg);if(!t)return B;
+  const t=!G.raid&&!G.day&&!S.tut['l'+L]&&L===S.level?TUT[L]:null;G.tut=null;
+  let B=new Board(cfg,G.day?rngFrom(S.daily.lv.seed):null);if(!t)return B;
   if(t.boost&&S.boost[t.boost]<1)S.boost[t.boost]=1;
   if(t.pair){for(let k=0;k<60;k++){B=new Board(cfg);const m=B.findMoves(99).find(m=>B.col(m.a)>=0&&B.col(m.b)>=0&&B.near(m.a,m.b));if(!m)continue;for(const[i,s]of[[m.a,'h'],[m.b,'bomb']]){B.t[i].sp=s;B.t[i].t=-1;}G.tut=Object.assign({m:{a:m.a,b:m.b},step:0},t);break;}return B;}
   if(t.sp){for(let k=0;k<4000;k++){B=new Board(cfg);const m=B.findMoves(99).find(m=>!m.sp&&B.tryGroups(m.a,m.b).some(g=>t.sp.includes(g.sp)));if(m){G.tut=Object.assign({m,step:0},t);return B;}}return B;}
   G.tut=Object.assign({m:t.boost?null:B.best(0),step:0},t);return B;
 }
-async function startLevel(L,raid){
-  G.raid=!!raid;G.L=L;const cfg=raid?raidCfg(S):levelCfg(L);cfg.moves+=up(S,'moves')+(raid?0:mercy(S,L));cfg.start=startSpecials(S,L);
+async function startLevel(L,raid,day){
+  G.raid=!!raid;G.day=!!day;G.L=L;const cfg=day?dayCfg(S):raid?raidCfg(S):levelCfg(L);cfg.moves+=up(S,'moves')+(raid||day?0:mercy(S,L));cfg.start=day?cfg.dstart:startSpecials(S,L);
   Object.assign(G,{ch:0,cont:0,boosted:false,active:false,busy:false,earned:[0,0,0,0],cfg});
   G.B=buildBoard(cfg,L);G.max=G.B.moves;G.shown={};for(const g of G.B.goals)G.shown[g.k]=0;G.hp=G.B.boss?G.B.boss.hp:0;
   await View.ready;
   await wipe(()=>{document.body.dataset.screen='game';paint($('#gbg'),chapterOf(L),1);drawHud();View.resize();});
-  Snd.mode=G.B.boss?'boss':'game';if(G.B.boss){Snd.sfx('boss');say(raid?'Це моя точка!':'Ну все, тримайся!');}else say(HI[rnd(HI.length)]);
+  Snd.mode=G.B.boss?'boss':'game';if(G.B.boss){Snd.sfx('boss');say(raid?'Це моя точка!':'Ну все, тримайся!');}else say(day?cfg.tw.n+'!':HI[rnd(HI.length)]);
   await View.load(G.B);G.active=true;G.idle=Date.now();tutStep();
 }
 const HI=['Поїхали!','Зараз усе буде','Руки пам’ятають','До роботи','Ще один крок'];
 const helperSvg=()=>S.helper?WHO[S.helper]:'';
 function drawHud(){
-  const B=G.B;$('#glvl').textContent=G.raid?'Бій за точку':B.boss?'Бос, рівень '+G.L:'Рівень '+G.L;
+  const B=G.B;$('#glvl').textContent=G.day?'Рівень дня':G.raid?'Бій за точку':B.boss?'Бос, рівень '+G.L:'Рівень '+G.L;
   $('#hero').innerHTML=`<div class="cw0" id="cw">${heroSvg()}</div>`;
   if(B.boss){const b=B.boss;$('#mid').innerHTML=`<div class="boss"><div class="bossfig" id="bossfig"><svg viewBox="0 0 78 92"><rect width="78" height="92" fill="${b.bg}"/>${person(39,146,1.12,b.o)}</svg></div><div class="binfo"><div class="bar"><i id="bhp" style="width:100%"></i><span id="bhpt"></span></div><div>${ico(SPR['t'+b.weak])}<span>×3</span><span id="ban" style="margin-left:auto"></span></div><div id="batk"></div></div></div>`;}
-  else $('#mid').innerHTML=B.goals.map(g=>`<div class="goal" data-g="${g.k}">${ico(GICO[g.k])}<span></span></div>`).join('');
+  $('#mid').classList.toggle('g3',B.goals.length>2);
+  if(!B.boss)$('#mid').innerHTML=B.goals.map(g=>`<div class="goal" data-g="${g.k}">${ico(GICO[g.k])}<span></span></div>`).join('');
   tools();hud();
 }
 function hud(){
@@ -227,6 +229,7 @@ async function win(){
   if(left>0){View.big('САЛЮТ!','#ff4a80');await View.wait(550);const ev=B.finale();G.sent={};await View.play(ev);const g=earnTiles(S,B.stat.tiles,2,L);g.forEach((v,i)=>G.earned[i]+=v);applyStats(S,B);}
   else await View.wait(500);
   if(G.raid){const cash=Math.round(reward(L)*1.5);S.cash+=cash;S.stat.defended++;count(S,'raid');count(S,'raidwin');save();checkAch();await ask({title:'Точка твоя!',body:'Конкурент пішов торгувати на інший ринок.',chips:chip(SPR.cash,'+'+uah(cash)),buttons:[{label:'Далі'}]});await toMap();return openLevel(S.level,true);}
+  if(G.day)return wonDay();
   const r=winLevel(S,L,left,G.max,{boss,boosted:G.boosted});S.tut['l'+L]=1;syncQuests(S);save();checkAch();
   [0,1,2].forEach(i=>{if(i<r.st)setTimeout(()=>{Snd.sfx('star',i);const e=$$('.stars .on')[i];if(e)View.burstAt(e,'#ffc21a',16);},430+i*350);});
   let chips=chip(SPR.cash,'+'+uah(r.cash+G.earned[0]))+chip(SPR.t1,'+'+fmt(r.res+G.earned[1]))+chip(SPR.t2,'+'+fmt(r.res+G.earned[2]))+chip(SPR.t3,'+'+fmt(r.res+G.earned[3]));
@@ -242,14 +245,26 @@ async function win(){
 async function lose(){
   const B=G.B;mood('sad');Snd.sfx('lose');say('Ех...');
   if(G.raid){S.weakFor=3;count(S,'raid');save();await ask({title:'Точку відбили',body:'Дохід просів на 3 рівні. Нічого, ще повернемось.',buttons:[{label:'Далі'}]});await toMap();return openLevel(S.level,true);}
-  const c=contCost(S,G.cont),miss=B.goals.filter(g=>g.have<g.need).map(g=>g.k==='boss'?chip(SPR.heart,'ще '+(g.need-g.have)):chip(GICO[g.k],'ще '+(g.need-g.have))).join('');
-  const v=await ask({title:'Ходи закінчились',body:B.goals.reduce((a,g)=>a+g.need-g.have,0)<9?'Зовсім трохи не вистачило:':'Лишилось зробити:',chips:miss,buttons:[{label:`+5 ходів за ${uah(c)}`,cls:'pink',v:'more',off:S.cash<c},{label:'Ще раз',v:'again'},{label:'На мапу',cls:'ghost',v:'map'}]});
+  const hot=!G.day&&G.L===S.level&&S.level>4&&S.hot>=3;const c=contCost(S,G.cont),miss=B.goals.filter(g=>g.have<g.need).map(g=>g.k==='boss'?chip(SPR.heart,'ще '+(g.need-g.have)):chip(GICO[g.k],'ще '+(g.need-g.have))).join('');
+  const v=await ask({title:'Ходи закінчились',body:B.goals.reduce((a,g)=>a+g.need-g.have,0)<9?'Зовсім трохи не вистачило:':'Лишилось зробити:',chips:miss+(hot?`<span class="chip hotc">Кураж ${S.hot}</span>`:''),buttons:[{label:`+5 ходів за ${uah(c)}`,cls:'pink',v:'more',off:S.cash<c},{label:'Ще раз',v:'again'},{label:'На мапу',cls:'ghost',v:'map'}]});
   if(v==='more'){S.cash-=c;G.cont++;G.boosted=true;B.moves+=5;G.active=true;G.idle=Date.now();mood('happy');Snd.sfx('buy');hud();save();return;}
+  if(G.day){save();if(v==='again')return startLevel(G.L,false,true);return toMap();}
   loseLevel(S,G.L);save();const m=mercy(S,G.L);if(v==='again'){if(m)toast('Друзі підтримали: +'+m+' '+plural(m,'хід','ходи','ходів'));return startLevel(G.L);}
   await toMap();
 }
+async function wonDay(){
+  const r=winDay(S);syncQuests(S);save();checkAch();Snd.sfx('star',2);
+  await ask({top:weekHtml(r.i),title:r.i===6?'Сім із семи!':'Рівень дня пройдено!',body:r.i===6?'Уся доріжка пройдена. Тримай велику скриню, завтра почнеться нова.':'',chips:chip(SPR.cash,'+'+uah(r.cash+G.earned[0]))+Object.entries(r.b.reduce((a,b)=>(a[b]=(a[b]||0)+1,a),{})).map(([b,n])=>chip(BOOST_ICO[b],'+'+n)).join(''),buttons:[{label:'Далі',cls:'pink'}]});
+  await toMap();
+}
+const weekHtml=done=>`<div class="week">${WEEK.map((b,i)=>`<div class="${i<done?'on':i===done?'on now':''} ${i===6?'big':''}">${ico(i===6?CHEST:BOOST_ICO[b[0]])}<b>${i<=done?'✓':i+1}</b></div>`).join('')}</div>`;
+function openDay(){
+  Snd.sfx('tap');if(S.daily.won)return modal({top:weekHtml((S.week||0)%7-1),title:'На сьогодні все',body:'Завтра тут буде новий рівень із новою дивиною.'});
+  const c=dayCfg(S);modal({top:weekHtml((S.week||0)%7-1),title:c.tw.n,body:c.tw.t,html:`<div class="chips">${goalChips(c)}</div>`,buttons:[{label:'Грати',cls:'pink',fn:()=>startLevel(Math.min(S.level,LAST),false,true)},{label:'Потім',cls:'ghost'}]});
+}
+const hotHtml=()=>{const n=S.hot||0;return `<div class="hot ${n>=3?'on':''}"><b>Кураж ${n}</b>${HOT.map(h=>`<span class="${n>=h[0]?'on':''}">${ico(SPR[h[1]==='r'?'v':h[1]])}<i>${n>=h[0]?'✓':n+'/'+h[0]}</i></span>`).join('')}</div>`;};
 async function toMap(){await wipe(()=>{View.stop();View.showHand(null);bubble();document.body.dataset.screen='map';Snd.mode='map';mapKey='';drawMap();drawNav();});}
-$('#pause').onclick=()=>{if(!G.active||G.busy)return;Snd.sfx('tap');modal({title:'Пауза',html:optHtml(),ready:optWire,buttons:[{label:'Грати далі',cls:'pink'},{label:'Вийти на мапу',cls:'ghost',fn:async()=>{if(!G.active)return;G.active=false;if(G.B.turn>0&&!G.raid)loseLevel(S,G.L);if(G.raid)S.weakFor=3;save();await toMap();}}]});};
+$('#pause').onclick=()=>{if(!G.active||G.busy)return;Snd.sfx('tap');modal({title:'Пауза',html:optHtml(),ready:optWire,buttons:[{label:'Грати далі',cls:'pink'},{label:'Вийти на мапу',cls:'ghost',fn:async()=>{if(!G.active)return;G.active=false;if(G.B.turn>0&&!G.raid&&!G.day)loseLevel(S,G.L);if(G.raid)S.weakFor=3;save();await toMap();}}]});};
 
 /* ---------- введення ---------- */
 let sw=null;
@@ -427,6 +442,7 @@ const ACH=[
  A('tnt','Динаміт!','Зроби петарду','TNT','#ff7a3d',()=>S.stat.bombs>=1),A('rgb','Диско','Зроби диско-кулю','♪','#b69cf5',()=>S.stat.rainbows>=1),A('brd','Голубник','Поклич 50 голубів','50','#a9b6d3',()=>(S.cnt.bird||0)>=50),
  A('mix','Гримуча суміш','25 поєднань спецфішок','БУМ','#ff7a3d',()=>(S.cnt.mix||0)>=25),A('bst','Майстер бустерів','Використай 10 бустерів','10х','#14b8a6',()=>S.stat.boostUsed>=10),A('def','Дах працює','Відбийся від конкурента','ДАХ','#8fb7ff',()=>S.stat.defended>=1),
  A('mmm','Вижив після МММ','Втрать гроші в піраміді','МММ','#e08a14',()=>!!S.flags.mmmLost),A('hon','Чесна людина','Віддай знайдений гаманець','★','#ffc21a',()=>!!S.flags.walletHonest),A('inc','Тисяча на секунду','Дохід ₴1000 за секунду','1т/с','#7fe0d3',()=>incomeBase(S)>=1000),
+ A('hot5','На куражі','5 нових рівнів поспіль без поразки','5','#ff7a3d',()=>(S.stat.hot||0)>=5),A('hot12','Не зупинити','12 нових рівнів поспіль','12','#ff7a3d',()=>(S.stat.hot||0)>=12),A('day7','Людина звички','Пройди 7 рівнів дня','7д','#4fd1ff',()=>(S.cnt.day||0)>=7),
  A('q14','Своя людина','Виконай 14 справ','14','#b8e986',()=>Object.values(S.q).filter(q=>q.s).length>=14),A('q28','Легенда району','Виконай усі справи','28','#b8e986',()=>QUESTS.every(q=>S.q[q.id]&&S.q[q.id].s)),A('all','Усе куплено','Купи все в «Житті»','ВСЕ','#ffc21a',()=>ITEMS.every(i=>S.owned[i.id]))
 ];
 function checkAch(){for(const a of ACH){if(S.ach[a.id]||!a.test())continue;S.ach[a.id]=1;const c=Math.round(reward(Math.min(S.level,LAST))*.3);S.cash+=c;toast('Трофей: '+a.name+' (+'+uah(c)+')');Snd.sfx('goal');save();}}
@@ -445,7 +461,7 @@ document.addEventListener('click',e=>{
   else if(c){const ch=+c.dataset.chest,i=chestReady(S,ch);if(i<0){toast('Збирай зірки цього розділу, щоб відкрити скриню');return;}const r=openChest(S,ch,i);save();View.confetti(80);Snd.sfx('win');mapKey='';drawMap();modal({top:`<div style="width:130px;margin:auto">${CHEST}</div>`,title:'Скриня розділу',chips:chip(SPR.cash,'+'+uah(r.cash))+r.b.map(b=>chip(BOOST_ICO[b],'+1')).join(''),buttons:[{label:'Забрати'}]});}
 });
 let lastT=Date.now(),saveT=0;
-setInterval(()=>{const n=Date.now(),dt=Math.min((n-lastT)/1000,5);lastT=n;S.cash+=income(S)*dt;saveT+=dt;tickTop();if(saveT>4){saveT=0;checkAch();if(!G.busy)save();if(document.body.dataset.screen!=='game')drawNav();}},120);
+setInterval(()=>{const n=Date.now(),dt=Math.min((n-lastT)/1000,5);lastT=n;S.cash+=income(S)*dt;saveT+=dt;tickTop();if(saveT>4){saveT=0;checkAch();if(syncDaily(S,new Date())&&document.body.dataset.screen==='map')playbar();if(!G.busy)save();if(document.body.dataset.screen!=='game')drawNav();}},120);
 addEventListener('resize',()=>{if(document.body.dataset.screen==='game')View.resize();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 async function start(snap){
