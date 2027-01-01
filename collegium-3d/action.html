@@ -5263,19 +5263,28 @@ function menu(){
  pausePanel()
 }
 function milestones(){
+ const outside=!room&&!p.below&&!training&&!memoryTrip;
+ const challenge=canRelay(p)?['Розпочати випробування',relayCard]:
+  !p.duelWon?['Викликати Дзвінкого лицаря',duelCard]:
+  !p.watchWon?['Стати на варту',watchCard]:!p.stormWon?['Пройти Грозову варту',stormCard]:
+  !p.thunderWon?['Викликати Громового лицаря',thunderCard]:p.vault.prize?['Викликати князя',mirrorCard]:null;
  const journey=[
  ['Ім’я вітру',p.sy,7,'Іди через браму після очищення всіх знаків.'],
  ['Вогники Рути',p.lights.reduce((a,b)=>a+b,0),15,'Покрова, Зелені свята й Купальська ніч. У журналі вибери «Вогники Рути».'],
  ['Троє біля вогню',p.rescued,3,'Допоможи учням у Спаленій книгозбірні. Пізніше можна повернутися через спогад у журналі.'],
  ['Остання розписка',p.receipts+Number(!!p.settlement),4,'Після вибору в розділі «Зрада» знайди три сувої й віднеси їх на прилавок.'],
- ['Печатки ремісників',p.seals.length,7,'Візьми замовлення в книзі ремесел, виготов річ і передай замовнику.'],
- ['Бубни вітру',p.drums.filter(n=>n&1).length,13,'На подвір’ї підійди до бубнів. Від другого розділу «Книга ритмів» відкриває пропущені вправи. Підійде гра без таймера.'],
- ['Двір двобоїв',p.lessons.length,lessons.length,'Вибери вправу в бойовому розділі журналу.'],
+ ['Печатки ремісників',p.seals.length,7,'Візьми замовлення в книзі ремесел, виготов річ і передай замовнику.', ['Книга ремесел',guildBook]],
+ ['Бубни вітру',p.drums.filter(n=>n&1).length,13,'На подвір’ї підійди до бубнів. Від другого розділу «Книга ритмів» відкриває пропущені вправи. Підійде гра без таймера.',p.i?['Книга ритмів',drumBook]:null],
+ ['Двір двобоїв',p.lessons.length,lessons.length,'Вибери вправу в бойовому розділі журналу.',['До вправ',trainingBook]],
  ['Громовий лицар',[p.watchWon,p.stormWon,p.duelWon,p.thunderWon].filter(Boolean).length,4,'Відбий варту брами й грозову варту. Переможи Дзвінкого лицаря, тоді виклич Громового.'],
  ['Дві чаші та князь',Number(!!p.vault.prize)+Number(!!p.mirrorWon),2,'Відкрий скриню в підземеллі, потім повернись до люка для бою з князем.'],
- ['Сліди Рудки',p.trail+p.amber,6,'Знайди три лисячі сліди. Разом із Рудкою відкрий три схованки.']
+ ['Сліди Рудки',p.trail+p.amber,6,'Знайди три лисячі сліди. Разом із Рудкою відкрий три схованки.'],
+ ['Полярне сяйво',Number(!!solvedSky())+Number(p.items.includes('star')),2,'Від другого розділу відкрий обсерваторію, розв’яжи загадку й забери «Полярну зорю».',p.i?['Зоряне коло',skyMenu]:null],
+ ['Крила ластівки',Number(!!p.jumpBest)+Number(p.jumpBest===4),2,'Спочатку пройди «Стежку над двором». Для другої відзнаки подолай її за чотири стрибки.'+(p.jumpBest?'<br>Найменше стрибків · '+p.jumpBest:''),['До стежки',jumpCard]],
+ ['Поперечний вітер',Number(p.lessons.includes(8))+Number(!!p.windBest),2,'Пройди стрільбище Яреми, а тоді влуч п’ять разів за вісім пострілів із бічним вітром.',p.lessons.includes(8)?['До випробування',windTrialCard]:['На стрільбище',()=>lessonCard(8)]],
+ ['Багряна гроза',[p.duelWon,p.mirrorWon,p.thunderWon,p.relayWon].filter(Boolean).length,4,'Здолай Дзвінкого лицаря, Скляного князя й Громового лицаря. Потім переможи всіх трьох за одну серію.'+(challenge?'':'<br>Забери Серце вітру в підземеллі.'),challenge]
  ];
- const rows=journey.map(([title,n,total,clue])=>[(n===total?'✓ ':'')+title+' · '+n+'/'+total,()=>modal(title,clue+'<br><br>Виконано · '+n+'/'+total,[['Назад',milestones],['До гри',resume]])]);
+ const rows=journey.map(([title,n,total,clue,action])=>[(n===total?'✓ ':'')+title+' · '+n+'/'+total,()=>modal(title,clue+'<br><br>Виконано · '+n+'/'+total,[...(outside&&action?[action]:[]),['Назад',milestones],['До гри',resume]])]);
  modal('Здобутки подорожі','Завершено · '+journey.filter(([,n,total])=>n===total).length+' з '+rows.length+'. Обери рядок для підказки.',[['Назад',pausePanel],...rows,['До гри',resume]]);
  const buttons=$('panel').querySelectorAll('button');
  journey.forEach(([,n,total],j)=>{
