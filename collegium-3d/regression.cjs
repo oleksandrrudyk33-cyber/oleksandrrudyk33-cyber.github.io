@@ -21,6 +21,18 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+crests(){
+const h=createGame(),{run,click}=h
+run(`fresh(false);p.talk=true;p.vault.prize=true;p.bellBest=1;p.windBest=6;p.lessons=[8];assert(!validDye(14)&&!validDye(15))
+p.bellBest=0;p.windBest=5;dyes()`)
+for(const [n,title] of [[14,'Тиша бронзи'],[15,'Срібна стріла']]){
+ click(title);run('assert(validDye(p.dye)==='+n+');paint()')
+ const restored=createGame(h.storage);restored.click('Продовжити')
+ restored.run('assert(p.dye==='+n+');paint()')
+}
+console.log('PASS bronze and silver embroidery, thresholds, equipment and restore')
+
+},
 stick(){
 const {run}=createGame()
 run(`fresh(true);p.talk=true;
