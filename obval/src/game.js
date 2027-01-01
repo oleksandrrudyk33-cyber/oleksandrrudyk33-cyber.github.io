@@ -18,7 +18,7 @@ function load() {
   let d; try { d = JSON.parse(localStorage.getItem(KEY)); } catch {} if (!d || typeof d !== 'object') return;
   const int = (v, a, b) => clamp(Math.floor(+v) || 0, a, b);
   st.coins = int(d.coins, 0, 1e7); if (d.buy && typeof d.buy === 'object') for (let t = 1; t <= R.LAST; t++) if (Array.isArray(d.buy[t]) && d.buy[t].length === 3) st.buy[t] = d.buy[t].map(v => int(v, 0, R.LIMIT));
-  st.open = int(d.open, 0, NAMES.length - 1); st.loc = int(d.loc, 0, st.open); st.model = int(d.model, 0, 29); if (R.track(st.model) > R.nextTier(st.buy)) st.model = 0;
+  st.open = int(Math.max(+d.open || 0, Array.isArray(d.best) ? d.best.reduce((a, b, i) => b ? i + 1 : a, 0) : 0), 0, NAMES.length - 1); st.loc = int(d.loc, 0, st.open); st.model = int(d.model, 0, 29); if (R.track(st.model) > R.nextTier(st.buy)) st.model = 0;
   st.best = Array.isArray(d.best) ? NAMES.map((_, i) => d.best[i] && typeof d.best[i] === 'object' ? { s: int(d.best[i].s, 0, 3), f: int(d.best[i].f, 0, 100) } : null) : []; st.sound = d.sound !== false; st.seen = int(d.seen, 0, 9); st.board = d.board && d.board.loc === st.loc && Array.isArray(d.board.hp) ? d.board : null;
   st.goals = NAMES.map((_, i) => int(d.goals && d.goals[i], 0, 7)); st.boom = int(d.boom, 0, 1); const K = /^\d{4}-\d\d-\d\d$/; if (d.day && K.test(d.day.k)) st.day = { k: d.day.k, f: int(d.day.f, 0, 100), s: int(d.day.s, 0, 3) }; if (d.streak && K.test(d.streak.last)) st.streak = { n: int(d.streak.n, 0, 9999), last: d.streak.last };
 }
