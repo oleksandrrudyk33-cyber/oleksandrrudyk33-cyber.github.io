@@ -1804,17 +1804,27 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5};
+const gameVersion=140;
+const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
+function frameInfo(){
+ const a=pacing.report;
+ if(!a)return 'Пограй кілька секунд і відкрий налаштування з паузи, щоб побачити частоту кадрів.';
+ const tip=a.fps<26?'Для плавнішого руху обери економну деталізацію й автоматичну роздільність.':'';
+ return 'Останній вимір · '+a.fps+' кадрів/с · '+a.width+' × '+a.height+'<br>Найдовший кадр · '+a.ms+' мс · '+(a.gpu?'WebGL 2':'Спрощена графіка')+(tip?'<br>'+tip:'')
+}
 function resetPacing(){
- pacing.factor=1;pacing.elapsed=pacing.frames=pacing.recover=0;pacing.skip=5
+ pacing.factor=1;pacing.slowest=pacing.elapsed=pacing.frames=pacing.recover=0;pacing.skip=5
 }
 function frameBudget(dt){
- if(!settings.adaptive||paused||dt<=0||document.hidden)return;
+ if(paused||!Number.isFinite(dt)||dt<=0||document.hidden)return;
  if(pacing.skip>0){pacing.skip--;return}
- pacing.elapsed+=dt;pacing.frames++;
+ pacing.elapsed+=dt;pacing.frames++;pacing.slowest=Math.max(pacing.slowest,dt);
  if(pacing.elapsed<2||pacing.frames<12)return;
  const fps=pacing.frames/pacing.elapsed;
- pacing.frames=pacing.elapsed=0;
+ const layer=$(gpu?'world':'scene');
+ pacing.report={fps:Math.round(fps*10)/10,ms:Math.round(pacing.slowest*1000),width:layer.width,height:layer.height,gpu:!!gpu};
+ pacing.frames=pacing.elapsed=pacing.slowest=0;
+ if(!settings.adaptive)return;
  if(fps<26){
   pacing.factor=Math.max(.64,pacing.factor-.12);pacing.recover=0
  }else if(fps>47){
@@ -1874,7 +1884,7 @@ function configure(fromTitle,warning=''){
  }
  const options=controls.map(([k,l,values],j)=>[l,()=>{settings[k]=(settings[k]+1)%values.length;sync(j)}]);
  options.push(...screenAction(()=>configure(fromTitle)),['Стандартні налаштування',()=>{Object.assign(settings,initialSettings());sync(options.length-2)}],['Готово',fromTitle?start:resume]);
- modal('Налаштування','Натисни на рядок, щоб змінити значення.<span class="prefs">'+(gpu?'WebGL 2':'Спрощена графіка')+' · '+(warning||'Налаштування спільні для трьох подорожей.')+'</span>',options);
+ modal('Налаштування','Натисни на рядок, щоб змінити значення.<span class="prefs">Версія '+gameVersion+' · '+(gpu?'WebGL 2':'Спрощена графіка')+'<br>'+frameInfo()+'<br>'+(warning||'Налаштування спільні для трьох подорожей.')+'</span>',options);
  const rows=$('panel').querySelectorAll('button');
  controls.forEach(([k,l,values],j)=>{
   let row=rows[j];row.classList.toggle('pref',true);
@@ -2505,7 +2515,7 @@ function saveCopy(){
 function menuAfterError(){modal('Збереження призупинено',storageMessage,[['Зберегти копію',saveCopy],['Завантажити файл подорожі',()=>downloadSave(progressState(),resume)],['До гри',resume]])}
 
 function tell(s){$('msg').textContent=s;notice=2}
-function resume(){pacing.skip=5;document.body?.classList?.toggle('inTitle',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
+function resume(){pacing.slowest=pacing.elapsed=pacing.frames=0;pacing.skip=5;document.body?.classList?.toggle('inTitle',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
 let journalOpen=false;
 function modal(title,desc,items){
  document.body?.classList?.toggle('inTitle',false);
@@ -2538,7 +2548,7 @@ function start(){$("ui").hidden=true;
  modal('Ім’я вітру',(storageMessage?storageMessage+'<br>':'')+'<b class="titleLine">'+intro+'</b><span class="introLine">'+hook+'</span>',opts);
  document.body?.classList?.toggle('inTitle',true);
  $('panel').insertAdjacentHTML('afterbegin','<div class="windCrest" aria-hidden="true">'+Array.from({length:7},(_,j)=>'<i class="'+(j<count?'lit':'')+'"></i>').join('')+'</div>');
- $('panel').insertAdjacentHTML('beforeend','<a href="./?classic=1&amp;v=4">Класична історія · попередні збереження</a>')
+ $('panel').insertAdjacentHTML('beforeend','<a href="./?classic=1&amp;v=4">Класична історія · попередні збереження</a><span class="prefs">Версія '+gameVersion+'</span>')
 }
 function fresh(f){p={i:0,f,hp:100,mp:100,coins:10,herbs:0,pots:3,level:1,xp:0,sy:0,house:'',atk:0,done:[],dead:[],talk:false,crafted:0,order:false};enter();if(!save())return menuAfterError();resume()}
 let crates=[],stairs;
@@ -4222,7 +4232,7 @@ $('face').onclick=aim;
 function objective(){return (!p.below&&p.i===6?[sites[1],sites[0],sites[2]]:sites).find(a=>!a.hidden)}
 
 function lighting(){
-if(location.search.includes('lite=1'))return null;
+if(/(?:^|[?&])lite=1(?:&|$)/.test(location.search))return null;
 const layer=$('world'),g=layer.getContext('webgl2',{antialias:true,alpha:false});
 if(!g||g.isContextLost())return null;
 const vs=`#version 300 es
@@ -6361,7 +6371,7 @@ function reactionScale(){
  return projectile||storm||shock||ward&&!ward.passed&&ward.age>1.36&&!airborne?(settings.reflex===1?.65:.4):1
 }
 function loop(t){
- const dt=clamp((t-last)/1000,0,.12);last=t;sampleController(dt);frameBudget(dt);
+ const elapsed=(t-last)/1000,dt=clamp(elapsed,0,.12);last=t;sampleController(dt);frameBudget(elapsed);
  if(!paused){
   const assist=lessonAssist();
   accumulator+=dt*Math.min(assist?.55:focusTime>0?.42:1,reactionScale());
