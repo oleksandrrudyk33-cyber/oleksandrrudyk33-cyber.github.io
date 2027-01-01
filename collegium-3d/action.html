@@ -6071,6 +6071,10 @@ function padLabels(connected){
 function clearPad(){
  controller.x=controller.z=0;controller.hit=controller.run=false;controller.menuIndex=-1
 }
+function backButton(items){
+ const exits=/^(Повернутися до гри|Продовжити|До гри|Скасувати|Назад|Назад до мапи|Відійти|Згодом|До початку|До спорядження|Готово|Вийти з меню)$/;
+ return items.find(b=>!b.disabled&&!b.hidden&&b.parentElement===$('panel')&&exits.test(b.textContent.trim()))
+}
 function padMenu(edge){
  if(rhythm){
   if(edge(1))rhythmMenu(rhythm.chapter);
@@ -6082,7 +6086,8 @@ function padMenu(edge){
  const items=Array.from($('panel').querySelectorAll('button')).filter(b=>!b.disabled&&!b.hidden&&b.parentElement===$('panel'));
  if(!items.length)return;
  if(edge(1)||edge(9)){
-  const back=items.find(b=>/^(Повернутися до гри|Продовжити$|До гри$|Скасувати|Назад|Відійти|Згодом|До початку|До спорядження|Готово|Вийти з меню)/.test(b.textContent));
+  if(journalOpen||draft)return resume();
+  const back=backButton(items);
   if(back)back.click();
   return
  }
@@ -6236,7 +6241,7 @@ onkeydown=e=>{
    controller.menuIndex=items.indexOf(document.activeElement);
    padMenu(n=>n===(e.code==='ArrowUp'?12:13))
   }else if(e.code==='Escape'&&!e.repeat){
-   const back=Array.from($('panel').querySelectorAll('button')).find(b=>!b.disabled&&!b.hidden&&/^(Готово|Назад|Повернутися до гри|До гри|Скасувати)$/.test(b.textContent));
+   const back=backButton(Array.from($('panel').querySelectorAll('button')));
    if(back){e.preventDefault?.();back.click()}
   }
   return
