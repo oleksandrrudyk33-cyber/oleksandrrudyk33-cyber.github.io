@@ -21,6 +21,28 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+stick(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;
+const padStyle=$('pad').style;padStyle.setProperty=(k,v)=>padStyle[k]=v
+function dragAt(type,x,y){let e={type,pointerId:4,pointerType:'touch',clientX:x,clientY:y};$('fx')['on'+type](e)}
+for(const hand of [0,1])for(const stroke of [0,1,2])for(const floatPad of [0,1]){
+ Object.assign(settings,{hand,stroke,floatPad,autoRun:1});
+ let x=hand?450:70,s=stickScale();
+ dragAt('pointerdown',x,200)
+ dragAt('pointermove',x,195);assert.equal(Math.hypot(...joy),0)
+ dragAt('pointermove',x,200-(42*s+6)/2);assert(Math.abs(joy[1]+.3875)<.001)
+ dragAt('pointermove',x+57*s,200);assert.equal(padStyle['--sprint'],'180deg');assert(!stickRun&&joy[0]>.999)
+ dragAt('pointermove',x+75*s,200);assert(stickRun&&padStyle['--sprint']==='360deg')
+ dragAt('pointermove',x+62*s,200);assert(stickRun)
+ dragAt('pointermove',x+54*s,200);assert(!stickRun)
+ dragAt('pointermove',x,100);assert(stickRun)
+ dragAt('pointercancel',x,100);assert(!stickRun&&!joy[0]&&!joy[1])
+}
+`)
+console.log('PASS precise walking, sprint thresholds, both hands, floating stick and cancellation')
+
+},
 bells(){
 const {run,click}=createGame()
 run(`fresh(true);p.talk=true;const originalPos=[p.x,p.z],gold0=p.coins;p.vault.prize=true;p.vault.lit=[0,1];p.vault.dead=[0,1,2];journal()`)
