@@ -81,6 +81,7 @@
 #rhythm .hitBeat{color:#87e2c2;background:#13423e}
 #rhythm .currentBeat{background:#ffd983;color:#261827}
 #beatNote{display:block;font-size:14px;color:#ffdfa1;text-align:center;min-height:22px}
+#beatMeter[hidden]{display:none}
 #beatMeter{display:block;background:#334e67;height:5px;margin-top:6px}
 #beatMeter i{display:block;background:#71eadb;height:100%;transform-origin:left}
 @media(max-height:450px){#panel.drumming{padding:10px;gap:4px}#panel.drumming small{display:none}#panel.drumming h1{font-size:20px}#rhythm{padding:3px}}
@@ -2501,7 +2502,7 @@ function drumBook(){
 }
 function rhythmMenu(chapter=p.i){
  let mask=p.drums[chapter],base=mask&1?0:8,bonus=mask&2?0:4;
- modal(chapter===p.i?'Бубни вітру':chapters[chapter][0],'Ударяй по золотому бубну. На клавіатурі натискай 1, 2, 3 або J, K, L. Помилка залишає тебе на тому самому кроці.<br><br>За перше виконання в кожному розділі отримаєш 8 монет. За вправу на час — ще 4.',[
+ modal(chapter===p.i?'Бубни вітру':chapters[chapter][0],'Ударяй по золотому бубну. На клавіатурі натискай 1, 2, 3 або J, K, L. Таймер стартує після першого влучання. Помилка залишає тебе на тому самому кроці.<br><br>За перше виконання в кожному розділі отримаєш 8 монет. За вправу на час — ще 4.',[
   ['Без таймера · '+(base?'+'+base+' мон.':'практика'),()=>playDrums(false,3000,chapter)],
   ['5 секунд на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true,5000,chapter)],
   ['3 секунди на удар · '+(base+bonus?'+'+(base+bonus)+' мон.':'практика'),()=>playDrums(true,3000,chapter)],
@@ -2511,10 +2512,10 @@ function rhythmMenu(chapter=p.i){
 function playDrums(timed,period=3000,chapter=p.i){
  if(!Number.isInteger(chapter)||chapter<0||chapter>p.i)return;
  const seq=Array.from({length:6+chapter%3},(_,j)=>(j*(chapter%2+1)+chapter+Math.floor(j/3)*(chapter%3))%3);
- const session={index:0,chapter,timed,period,seq,start:performance.now(),waiting:false,misses:0,retries:0,frame:0};
- modal('Бубни вітру',(timed?(period===5000?'5 секунд':'3 секунди')+' на кожен удар':'Грай у своєму темпі')+
+ const session={index:0,chapter,timed,period,seq,start:performance.now(),waiting:timed,misses:0,retries:0,frame:0};
+ modal('Бубни вітру','<span id="beatTempo">'+(timed?(period===5000?'5 секунд':'3 секунди')+' на удар після першого':'Грай у своєму темпі')+'</span>'+
   '<span id="rhythm"></span><span id="beatNote" role="status"></span><span id="beatMeter"><i id="beatBar"></i></span>',
-  [...(controller.id!==null?['1 · X','2 · A','3 · Y']:['1 · J','2 · K','3 · L']).map((v,n)=>[v,()=>strikeDrum(n,session)]),['До вибору вправи',()=>rhythmMenu(chapter)]]);
+  [...(controller.id!==null?['1 · X','2 · A','3 · Y']:['1 · J','2 · K','3 · L']).map((v,n)=>[v,()=>strikeDrum(n,session)]),...(timed?[['Далі без таймера й бонусу'+(controller.id!==null?' · Start':touchUI?'':' · P'),()=>freeBeat(session)]]:[]),['До вибору вправи',()=>rhythmMenu(chapter)]]);
  rhythm=session;
  const panel=$('panel');panel.classList.toggle('drumming',true);
  const pads=panel.querySelectorAll('button');
@@ -2528,7 +2529,14 @@ function playDrums(timed,period=3000,chapter=p.i){
   }
  };
  session.show('Натисни '+(seq[0]+1));$('beatMeter').hidden=!timed;
- if(timed)tickBeat(session)
+ if(timed)$('beatBar').style.transform='scaleX(1)'
+}
+function freeBeat(s){
+ if(!s||s!==rhythm||!s.timed)return;
+ s.timed=false;s.frame++;s.waiting=false;s.frozen=null;
+ $('beatMeter').hidden=true;$('beatTempo').textContent='Грай у своєму темпі';
+ $('panel').querySelectorAll('button')[3].hidden=true;
+ s.show('Далі '+(s.seq[s.index]+1))
 }
 function tickBeat(s){
  if(rhythm!==s||s.waiting||s.frozen!=null)return;
@@ -2545,7 +2553,7 @@ function strikeDrum(n,s){
  if(s!==rhythm||!s||!paused)return;
  const now=performance.now();
  if(s.frozen!=null)return;
- if(s.timed&&!s.waiting&&now-s.start>=s.period){s.waiting=true;s.retries++;s.show('Повтори удар без поспіху');return}
+ if(s.timed&&!s.waiting&&now-s.start>=s.period){s.waiting=true;s.retries++}
  if(n!==s.seq[s.index]){s.misses++;return s.show('Спробуй '+(s.seq[s.index]+1))}
  beatSound(n);
  if(++s.index<s.seq.length){
@@ -6132,6 +6140,7 @@ function backButton(items){
 function padMenu(edge){
  if(rhythm){
   if(edge(1))rhythmMenu(rhythm.chapter);
+  else if(edge(9))freeBeat(rhythm);
   else if(edge(2))strikeDrum(0,rhythm);
   else if(edge(0))strikeDrum(1,rhythm);
   else if(edge(3))strikeDrum(2,rhythm);
@@ -6279,6 +6288,7 @@ onkeydown=e=>{
  if(rhythm){
   if(e.repeat)return;
   if(e.code==='Escape')return rhythmMenu(rhythm.chapter);
+  if(e.code==='KeyP')return freeBeat(rhythm);
   const n=['Digit1','Digit2','Digit3','KeyJ','KeyK','KeyL','Numpad1','Numpad2','Numpad3'].indexOf(e.code);
   if(n>=0){e.preventDefault?.();strikeDrum(n%3,rhythm)}
   return
