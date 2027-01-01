@@ -136,7 +136,7 @@ function normalizeSave(s) {
 }
 function decodeSave(text) {
   text = (text || '').trim().replace(/\s+/g, '');
-  if (!text.startsWith('ZS1.')) throw new Error('Невірний код: має починатися з «ZS1.».');
+  if (!text.startsWith('ZS1.')) throw new Error('Неправильний код: має починатися з «ZS1.».');
   let obj; try { obj = JSON.parse(decodeURIComponent(escape(atob(text.slice(4))))); } catch (e) { throw new Error('Код пошкоджено або скопійовано не повністю.'); }
   return normalizeSave(obj);
 }
@@ -221,7 +221,7 @@ const REWARD = [0, 80, 250, 800, 2500];
 const ACH = [];
 (function () {
   const A = (id, n, d, goal, get, tier) => ACH.push({ id, n, d, goal, get, tier });
-  A('kill1', 'Мисливець', 'Переможи 100 ворогів', 100, () => P.kills, 1); A('kill2', 'Грозо вовків', 'Переможи 1 000 ворогів', 1000, () => P.kills, 2);
+  A('kill1', 'Мисливець', 'Переможи 100 ворогів', 100, () => P.kills, 1); A('kill2', 'Гроза вовків', 'Переможи 1 000 ворогів', 1000, () => P.kills, 2);
   A('kill3', 'Месник Русі', 'Переможи 6 000 ворогів', 6000, () => P.kills, 3); A('kill4', 'Легенда степу', 'Переможи 25 000 ворогів', 25000, () => P.kills, 4);
   A('boss1', 'Перший бій із володарем', 'Переможи 1 боса', 1, () => P.st.bosses | 0, 1); A('boss2', 'Ловець чудовиськ', 'Переможи 8 босів', 8, () => P.st.bosses | 0, 2);
   A('boss3', 'Погибель Змія', 'Переможи 30 босів', 30, () => P.st.bosses | 0, 3); A('boss4', 'Той, кого бояться боси', 'Переможи 100 босів', 100, () => P.st.bosses | 0, 4);
@@ -234,7 +234,7 @@ const ACH = [];
   A('lv1', 'Дружинник', 'Досягни 10 рівня героя', 10, () => P.lv, 1); A('lv2', 'Воєвода', 'Досягни 25 рівня', 25, () => P.lv, 2);
   A('lv3', 'Витязь', 'Досягни 40 рівня', 40, () => P.lv, 3); A('lv4', 'Богатир', 'Досягни 60 рівня', 60, () => P.lv, 4);
   A('ch1', 'Шукач скринь', 'Відкрий 25 скринь', 25, () => P.st.chests | 0, 1); A('ch2', 'Скарбошукач', 'Відкрий 120 скринь', 120, () => P.st.chests | 0, 2); A('ch3', 'Володар скарбниць', 'Відкрий 500 скринь', 500, () => P.st.chests | 0, 3);
-  A('g1', 'Перша казна', 'Зароби 5 000 золота', 5000, () => P.st.gold || 0, 1); A('g2', 'Багатій', 'Зароби 100 000 золота', 1e5, () => P.st.gold || 0, 2); A('g3', 'Золотий стіл', 'Зароби 2 000 000 золота', 2e6, () => P.st.gold || 0, 4);
+  A('g1', 'Перша скарбниця', 'Зароби 5 000 золота', 5000, () => P.st.gold || 0, 1); A('g2', 'Багатій', 'Зароби 100 000 золота', 1e5, () => P.st.gold || 0, 2); A('g3', 'Золотий стіл', 'Зароби 2 000 000 золота', 2e6, () => P.st.gold || 0, 4);
   A('it1', 'Збирач', 'Знайди 40 предметів', 40, () => P.st.items | 0, 1); A('it2', 'Скарбник', 'Знайди 400 предметів', 400, () => P.st.items | 0, 2); A('it3', 'Гори добра', 'Знайди 1 500 предметів', 1500, () => P.st.items | 0, 3);
   A('lg1', 'Легендарна знахідка', 'Знайди легендарний предмет', 1, () => P.st.legend | 0, 2); A('lg2', 'Улюбленець долі', 'Знайди 8 легендарних предметів', 8, () => P.st.legend | 0, 4);
   A('fg1', 'Коваль', 'Прокачай слоти в кузні 30 разів', 30, () => P.st.forges | 0, 1); A('fg2', 'Майстер горна', 'Прокачай слот до +10', 10, () => P.st.maxUp | 0, 3);
@@ -648,7 +648,7 @@ function step(dt) {
         if (e.mW > 0) { e.mW -= dt; e.flash = Math.max(e.flash || 0, .05); if (e.mW <= 0) { e.mW = 0; if (e.x - h.x <= e.rng + 40) { const a0 = e.atk; e.atk *= 2.3; enemyHit(e, 1); e.atk = a0; shake(1.5); if (r.state !== 'run') return; } } }
         else if (e.mT <= 0) { e.mT = 9; e.mW = 1.1; snd('warn'); EXT.hint('block'); fx(e.x, GY - 40 * e.sc, 'text', 'Могутній удар!', '#ffb04a'); }
       } else if (e.mech === 'shell') {
-        if (e.mW > 0) { e.mW -= dt; if (e.mW <= 0) { e.mW = 0; fx(e.x, GY - 40 * e.sc, 'text', 'Захист спав', '#bfe8ff'); } }
+        if (e.mW > 0) { e.mW -= dt; if (e.mW <= 0) { e.mW = 0; fx(e.x, GY - 40 * e.sc, 'text', 'Захист упав', '#bfe8ff'); } }
         else if (e.mT <= 0) { e.mT = 12; e.mW = 3.5; fx(e.x, GY - 40 * e.sc, 'text', 'Щитова стіна!', '#bfe8ff'); ringFx(e.x, GY - 24 * e.sc, '#bfe8ff', 18); }
       } else if (e.mech === 'quake') {
         if (e.mW > 0) { e.mW -= dt; e.flash = Math.max(e.flash || 0, .05); if (e.mW <= 0) { e.mW = 0; shake(2.2); ringFx(e.x, GY - 6, '#c9a070', 34); if (Math.abs(e.x - h.x) <= 78) { const a0 = e.atk; e.atk *= 1.6; enemyHit(e, 1); e.atk = a0; if (r.state !== 'run') return; } } }
@@ -1218,7 +1218,7 @@ function showDefeat() {
   const b_ = R.en.find(e => e.boss), bossLeft = b_ ? Math.max(1, Math.round(b_.hp / b_.max * 100)) : null;
   if (!R.hard) { P.st.failC = P.st.failN === n ? (P.st.failC | 0) + 1 : 1; P.st.failN = n; save(); }
   const gr = R.hard ? 0 : grit(n), gritTxt = gr ? '<p class="gold" style="justify-content:center;width:100%">Друге зусилля: +' + Math.round(gr * 100) + '% до атаки й здоров\'я на цьому рівні</p>' : '';
-  const tips = ['Відновлення здоров\'я в бою слабше, ніж у дорозі: на важкому рівні бери захист, а не лише атаку.', 'Прокачуй слоти в «Спорядженні»: бонус лишається, навіть коли міняєш предмет. Одягай речі вищої рідкості.', 'Підбирай тип зброї під ворога: дробильна проти броні, колюча проти звірів, рубальна проти легких.', 'У таборі виконуй завдання князя: вони дають золото й речі.', 'Підсилення в дорозі бувають вирішальними. Обирай те, чого не вистачає: захист або атаку.', 'Повтори раніші рівні, щоб здобути досвід, золото й кращий лут.', 'На розвилці обережний шлях дає менше ворогів, а ризикований — кращу здобич.'];
+  const tips = ['Відновлення здоров\'я в бою слабше, ніж у дорозі: на важкому рівні бери захист, а не лише атаку.', 'Прокачуй слоти в «Спорядженні»: бонус лишається, навіть коли міняєш предмет. Одягай речі вищої рідкості.', 'Підбирай тип зброї під ворога: дробильна проти броні, колюча проти звірів, рубальна проти легких.', 'У таборі виконуй завдання князя: вони дають золото й речі.', 'Підсилення в дорозі бувають вирішальними. Обирай те, чого не вистачає: захист або атаку.', 'Повтори раніші рівні, щоб здобути досвід, золото й кращу здобич.', 'На розвилці обережний шлях дає менше ворогів, а ризикований — кращу здобич.'];
   R.endModal = ('<h2>Ти поліг…</h2><p class="flavor">' + (R.foe ? 'Останній удар завдав ворог «' + R.foe + '». ' : 'Дорога виявилася суворою. ') + (bossLeft != null ? 'Босові лишалося <b>' + bossLeft + '%</b> здоров\'я. ' : 'Пройдено <b>' + Math.round(clamp(R.hero.x / R.L, 0, 1) * 100) + '%</b> шляху. ') + 'Золото, досвід і здобич лишилися твоїми.</p>' + gritTxt + '<p class="hint">' + pick(tips) + '</p>' +
     '<div class="btns"><button class="btn big" data-a="again" data-n="' + n + '"' + (R.hard ? ' data-h="1"' : '') + '>Спробувати знову</button><button class="btn" data-a="inv">Спорядження</button>' + (n > 1 ? '<button class="btn" data-a="again" data-n="' + (n - 1) + '">Попередній рівень</button>' : '') + '</div>');
   openModal(R.endModal);
@@ -1657,7 +1657,7 @@ function load3d() {
   if (g3Load) return g3Load; const one = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + (VER === '?' ? '' : '?v=' + VER); s.onload = ok; s.onerror = () => { s.remove(); no(new Error('net')); }; document.head.appendChild(s); });
   const get = (src, n = 0) => one(src).catch(e => { if (n > 2) throw e; return new Promise(ok => setTimeout(ok, 1500 * (n + 1))).then(() => get(src, n + 1)); });
   /* збій не чіпає вибір гравця (P.g3): 3D спробує запуститися наступного разу */
-  return g3Load = get('three.min.js').then(() => get('biomes3d.js')).then(() => get('scene3d.js')).then(() => { if (typeof G3 === 'undefined' || !G3) throw new Error('webgl'); }).catch(e => { const net = e && e.message === 'net'; if (net) g3Load = null; toast(net ? '3D не завантажилося через зв’язок: поки що звичайна графіка' : '3D на цьому пристрої не запустилося: лишаю звичайну графіку', 'dim'); });
+  return g3Load = get('three.min.js').then(() => get('biomes3d.js')).then(() => get('scene3d.js')).then(() => { if (typeof G3 === 'undefined' || !G3) throw new Error('webgl'); }).catch(e => { const net = e && e.message === 'net'; if (net) g3Load = null; toast(net ? '3D не завантажилося через поганий зв’язок: поки що звичайна графіка' : '3D на цьому пристрої не запустилося: лишаю звичайну графіку', 'dim'); });
 }
 function snapPos() { if (typeof G3 !== 'undefined' && G3 && G3.on) G3.snap(R); }
 let perfN = 0, perfSum = 0, perfDone = false;

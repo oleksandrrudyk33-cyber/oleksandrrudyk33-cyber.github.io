@@ -36,10 +36,10 @@ const BASES = [
   { id: 'aventail', slot: 'helm', n: 'Шолом з бармицею', tier: 4, mod: 1, look: { style: 'aventail' } },
   { id: 'rhelm', slot: 'helm', n: 'Княжий шолом', tier: 5, mod: 1, look: { style: 'royal' } },
 
-  { id: 'shirt', slot: 'body', n: 'Льняна сорочка', tier: 1, mod: 1, look: { style: 'shirt' } },
+  { id: 'shirt', slot: 'body', n: 'Лляна сорочка', tier: 1, mod: 1, look: { style: 'shirt' } },
   { id: 'leather', slot: 'body', n: 'Шкіряна куртка', tier: 2, mod: 1, look: { style: 'leather' } },
   { id: 'chain', slot: 'body', n: 'Кольчуга', tier: 3, mod: 1, look: { style: 'chain' } },
-  { id: 'lamellar', slot: 'body', n: 'Пластинчатий панцир', tier: 4, mod: 1, look: { style: 'lamellar' } },
+  { id: 'lamellar', slot: 'body', n: 'Пластинчастий панцир', tier: 4, mod: 1, look: { style: 'lamellar' } },
   { id: 'rarmor', slot: 'body', n: 'Княжа броня', tier: 5, mod: 1, look: { style: 'royal' } },
 
   { id: 'lapti', slot: 'boots', n: 'Лапті', tier: 1, mod: 1, look: { style: 'lapti' } },
@@ -86,7 +86,7 @@ BASES.push(
   { id: 'kuyak', slot: 'body', n: 'Куяк', tier: 2, mod: 1.1, look: { style: 'leather' } },
   { id: 'bakhterets', slot: 'body', n: 'Бахтерець', tier: 3, mod: 1.12, look: { style: 'chain' } },
   { id: 'yushman', slot: 'body', n: 'Юшман', tier: 4, mod: 1.1, look: { style: 'lamellar' } },
-  { id: 'kaftan', slot: 'body', n: 'Княжий кафтан', tier: 5, mod: 1.15, look: { style: 'royal' } },
+  { id: 'kaftan', slot: 'body', n: 'Княжий каптан', tier: 5, mod: 1.15, look: { style: 'royal' } },
 
   { id: 'postoly', slot: 'boots', n: 'Постоли', tier: 1, mod: 1.1, look: { style: 'lapti' } },
   { id: 'sapyan', slot: 'boots', n: 'Сап\'янові чоботи', tier: 2, mod: 1.1, look: { style: 'shoes' } },
@@ -166,7 +166,7 @@ BASES.push(
   { id: 'cep2', slot: 'weapon', n: 'Молотильний ціп', tier: 1, mod: 1.1, cd: 1.1, reach: 22, look: { type: 'flail' } },
   { id: 'hatchet3', slot: 'weapon', n: 'Тесло', tier: 2, mod: 1.0, cd: 0.9, reach: 19, look: { type: 'handaxe' } },
   { id: 'mech2', slot: 'weapon', n: 'Дружинний меч', tier: 3, mod: 1.25, cd: 0.9, reach: 21, look: { type: 'sword' } },
-  { id: 'shabla2', slot: 'weapon', n: 'Козацька шабля', tier: 3, mod: 1.2, cd: 0.8, reach: 22, look: { type: 'saber' } },
+  { id: 'shabla2', slot: 'weapon', n: 'Порубіжна шабля', tier: 3, mod: 1.2, cd: 0.8, reach: 22, look: { type: 'saber' } },
   { id: 'spys2', slot: 'weapon', n: 'Списисько', tier: 2, mod: 1.15, cd: 1.0, reach: 31, look: { type: 'spear' } },
   { id: 'pernach', slot: 'weapon', n: 'Пернач', tier: 4, mod: 1.45, cd: 1.0, reach: 21, look: { type: 'mace' } },
   { id: 'chekan2', slot: 'weapon', n: 'Дружинний чекан', tier: 4, mod: 1.4, cd: 0.85, reach: 21, look: { type: 'warpick' } },
@@ -182,7 +182,7 @@ BASES.push(
   { id: 'zvytyazh', slot: 'weapon', n: 'Дворучний шестопер', tier: 3, mod: 1.95, cd: 1.35, reach: 27, hands: 2, look: { type: 'hammer' } },
   { id: 'dvoruch2', slot: 'weapon', n: 'Дворучна алебарда', tier: 5, mod: 2.35, cd: 1.4, reach: 33, hands: 2, look: { type: 'halberd' } },
   { id: 'claymore3', slot: 'weapon', n: 'Бойовий дворучник', tier: 5, mod: 2.3, cd: 1.3, reach: 32, hands: 2, look: { type: 'claymore' } },
-  { id: 'molot', slot: 'weapon', n: 'Бойовий довгий молот', tier: 3, mod: 1.9, cd: 1.4, reach: 26, hands: 2, look: { type: 'hammer' } },
+  { id: 'molot', slot: 'weapon', n: 'Довгий бойовий молот', tier: 3, mod: 1.9, cd: 1.4, reach: 26, hands: 2, look: { type: 'hammer' } },
   { id: 'lukh', slot: 'weapon', n: 'Лук із рогу', tier: 3, mod: 1.2, cd: 0.95, reach: 90, hands: 2, ranged: 1, look: { type: 'bow' } },
   { id: 'lukh2', slot: 'weapon', n: 'Складний лук', tier: 5, mod: 1.8, cd: 0.85, reach: 96, hands: 2, ranged: 1, look: { type: 'bow' } },
   { id: 'arbalet3', slot: 'weapon', n: 'Мисливський арбалет', tier: 2, mod: 1.5, cd: 1.5, reach: 98, hands: 2, ranged: 1, look: { type: 'crossbow' } },
@@ -192,7 +192,7 @@ BASES.push(
   { id: 'sh_boyar', slot: 'shield', n: 'Боярський щит', tier: 4, mod: 1, look: { style: 'rimmed' } },
   { id: 'sh_gold', slot: 'shield', n: 'Золотий умбон', tier: 5, mod: 1, look: { style: 'rimmed' } },
   { id: 'h_fur', slot: 'helm', n: 'Хутряна шапка', tier: 2, mod: 1, look: { style: 'cap' } },
-  { id: 'h_stal', slot: 'helm', n: 'Стальний шишак', tier: 3, mod: 1, look: { style: 'cone' } },
+  { id: 'h_stal', slot: 'helm', n: 'Сталевий шишак', tier: 3, mod: 1, look: { style: 'cone' } },
   { id: 'h_varyag', slot: 'helm', n: 'Варязький шолом', tier: 4, mod: 1, look: { style: 'nasal' } },
   { id: 'h_boyar', slot: 'helm', n: 'Боярська мисюрка', tier: 5, mod: 1, look: { style: 'aventail' } },
   { id: 'b_kozh', slot: 'body', n: 'Кожушок', tier: 2, mod: 1, look: { style: 'leather' } },
@@ -202,12 +202,12 @@ BASES.push(
   { id: 'b_bryn', slot: 'body', n: 'Бригантина', tier: 4, mod: 1, look: { style: 'lamellar' } },
   { id: 'b_royal2', slot: 'body', n: 'Мономахова броня', tier: 5, mod: 1, look: { style: 'royal' } },
   { id: 'bt_ch', slot: 'boots', n: 'Чоботи-чоботята', tier: 2, mod: 1, look: { style: 'shoes' } },
-  { id: 'bt_steel', slot: 'boots', n: 'Сталеві наноги', tier: 4, mod: 1, look: { style: 'iron' } },
+  { id: 'bt_steel', slot: 'boots', n: 'Сталеві наголінники', tier: 4, mod: 1, look: { style: 'iron' } },
   { id: 'bt_boyar', slot: 'boots', n: 'Боярські чоботи', tier: 5, mod: 1, look: { style: 'boots' } },
   { id: 'am6', slot: 'amulet', n: 'Сонячний оберіг', tier: 2, mod: 1, look: {} },
   { id: 'am7', slot: 'amulet', n: 'Ведмежий кіготь', tier: 3, mod: 1, look: {} },
   { id: 'am8', slot: 'amulet', n: 'Срібна гривна', tier: 4, mod: 1, look: {} },
-  { id: 'am9', slot: 'amulet', n: 'Перуновий кремінь', tier: 5, mod: 1, look: {} },
+  { id: 'am9', slot: 'amulet', n: 'Перунів кремінь', tier: 5, mod: 1, look: {} },
   { id: 'am10', slot: 'amulet', n: 'Змієвик', tier: 5, mod: 1, look: {} },
   { id: 'am11', slot: 'amulet', n: 'Купальський вінок', tier: 1, mod: 1, look: {} }
 );
@@ -307,9 +307,9 @@ const PERK_EVENTS = [
 
 const FORK_OPTIONS = [
   { n: 'Битий шлях', d: 'Менше ворогів. Здобич звичайна.', enemyMul: .7, goldMul: 1, drop: 1, chests: 0, boost: 0, ic: 'crossroad' },
-  { n: 'Глуха стежка', d: 'Більше ворогів, але +60% золота й частіший лут.', enemyMul: 1.4, goldMul: 1.6, drop: 1.7, chests: 0, boost: 0, ic: 'tree' },
+  { n: 'Глуха стежка', d: 'Більше ворогів, але +60% золота й частіша здобич.', enemyMul: 1.4, goldMul: 1.6, drop: 1.7, chests: 0, boost: 0, ic: 'tree' },
   { n: 'Курган зі скарбом', d: 'Дві додаткові скрині, та сторожа лютує.', enemyMul: 1.3, goldMul: 1, drop: 1, chests: 2, boost: 1, ic: 'kurgan' },
-  { n: 'Вовче лігво', d: 'Багато ворогів, але +50% золота й подвійний лут.', enemyMul: 1.8, goldMul: 1.5, drop: 2, chests: 0, boost: 1, ic: 'wolf' },
+  { n: 'Вовче лігво', d: 'Багато ворогів, але +50% золота й подвійна здобич.', enemyMul: 1.8, goldMul: 1.5, drop: 2, chests: 0, boost: 1, ic: 'wolf' },
   { n: 'Тиха переправа', d: 'Мало ворогів і відпочинок: +35% здоров\'я.', enemyMul: .55, goldMul: .8, drop: 1, chests: 0, boost: 0, heal: .35, ic: 'raft' }
 ];
 
@@ -405,7 +405,7 @@ Object.assign(ENEMIES, {
     look: { body: 'rags', bodyMain: '#3a6a5a', boots: null, skin: '#7fb0a0', hair: '#2a5a4a', claws: 1, beard: 1 } },
   poludnytsia: { n: 'Полудниця', kind: 'human', hp: .85, atk: 1.3, spd: 44, rng: 70, cd: 1.5, ranged: 1, dodge: .25,
     look: { body: 'shirt', bodyMain: '#f0ead8', boots: null, skin: '#f0d8c8', hair: '#e8e0b0', claws: 1 } },
-  lykho: { n: 'Лихо одноокеє', kind: 'human', hp: 2.1, atk: 1.5, spd: 26, rng: 18, cd: 1.3, enrage: 1,
+  lykho: { n: 'Лихо однооке', kind: 'human', hp: 2.1, atk: 1.5, spd: 26, rng: 18, cd: 1.3, enrage: 1,
     look: { body: 'rags', bodyMain: '#5a3a4a', boots: null, wType: 'club', wTier: 3, skin: '#a8b49a', hair: '#1a1a22', claws: 1, beard: 1 } },
   oprychnyk: { n: 'Князівський гридень-зрадник', kind: 'human', hp: 2.0, atk: 1.5, spd: 31, rng: 20, cd: 1.0, armor: .35,
     look: { body: 'chain', bodyMain: '#2a2a3a', helm: 'aventail', boots: 'iron', wType: 'sword', wTier: 5, shield: 'kite', skin: '#e3b48e', hair: '#d8d8c8', cloak: '#1c1c28', gait: 'heavy' } },
@@ -530,11 +530,11 @@ const STAGES_B = [
 ];
 const STAGES_C = [
   { n: 'Бортницький бір', biome: 'autumn', pool: { wolf: 2, lynx: 2, bandit: 2 }, boss: { n: 'Кудеяр-розбійник', kind: 'human', big: 2, e: 'bandit', look: { body: 'leather', bodyMain: '#3a4a2a', helm: 'cap', boots: 'shoes', wType: 'axe', wTier: 2, skin: '#d6a07a', hair: '#2f2418', beard: 1 } } },
-  { n: 'Рибальське село', biome: 'autumn', pool: { boar: 2, bandit: 2, wolf: 2 }, boss: { n: 'Ватажок ватаги', kind: 'human', big: 2, e: 'bandit', look: { body: 'leather', bodyMain: '#5a4a38', helm: 'cap', boots: 'shoes', wType: 'club', wTier: 2, skin: '#d6a07a', hair: '#4a3020', beard: 1 } } },
+  { n: 'Рибальське село', biome: 'autumn', pool: { boar: 2, bandit: 2, wolf: 2 }, boss: { n: 'Отаман ватаги', kind: 'human', big: 2, e: 'bandit', look: { body: 'leather', bodyMain: '#5a4a38', helm: 'cap', boots: 'shoes', wType: 'club', wTier: 2, skin: '#d6a07a', hair: '#4a3020', beard: 1 } } },
   { n: 'Печерний монастир', biome: 'cave', pool: { upyr: 3, shaman: 2, bandit: 1 }, boss: { n: 'Чорний чернець', kind: 'human', big: 2, e: 'shaman', look: { body: 'rags', bodyMain: '#1e1a22', helm: 'cap', boots: 'lapti', wType: 'club', wTier: 2, skin: '#cdbfa8', hair: '#8a8a8a', beard: 1 } } },
   { n: 'Тмутараканський берег', biome: 'coast', pool: { pecheneg: 3, archer: 2, bandit: 1 }, boss: { n: 'Хан-лучник', kind: 'human', big: 2, e: 'archer', look: { body: 'leather', bodyMain: '#7a5a2e', helm: 'fur', boots: 'shoes', wType: 'bow', wTier: 3, skin: '#c99a68', hair: '#1c1410', beard: 1 } } },
   { n: 'Туровські болота', biome: 'swamp', pool: { rusalka: 2, bog: 3, upyr: 1 }, boss: { n: 'Болотний король', kind: 'bog', big: 2 } },
-  { n: 'Кам\'яна гряда', biome: 'mountain', pool: { wolf: 2, bear: 2, archer: 2 }, boss: { n: 'Горний ведмідь', kind: 'bear', big: 2, pal: 'werebear' } },
+  { n: 'Кам\'яна гряда', biome: 'mountain', pool: { wolf: 2, bear: 2, archer: 2 }, boss: { n: 'Гірський ведмідь', kind: 'bear', big: 2, pal: 'werebear' } },
   { n: 'Нічний обоз', biome: 'night', pool: { tat: 3, bandit: 2, archer: 2 }, boss: { n: 'Король татів', kind: 'human', big: 2, e: 'tat', look: { body: 'leather', bodyMain: '#22222c', helm: 'cap', boots: 'shoes', wType: 'sword', wTier: 4, skin: '#d9a98a', hair: '#1c1410', beard: 1 } } },
   { n: 'Ковальська слобода', biome: 'ruins', pool: { berserk: 2, rebel: 2, shieldman: 2 }, boss: { n: 'Бунтівний коваль', kind: 'human', big: 2, e: 'berserk', look: { body: 'leather', bodyMain: '#4a3a30', helm: 'cap', boots: 'boots', wType: 'axe', wTier: 4, skin: '#d6a07a', hair: '#6a3a1c', beard: 1 } } },
   { n: 'Дорога до Золотих воріт', biome: 'steppe', pool: { polovets: 3, varyag: 2, pecheneg: 2 }, boss: { n: 'Хан-вершник', kind: 'human', big: 2, e: 'polovets', look: { body: 'lamellar', bodyMain: '#8a5a2a', helm: 'cone', boots: 'boots', wType: 'saber', wTier: 4, shield: 'round', skin: '#c99a68', hair: '#1c1410', beard: 1 } } },
@@ -553,14 +553,14 @@ const PER_ACT = STAGES.length / 5;
 /* ===== Прикмети дня: випадковий модифікатор рівня ===== */
 const OMENS = [
   { id: 'moon', n: 'Повний місяць', d: 'Вороги сильніші, але золота більше', m: { ehp: 1.25, eatk: 1.15, gold: 1.45 } },
-  { id: 'fog', n: 'Густий туман', d: 'Більше ворогів і частіший лут', m: { enemy: 1.3, drop: 1.35 } },
-  { id: 'bless', n: 'Благодатний день', d: 'Більше золота, лут і досвід', m: { gold: 1.4, drop: 1.4, xp: 1.3 } },
+  { id: 'fog', n: 'Густий туман', d: 'Більше ворогів і частіша здобич', m: { enemy: 1.3, drop: 1.35 } },
+  { id: 'bless', n: 'Благодатний день', d: 'Більше золота, здобичі й досвіду', m: { gold: 1.4, drop: 1.4, xp: 1.3 } },
   { id: 'bad', n: 'Недобра прикмета', d: 'Вороги міцніші, але здобич рідкісніша', m: { ehp: 1.45, boost: 1, drop: 1.5 } },
   { id: 'kupala', n: 'Ніч на Купала', d: 'Досвіду вдвічі більше', m: { xp: 2 } },
   { id: 'perun', n: 'День Перуна', d: 'Грім додає сил: вороги сильніші, але досвіду набагато більше', m: { ehp: 1.2, eatk: 1.2, xp: 1.7 } },
   { id: 'veles', n: 'Благословення Велеса', d: 'Худоба й золото: золота вдвічі більше', m: { gold: 2 } },
   { id: 'koliada', n: 'Колядки', d: 'Свято: менше ворогів, рідкісніша здобич', m: { enemy: .7, boost: .8, drop: 1.3 } },
-  { id: 'storm', n: 'Негода', d: 'Злива й вітер: вороги міцніші, але лут щедрий', m: { ehp: 1.3, eatk: 1.1, drop: 1.6, boost: .5 } },
+  { id: 'storm', n: 'Негода', d: 'Злива й вітер: вороги міцніші, але здобич щедра', m: { ehp: 1.3, eatk: 1.1, drop: 1.6, boost: .5 } },
   { id: 'hunt', n: 'Вдале полювання', d: 'Багато слабших ворогів — швидкі удари', m: { enemy: 1.6, ehp: .75, gold: 1.1 } }
 ];
 /* ===== Вожаки (елітні вороги) ===== */
@@ -618,10 +618,10 @@ const SKILL_TREE = [
     { id: 'iron', n: 'Незламність', ic: 'will', max: 5, tier: 2, m: { dmgRed: .02 }, d: '−2% отриманої шкоди' },
     { id: 'phoenix', n: 'Друге життя', ic: 'phoenix', max: 1, tier: 3, flag: 'revive', d: 'Раз за рівень: смертельний удар лишає живим і лікує 40%' }
   ] },
-  { id: 'loot', n: 'Здобич', d: 'Золото, досвід і лут', color: '#e0b93b', skills: [
+  { id: 'loot', n: 'Здобич', d: 'Золото, досвід і речі', color: '#e0b93b', skills: [
     { id: 'gold', n: 'Золота жилка', ic: 'coins', max: 5, tier: 0, m: { goldPct: .04 }, d: '+4% золота' },
     { id: 'learn', n: 'Допитливість', ic: 'book', max: 5, tier: 0, m: { xp: .04 }, d: '+4% досвіду' },
-    { id: 'lucky', n: 'Щасливчик', ic: 'clover', max: 5, tier: 1, m: { luck: .03 }, d: '+3% удачі (рідкісніший лут)' },
+    { id: 'lucky', n: 'Щасливчик', ic: 'clover', max: 5, tier: 1, m: { luck: .03 }, d: '+3% удачі (рідкісніша здобич)' },
     { id: 'walk', n: 'Швидка хода', ic: 'boot', max: 5, tier: 1, m: { move: .03 }, d: '+3% до швидкості ходьби' },
     { id: 'trade', n: 'Торговець', ic: 'trade', max: 5, tier: 2, m: { sell: .04, forge: .03 }, d: '+4% ціни продажу, −3% вартості кування' },
     { id: 'hoard', n: 'Скарбничий', ic: 'chest', max: 3, tier: 3, m: { drop: .15 }, d: '+15% шансу, що ворог залишить предмет' }
@@ -668,7 +668,7 @@ const SETS = [
   { id: 'kupets', n: 'Скарби купця', color: '#e0c040', act: 1,
     pieces: { weapon: 'Ціпок купця', shield: 'Щит караванника', helm: 'Шапка купця', body: 'Каптан купця', boots: 'Чоботи мандрівника', amulet: 'Печатка купця' },
     bonus: { 2: { m: { goldPct: .15 }, d: '+15% золота' }, 4: { m: { drop: .15, sell: .25 }, d: '+15% здобичі, +25% ціна продажу' }, 6: { m: { luck: .2, goldPct: .25 }, d: '+20% удачі, +25% золота' } } },
-  { id: 'myslyv', n: 'Мисливець нетрів', color: '#5ab85a', act: 1,
+  { id: 'myslyv', n: 'Мисливець із нетрів', color: '#5ab85a', act: 1,
     pieces: { weapon: 'Ратище мисливця', shield: 'Щит із барсучої шкіри', helm: 'Шолом із рогами', body: 'Ведмежа шкура', boots: 'Мисливські постоли', amulet: 'Ікло вовка' },
     bonus: { 2: { m: { spd: .08 }, d: '+8% швидкості атаки' }, 4: { m: { crit: .08, move: .10 }, d: '+8% крит. шансу, +10% швидкості ходи' }, 6: { m: { lifesteal: .05, critDmg: .3 }, d: '+5% життєкрадіжки, +30% крит. шкоди' } } },
   { id: 'volkhv', n: 'Спадок волхвів', color: '#b070e0', act: 2,
@@ -678,7 +678,7 @@ const SETS = [
     pieces: { weapon: 'Меч князя', shield: 'Княжий щит', helm: 'Княжа шапка', body: 'Княжа броня', boots: 'Княжі чоботи', amulet: 'Княжа гривна' },
     bonus: { 2: { m: { atkPct: .06, defPct: .06 }, d: '+6% атаки й захисту' }, 4: { m: { hpPct: .12, goldPct: .12 }, d: '+12% здоров\'я, +12% золота' }, 6: { m: { atkPct: .12, dmgRed: .08, goldPct: .2, xp: .15 }, d: '+12% атаки, −8% шкоди, +20% золота, +15% досвіду' } } },
   { id: 'lisova', n: 'Лісова варта', color: '#6ad06a', act: 0,
-    pieces: { weapon: 'Лук лісничого', shield: 'Щит лісничого', helm: 'Капюшон лісничого', body: 'Куртка лісничого', boots: 'Постоли лісничого', amulet: 'Жолудь-оберіг' },
+    pieces: { weapon: 'Лук лісничого', shield: 'Щит лісничого', helm: 'Каптур лісничого', body: 'Куртка лісничого', boots: 'Постоли лісничого', amulet: 'Жолудь-оберіг' },
     bonus: { 2: { m: { dodge: .05 }, d: '+5% ухилення' }, 4: { m: { move: .12, hpPct: .08 }, d: '+12% швидкості ходьби, +8% здоров\'я' }, 6: { m: { dodge: .08, crit: .06, regenPct: .004 }, d: '+8% ухилення, +6% крит. шансу, відновлення' } } },
   { id: 'steppe', n: 'Степовий вершник', color: '#e0a050', act: 1,
     pieces: { weapon: 'Шабля вершника', shield: 'Щит вершника', helm: 'Малахай', body: 'Степовий каптан', boots: 'Чоботи вершника', amulet: 'Тавро степу' },
@@ -696,7 +696,7 @@ const SETS = [
     pieces: { weapon: 'Чорний посох', shield: 'Щит-ікона', helm: 'Куколь', body: 'Ряса схимника', boots: 'Постоли прочанина', amulet: 'Наперсний хрест' },
     bonus: { 2: { m: { regenPct: .004 }, d: 'Відновлення здоров\'я' }, 4: { m: { hpPct: .14, defPct: .08 }, d: '+14% здоров\'я, +8% захисту' }, 6: { m: { dmgRed: .12, regenPct: .006, xp: .15 }, d: '−12% шкоди, відновлення, +15% досвіду' } } },
   { id: 'moreplav', n: 'Мореходи Тмутаракані', color: '#58c0d8', act: 3,
-    pieces: { weapon: 'Абордажна шабля', shield: 'Щит мореплавця', helm: 'Шолом корабела', body: 'Просмолений панцир', boots: 'Сапоги мореплавця', amulet: 'Компас-амулет' },
+    pieces: { weapon: 'Абордажна шабля', shield: 'Щит мореплавця', helm: 'Шолом корабела', body: 'Просмолений панцир', boots: 'Чоботи мореплавця', amulet: 'Компас-амулет' },
     bonus: { 2: { m: { goldPct: .12, move: .08 }, d: '+12% золота, +8% ходьби' }, 4: { m: { spd: .08, dodge: .05 }, d: '+8% швидкості атаки, +5% ухилення' }, 6: { m: { goldPct: .2, critDmg: .3, spd: .08 }, d: '+20% золота, +30% крит. шкоди, +8% швидкості' } } },
   { id: 'nichna', n: 'Нічна варта', color: '#7a78c8', act: 4,
     pieces: { weapon: 'Кинджал тіней', shield: 'Темний щит', helm: 'Каптур варти', body: 'Плащ варти', boots: 'Тихі чоботи', amulet: 'Місячний знак' },
@@ -712,7 +712,7 @@ const BUILDINGS = [
   { id: 'barracks', n: 'Дружинна казарма', base: 140, d: 'Атака й шанс крит. удару', m: { atkPct: .03, crit: .005 } },
   { id: 'church', n: 'Церква', base: 120, d: 'Здоров\'я та відновлення', m: { hpPct: .03, regenPct: .0015 } },
   { id: 'hunt', n: 'Мисливський двір', base: 110, d: 'Більше здобичі та удачі', m: { drop: .04, luck: .02 } },
-  { id: 'mill', n: 'Вітряк', base: 90, d: 'Більше золота, лут і трохи відновлення', m: { goldPct: .02, drop: .02, regenPct: .0008 } },
+  { id: 'mill', n: 'Вітряк', base: 90, d: 'Більше золота, здобичі й трохи відновлення', m: { goldPct: .02, drop: .02, regenPct: .0008 } },
   { id: 'watch', n: 'Сторожова вежа', base: 130, d: 'Захист, менше шкоди й крит. шанс', m: { defPct: .02, dmgRed: .008, crit: .003 } },
   { id: 'terem', n: 'Княжий терем', base: 200, d: 'Досвід, захист і менше шкоди. Потребує розвитку інших споруд', m: { xp: .04, defPct: .02, dmgRed: .01 } }
 ];
@@ -738,7 +738,7 @@ const RANKS = [
 (() => {   // унікальні вигляд і прийоми для босів, що ділили одну модель
   const L = (o) => Object.assign({ boots: 'boots', skin: '#d9a98a', hair: '#3a2a18', beard: 1 }, o);
   const V = {
-    'Ватажок ватаги': { look: L({ body: 'leather', bodyMain: '#6a2a24', helm: 'fur', wType: 'sword', wTier: 2, cloak: '#3a2a20' }) },
+    'Отаман ватаги': { look: L({ body: 'leather', bodyMain: '#6a2a24', helm: 'fur', wType: 'sword', wTier: 2, cloak: '#3a2a20' }) },
     'Ватажок розбійників': { mech: 'charge', look: L({ body: 'leather', bodyMain: '#3f4a2e', helm: 'cone', wType: 'axe', wTier: 3, boots: 'shoes' }) },
     'Ватажок бунтівників': { mech: 'shell', look: L({ body: 'chain', bodyMain: '#6a6a78', helm: 'nasal', wType: 'sword', wTier: 3, shield: 'round', cloak: '#2f4a8a' }) },
     'Кочовий беклярибек': { mech: 'charge', look: L({ body: 'lamellar', bodyMain: '#7a5a34', helm: 'cone', wType: 'saber', wTier: 4, skin: '#c99a68', hair: '#111', cloak: '#7a2a20' }) },
@@ -768,13 +768,13 @@ const ENCY = [
   { at: 42, t: "Дружина", x: "Княжа військова свита. Старша дружина — бояри, радники князя; молодша — гриді й отроки, що жили при дворі й ходили з князем у походи." },
   { at: 46, t: "Ярослав Мудрий", x: "Великий князь Київський (1019–1054). За його правління записали «Руську Правду», звели Софійський собор і Золоті ворота." },
   { at: 50, t: "Золоті ворота", x: "Парадний в'їзд до Києва, збудований близько 1037 року. Над брамою стояла церква Благовіщення з позолоченою банею." },
-  { at: 54, t: "Софія Київська", x: "Головний собор Русі, закладений у 1030-х роках. Її мозаїки й фрески збереглися понад тисячу років." },
+  { at: 54, t: "Софія Київська", x: "Головний собор Русі, закладений у 1030-х роках. Її мозаїки й фрески збереглися вже майже тисячу років." },
   { at: 58, t: "Печерська лавра", x: "Монастир, започаткований 1051 року ченцями Антонієм і Феодосієм у печерах над Дніпром. Тут писали літописи, зокрема «Повість минулих літ»." },
   { at: 62, t: "Половці", x: "Кочовий народ, що з 1060-х років нападав на Русь. Руські князі то воювали з ними, то укладали шлюбні союзи з половецькими ханами." },
   { at: 66, t: "Руська Правда", x: "Збірка законів Київської Русі, що почала складатися за Ярослава Мудрого. Визначала покарання за злочини й захищала життя та майно людини." },
   { at: 70, t: "Володимир Мономах", x: "Князь, що 1113 року став Великим князем Київським. Об'єднував князів проти половців, залишив «Повчання дітям»." },
   { at: 74, t: "Мавки й русалки", x: "У народних уявленнях — духи води й лісу. Русалки, за повір'ями, виходять на берег у Зелені свята й можуть заманити мандрівника." },
-  { at: 78, t: "Бояри", x: "Старші дружинники й землевласники, радники князя. З часом бояри набували дедалі більший вплив і не раз втручалися в престолонаслідування." },
+  { at: 78, t: "Бояри", x: "Старші дружинники й землевласники, радники князя. З часом бояри набували дедалі більшого впливу і не раз втручалися в престолонаслідування." },
   { at: 82, t: "Любецький з'їзд", x: "1097 року князі зібралися в Любечі й домовилися: «Кожен нехай держить отчину свою». Проте усобиці на Русі це не зупинило." },
   { at: 86, t: "Слово о полку Ігоревім", x: "Поема про невдалий похід новгород-сіверського князя Ігоря на половців 1185 року. Автор закликає князів до єдності." },
   { at: 90, t: "Золотий стіл", x: "Київський княжий стіл вважався найвищим на Русі. Боротьба за нього велася десятиліттями, а той, хто сидів у Києві, звався Великим князем." },
