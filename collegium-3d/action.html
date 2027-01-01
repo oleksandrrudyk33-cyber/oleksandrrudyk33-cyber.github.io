@@ -329,7 +329,7 @@ function localLights(x,z,su,cu){
 }
 for(let index=inspect?1:0;index<objects.length;index++){
  let [kind,h,A,B,C,P,D]=objects[index],id=inspect==='speaker'?-1:index-objects.length+20;
- let V=[],T=[],smooth=inspect&&kind==='SphereMesh'?[]:null;
+ let V=[],T=[],stitch=null,smooth=inspect&&kind==='SphereMesh'?[]:null;
  function point(x,y,z){V.push(...P.map((p,k)=>p+A[k]*x+B[k]*y+C[k]*z));return V.length/3-1}
  function quad(a,b,c,d){T.push(a,b,c,a,c,d)}
  if(kind==='BoxMesh'){
@@ -338,6 +338,7 @@ for(let index=inspect?1:0;index<objects.length;index++){
  }else if(kind==='Cloth'){
   for(let v of D)T.push(point(...v));
   if(id===13&&D.length===864){
+   stitch=[];
    // Interpolate narrow gold bindings along the existing panel edges.
    function binding(a,b,c,d,w){
     const offset=(u,v,t)=>point(u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,u[2]+(v[2]-u[2])*t+.004);
@@ -347,6 +348,11 @@ for(let index=inspect?1:0;index<objects.length;index++){
     const col=k/6%18,row=Math.floor(k/108);
     if(col===0)binding(D[k],D[k+1],D[k+2],D[k+5],.33);
     if(col===17)binding(D[k+2],D[k+5],D[k],D[k+1],.33);
+    if(row===6&&(col<7||col>10)){
+     const q=(u,v)=>point(...[0,1,2].map(j=>(1-v)*((1-u)*D[k][j]+u*D[k+2][j])+v*((1-u)*D[k+1][j]+u*D[k+5][j])+(j===2?.009:0)));
+     const a=q(.5,.13),b=q(.94,.48),c=q(.5,.83),d=q(.06,.48);
+     stitch.push(a,b,c,a,c,d)
+    }
     if(row===7)binding(D[k+1],D[k+5],D[k],D[k+2],.13)
    }
   }
@@ -380,7 +386,7 @@ for(let index=inspect?1:0;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({smooth,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({smooth,stitch,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky,shade;
 function softwareSky(slot,yaw){
@@ -492,6 +498,7 @@ return function draw(state,width,height){
    if(entity.max&&entity.occludesHero)continue;
    if(along>(entity.crate ? .65:1.4)&&abs((entity.x-px)*cu-(entity.z-pz)*su-shoulder*along/dist)<(entity.crate?1.05:.85))continue
   }
+  const thread=part.stitch&&inspect!=='hero'&&colorsOfWind[validDye(p.dye)]?.[5];
   if(id===13)rgb=inspect==='hero'?0x1e3453:parseInt(cloakColor(),16);
   if(entity===pBlade&&p.windShots===3&&p.weapon==='crossbow'&&(part.h==='d0bd92'||part.h==='e1ad66'))rgb=0x50ddff;
   if(entity===fox&&p.amber===3){if(part.h==='1c797e')rgb=0xae6123;if(part.h==='8dfbf2')rgb=0xffc339}
@@ -618,10 +625,15 @@ return function draw(state,width,height){
     rgb=(channel(16)<<16)|(channel(8)<<8)|channel(0)
    }
    gpu.mesh(Q,T,rgb,part.material);
-   if(part.binding)gpu.mesh(Q,part.binding,0xd2a65d,2);
+   if(part.binding)gpu.mesh(Q,part.binding,thread||0xd2a65d,2);
+   if(thread)gpu.mesh(Q,part.stitch,thread,2);
    continue
   }
-  if(part.binding){const edge=part.binding;for(let i=0;i<edge.length;i+=3)tri(Q,edge[i]*3,edge[i+1]*3,edge[i+2]*3,pack(219*light,168*light,84*light))}
+  if(part.binding){
+   const rgb=thread||0xdba854,col=pack((rgb>>16)*light,(rgb>>8&255)*light,(rgb&255)*light);
+   for(const edge of thread?[part.binding,part.stitch]:[part.binding])
+    for(let i=0;i<edge.length;i+=3)tri(Q,edge[i]*3,edge[i+1]*3,edge[i+2]*3,col)
+  }
   let red=rgb>>16,green=rgb>>8&255,blue=rgb&255;
   for(let i=0;i<T.length;i+=3){
    if(projected)tri(projected,T[i]*3,T[i+1]*3,T[i+2]*3,0,shade);
@@ -804,11 +816,16 @@ function portrait(){
 const colorsOfWind=[
  ['Барви дому','',0],['Карпатська ніч','193576',0],['Дика малина','941f47',1],
  ['Мідний захід','a54b1a',2],['Річкова хвиля','127377',3],['Бузковий туман','754e99',4],
- ['Білий попіл','c4cbcf',5],['Чорний камінь','211c2e',6],['Золото майстрів','d99b32',7],['Зоряна варта','5288bc',0],['Грозоцвіт','8743cc',0]
+ ['Білий попіл','c4cbcf',5],['Чорний камінь','211c2e',6],['Золото майстрів','d99b32',7],['Зоряна варта','5288bc',0],['Грозоцвіт','8743cc',0],
+ ['Полярне сяйво','124479',0,'star','Обсерваторія',0x8ff5ff],
+ ['Крила ластівки','285148',0,'jump','Стежка за 4 стрибки',0xefedc8],
+ ['Багряна гроза','741737',0,'relay','Три випробування Гордія',0xffbd6a]
 ];
 function validDye(n){
  if(n===9&&!p.watchWon)return 0;
  if(n===10&&!p.stormWon)return 0;
+ const condition=colorsOfWind[n]?.[3];
+ if(condition==='star'&&!p.items?.includes('star')||condition==='jump'&&p.jumpBest!==4||condition==='relay'&&!p.relayWon)return 0;
  return Number.isInteger(n)&&colorsOfWind[n]&&colorsOfWind[n][2]<=p.seals.length?n:0
 }
 function cloakColor(){
@@ -819,15 +836,17 @@ function dyes(){
  const next=colorsOfWind.find(v=>v[2]>p.seals.length);
  const rows=colorsOfWind.map(([name,hex,min],n)=>[name,()=>{
   if(validDye(n)!==n)return;
-  p.dye=n;save();dyes()
+  const old=p.dye;p.dye=n;
+  if(!save()){p.dye=old;return menuAfterError()}
+  dyes()
  }]);
- modal('Барви плаща','Печатки · '+p.seals.length+'/7. '+(next?'Наступний колір «'+next[0]+'» відкриється за замовлення з Книги ремесел.':p.stormWon?'Відкрито всі барви.':p.watchWon?'Пройди Грозову варту.':'Захисти браму, щоб відкрити Грозову варту.')+' Плащ не змінює здібності дому.',
+ modal('Барви плаща','Печатки · '+p.seals.length+'/7. '+(next?'Наступний колір «'+next[0]+'» відкриється за замовлення з Книги ремесел.':p.stormWon?(colorsOfWind.every((_,n)=>validDye(n)===n)?'Відкрито всі барви.':'Додаткові барви відкриваються за випробування.'):p.watchWon?'Пройди Грозову варту.':'Захисти браму, щоб відкрити Грозову варту.')+' Плащ не змінює здібності дому.',
   [['До спорядження',()=>{portraitYaw=Math.PI-.34;equipment()}],...rows]);
  const buttons=$('panel').querySelectorAll('button');
  colorsOfWind.forEach(([name,hex,min],n)=>{
   let b=buttons[n+1],locked=validDye(n)!==n;
   b.disabled=locked;
-  b.innerHTML='<i class="swatch" style="background:#'+(hex||houses[p.house]||'1e3453')+'"></i>'+name+(locked?n===10?' · Грозова варта':n===9?' · Варта брами':' · печатки '+min:validDye(p.dye)===n?' ✓':'');
+  b.innerHTML='<i class="swatch" style="background:#'+(hex||houses[p.house]||'1e3453')+'"></i>'+name+(locked?colorsOfWind[n][4]?' · '+colorsOfWind[n][4]:n===10?' · Грозова варта':n===9?' · Варта брами':' · печатки '+min:validDye(p.dye)===n?' ✓':'');
   b.classList.toggle('track',validDye(p.dye)===n)
  });
  portrait()
@@ -1172,7 +1191,7 @@ function claimStar(){
  if(!paused||!solvedSky()||p.items.includes('star')||memoryTrip||training)return;
  p.items.push('star');
  if(!save()){p.items.pop();return menuAfterError()}
- modal('Полярна зоря','Оберіг у наплічнику. Під час ривка на землі лишається пастка. Перша тінь усередині активує спалах. Радіус дії 2,4 м. Укриття зупиняє хвилю.',[['Одягти зараз',()=>{p.charm='star';if(!save())return menuAfterError();resume()}],['До гри',resume]])
+ modal('Полярна зоря','Оберіг у наплічнику. Відкрито барву «Полярне сяйво». Під час ривка на землі лишається пастка. Перша тінь усередині активує спалах. Радіус дії 2,4 м. Укриття зупиняє хвилю.',[['Одягти зараз',()=>{p.charm='star';if(!save())return menuAfterError();resume()}],['До гри',resume]])
 }
 function skyMenu(){
  const inside=room==='stars';
@@ -2064,7 +2083,7 @@ function leaveWatch(won=false){
   if(first){p.relayWon=true;p.coins+=90}
   if(!save())return menuAfterError();
   if(!won)return resume();
-  if(relay.stage===2)return modal('Три перемоги','Гордій торкається дзвона. На мить його голос лунає з трьох боків двору.'+(first?'<br>Нагорода · 90 монет.':'<br>Серію пройдено повторно.'),[['До гри',resume],['Ще одна серія',relayCard]]);
+  if(relay.stage===2)return modal('Три перемоги','Гордій торкається дзвона. На мить його голос лунає з трьох боків двору.'+(first?'<br>Нагорода · 90 монет і барва «Багряна гроза».':'<br>Серію пройдено повторно.'),[['До гри',resume],['Ще одна серія',relayCard]]);
   const stage=relay.stage+1;
   return modal('Перемога · '+stage+'/3','Далі · '+relayNames[stage]+'<br>Здоров’я після відпочинку · '+Math.ceil(Math.min(maxHealth(),remaining+20))+'/'+maxHealth()+'　Зілля · '+potions+'<br><br>'+(stage===1?'Зруйнуй три дзеркала «Вітром», коли залп наблизиться.':'Спрямуй три блискавки в лицаря, щоб зняти печатки.'),[['Наступний бій',()=>beginWatch(stage===2,true,stage===1,{stage,hp:remaining,pots:potions})],['Завершити серію',resume]])
  }
@@ -2184,7 +2203,7 @@ function endJumps(win=false){
  if(first)p.coins+=20;
  const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
  if(!save())return menuAfterError();
- modal(win?'Стежку пройдено':'Назад до Колегії',(win?'Стрибків · '+jumps+'　Рекорд · '+p.jumpBest:'Спробу завершено.')+(first?'<br>Лука вручає тобі 20 монет.':'')+(win&&jumps===4?'<br>Чотири з чотирьох!':''),[['До гри',resume],['Повторити',startJumps]])
+ modal(win?'Стежку пройдено':'Назад до Колегії',(win?'Стрибків · '+jumps+'　Рекорд · '+p.jumpBest:'Спробу завершено.')+(first?'<br>Лука вручає тобі 20 монет.':'')+(win&&jumps===4?'<br>Чотири з чотирьох! Відкрито барву «Крила ластівки».':''),[['До гри',resume],['Повторити',startJumps]])
 }
 function trainingBook(){
  const done=p.lessons||[];
