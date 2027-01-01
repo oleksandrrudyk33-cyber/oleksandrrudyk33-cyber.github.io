@@ -86,7 +86,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 
 /* ---------- збереження ---------- */
 function newGame() {
-  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, g3: 1, g3v: 2, df: 0, ask: 0, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, sm: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: true, autoSell: -1, gfx: 1, g3: 1, g3v: 2, df: 0, ask: 0, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, sm: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
   p.ord = makeOrder(); p.rk = 0;
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
@@ -318,6 +318,10 @@ function rating(equip) {
   const nfx = Object.keys(s.fx).length;
   return Math.sqrt(dps * ehp) * (1 + .12 * (s.goldPct + s.xpPct + (s.dropMul - 1) + s.luck * .5) + .04 * nfx + .3 * (s.dodge + (s.fx.block || 0)));
 }
+function gearGain() {   // на скільки сильнішим зробить героя найкраще з торби
+  const cfg = bestConfig(), a = rating(P.equip), b = rating(cfg); return a > 0 ? b / a - 1 : b > 0 ? 1 : 0;
+}
+function gearDot(on) { const b = $('gearBadge'); if (b) b.style.display = on ? 'block' : 'none'; }
 function betterThanEquipped(it) {
   const s = slotOf(it), cur = P.equip[s];
   if (!cur) return true;
@@ -502,6 +506,7 @@ function pickupItem(it) {
   if (P.autoSell >= it.rar) { P.gold += sellPrice(it); R.gold += sellPrice(it); return; }
   P.bag.push(it);
   if (P.auto && (betterThanEquipped(it) || it.set) && autoEquipBest()) return;
+  if (!P.auto && !(R && R.auto) && betterThanEquipped(it)) gearDot(1);
   if (P.bag.length > MAXBAG) {
     let w = null, wr = 1e9;
     for (const b of P.bag) { const v = b.rar * 1000 + sellPrice(b); if (v < wr) { wr = v; w = b; } }
@@ -1219,10 +1224,11 @@ function showDefeat() {
   const n = R.n;
   const b_ = R.en.find(e => e.boss), bossLeft = b_ ? Math.max(1, Math.round(b_.hp / b_.max * 100)) : null;
   if (!R.hard) { P.st.failC = P.st.failN === n ? (P.st.failC | 0) + 1 : 1; P.st.failN = n; save(); }
+  const gg = gearGain();
   const gr = R.hard ? 0 : grit(n), gritTxt = gr ? '<p class="gold" style="justify-content:center;width:100%">Друге зусилля: +' + Math.round(gr * 100) + '% до атаки й здоров\'я на цьому рівні</p>' : '';
-  const tips = ['Відновлення здоров\'я в бою слабше, ніж у дорозі: на важкому рівні бери захист, а не лише атаку.', 'Прокачуй слоти в «Спорядженні»: бонус лишається, навіть коли міняєш предмет. Одягай речі вищої рідкості.', 'Підбирай тип зброї під ворога: дробильна проти броні, колюча проти звірів, рубальна проти легких.', 'У таборі виконуй завдання князя: вони дають золото й речі.', 'Підсилення в дорозі бувають вирішальними. Обирай те, чого не вистачає: захист або атаку.', 'Повтори раніші рівні, щоб здобути досвід, золото й кращу здобич.', 'На розвилці обережний шлях дає менше ворогів, а ризикований — кращу здобич.'];
+  const tips = ['Відновлення здоров\'я в бою слабше, ніж у дорозі: на важкому рівні бери захист, а не лише атаку.', 'Прокачуй слоти в «Речах»: бонус лишається, навіть коли міняєш предмет. Одягай речі вищої рідкості.', 'Підбирай тип зброї під ворога: дробильна проти броні, колюча проти звірів, рубальна проти легких.', 'У таборі виконуй завдання князя: вони дають золото й речі.', 'Підсилення в дорозі бувають вирішальними. Обирай те, чого не вистачає: захист або атаку.', 'Повтори раніші рівні, щоб здобути досвід, золото й кращу здобич.', 'На розвилці обережний шлях дає менше ворогів, а ризикований — кращу здобич.'];
   R.endModal = ('<h2>Ти поліг…</h2><p class="flavor">' + (R.foe ? 'Останній удар завдав ворог «' + R.foe + '». ' : 'Дорога виявилася суворою. ') + (bossLeft != null ? 'Босові лишалося <b>' + bossLeft + '%</b> здоров\'я. ' : 'Пройдено <b>' + Math.round(clamp(R.hero.x / R.L, 0, 1) * 100) + '%</b> шляху. ') + 'Золото, досвід і здобич лишилися твоїми.</p>' + gritTxt + '<p class="hint">' + pick(tips) + '</p>' +
-    '<div class="btns"><button class="btn big" data-a="again" data-n="' + n + '"' + (R.hard ? ' data-h="1"' : '') + '>Спробувати знову</button><button class="btn" data-a="inv">Спорядження</button>' + (n > 1 ? '<button class="btn" data-a="again" data-n="' + (n - 1) + '">Попередній рівень</button>' : '') + '</div>');
+    (gg > .02 ? '<p class="gold" style="justify-content:center;width:100%">У торбі є кращі речі: герой стане на ' + Math.round(gg * 100) + '% сильнішим</p>' : '') + '<div class="btns">' + (gg > .02 ? '<button class="btn big" data-a="wear" data-n="' + n + '"' + (R.hard ? ' data-h="1"' : '') + '>Одягнути найкраще й знову в бій</button>' : '') + '<button class="btn' + (gg > .02 ? '' : ' big') + '" data-a="again" data-n="' + n + '"' + (R.hard ? ' data-h="1"' : '') + '>Спробувати знову</button><button class="btn" data-a="inv">Спорядження</button>' + (n > 1 ? '<button class="btn" data-a="again" data-n="' + (n - 1) + '">Попередній рівень</button>' : '') + '</div>');
   openModal(R.endModal);
 }
 function showMap() {
@@ -1565,7 +1571,7 @@ function equipItem(uid, quiet) {
   P.bag.splice(i, 1); if (old) P.bag.push(old); P.equip[s] = it;
   afterGear(); if (!quiet) { ui.sel = it.uid; snd('equip'); }
 }
-function afterGear() { if (R) refreshStats(true); save(); }
+function afterGear() { gearDot(0); if (R) refreshStats(true); save(); }
 
 const actions = {
   perk(d) { choosePerk(R.offers[+d.i].id); },
@@ -1576,6 +1582,7 @@ const actions = {
   promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); if (R) refreshStats(true); save(); checkAch(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n + '. Бонуси: ' + rankBonusTxt(nx)); },
   arena() { if (!arenaOpen()) { toast('Герць відкриється після 3 рівня', 'big'); return; } closeModal(); startArena(); },
   next() { const n = R.n; if (!gateOk(n + 1)) { showRank('Щоб іти до рівня ' + (n + 1) + ', потрібен чин: ' + RANKS[rankReq(n + 1)].n); return; } EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
+  wear(d) { autoEquipBest(); snd('equip'); actions.again(d); },
   again(d) { closeModal(); P.stage = +d.n; startRun(P.stage, d.h ? { hard: 1 } : null); },
   hardtoggle() { ui.hard = !ui.hard; showMap(); },
   inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, howto() { showHowto(); }, menu() { showMenu(); }, map() { showMap(); },
@@ -1709,7 +1716,7 @@ window.__G = {
     return { won, t: R.t - t0, kills: R.kills, gold: R.gold, lv: P.lv, perks: R.perks.length, hpLeft: R.hero.hp / R.hero.max };
   },
   setSpeed(s) { ui.speed = s; }, BAL, encodeSave, decodeSave, normalizeSave, freePts, spentPts, SKILL,
-  setP(p) { P = p; }, showTitle, showVictory, showMenu, spawnEnemy, itemCard, compareHtml, itemURL, heroLook, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
+  setP(p) { P = p; }, showTitle, showVictory, showDefeat, gearGain, showMenu, spawnEnemy, itemCard, compareHtml, itemURL, heroLook, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
   botTurn() {
     P.auto = true; P.autoSell = 0; autoEquipBest(); P.sm = P.sm || {}; for (const id of ['sp', 'sc', 'cr', 'bh', 'ch', 'sw', 'br', 'cl', 'bg']) while (smFree() > 0 && sm(id) < 3) P.sm[id] = sm(id) + 1;
     const pr = ['str', 'skin', 'vital', 'aim', 'fury', 'haste', 'recover', 'iron', 'blood', 'thorns', 'gold', 'wrath', 'phoenix', 'learn', 'lucky'];

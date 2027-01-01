@@ -473,7 +473,7 @@ p.gold,b.gold{display:block;text-align:center;margin:10px 0}p.gold:before,b.gold
 #bar:before{top:0;height:10px;background:var(--band) center/40px 10px repeat-x}
 #bar .btn{display:flex;align-items:center;justify-content:center;gap:8px;font:800 15px/1.1 "Alegreya Sans",sans-serif;padding:6px 14px;min-height:46px}
 #bar .btn .it{width:34px;height:34px}#spdTxt{font:400 1.15em/1 "Ruslan Display",serif}
-#spBadge,#cpBadge{background:var(--cin);color:#fff;border-radius:11px;box-shadow:0 0 0 2px #fff0c8;font:800 13px/20px "Alegreya Sans",sans-serif;top:-5px;right:-3px}#cpBadge{background:#58d668;width:14px;height:14px;top:-4px}
+#gearBadge{position:absolute;display:none;top:-4px;right:-3px;width:14px;height:14px;border-radius:50%;background:#58d668;box-shadow:0 0 0 2px #fff0c8}#spBadge,#cpBadge{background:var(--cin);color:#fff;border-radius:11px;box-shadow:0 0 0 2px #fff0c8;font:800 13px/20px "Alegreya Sans",sans-serif;top:-5px;right:-3px}#cpBadge{background:#58d668;width:14px;height:14px;top:-4px}
 @media(max-height:500px) and (orientation:landscape){#bar{padding:12px 8px 4px}#bar .btn{min-height:36px;padding:2px 14px}#bar .btn .it{width:26px;height:26px}#stage{width:min(100vw,calc((100dvh - 62px) * 16 / 9))}.box{padding:20px 14px 14px}.card img{width:46px;height:46px}#prev{height:170px;max-width:150px}#app{gap:0}.slots .slot{height:52px}}
 @media(orientation:portrait) and (max-width:900px){
   #app{gap:0}
@@ -520,7 +520,7 @@ p.gold,b.gold{display:block;text-align:center;margin:10px 0}p.gold:before,b.gold
     <button id="btnSnd" aria-label="Звук"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path class="w" d="M15 8.5a5 5 0 010 7M17.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M15 9l6 6M21 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
   <div id="bar">
-    <button class="btn" id="btnInv" data-ic="helm">Речі</button>
+    <button class="btn" id="btnInv" data-ic="helm">Речі<i id="gearBadge"></i></button>
     <button class="btn" id="btnSkills" data-ic="star">Навички<i id="spBadge"></i></button>
     <button class="btn" id="btnCamp" data-ic="camp">Табір<i id="cpBadge"></i></button>
     <button class="btn" id="btnSpeed" data-ic="speed" aria-label="Швидкість гри"><span id="spdTxt">×1</span></button>
@@ -528,13 +528,13 @@ p.gold,b.gold{display:block;text-align:center;margin:10px 0}p.gold:before,b.gold
   </div>
 </div>
 <div id="modal"><div id="modalBox" class="box"></div></div>
-<script src="data.js?v=110"></script>
-<script src="audio.js?v=110"></script>
-<script src="sprites.js?v=110"></script>
-<script src="sprites2.js?v=110"></script>
-<script src="extras.js?v=110"></script>
-<script src="icons.js?v=110"></script>
-<script src="game.js?v=110"></script>
+<script src="data.js?v=111"></script>
+<script src="audio.js?v=111"></script>
+<script src="sprites.js?v=111"></script>
+<script src="sprites2.js?v=111"></script>
+<script src="extras.js?v=111"></script>
+<script src="icons.js?v=111"></script>
+<script src="game.js?v=111"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   (function () {   /* самоперевірка: якщо на сервері новіша версія — скидаємо кеші й завантажуємо заново */
