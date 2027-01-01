@@ -107,7 +107,7 @@ function placeTags() {
 
 /* ---------- керування ---------- */
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
-function togglePause(v) { if (G.state !== 'play') return; if (big) { setBig(false); return; } if (mapOn) { setMap(false); return; } paused = v === undefined ? !paused : v; $('stop').hidden = !paused; if (paused) { input.fire = false; joyRaw.on = false; } }
+function togglePause(v) { if (G.state !== 'play') return; if (big) { setBig(false); return; } if (mapOn) { setMap(false); return; } paused = v === undefined ? !paused : v; $('stop').hidden = !paused; if (paused) { $('fpsT').textContent = fpsText(); input.fire = false; joyRaw.on = false; } }
 addEventListener('keydown', e => {
   const on = e.target && e.target.tagName === 'BUTTON'; if (KEYS[e.code]) { input[KEYS[e.code]] = 1; if (G.state === 'play') e.preventDefault(); return; } if (e.repeat) return;
   if (e.code === 'Space') { if (on && G.state !== 'play') return; input.fire = true; e.preventDefault(); } else if (e.code === 'KeyQ') smoke(); else if (e.code === 'Digit1') G.T.shell = 0; else if (e.code === 'Digit2') G.T.shell = 1; else if (e.code === 'KeyE') G.T.shell = 1 - G.T.shell; else if (e.code === 'KeyP' || e.code === 'Escape') togglePause(); else if (e.code === 'KeyM') $('mute').onclick(); else if (e.code === 'KeyT') autoGun = !autoGun; else if (e.code === 'KeyF') launchMlrs(); else if (e.code === 'KeyV') launchFpv(); else if (e.code === 'KeyR') setBig(!big); else if (e.code === 'KeyG') setMap(!mapOn);
@@ -141,6 +141,12 @@ let last = 0, prev = 0, acc = 0, nf = 0, warm = 90, qLoc = -1; const QKEY = 'tan
 /* Підбір якості під пристрій. Щабель нижче, коли кадр довший за норму. Якщо кілька щаблів поспіль нічого не дали
    (телефон сам тримає 30 кадрів у режимі економії), якість повертається, бо причина не в малюванні. */
 const tune = { base: 0, f0: 0, same: 0, off: false };
+/* вибір гравця: сама (підлаштовується), гарна, легка */
+const GKEY = 'tankmarch3d.gfx', GN3 = ['сама', 'гарна', 'легка']; let gfx = 0;
+function setGfx(n, save) { gfx = n; if (n) { tune.off = true; setQ(n === 1 ? 0 : 4); } else { Object.assign(tune, { f0: 0, same: 0, off: false, base: qLvl }); warm = 30; } $('gfxB').textContent = 'Графіка: ' + GN3[n]; if (save) try { localStorage.setItem(GKEY, n); } catch (e) { } }
+$('gfxB').onclick = () => { setGfx((gfx + 1) % 3, 1); frame3(0); $('fpsT').textContent = ''; fps.length = 0; };
+const fps = []; // тривалість кадрів за останні секунди бою
+function fpsText() { if (fps.length < 60) return ''; const s = fps.reduce((a, b) => a + b, 0); return `Плавність: ${Math.round(fps.length / s)} кадрів за секунду, найдовша затримка ${Math.round(Math.max(...fps) * 1000)} мс`; }
 function tuneQ(f) {
   if (tune.off) return;
   if (tune.f0) { if (f > tune.f0 * .94) tune.same++; else { tune.same = 0; tune.base = qLvl; } tune.f0 = 0; }
@@ -149,12 +155,13 @@ function tuneQ(f) {
   tune.f0 = f; setQ(qLvl + 1);
 }
 const keepQ = () => { try { localStorage.setItem(QKEY, qLvl); } catch (e) { } };
-try { setQ(Math.max(0, (+localStorage.getItem(QKEY) || 0) - 1)); tune.base = qLvl; } catch (e) { }
+{ let q = null, g = 0; try { q = localStorage.getItem(QKEY); g = +localStorage.getItem(GKEY) || 0; } catch (e) { } setQ(q === null ? (touchMode ? 1 : 0) : Math.max(0, q - 1)); tune.base = qLvl; setGfx(clamp(g, 0, 2)); }
 function loop(now) {
   requestAnimationFrame(loop); if (touchMode && now - prev < 10.5) return; prev = now; // на екранах 120 Гц вистачає 60 кадрів: менше гріється
   const raw = (now - last) / 1000; last = now; if (document.hidden) return; const idle = paused && !big; if (idle && $('stop').dataset.d) return; $('stop').dataset.d = idle ? '1' : '';
   const dt = clamp(raw, .001, .05); frame3(dt); panel(dt); placeTags(); mini.draw(dt);
   if (G.loc !== qLoc) { qLoc = G.loc; warm = 90; } // перші кадри локації не рахуються: йде завантаження
+  if (raw < 1 && !paused && G.state === 'play' && warm < 60) { fps.push(raw); if (fps.length > 600) fps.shift(); }
   if (warm > 0) { warm--; acc = nf = 0; } else if (raw < .2 && !paused && G.state === 'play') { acc += raw; if (++nf >= 50) { const f = acc / nf; acc = nf = 0; tuneQ(f); } }
 }
 if (window.__manual) window.TANK = { get G() { return G; }, input, joyRaw, mouse, frame3, panel, placeTags, update, startRun, enterLoc, shopBuy, addAlly, formUp, restartLevel, ren, setBig, groundAt, hitPlayer, get paused() { return paused; }, set auto(v) { autoGun = v; } };

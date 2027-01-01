@@ -74,13 +74,14 @@ const MG = wmat({}, '', `
   vec3 c=diffuseColor.rgb*(.78+.3*nm+.2*(nf-.5)); c=mix(c,c*vec3(1.16,1.02,.8),smoothstep(.45,.7,nb));
   vec2 cq=p/25.; cq+=(vec2(texture2D(uN,p*.03).g,texture2D(uN,p*.03+.4).g)-.5)*.05; vec2 ce=floor(cq); vec4 f=texture2D(uCells,(ce-uC.xy+.5)/uC.zw); float ty=floor(f.r*255./60.+.5); vec2 ed=min(fract(cq),1.-fract(cq)); float em=smoothstep(.0,.05,min(ed.x,ed.y))*step(abs(p.x),100.);
   if(ty>.5){ float u=(f.g>.5?p.x:p.y); float per=ty<1.5?1.5:ty<2.5?.9:1.7; float w=fwidth(u)/per; float st=mix(.5+.5*sin(u*6.2832/per),.5,smoothstep(.25,.7,w)); vec3 q=ty<1.5?mix(vec3(.29,.225,.165),vec3(.45,.36,.26),st):ty<2.5?mix(vec3(.62,.51,.28),vec3(.78,.66,.38),st):mix(vec3(.4,.34,.2),vec3(.55,.48,.27),st); q*=.86+.3*nm+.1*(f.b-.5); c=mix(c,q,em*.92); }
-  float ax=abs(p.x-rx); float r1=abs(ax-2.15); float ro,wet=0.;
+  float ax=abs(p.x-rx); float r1=abs(ax-2.15); float ro=0.,wet=0.;
+  if(ax<uRW+5.){ // далі від дороги її візерунок не рахується
   if(uPaved<.5){ float d=ax+(nm-.5)*1.7+(nf-.5)*.8; ro=smoothstep(6.3,5.1,d); vec3 rc=uRoad*(.82+.34*nm+.22*(nf-.5)); rc*=1.-.3*smoothstep(1.,.35,r1+(nf-.5)*.3); rc=mix(rc,c*.95,smoothstep(.9,.3,ax+(nf-.5)*.9)*.55);
    float pud=smoothstep(.61,.66,texture2D(uN,p*.035+.3).g)*smoothstep(1.1,.5,r1); rc=mix(rc,mix(uHor,uTop,.35)*.8,pud*.8); c=mix(c,c*.8+vec3(.03,.02,.0),smoothstep(8.6,6.2,d)*.5); c=mix(c,rc,ro); }
   else { float d=ax+(nf-.5)*.5; float sh=smoothstep(uRW+2.4,uRW+.7,d+(nm-.5)*1.4); c=mix(c,vec3(.47,.42,.35)*(.75+.4*nm+.2*(nf-.5)),sh*.9); ro=smoothstep(uRW+.25,uRW-.05,d+smoothstep(.62,.7,nm)*.7);
    float pt=smoothstep(.6,.63,texture2D(uN,p*vec2(.03,.017)+.7).g); vec3 rc=uRoad*(.86+.2*nm+.16*(nf-.5))*(1.-.16*pt); float ck=abs(texture2D(uN,p*.05+.2).g-.5); rc*=1.-.35*smoothstep(.012,.003,ck);
    float fw=fwidth(ax)+.02, ln=smoothstep(.09+fw,.09,abs(ax-(uRW-.55))); float dz=fract(p.y/6.); float ds2=step(.45,dz)*smoothstep(.09+fw,.09,ax); if(uRW>7.) ds2=max(smoothstep(.09+fw,.09,abs(ax-.28)),step(.45,dz)*smoothstep(.08+fw,.08,abs(ax-4.6))); rc=mix(rc,vec3(.86,.84,.76),max(ln,ds2)*.75*(1.-.5*smoothstep(.5,.7,nm)));
-   float ho=smoothstep(.705,.72,texture2D(uN,p*.028+.11).g); rc=mix(rc,mix(vec3(.23,.19,.15),uRoad*.45,step(7.,uRW)),ho*(uRW>7.?.8:1.)); wet=uWet*smoothstep(.5,.62,texture2D(uN,p*.02+.3).g); rc=mix(rc,mix(uHor,uTop,.3)*.86,max(wet*.6,uWet*.16)); c=mix(c,rc,ro); }
+   float ho=smoothstep(.705,.72,texture2D(uN,p*.028+.11).g); rc=mix(rc,mix(vec3(.23,.19,.15),uRoad*.45,step(7.,uRW)),ho*(uRW>7.?.8:1.)); wet=uWet*smoothstep(.5,.62,texture2D(uN,p*.02+.3).g); rc=mix(rc,mix(uHor,uTop,.3)*.86,max(wet*.6,uWet*.16)); c=mix(c,rc,ro); } }
   c*=1.-.14*uWet; if(uSnow>0.){ float sn=uSnow*smoothstep(.34-uSnow*.3,.62-uSnow*.12,nm*.6+nb*.4+.12*(nf-.5)); c=mix(c,vec3(.9,.93,.98)*(.93+.1*nf),sn*(1.-ro*(.45+.4*smoothstep(1.3,.5,r1)))*.95); }
   float g=smoothstep(36.,14.,abs(p.y-uGate)+(nm-.5)*26.); c=mix(c,vec3(.44,.35,.24)*(.72+.45*nm+.2*(nf-.5)),g*.78*(1.-ro));
   diffuseColor.rgb=c; }`, 'ground');
@@ -88,7 +89,7 @@ const MG = wmat({}, '', `
 
 /* смуги землі */
 const GROW = 9, GD = 3, GL = GROW * GD, GX = []; { for (let x = -84; x <= 84; x += 3) GX.push(x); for (const d of [89, 95, 103, 113, 126, 142, 165, 200]) { GX.push(d); GX.unshift(-d); } }
-const strips = Array.from({ length: 10 }, () => { const n = (GX.length - 1) * GROW * 6, g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new T3.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new T3.BufferAttribute(new Float32Array(n * 3), 3)); const m = new T3.Mesh(g, MG); m.frustumCulled = false; m.receiveShadow = true; scene.add(m); return { m, c: null }; });
+const strips = Array.from({ length: 10 }, () => { const n = (GX.length - 1) * GROW * 6, g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new T3.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new T3.BufferAttribute(new Float32Array(n * 3), 3)); const m = new T3.Mesh(g, MG); m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = .3; scene.add(m); return { m, c: null }; });
 const CHALK = rgb(0xe9e3d2);
 function buildStrip(S, c, L) {
   S.c = c; const P = S.m.geometry.attributes.position.array, C = S.m.geometry.attributes.color.array, G2 = LOOK[L].grass.map(rgb), ck = LOOK[L].chalk, z0 = c * GL, n = GX.length, hh = []; let o = 0;
@@ -103,9 +104,13 @@ function updGround(z, L) { const c0 = Math.floor((z + 34) / GL); for (let k = 0;
 
 /* ---------- декор: дерева, хати, стовпи ---------- */
 const BIGK = new Set(['wtower', 'silo', 'factory', 'chimney', 'cooler', 'reactor', 'panel', 'tower', 'pylon', 'samovar']);
-const dpool = {}; for (const k in DECOR) { const [g, n] = DECOR[k]; dpool[k] = pool(g, k === 'tuft' || k === 'sunfl' || k === 'oak' || k === 'poplar' || k === 'bush' || k === 'birch' ? MSway : /hut|ruin|izba|brick/.test(k) ? MD : BIGK.has(k) ? MBIG : MS, n, k !== 'tuft' && !(touchMode && k === 'sunfl')); }
+const dpool = {}; for (const k in DECOR) { const [g, n] = DECOR[k]; dpool[k] = pool(g, k === 'tuft' || k === 'sunfl' || k === 'oak' || k === 'poplar' || k === 'bush' || k === 'birch' ? MSway : /hut|ruin|izba|brick/.test(k) ? MD : BIGK.has(k) ? MBIG : MS, n, k !== 'tuft' && !(LITE && (k === 'sunfl' || BIGK.has(k) && k !== 'pylon'))); }
 const pineFar = pool(DECOR.pine[0], MS, 520, false), birchFar = pool(model([[Cyl(.12, .17, 4, 4, true), 0xe6e2d6, TR(0, 2, 0)], [Ball(1.2, 1), leaf(0xd8b64a, 0xc7a53d, 0xe3c862), TR(0, 5, 0, 0, 0, 0, 1.15, 1.6, 1.15)]]), MS, 380, false), oakFar = pool(model([[Cyl(.16, .26, 2.6, 4, true), bark, TR(0, 1.3, 0)], [Ball(1.75, 1), leaf(0xc98a34, 0xb5702c, 0xd9a545), TR(.1, 3.4, 0, 0, .5, 0, 1.1, .85, 1.1)]]), MS, 260, false), FAR = { pine: pineFar, oak: oakFar, birch: birchFar };
-const farPools = [pineFar, oakFar, birchFar];
+const farPools = [pineFar, oakFar, birchFar]; const FARZ = LITE ? 66 : 110; // далі за цю відстань дерева прості й без тіні
+if (LITE) {
+  FAR.poplar = pool(model([[Cyl(.13, .2, 1.4, 4, true), bark, TR(0, .7, 0)], [Ball(1, 0), leaf(0xb4a441, 0x97933e, 0xc9ae4a), TR(0, 4.4, 0, 0, 0, 0, 1.02, 3.8, 1.02), .1]]), MS, 110, false);
+  FAR.bush = pool(model([[Ball(.8, 0), leaf(0x8d8a44, 0xa88f42, 0x7a7c3c), TR(.15, .42, .05, 0, 0, 0, 1.25, .75, 1.05)]]), MS, 200, false); farPools.push(FAR.poplar, FAR.bush);
+}
 let rows = new Map(), falling = [], decKey = null, tufKey = null;
 /* як падає: 1 валиться, 2 плющиться, 3 розсипається на друзки, 0 стоїть */
 const KST = { bush: 2, fence: 2, bale: 2, barrier: 2, hut: 3, ruin: 3, block: 3, izba: 3, izbaN: 3, brick: 3, shed: 3, kiosk: 3, contA: 2, contB: 2, factory: 3, panel: 3, tower: 3, reactor: 3, cooler: 3, silo: 3 }; for (const k in DECOR) if (KST[k] === undefined) KST[k] = 1;
@@ -147,7 +152,7 @@ function updDecor(z) {
   const key = Math.floor(z / 12.5);
   if (key !== decKey) {
     decKey = key; for (const k in dpool) if (k !== 'tuft' && k !== 'sunfl') dpool[k].count = 0; for (const m of farPools) m.count = 0;
-    for (let j = Math.floor((z + 36) / CM); j >= Math.floor((z - (lk().city || lk().marks.length ? 390 : 165)) / CM); j--) { const R = rows.get(j); if (R) for (const it of R) { if (it.z < z - 175 && (!BIGK.has(it.k) || it.z < z - (it.k === 'chimney' || it.k === 'cooler' ? 340 : 215))) continue; const far = Math.abs(it.x) > 84 || it.z < z - 110; const m = it.gone ? dpool.rubble : far && FAR[it.k] || dpool[it.k]; it.m = m; it.i = m.count; if (m.count < m.instanceMatrix.count) m.setMatrixAt(m.count++, matOf(it, m4)); else it.i = -1; } }
+    for (let j = Math.floor((z + 36) / CM); j >= Math.floor((z - (lk().city || lk().marks.length ? 390 : 165)) / CM); j--) { const R = rows.get(j); if (R) for (const it of R) { if (it.z < z - 175 && (!BIGK.has(it.k) || it.z < z - (it.k === 'chimney' || it.k === 'cooler' ? 340 : 215))) continue; const far = Math.abs(it.x) > 84 || it.z < z - FARZ; const m = it.gone ? dpool.rubble : far && FAR[it.k] || dpool[it.k]; it.m = m; it.i = m.count; if (m.count < m.instanceMatrix.count) m.setMatrixAt(m.count++, matOf(it, m4)); else it.i = -1; } }
     for (const k in dpool) if (k !== 'tuft' && k !== 'sunfl') dpool[k].instanceMatrix.needsUpdate = true; for (const m of farPools) m.instanceMatrix.needsUpdate = true; for (const k in dpool) dpool[k].visible = dpool[k].count > 0 || k === 'tuft' || k === 'sunfl';
   }
 }

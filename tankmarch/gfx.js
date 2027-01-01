@@ -16,6 +16,7 @@ const mixc = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], 
 const V3 = (x = 0, y = 0, z = 0) => new T3.Vector3(x, y, z);
 
 /* ---------- рендерер ---------- */
+const LITE = touchMode; // телефон: дешевші шейдери з тим самим виглядом
 const canvas = $('view'); let ren = null;
 try { ren = new T3.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('fatal').hidden = false; throw e; }
 ren.outputEncoding = T3.LinearEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T3.PCFShadowMap; ren.autoClear = false;
@@ -52,7 +53,7 @@ float fogf(float d){ float q=d*uFogD; return 1.-exp(-q*q); }`;
 void main(){ vec3 d=normalize(vD); vec3 c=skyc(d); float a=max(dot(d,uSun),0.); c+=uGlow*(smoothstep(.9990,.9996,a)*.9+pow(a,350.)*.5);
  if(d.y>.01){ vec2 p=d.xz/(d.y+.14); float n=texture2D(uN,p*.05+uT*.0006).b*.65+texture2D(uN,p*.13-uT*.0009).b*.35; float k=smoothstep(.62-uCloud*.22,.74,n)*smoothstep(.01,.16,d.y); vec3 cl=mix(uHor*1.05,uGlow*.5+uHor*.6,pow(a,3.)*.7); c=mix(c,cl,k*.75); }
  gl_FragColor=vec4(c,1.); }`
-  })); m.frustumCulled = false; m.renderOrder = -5; scene.add(m);
+  })); m.frustumCulled = false; m.renderOrder = .6; scene.add(m); // небо після предметів: малюється лише там, де його видно
 }
 
 /* ---------- світло ---------- */
@@ -65,6 +66,12 @@ let lampT = 0; function lampAt(x, y, z, p) { if (p < lamp.intensity * .6) return
 /* матеріал світу: ламберт + серпанок у колір неба */
 function wmat(opt = {}, vert = '', frag = '', key = '') {
   const m = new T3.MeshLambertMaterial(Object.assign({ vertexColors: true, flatShading: true }, opt));
+  const fogX = key === 'big' ? 'fogf(ds*mix(1.,.4,smoothstep(8.,34.,vWp.y)))' : key === 'sky' ? '.5+.45*smoothstep(75.,-5.,vWp.y)' : 'fogf(ds)';
+  // на телефоні дерева біля камери стискаються у вершинному шейдері: без discard відеочип не малює те, що закрите
+  if (LITE && key !== 'ground' && key !== 'cut') vert += `
+ #ifdef USE_INSTANCING
+ if(length(instanceMatrix[3].xz-cameraPosition.xz)<9.) transformed*=smoothstep(4.,9.,length(instanceMatrix[3].xz-cameraPosition.xz));
+ #endif`;
   m.onBeforeCompile = sh => {
     for (const k of ['uTop', 'uHor', 'uGlow', 'uSun', 'uFogD', 'uT', 'uCam', 'uN', 'uCells', 'uSnow', 'uHeadP', 'uHeadD', 'uHeadI']) sh.uniforms[k] = U[k];
     sh.vertexShader = 'uniform float uT;\nvarying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert).replace('#include <project_vertex>', `#include <project_vertex>
@@ -72,10 +79,13 @@ function wmat(opt = {}, vert = '', frag = '', key = '') {
  #ifdef USE_INSTANCING
  wpp=instanceMatrix*wpp;
  #endif
- vWp=(modelMatrix*wpp).xyz;`);
+ vWp=(modelMatrix*wpp).xyz;${LITE ? `
+ { vec3 dv=vWp-uCam; float ds=length(dv); dv.y=max(dv.y,0.); vFg=vec4(skyc(normalize(dv)),${fogX}); }` : ''}`);
+    if (LITE) sh.vertexShader = 'uniform vec3 uCam; varying vec4 vFg;\n' + SKY + '\n' + sh.vertexShader;
     sh.fragmentShader = 'varying vec3 vWp; uniform vec3 uCam,uHeadP,uHeadD; uniform float uSnow,uHeadI; uniform float uT; uniform sampler2D uN,uCells;\n' + SKY + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + frag)
       .replace('#include <dithering_fragment>', `if(uHeadI>0.){ vec3 hv=vWp-uHeadP; float hd=length(hv); float cq=dot(hv/hd,uHeadD); gl_FragColor.rgb+=diffuseColor.rgb*vec3(1.,.86,.6)*uHeadI*smoothstep(.8,.97,cq)*smoothstep(58.,8.,hd)*smoothstep(1.,6.,hd); }
- vec3 dv=vWp-uCam; float ds=length(dv);${key === 'ground' ? '' : ' if(ds<11.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(ds-3.)/8.) discard;'} dv.y=max(dv.y,0.); gl_FragColor.rgb=mix(gl_FragColor.rgb,skyc(normalize(dv)),${key === 'big' ? 'fogf(ds*mix(1.,.4,smoothstep(8.,34.,vWp.y)))' : key === 'sky' ? '.5+.45*smoothstep(75.,-5.,vWp.y)' : 'fogf(ds)'});`);
+ ${LITE ? 'gl_FragColor.rgb=mix(gl_FragColor.rgb,vFg.rgb,vFg.a);' : `vec3 dv=vWp-uCam; float ds=length(dv);${key === 'ground' ? '' : ' if(ds<11.&&fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))>(ds-3.)/8.) discard;'} dv.y=max(dv.y,0.); gl_FragColor.rgb=mix(gl_FragColor.rgb,skyc(normalize(dv)),${fogX});`}`);
+    if (LITE) sh.fragmentShader = 'varying vec4 vFg;\n' + sh.fragmentShader;
   };
   m.customProgramCacheKey = () => vert + frag + key;
   return m;
