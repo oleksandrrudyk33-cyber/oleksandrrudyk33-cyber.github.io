@@ -663,9 +663,9 @@ function step(dt) {
       }
     }
     /* важкий замах мають і боси з іншими прийомами: кожного можна перехитрити щитом */
-    if (e.boss && e.hp > 0 && e.mech !== 'charge' && e.mech !== 'quake' && e.x - h.x <= e.rng + 12) {
-      if (e.wu > 0) { e.wu -= dt; e.flash = Math.max(e.flash || 0, .05); if (e.wu <= 0) { e.wu = 0; e.wT = 11; const a0 = e.atk; e.atk *= 1.7; enemyHit(e, 1); e.atk = a0; shake(1.3); if (r.state !== 'run') return; } }
-      else if ((e.wT = (e.wT == null ? 6 : e.wT) - dt) <= 0 && e.atkT < 0) { e.wu = 1.1; e.cdT = Math.max(e.cdT, 1.6); snd('warn'); fx(e.x, GY - 40 * e.sc, 'text', 'Замах!', '#ffb04a'); EXT.hint('block'); }
+    if ((e.boss && e.mech !== 'charge' && e.mech !== 'quake' || e.elite && !e.ranged && (e.wu > 0 || !winding(r))) && e.hp > 0 && e.x - h.x <= e.rng + 12) {
+      if (e.wu > 0) { e.wu -= dt; e.flash = Math.max(e.flash || 0, .05); if (e.wu <= 0) { e.wu = 0; e.wT = e.boss ? 11 : 5; const a0 = e.atk; e.atk *= e.boss ? 2 : 1.7; enemyHit(e, 1); e.atk = a0; shake(1.3); if (r.state !== 'run') return; } }
+      else if ((e.wT = (e.wT == null ? (e.boss ? 6 : 1.2) : e.wT) - dt) <= 0 && e.atkT < 0) { e.wu = 1.1; e.cdT = Math.max(e.cdT, 1.6); snd('warn'); fx(e.x, GY - 40 * e.sc, 'text', 'Замах!', '#ffb04a'); EXT.hint('block'); }
     }
     if (e.atkT >= 0) {
       e.atkT += dt;
@@ -761,7 +761,7 @@ function arenaEnd() {
 const SK = { s: { n: 'Удар', cd: 7, ic: 'might' }, b: { n: 'Щит', cd: 6, ic: 'shield' }, c: { n: 'Клич', cd: 0, ic: 'horn' } };
 const skCd = k => SK[k].cd - (k === 's' ? .8 * sm('sc') : 0), cryT = () => 6 + sm('cl');
 function addRage(v) { const s = R.sk; if (s.cry > 0) return; v *= 1 + .1 * sm('cr'); const was = s.rage; s.rage = Math.min(100, s.rage + v); if (was < 100 && s.rage >= 100) { EXT.hint('cry'); } }
-const heavy = e => e.boss && e.hp > 0 && (e.wu > 0 || e.mW > 0 && (e.mech === 'charge' || e.mech === 'quake'));   // замах, який можна відбити щитом
+const heavy = e => (e.boss || e.elite) && e.hp > 0 && (e.wu > 0 || e.mW > 0 && (e.mech === 'charge' || e.mech === 'quake'));   // замах, який можна відбити щитом
 const winding = r => r.en.find(heavy);
 const windT = e => e.wu > 0 ? e.wu : e.mW;
 const skReady = k => !!R && R.state === 'run' && R.hero.state !== 'open' && (k === 'c' ? R.sk.rage >= 100 && !(R.sk.cry > 0) : R.sk[k] <= 0 && !(k === 's' && R.sk.arm));
@@ -777,14 +777,15 @@ function powerHit(t) {
   const r = R; if (!t || t.hp <= 0) return; EXT.qEv('power');
   ringFx(t.x, GY - 22 * t.sc, '#ffb04a', 22); slashFx(t.x - 4, GY - 26 * t.sc, '#ffd84a', true, r.stats.wtype); smokeFx(t.x, GY - 4, 4); shake(1.8); r.hs = Math.max(r.hs || 0, .09);
   if (t.mech === 'shell' && t.mW > 0) { t.mW = 0; fx(t.x, GY - 44 * t.sc, 'text', 'Щит розбито!', '#ffb04a'); }
+  const cut = t.wu > 0 && !t.boss; if (cut) { t.wu = 0; t.wT = 5; addRage(8); fx(t.x, GY - 44 * t.sc, 'text', 'Перехоплено!', '#ffd84a'); P.st.cut = (P.st.cut | 0) + 1; }   // удар зриває замах елітного ворога
   const near = r.en.filter(e => e !== t && e.hp > 0 && e.x > t.x - 6 && e.x - t.x < 46).slice(0, 2 + sm('sw'));
-  heroHit(t, 2.4 * (1 + .1 * sm('sp'))); if (!t.boss) { t.cdT = Math.max(t.cdT || 0, 1.2); t.atkT = -1; t.kb = 7; }
+  heroHit(t, 2.4 * (1 + .1 * sm('sp')) * (cut ? 1.35 : 1)); if (!t.boss) { t.cdT = Math.max(t.cdT || 0, 1.2); t.atkT = -1; t.kb = 7; }
   for (const e of near) { if (r.state !== 'run') return; heroHit(e, 1.1); }
 }
 function parry(e, hv) {
   const r = R, h = r.hero; h.blockT = .35; snd('block'); ringFx(h.x + 8, GY - 26, '#ffe27a', hv ? 30 : 12); EXT.qEv('dodge');
-  fx(h.x, GY - 34, 'text', hv ? 'Ідеальний блок!' : 'Відбив!', '#ffe27a'); addRage(hv ? 30 : 8);
-  if (hv) { shake(2); r.hs = Math.max(r.hs || 0, .14); P.st.parry = (P.st.parry | 0) + 1; EXT.qEv('parry'); e.cdT = Math.max(e.cdT || 0, 2); e.atkT = -1; heroHit(e, 2 * (1 + .3 * sm('br'))); const hl = h.max * .03 * sm('bh'); if (hl && h.hp > 0) { h.hp = Math.min(h.max, h.hp + hl); fx(h.x - 8, GY - 22, 'text', '+' + fmt(hl), '#9ff5a0'); } }
+  fx(h.x, GY - 34, 'text', hv ? 'Ідеальний блок!' : 'Відбив!', '#ffe27a'); addRage(hv ? (e.boss ? 30 : 14) : 6);
+  if (hv) { shake(2); r.hs = Math.max(r.hs || 0, .14); P.st.parry = (P.st.parry | 0) + 1; EXT.qEv('parry'); e.cdT = Math.max(e.cdT || 0, 2); e.atkT = -1; heroHit(e, (e.boss ? 2 : 1.4) * (1 + .3 * sm('br'))); const hl = h.max * .03 * sm('bh'); if (hl && h.hp > 0) { h.hp = Math.min(h.max, h.hp + hl); fx(h.x - 8, GY - 22, 'text', '+' + fmt(hl), '#9ff5a0'); } }
 }
 function skillTick(r, dt, target) {
   const s = r.sk, h = r.hero; if (s.s > 0) s.s -= dt; if (s.b > 0) s.b -= dt; if (s.cry > 0) s.cry -= dt;
@@ -1158,7 +1159,7 @@ function closeModal() {
 }
 function tweenNum(el, a, b, ms) {
   const t0 = performance.now(); el.classList.add('cnt');
-  (function f(n) { const k = Math.min(1, (n - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(a + (b - a) * e)); if (k < 1 && el.isConnected) requestAnimationFrame(f); else { el.textContent = fmt(b); el.classList.remove('cnt'); } })(t0);
+  (function f(n) { const k = clamp((n - t0) / ms, 0, 1), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(a + (b - a) * e)); if (k < 1 && el.isConnected) requestAnimationFrame(f); else { el.textContent = fmt(b); el.classList.remove('cnt'); } })(t0);
 }
 let gv = null, goldFl = 0;
 function tickGold(dt) {
@@ -1244,7 +1245,7 @@ function showHowto() {
   const li = (t, d) => '<li style="margin:7px 0;text-align:left"><b>' + t + '</b> — ' + d + '</li>';
   openModal('<h2>Як грати</h2><ul style="list-style:none;padding:0;margin:0 0 6px">' +
     li('Бій', 'герой іде й б\'ється сам, а ти вчасно тиснеш «Удар», «Щит» і «Клич». Можна просто торкатися поля бою: герой сам обере удар або щит.') +
-    li('Щит', 'коли над босом блимає «!», він готує важкий удар. Підстав щит, і удар повернеться до нього.') +
+    li('Щит', 'коли над босом чи елітним ворогом блимає «!», він готує важкий удар. Підстав щит, і удар повернеться до нього. Замах елітного ворога можна ще й зірвати «Ударом».') +
     li('Клич', 'лють росте від ударів. Повна лють: лікує, відкидає ворогів і на 6 секунд пришвидшує атаки.') +
     li('Спорядження', 'вдягай кращі речі, прокачуй слоти в кузні, збирай комплекти — вони дають великі бонуси.') +
     li('Табір', 'будуй споруди за золото: вони дають постійні бонуси й відкривають чини.') +
@@ -1347,7 +1348,7 @@ function showCamp() {
     let pips = ''; for (let i = 0; i < CAMP_MAX; i++) pips += '<u class="' + (i < lv ? 'on' : '') + '"></u>';
     html += '<div class="bd2' + (max ? ' maxed' : '') + '" id="bd_' + b.id + '">' + icT('building_' + b.id, 'bic') + '<div class="bt"><b>' + b.n + '</b> <span class="pips">' + pips + '</span></div><div class="bdesc">' + b.d + '</div>' +
       '<div class="bnow">' + (lv ? 'Зараз: ' + modText(b.m, lv) : 'Ще не збудовано') + '</div>' +
-      (max ? '<div class="bmax">Досконалість досягнуто</div>' : !can ? '<div class="need">Потрібно ' + campNeed(b.id) + ' рівнів інших споруд (є ' + campOthers(b.id) + ')</div>' :
+      (max ? '<div class="bmax">Досконалість досягнуто</div>' : !can ? '<div class="need">Рівнів інших споруд треба: ' + campNeed(b.id) + ' (є ' + campOthers(b.id) + ')</div>' :
         '<button class="btn" data-a="build" data-id="' + b.id + '"' + (P.gold < cost ? ' disabled' : '') + '>' + (lv ? 'Покращити до ' + (lv + 1) : 'Збудувати') + ' · ' + fmt(cost) + ' з.</button>') + '</div>';
   }
   html += '</div>';

@@ -71,7 +71,7 @@ const EXT = (() => {
     boss: { n: n => 'Переможи босів: ' + n, base: 2, sc: 0 },
     dodge: { n: n => 'Ухились або відбий удари: ' + n, base: 8, sc: .3 },
     hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 },
-    parry: { n: n => 'Відбий щитом важкі удари босів: ' + n, base: 3, sc: 0 },
+    parry: { n: n => 'Відбий щитом важкі удари: ' + n, base: 3, sc: 0 },
     wave: { n: n => 'Відбий хвиль у герці: ' + n, base: 7, sc: 0 },
     power: { n: n => 'Завдай могутніх ударів: ' + n, base: 15, sc: 0 }
   };
@@ -147,7 +147,7 @@ const EXT = (() => {
     camp: 'У таборі за золото будуються споруди, там же — завдання князя й розваги з нагородами.',
     forge: 'У «Спорядженні» можна прокачувати цілі слоти: бонус лишається, навіть коли міняєш предмет.',
     strike: 'Тисни «Удар» або просто торкайся поля бою: могутній удар б\'є кількох ворогів одразу.',
-    block: 'Бос замахнувся! Натисни «Щит» або торкнися поля бою, поки над ним «!»: удар повернеться до нього.',
+    block: 'Ворог замахнувся! Натисни «Щит» або торкнися поля бою, поки над ним «!»: удар повернеться до нього.',
     cry: 'Лють повна! «Клич» лікує, відкидає ворогів і пришвидшує атаки на 6 секунд.',
     mastery: 'Очки вмінь витрачай у «Навичках»: зверху є «Майстерність бою» для удару, щита й кличу.',
     type: 'Тип зброї важливий: дробильна — проти броні, колюча — проти звірів, рубальна — проти легких ворогів.'
@@ -582,7 +582,7 @@ const EXT = (() => {
   function huntDraw(cv, h) {   // запасна 2D-картинка, коли 3D немає
     const g = cv.getContext('2d'), W = cv.width, H = cv.height, t = h.T - h.left, k = W / 200; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = REALG; g.save(); g.translate(-60, 20); SPR.drawBg(g, BIOMES[h.bio], 160, t); g.restore(); g.fillStyle = BIOMES[h.bio].ground; g.fillRect(0, 196, 200, 20);
     for (const a of h.list.slice().sort((p, q) => p.d - q.d)) {
-      const f = 1 + a.d / 9, s = .62 + .5 * f, x = 100 + a.x * 100, y0 = 134 + f * 46, y = y0 - (a.y || 0) * 26, hop = a.k === 'hare' && a.mv ? Math.abs(Math.sin(a.ph * 7)) * 6 : 0; a.u = x / 200; const ch = { hare: 7, duck: 0, deer: 24, white: 24, boar: 13, bear: 19 }[a.k] * s, rr = { hare: 9, duck: 10, deer: 17, white: 17, boar: 17, bear: 21 }[a.k] * s; a.v = (y - ch - hop) / (H / k); a.r = rr / 200;
+      const f = 1 + a.d / 9, s = .62 + .5 * f, x = 100 + a.x * 100, y0 = 158 + f * 34, y = y0 - (a.y || 0) * 26, hop = a.k === 'hare' && a.mv ? Math.abs(Math.sin(a.ph * 7)) * 6 : 0; a.u = x / 200; const ch = { hare: 7, duck: 0, deer: 24, white: 24, boar: 13, bear: 19 }[a.k] * s, rr = { hare: 9, duck: 10, deer: 17, white: 17, boar: 17, bear: 21 }[a.k] * s; a.v = (y - ch - hop) / (H / k); a.r = rr / 200;
       g.save(); g.translate(x, y - hop + (a.k === 'duck' && a.fall != null ? Math.min(y0 - y, a.fall * a.fall * 200) : 0)); g.scale(s * a.dir, s); if (a.fall != null) { g.globalAlpha = Math.max(0, 1.1 - a.fall); g.rotate(Math.min(1.4, a.fall * 4)); }
       if (a.k === 'boar' || a.k === 'bear') { const o = SPR.beast(a.k, a.k, { leg: a.mv ? Math.floor(a.ph * 9) % 4 : 1, lunge: 0 }), q = 1 / (o.sc || 1); g.scale(q, q); g.drawImage(o.c, -o.ax * (o.sc || 1), -o.ay * (o.sc || 1)); }
       else if (a.k === 'duck') { const f2 = Math.sin(a.ph * 22) * 7; g.fillStyle = '#7a6a58'; g.beginPath(); g.ellipse(0, 0, 9, 4, 0, 0, 7); g.fill(); g.fillStyle = '#1f6a3e'; g.beginPath(); g.ellipse(10, -3, 3.4, 3, 0, 0, 7); g.fill(); g.fillStyle = '#f0b43a'; g.fillRect(13, -3.5, 4, 1.6); g.fillStyle = '#5e5244'; g.beginPath(); g.moveTo(-4, -1); g.lineTo(0, -4 - f2); g.lineTo(5, -1); g.fill(); }
