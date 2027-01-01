@@ -1871,7 +1871,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=150;
+const gameVersion=151;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -4222,6 +4222,50 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  outside=render;
  const common=list.filter(o=>o[7]===pBlade||o[7]===mainBody);
  wardrobeParts=[models[0],...common,...models.slice(-20)];
+ function workSamples(desk){
+  // Each item is attached to the anvil. Only the current order is visible.
+  desk.samples=guild.map((_,j)=>{
+   const item={x:desk.x,y:1.90,z:desk.z,hidden:true};
+   const block=(c,x,y,z,w,h,d)=>box(c,x,y,z,[w,h,d],item);
+   const pot=(c,y,r,t,h)=>cyl(c,0,y,0,[r,t,h],item);
+   const gold='f8c564',clay='b35c3d',teal='1d7785';
+   switch(j){
+    case 0:
+     pot(gold,.06,.21,.16,.12);
+     oval('a32343',0,.33,0,.38,.51,.38,item);
+     pot(gold,.33,.196,.196,.062);
+     for(const x of [-.09,0,.09])block('ffeccc',x,.33,x?.169:.196,.035,.122,.018);
+     break;
+    case 1:
+     pot(teal,.17,.184,.21,.34);pot('60ddbc',.36,.21,.092,.081);
+     pot(teal,.46,.089,.089,.14);pot(gold,.55,.106,.106,.085);
+     block('feefa6',0,.16,.184,.19,.14,.023);break;
+    case 2:
+     for(let k=0;k<3;k++)block(k===1?'fff0c9':'a82e39',0,.05+.091*k,0,.77,.091,.32);
+     for(let x of [-.25,0,.25])block(gold,x,.14,.166,.055,.245,.02);
+     break;
+    case 3:
+     pot(clay,.203,.17,.234,.406);pot('ffbd78',.409,.245,.245,.04);pot('46261f',.43,.206,.206,.01);
+     block(clay,.34,.24,0,.059,.24,.081);
+     for(let y of [.12,.35])block(clay,.26,y,0,.211,.059,.081);
+     pot(teal,.16,.201,.207,.055);break;
+    case 4:
+     block('546477',0,.045,0,.84,.09,.235);
+     for(const x of [-.315,.315])block(gold,x,.117,0,.104,.169,.268);
+     block('b6cfdd',0,.174,0,.95,.073,.09);block('738ea1',.12,.25,0,.11,.16,.105);break;
+    case 5:
+     block('dc9c54',0,.083,0,1.1,.16,.16);
+     for(let x of [-.464,.464])block(gold,x,.088,0,.071,.176,.176);
+     for(let x=-.24;x<=.28;x+=.1)block('442824',x,.126,.082,.042,.04,.007);
+     break;
+    case 6:
+     pot(clay,.025,.34,.35,.05);
+     oval('ce803a',0,.136,0,.635,.217,.59,item);
+     for(let x of [-.12,0,.12])block('ffce85',x,.233,0,.041,.013,x?.14:.29);
+   }
+   return item
+  })
+ }
  function buildRoom(work){
   const base=models[0].slice();base[1]='211922';list=[base,...common];
   const host={name:work?'Лука':'Корній',x:-1.8,z:-1.3,dir:Math.PI};
@@ -4268,8 +4312,17 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   for(let x of [-1.15,1.15])for(let z of [-.39,.39])box(wood,desk.x+x,.57,desk.z+z,[.22,1.1,.22]);
   box('96633c',2,1.12,-1.7,[2.83,.2,1.24]);
   if(work){
+   workSamples(desk);
    box('413e46',2,1.49,-1.7,[.71,.57,.57]);box('726e74',2,1.77,-1.7,[1.4,.26,.69]);box(brass,2.93,1.33,-1.4,[.77,.1,.12]);box('3e4655',3.32,1.33,-1.4,[.3,.26,.4])
-  }else for(let k=0;k<5;k++){let x=1+k*.48;cyl(k%2?'315b71':'903b46',x,1.44,-1.7,[.16,.13,.43]);cyl(brass,x,1.71,-1.7,[.072,.057,.16])}
+  }else{
+   const parcel=desk.parcel={x:2,y:1.22,z:-1.7,hidden:true};
+   box('aa6436',0,.22,0,[.82,.44,.58],parcel);
+   box('d99755',0,.418,0,[.86,.085,.606],parcel);
+   box('8e3036',0,.235,0,[.089,.476,.615],parcel);
+   box('8e3036',0,.235,0,[.88,.479,.081],parcel);
+   cyl('edc46c',0,.497,0,[.082,.082,.043],parcel);
+   for(let k=0;k<4;k++){let x=[.91,1.32,2.7,3.09][k];cyl(k%2?'315b71':'903b46',x,1.44,-1.7,[.16,.13,.43]);cyl(brass,x,1.71,-1.7,[.072,.057,.16])}
+  }
   resident(host,work?1:3);
   return {keeper:host,station:desk,exitDoor:door,render:courtyard($('scene'),list.concat(models.slice(-20)))}
  }
@@ -5854,6 +5907,14 @@ function drawRadar(w,h,yaw,goal){
 function paint(){
  if(innerWidth<2||innerHeight<2)return;
  let reaction='';
+ if(room==='store'&&station.parcel){
+  station.parcel.hidden=!p.packed;
+  station.name=p.packed?'Здати пакунок · '+commission(p.job)+' мон.':'Товари'
+ }
+ if(room==='work'&&station.samples){
+  station.samples.forEach((item,n)=>{item.hidden=p.job!==n});
+  station.name=p.job<0?'Ковадло':p.packed?'Виріб готовий':trades[p.job]+' · '+workDone(p.job)+'/3'
+ }
  dangerMarks=[];
  const pulse=(p.below||training?.duel)&&targets().find(e=>e.pulse)?.pulse;
  let w=innerWidth,h=innerHeight;if($('fx').width!==w||$('fx').height!==h){$('fx').width=w;$('fx').height=h}
@@ -5973,7 +6034,7 @@ function paint(){
    const v=p.orbit[a.i],color=v?'#ffe0a3':'#85ffde';
    label(a,a.name+[' · ↑ ✓',' · ↙',' · ↘'][v],2.17,color);ring(a,.87,color)
   }
- }else{label(keeper,keeper.name,2.36);label(station,station.name,2.32);}label(exitDoor,"Вихід",2.4);$("danger").hidden=true}else{
+ }else{label(keeper,keeper.name,2.36);label(station,station.name,station.samples&&p.job>=0?2.86:2.32);}label(exitDoor,"Вихід",2.4);$("danger").hidden=true}else{
  if(!p.below&&p.i===10){
   ctx.save();ctx.lineWidth=2;ctx.strokeStyle='#b1faff';ctx.shadowBlur=8;ctx.shadowColor='#4697ff';
   for(let a of sites)if(!a.hidden&&dist(a,p)<13){
