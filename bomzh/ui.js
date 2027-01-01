@@ -85,7 +85,7 @@ function lazyScenes(){
 }
 function drawMap(){
   const cur=Math.min(S.level,LAST),key=S.level+':'+JSON.stringify(S.stars)+JSON.stringify(S.chest)+heroKey();
-  playbar();seasonUi();rushBtn();if(key===mapKey)return;mapKey=key;
+  playbar();seasonUi();rushBtn();Snd.song=chapterOf(cur);if(key===mapKey)return;mapKey=key;
   let h='';
   for(let ch=1;ch<=NCH;ch++){
     const off=ch>chapterOf(cur);
@@ -158,7 +158,7 @@ async function startLevel(L,raid,day){
   G.B=buildBoard(cfg,L);G.max=G.B.moves;G.shown={};for(const g of G.B.goals)G.shown[g.k]=0;G.hp=G.B.boss?G.B.boss.hp:0;
   await View.ready;
   await wipe(()=>{document.body.dataset.screen='game';paint($('#gbg'),chapterOf(L),1);drawHud();View.resize();});
-  Snd.mode=G.B.boss?'boss':'game';if(G.B.boss){Snd.sfx('boss');say(raid?'Це моя точка!':'Ну все, тримайся!');}else say(day?cfg.tw.n+'!':HI[rnd(HI.length)]);
+  Snd.song=chapterOf(L);Snd.mode=G.B.boss?'boss':'game';if(G.B.boss){Snd.sfx('boss');say(raid?'Це моя точка!':'Ну все, тримайся!');}else say(day?cfg.tw.n+'!':HI[rnd(HI.length)]);
   await View.load(G.B);G.active=true;G.idle=Date.now();tutStep();
 }
 const HI=['Поїхали!','Зараз усе буде','Руки пам’ятають','До роботи','Ще один крок'];

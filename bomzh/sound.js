@@ -1,5 +1,21 @@
 'use strict';
 /* Звук без файлів: усе грає WebAudio. Музика й ефекти вимикаються окремо. */
+/* мелодії розділів. c: чотири акорди [тон від ля, 1 мажор / 0 мінор], t темп, k бочка, b бас, st акцентні акорди, a перебір, m наспів, w м'якший голос */
+const K4=[0,4,8,12],B4=[2,6,10,14],ST=[0,3,6,10],A1=[0,1,2,1,2,1,0,1],N_=null;
+const SONGS=[
+ {t:142,c:[[0,0],[-2,1],[-4,1],[-5,1]],k:K4,b:[0,2,4,6,8,10,12,14],oct:1,st:[2,6,10,14],a:[0,1,2,3,2,1,0,2],hh:1,m:[12,11,12,7, 10,9,10,5, 8,7,8,3, 7,11,11,12]},
+ {t:106,c:[[0,0],[5,0],[7,0],[0,0]],k:[0,8],b:[0,6,8,14],st:[4,12],a:[0,2,1,2],sn:.6,w:'triangle',m:[0,N_,3,5, 5,N_,3,0, 7,N_,5,3, 0,N_,N_,N_]},
+ {t:124,c:[[0,0],[-4,1],[3,1],[-2,1]],k:K4,b:B4,st:ST,a:A1,m:[12,7,3,7, 8,5,0,5, 7,3,7,10, 10,5,2,5]},
+ {t:126,c:[[0,0],[-2,1],[-4,1],[-5,1]],k:[0,6,8,14],b:[0,4,8,12],oct:1,st:[2,6,10,14],a:[0,1,2,1],m:[0,3,7,12, 10,7,5,2, 3,0,-4,0, -1,2,5,7]},
+ {t:128,c:[[5,0],[1,1],[-4,1],[3,1]],k:K4,b:B4,st:[0,3,6,9,12],a:[0,2,1,2,3,2,1,2],hh:1,m:[5,8,12,8, 5,8,10,8, 3,8,12,8, 7,10,12,10]},
+ {t:132,c:[[-5,0],[3,1],[-2,1],[5,1]],k:K4,b:[0,2,4,6,8,10,12,14],oct:1,st:[2,6,10,14],a:[2,1,0,1],hh:1,m:[7,N_,10,7, 7,N_,12,10, 10,N_,5,2, 9,N_,5,9]},
+ {t:118,c:[[-4,0],[4,1],[-1,1],[-6,1]],k:[0,7,8],b:[0,3,6,10,14],st:ST,a:[0,1,2,3],m:[8,7,8,11, 4,N_,8,11, 11,6,3,N_, 1,6,10,N_]},
+ {t:112,c:[[3,1],[0,0],[-4,1],[-2,1]],k:[0,10],b:[0,6,10],st:[3,6,11,14],a:[0,2,1,3,2,1],sn:.5,w:'sine',m:[7,10,15,10, 12,N_,7,3, 8,12,15,12, 10,14,17,14]},
+ {t:122,c:[[0,0],[3,1],[-2,1],[5,1]],k:K4,b:[0,3,6,8,11,14],st:[4,12],a:[0,0,2,1,1,2],m:[0,0,7,5, 3,3,10,7, -2,2,5,10, 9,5,9,12]},
+ {t:136,c:[[0,0],[0,0],[1,1],[-5,1]],k:[0,2,4,8,10,12],b:[0,1,4,5,8,9,12,13],st:[6,14],a:[0,1,0,2],hh:1,sn:1.2,m:[0,N_,0,3, 0,N_,7,3, 1,5,8,5, -1,2,-1,N_]},
+ {t:100,c:[[3,1],[-5,1],[-4,1],[-4,0]],k:[0,11],b:[0,8],st:[6],a:[0,1,2,3,4,3,2,1],sn:.3,w:'triangle',m:[15,N_,14,10, 11,N_,N_,7, 12,N_,8,3, 11,N_,8,N_]},
+ {t:138,c:[[0,0],[1,0],[-2,0],[-1,0]],k:K4,b:[0,2,4,6,8,10,12,14],st:ST,a:A1,hh:1,m:[0,1,0,7, 1,2,1,8, -2,3,7,3, -1,2,6,11]}
+];
 const Snd={ctx:null,music:true,fxOn:true,running:false,timer:null,step:0,next:0,mode:'map',last:{},
   init(){
     if(this.ctx)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
@@ -10,18 +26,18 @@ const Snd={ctx:null,music:true,fxOn:true,running:false,timer:null,step:0,next:0,
   },
   tone(f,t,d,type,v,to,bus){const c=this.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(bus||this.mus);o.start(t);o.stop(t+d+.05);},
   noise(t,d,v,fr,type,to,bus){const c=this.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nb;f.type=type||'highpass';f.frequency.setValueAtTime(fr,t);if(to)f.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(bus||this.mus);s.start(t,Math.random()*.6);s.stop(t+d+.02);},
+  song:2,
   sched(step,t){
-    const boss=this.mode==='boss',map=this.mode==='map';
-    const CH=boss?[[220,261.63,329.63],[233.08,277.18,349.23],[196,246.94,293.66],[207.65,246.94,329.63]]:[[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]];
-    const RT=boss?[110,116.54,98,103.83]:[110,87.31,130.81,98],bar=(step>>4)%4,s=step%16,ch=CH[bar];
-    if(!map){if(s%4===0)this.tone(150,t,.2,'sine',.9,45);if(s===4||s===12)this.noise(t,.13,.42,1400);if(s%4===2||(boss&&s%2===1))this.noise(t,.05,.18,7500);}
+    const boss=this.mode==='boss',map=this.mode==='map',G_=this.mode==='rush'?SONGS[0]:SONGS[boss?11:this.song]||SONGS[2];
+    const bar=(step>>4)%4,s=step%16,[r,q]=G_.c[bar],hz=n=>220*Math.pow(2,n/12),lo=r>5?r-12:r,ch=[hz(lo),hz(lo+(q?4:3)),hz(lo+7)],rt=hz(lo-12),sec=(step>>6)%2;
+    if(!map){if(G_.k.includes(s))this.tone(150,t,.2,'sine',.9,45);if(s===4||s===12)this.noise(t,.13,.42*(G_.sn||1),1400);if(s%4===2||(G_.hh&&s%2===1))this.noise(t,.05,.18,7500);}
     else if(s%8===4)this.noise(t,.06,.12,6000);
-    if(boss?s%2===0:s%4===2)this.tone(RT[bar]*(s===10?2:1),t,.13,'sawtooth',map?.16:.28);
-    if([0,3,6,10].includes(s))ch.forEach(f=>this.tone(f,t,.1,map?'triangle':'square',map?.09:.05));
-    if(s%2===0){const i=[0,1,2,1,2,1,0,1][(s/2+bar*3)%8];if(!map||s%4===0)this.tone(ch[i%3]*(bar%2?4:2),t,map?.24:.15,map?'triangle':'square',map?.11:.055);}
-    if((step>>6)%2&&!map&&s%4===0){const m=[4,3,5,4][bar];this.tone(ch[(s/4)%3]*m/ (m>4?1.25:1),t,.22,'triangle',.12);}
+    if(map?s%4===2:G_.b.includes(s))this.tone(rt*(s===10||(G_.oct&&s%4===2)?2:1),t,.13,'sawtooth',map?.16:.28);
+    if(G_.st.includes(s))ch.forEach(f=>this.tone(f,t,.1,map?'triangle':G_.w||'square',map?.09:(G_.w?.09:.05)));
+    if(s%2===0){const i=G_.a[(s/2+bar*3)%G_.a.length];if(!map||s%4===0)this.tone(ch[i%3]*(i>2?2:1)*(bar%2&&!G_.w?4:2),t,map?.24:.15,map?'triangle':G_.w||'square',map?.11:(G_.w?.1:.055));}
+    if(sec&&!map&&G_.m){const n=G_.m[(bar*4+(s>>2))%16];if(s%4===0&&n!==null&&n!==undefined)this.tone(hz(n+12),t,.26,'triangle',.13);}
   },
-  tick(){const c=this.ctx;if(!c)return;const bpm=this.mode==='boss'?138:this.mode==='map'?104:124;while(this.next<c.currentTime+.16){this.sched(this.step,this.next);this.step++;this.next+=60/bpm/4;}},
+  tick(){const c=this.ctx;if(!c)return;const bpm=this.mode==='boss'?138:this.mode==='rush'?142:this.mode==='map'?104:(SONGS[this.song]||SONGS[2]).t;while(this.next<c.currentTime+.16){this.sched(this.step,this.next);this.step++;this.next+=60/bpm/4;}},
   wake(){if(!(this.music||this.fxOn)||!this.init())return;const go=()=>{if(this.music&&!this.running){this.running=true;this.next=this.ctx.currentTime+.08;this.timer=setInterval(()=>this.tick(),40);}};if(this.ctx.state==='running')go();else this.ctx.resume().then(go).catch(()=>{});},
   setMusic(on){this.music=on;if(!on){clearInterval(this.timer);this.running=false;}else this.wake();},
   sfx(n,x){
