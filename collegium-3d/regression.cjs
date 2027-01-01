@@ -21,6 +21,91 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+bossrun(){
+const {run,click}=createGame()
+run(`fresh(true);p.talk=true;p.watchWon=p.duelWon=p.thunderWon=p.stormWon=p.mirrorWon=p.vault.prize=true;p.vault.lit=[0,1];relayCard()
+function clearDuel(){
+ for(let f=0;f<90*90&&!paused;f++){
+  const e=enemies[1],d=dist(e,p),t=training,shielded=t.thunder&&t.runes||t.mirror&&t.glass;
+  const bolt=imminentLightning()
+  if(t.mirror&&t.glass&&mirrorCue()==='Вітер зараз!')castGust()
+  if(p.hp<43&&p.pots)combat("heal")
+  if(bolt&&bolt.t<.2)combat('dodge',[1,0])
+  else if(e.pulse&&!e.pulse.passed&&arrival(e.pulse)<.32)leap()
+  else if(!bolt||bolt.t>.8){
+   if(combatWarnings().some(a=>a.eta<.22)&&inv<=0)combat('guard')
+  }
+  const delta=Math.atan2(e.x-p.x,e.z-p.z)-angle;
+  joy=d>1.19&&!(t.mirror&&t.glass)?[Math.sin(delta),Math.cos(delta)]:[0,0]
+  if(!airborne&&!shielded&&d<2.5&&!(e.pulse&&!e.pulse.passed&&arrival(e.pulse)<.54))combat("hit")
+  advance(1)
+ }
+ if(training)throw Error(JSON.stringify({hp:p.hp,left:enemies[1].hp,stage:training.relay.stage,runes:training.runes,glass:training.glass}))
+}`)
+click('Розпочати серію')
+for(let i=0;i<3;i++){run('clearDuel()');if(i<2)click('Наступний бій')}
+run('assert(p.relayWon&&p.coins===100)')
+console.log('PASS three live boss fights, wind reflection and redirected lightning')
+
+
+},
+relay(){
+const h=createGame(),{run,click}=h
+run(`fresh(true);p.talk=true;assert(!canRelay(p))
+p.watchWon=p.stormWon=p.mirrorWon=p.duelWon=p.thunderWon=p.vault.prize=true
+p.vault.lit=[0,1];p.hp=63;const priorPots=p.pots;journal()`)
+click('Три випробування');click('Розпочати серію')
+run(`assert(training.relay.stage===0&&p.pots===2)
+function beatRound(){
+ advance(4);paint();enemies[1].hidden=true;watchProgress()
+}
+p.hp=24;p.pots=1;beatRound()`)
+click('Наступний бій')
+run('assert(training.mirror&&training.glass===3&&p.hp===44&&p.pots===1);beatRound()')
+click('Наступний бій')
+run('assert(training.thunder&&training.runes===3&&p.hp===64&&p.pots===1);beatRound();assert(!training&&p.hp===63&&p.pots===priorPots&&p.coins===100&&p.relayWon&&unpack(bundle(p)).relayWon)')
+click('Ще одна серія');click('Розпочати серію')
+for(let n=0;n<3;n++){run('beatRound()');if(n!==2)click('Наступний бій')}
+run('assert(p.coins===100);relayCard()');click('Розпочати серію')
+run('inv=0;damage(999);assert(paused)');click('Повернутися в історію')
+run('assert(!training&&!paused&&p.coins===100&&p.hp===63)')
+console.log('PASS simulated relay transitions, carry, reward, replay, defeat and exit')
+
+},
+escape(){
+const {run}=createGame()
+run(`function esc(repeat=false){onkeydown({code:'Escape',repeat,preventDefault(){}})}
+fresh(true);p.talk=true;esc();assert(paused);esc(true);assert(paused);esc();assert(!paused)
+journal();padMenu(n=>n===1);assert(!paused&&!journalOpen)
+startJumps();esc();assert(paused);esc();assert(!paused&&training.course)
+endJumps();esc();assert(!paused)
+start();esc();padMenu(n=>n===1);assert(paused&&$("ui").hidden)
+modal("Крок","",[['Продовжити пригоду',()=>assert.fail('story skipped')]])
+esc();padMenu(n=>n===1);assert(paused)
+`)
+console.log('PASS Escape resume, controller back, training, repeat keys and title safety')
+
+},
+sky(){
+const {run}=createGame()
+run(`fresh(true);p.i=12;enter();p.z=10;p.talk=true;settings.quality=1;settings.adaptive=0
+function checkMoon(yaw,tilt){
+ angle=yaw;look=tilt;paint()
+ const canvas=$('scene'),w=canvas.width,h=canvas.height,f=Math.min(.82*h,1.28*w)
+ const y=Math.min((.39+tilt)*h,.932*h-2.76*f/followDistance)
+ const d=cos(yaw)+.32*sin(yaw)
+ const x=Math.round(w/2+(sin(yaw)-.32*cos(yaw))*f/d)
+ const row=Math.round(y-.36*f/d)
+ const pixel=canvas.getContext('2d').getImageData(x,row,1,1).data
+ assert(pixel[0]===199&&pixel[1]===230&&pixel[2]===254)
+}
+checkMoon(0,0);checkMoon(.15,.04)
+innerWidth=380;innerHeight=770;checkMoon(.3,.06)
+for(let a of [-3.1,-1.6,0,1.6,3.1]){angle=a;look=-.13;paint()}
+`)
+console.log('PASS moon position, yaw, elevation, portrait and backward view')
+
+},
 forecast(){
 const {run}=createGame()
 run(`fresh(true);p.talk=true;startJumps()
