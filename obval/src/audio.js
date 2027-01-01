@@ -33,6 +33,9 @@ export const thunder = () => { noise(2.6, .55, 340, 46, .5, .5, 'lowpass'); nois
 export const boom = () => { noise(.75, .75, 1500, 55, .5, 0, 'lowpass'); noise(.35, .3, 3200, 500, .8); tone(74, .5, .6, 'sine', [1, 1.5]); play('collapse', .45, 1.35, .03); };
 export const ready = () => [392, 523, 784].forEach((f, i) => tone(f, .7, .12, 'triangle', [1, 2, 3], i * .07));
 export const mega = () => { noise(.7, .6, 300, 2600, .9); tone(55, .6, .6, 'sine', [1, 1.5, 2]); };
+export const frost = () => { noise(.9, .3, 5200, 1400, 2.2); [1320, 1760, 2349, 2960].forEach((f, i) => tone(f, .8, .05, 'sine', [1, 2.76], i * .05)); play('stone_tap_1', .4, 1.9, .1); };
+export const drill = () => { noise(.5, .4, 700, 2600, 3); tone(110, .45, .22, 'sawtooth', [1, 2.01, 3.02]); };
+export const meteor = () => { noise(1.1, .5, 2600, 180, .8); tone(190, 1, .16, 'sawtooth', [1, .5]); };
 export const smash = () => { noise(.55, .9, 420, 40, .5, 0, 'lowpass'); tone(48, .5, .8, 'sine', [1, 2]); play('stone_break_0', .9, .7); play('collapse', .6, .8, .05); };
 export const splash = () => noise(.4, .22, 1800, 500, .8);
 export const buy = () => tone(520, .16, .12, 'triangle', [1, 1.5]);

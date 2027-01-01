@@ -152,7 +152,17 @@ function settle(b, hp, lit, loose = []) {
   }
 }
 const gone = steps => steps.flatMap(s => s.fall || s.broke);
-export function shoot(b, target, at, tier, r, mega) {
+// Особливі снаряди за монети: мороз удвічі послаблює все довкола, свердло б'є наскрізь, метеор падає згори.
+export const SPEC = [null, { n: 'Мороз', k: 1, r: 1.15 }, { n: 'Свердло', k: 1.4, r: .1 }, { n: 'Метеор', k: 1.8, r: .3 }];
+export const SPEC_FROM = 3;
+export const specCost = (k, loc) => Math.round((25 + 14 * loc) * SPEC[k].k / 5) * 5;
+// деталі, які дістане снаряд: свердло по лінії вглиб, метеор стовпом згори вниз
+function line(b, at, k, target) {
+  const X = b.sup.box, r = SPEC[k].r, a = k === 2 ? 1 : 2, l = b.parts.map((_, i) => i).filter(i => b.hp[i] > 0 && [0, a].every(c => X[i].min[c] < at[c] + r && X[i].max[c] > at[c] - r)).sort((i, j) => k === 2 ? X[j].max[2] - X[i].max[2] : X[j].max[1] - X[i].max[1]);
+  return [target, ...l.filter(i => i !== target).slice(0, 11)];
+}
+export function trial(b, ...a) { return shoot({ ...b, hp: b.hp.slice(), auto: false }, ...a); }
+export function shoot(b, target, at, tier, r, mega, spec) {
   const res = { broken: [], hurt: [], fallen: [], rest: [], steps: [], booms: 0, points: 0 };
   b.shots++; b.top = Math.max(b.top, tier);
   if (target < 0 || b.hp[target] <= 0) return res;
@@ -160,8 +170,10 @@ export function shoot(b, target, at, tier, r, mega) {
   const d = i => { const p = P[i].p; return (p[0] - at[0]) ** 2 + (p[1] - at[1]) ** 2 + (p[2] - at[2]) ** 2; };
   const order = P.map((_, i) => i).filter(i => b.hp[i] > 0 && i !== target && d(i) < 1.7).sort((x, y) => d(x) - d(y));
   order.unshift(target);
-  for (let s = 0; s < Math.min(width, order.length); s++) {
-    const i = order[s], h = hit(b.hp[i], b.max[i], parcel(tier, power, s, r[1]), P[i].k);
+  if (spec === 1) { const X = b.sup.box, R1 = SPEC[1].r; res.froze = order.concat(P.map((_, i) => i).filter(i => b.hp[i] > 0 && !order.includes(i))).filter(i => { let s = 0; for (let a = 0; a < 3; a++) s += Math.max(0, X[i].min[a] - at[a], at[a] - X[i].max[a]) ** 2; return s < R1 * R1; }); for (const i of res.froze) b.hp[i] = Math.ceil(b.hp[i] / 2); }
+  const list = spec > 1 ? line(b, at, spec, target) : order, all = spec > 1 ? Math.max(power, Math.round(resistance(4, b.scale) * 1.05)) : 0;
+  for (let s = 0; s < (all ? list.length : Math.min(width, list.length)); s++) {
+    const i = list[s], h = hit(b.hp[i], b.max[i], all || parcel(tier, power, s, r[1]), P[i].k);
     b.hp[i] = h.hp;
     if (h.points) { res.broken.push([i, h.style]); res.points += h.points; b.left--; b.broke++; }
     else res.hurt.push([i, h.stage]);
