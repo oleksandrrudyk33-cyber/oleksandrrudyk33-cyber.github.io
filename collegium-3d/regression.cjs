@@ -7,7 +7,7 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
  const el={},buttons=[],noop=()=>{}
  function node(tag){
  const a=tag==='canvas'?createCanvas(320,180):{}
- return Object.assign(a,{style:{setProperty:noop},addEventListener:noop,classList:{toggle:noop,add:noop,remove:noop},removeAttribute:noop,setAttribute:noop,append(b){buttons.push(b);b.parentElement=a},querySelectorAll:()=>buttons,querySelector:noop,insertBefore:noop,insertAdjacentHTML:noop,setPointerCapture:noop,scrollIntoView:noop,focus:noop,click:()=>a.onclick()})
+ return Object.assign(a,{style:{setProperty:noop},addEventListener:(k,fn)=>a[k]=fn,classList:{toggle:noop,add:noop,remove:noop},removeAttribute:noop,setAttribute:noop,append(b){buttons.push(b);b.parentElement=a},querySelectorAll:()=>buttons,querySelector:noop,insertBefore:noop,insertAdjacentHTML:noop,setPointerCapture:noop,scrollIntoView:noop,focus:noop,click:()=>a.onclick()})
  }
  const document={body:node(),getElementById:id=>el[id]??=node(['scene','fx','world'].includes(id)?'canvas':''),createElement:node,addEventListener:noop}
  const panel=document.getElementById('panel');Object.defineProperty(panel,'innerHTML',{set(v){buttons.length=0;this.html=v}})
@@ -136,7 +136,7 @@ run(`function trial(){
  if(rangeCue(enemies[0]).includes("Стріляй!"))combat('hit')
  advance(1)
  }
- console.log(n,p.windBest,p.coins);assert(!training&&p.windBest&&p.coins===35)
+ assert(!training&&p.windBest&&p.coins===35)
 }
 trial()`)
 click('Повторити');run('trial();assert(unpack(bundle(p)).windBest)')
@@ -235,6 +235,111 @@ for(let i=0;i<3;i++){
  assert.equal(g.run('readSlot(slot).state.end'),i)
 }
 console.log('PASS simulated objectives, 13 chapter saves, reload and three endings')
+},
+star(){
+const game=createGame,h=game()
+h.run('fresh(true);p.i=1;enter();p.talk=true;p.orbit=[0,0,0];skyMenu()');h.click('Забрати');h.click('Одягти')
+h.run(`assert(p.charm==='star'&&unpack(bundle(p)).charm==='star')
+const [first,second]=enemies,block=crates[0];crates=[block];sites=[];p.x=0;p.z=4
+Object.assign(first,{x:1,z:4,hp:80,max:80})
+Object.assign(second,{x:0,z:2,hp:80,max:80})
+block.x=0;block.z=3
+combat('dodge',[0,1]);assert(starTrap);paint();stepStar(.25);assert(first.hp===59&&second.hp===80);paint()
+stepStar(.25);assert(first.hp===59);stepStar(.2);assert(!starTrap);plantStar();assert(!starTrap);stepStar(6);plantStar();assert(starTrap);stepStar(3);assert(!starTrap)
+`)
+console.log('PASS star unlock, export, cover, damage, cooldown, expiry')
+},
+reflex(){
+const {run}=createGame()
+run(`fresh(false);p.talk=true;p.x=0;p.z=3;inv=guard=0;crates=[];
+const a=enemies[0];Object.assign(a,{x:0,z:2,wind:.32,total:.94,mark:{x:0,z:3}});
+assert(reactionScale()===1);settings.reflex=1;assert(reactionScale()===.65);settings.reflex=2;paint();assert($('danger').textContent.startsWith('◷'));assert(reactionScale()===.4)
+guard=.55;assert(reactionScale()===1);guard=0;a.wind=0
+const arrow={x:1,z:1,vx:0,vz:5,t:3};bolts=[arrow];assert(reactionScale()===1);arrow.x=0;assert(reactionScale()===.4)
+crates=[{x:0,z:2}];assert(reactionScale()===1);bolts=[]
+a.lastShadow=true;a.marks=[{x:0,z:3,t:.3,r:1.6}];assert(reactionScale()===.4);inv=.7;assert(reactionScale()===1)
+inv=0;a.lastShadow=false;a.pulse={x:0,z:2,wait:.1,r:0};assert(reactionScale()===.4);airborne=true;assert(reactionScale()===1)
+`)
+console.log('PASS reflex options, coverage, invulnerability, projectile, lightning and pulse')
+},
+gpu(){
+const assert=require('assert'),{run,el,sandbox}=createGame()
+let uploads=0
+const mock=new Proxy({isContextLost:()=>false,getShaderParameter:()=>true,getProgramParameter:()=>true,getUniformLocation:()=>1,checkFramebufferStatus:()=>1,FRAMEBUFFER_COMPLETE:1,bufferData:(key,data)=>{assert(data.length>1000&&data.every(Number.isFinite));uploads++}},{get:(o,key)=>o[key]??(()=>{})})
+el.world.getContext=()=>mock
+sandbox.location.search=''
+run('initRenderer();fresh(true);assert(gpu);p.talk=true;p.z=6;paint()')
+for(let i=0;i<3;i++){
+ el.world.webglcontextlost({preventDefault(){}})
+ run('assert(!gpu);paint();assert(!document.getElementById("scene").hidden);go("work");paint()')
+ sandbox.innerWidth=400+25*i;sandbox.innerHeight=580;run('paint();leave();paint()')
+ el.world.webglcontextrestored()
+ run('assert(gpu&&p.z===6);paint()')
+}
+assert(uploads>=6)
+sandbox.innerWidth=0;run('paint()')
+console.log('PASS simulated WebGL loss, software room, resize, restored mesh submissions')
+},
+ward(){
+const {run,click}=createGame()
+run('fresh(true);menu()');click('Оборона знаків');click('Увімкнути')
+run(`assert(p.wardMode&&unpack(bundle(p)).wardMode)
+p.talk=true;enemies.forEach(e=>e.hidden=true)
+const first=objective();p.x=first.x;p.z=first.z+1.43;advance(2);interact();assert(ward);advance(181);assert(!ward&&p.hp===88&&p.done.length===0)
+advance(70);interact();assert(ward);held.KeyS=true;advance(47);held={};assert(!ward)
+halt();p.x=first.x;p.z=first.z+1.43;advance(1);interact();advance(140);swing=.25;paint();assert(near===first&&$("use").hidden&&!$("jump").disabled)
+navigator.getGamepads=()=>[{index:0,mapping:"standard",axes:[0,0,0,0],buttons:Array.from({length:17},(_,i)=>({pressed:i===0}))}]
+sampleController(1/90);assert(airborne&&!swing);advance(140)
+assert(!ward&&p.done.length===1&&p.coins===18&&p.hp===88)
+finishSite(first,true);assert(p.coins===18);menu()`)
+click('Оборона знаків');click('Повернути звичайний')
+run('assert(!p.wardMode);near=objective();interact();assert(p.coins===21&&p.done.length===2)')
+console.log('PASS opt in, miss, leave circle, jump, one reward, opt out')
+},
+walk(){
+const game=createGame,h=game(),{run,click,buttons}=h
+run(`fresh(true)
+function walkScene(){
+ const chapter=p.i
+ let prev=null,stuck=0,waypoint
+ for(let step=0;step<2100&&!paused&&chapter===p.i;step++){
+  const target=!p.talk?npc:objective()||find()||gate
+  if(near===target&&!target.max&&!airborne&&(p.i!==10||p.mp>=30||target===gate||target===npc)){
+   interact();if(paused||chapter!==p.i)break
+  }
+  let e=find()
+  if(p.talk){
+   if(p.hp<39&&p.pots)combat('heal')
+   const alert=combatWarnings()[0],mark=imminentLightning()
+   if(mark?.t<.23)combat('dodge')
+   else if(alert?.eta<.32&&guardCD<=0)combat('guard')
+   if(e&&dist(p,e)<2.42&&!(e.boss&&objective()))combat('hit')
+   else if(e&&dist(p,e)<12&&!(e.boss&&objective())&&p.mp>= (p.i===10&&objective()?60:26)&&spell<=0)combat('cast')
+  }
+  if(prev!==target||step%5===0||!waypoint||dist(p,waypoint)<.29){
+   const path=findPath(target)
+   waypoint=path.find(q=>dist(q,p)>.29)||target;prev=target
+  }
+  const u=waypoint.x-p.x,v=waypoint.z-p.z,d=Math.max(.1,Math.hypot(u,v))
+  joy=[(u*cos(angle)-v*sin(angle))/d,(u*sin(angle)+v*cos(angle))/d]
+  let before={x:p.x,z:p.z}
+  advance(6)
+  stuck=dist(before,p)<.021?stuck+1:0
+  if(stuck>12&&p.talk&&crates.some(c=>!c.hidden&&dist(c,p)<2.1))combat('hit')
+  if(stuck>90||step===2099)throw Error(JSON.stringify({chapter,step,x:p.x,z:p.z,g:[target.name,target.x,target.z],h:p.hp,m:p.mp,d:p.done,waypoint,e:e&&[e.x,e.z,e.hp],near:near?.name}))
+ }
+ joy=[0,0]
+ return [p.i,p.hp,p.pots,p.coins,Math.round(ticks)]
+}`)
+for(let r=0;r<60;r++){
+ const state=run('walkScene()')
+ if(!run('paused'))continue
+ const row=buttons.find(b=>/^(Верба|У дорогу|Віддати книгу|Продовжити без|Вимовити ім|Підвестися|Повернутися до бою)/.test(b.textContent))
+ if(!row)throw Error(buttons.map(b=>b.textContent))
+ row.onclick()
+ if(run('p.end===0')){console.log('PASS full campaign by movement');return}
+}
+throw Error('Did not finish')
 },
 }
 const names=process.argv.length>2?process.argv.slice(2):Object.keys(suites)
