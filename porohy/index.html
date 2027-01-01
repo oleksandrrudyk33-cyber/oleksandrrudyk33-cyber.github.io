@@ -93,15 +93,16 @@ em{font-style:normal;font-weight:800;color:var(--gold);white-space:nowrap}
 .panel .body{flex:1;overflow-y:auto;padding:0 20px 12px;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .panel footer{padding:10px 20px 18px}.panel footer button{width:100%}
 .panel ul,#overTasks{list-style:none;margin:0;padding:0}
-#ups li{display:grid;grid-template-columns:1fr 104px;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,248,234,.14)}#ups b{display:block;font-weight:800;font-size:19px;line-height:1.15}#ups span{display:block;color:var(--dim);font-size:16px;line-height:1.25}
+#ups li,#hels li{display:grid;grid-template-columns:1fr 104px;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,248,234,.14)}#ups b,#hels b{display:block;font-weight:800;font-size:19px;line-height:1.15}#ups span,#hels span{display:block;color:var(--dim);font-size:16px;line-height:1.25}
 #ups i{display:flex;gap:5px;margin-top:6px}#ups u{width:24px;height:6px;border-radius:3px;background:rgba(255,248,234,.2)}#ups u.on{background:var(--gold)}
-#ups button{width:104px;min-height:48px;padding:10px 12px;font-size:18px}#ups button em,#looks em{color:inherit}button:disabled{background:rgba(255,248,234,.12);box-shadow:none;color:var(--dim);cursor:default}#ups .full{background:none;color:var(--gold)}
+#ups button,#hels button{width:104px;min-height:48px;padding:10px 12px;font-size:18px}#ups button em,#hels button em,#looks em{color:inherit}button:disabled{background:rgba(255,248,234,.12);box-shadow:none;color:var(--dim);cursor:default}#ups .full,#hels .full{background:none;color:var(--gold)}
 .panel h3{font:800 20px/1.2 "Alegreya Sans",system-ui,sans-serif;margin:16px 0 8px}
 #looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#looks button{padding:10px 6px;background:rgba(255,248,234,.1);box-shadow:none;font-size:15px;min-height:96px}#looks button.on{outline:3px solid var(--gold);outline-offset:-3px}
 #looks i{display:block;width:44px;height:26px;border:4px solid;margin:0 auto 7px;border-radius:2px}#looks span{display:block;line-height:1.1}#looks small{font-size:14px;color:var(--dim)}#looks em{font-size:15px}
 #taskList li,#overTasks li{position:relative;display:grid;grid-template-columns:1fr auto;gap:0 12px;text-align:left;padding:10px 0 13px}#taskList b,#overTasks b{font-weight:700;line-height:1.2}#taskList span,#overTasks span{grid-column:1;color:var(--dim);font-size:15px}#taskList em,#overTasks em{grid-column:2;grid-row:1/3;align-self:center;font-size:18px}
 #taskList i,#overTasks i{position:absolute;left:0;right:0;bottom:4px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--gold) calc(var(--k)*100%),rgba(255,248,234,.17) 0)}li.done b,li.done span{color:var(--gold)!important}
 #overTasks{max-width:400px;margin:12px auto 0;font-size:17px}
+#hels .full{padding:10px 0}#findList li{padding:9px 0;border-bottom:1px solid rgba(255,248,234,.14);color:var(--dim)}#findList b{display:block;font-weight:800;line-height:1.2}#findList span{display:block;font-size:16px;line-height:1.3}#findList .on b{color:var(--gold)}#findList .on span{color:var(--ink)}
 #taskSum{color:var(--dim);margin-bottom:6px}
 #hint{position:absolute;left:24px;right:24px;bottom:31%;text-align:center;font-size:22px;font-weight:800;opacity:0;transition:opacity .4s}#hint.on{opacity:1}
 /* кінець і пауза */
@@ -168,11 +169,11 @@ body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba
 <div id="pause" class="veil" hidden>
   <div><h2>Пауза</h2><p>Чайка чекає на плесі.</p><p id="fps"></p><div class="row"><button id="resume" type="button">Пливемо далі</button><button id="restart" class="alt" type="button">Спочатку</button><button class="alt toTasks" type="button">Накази</button><button id="gfx" class="alt" type="button">Графіка</button><button id="home" class="alt" type="button">На початок</button></div></div>
 </div>
-<section id="yard" class="panel" hidden aria-label="Верф"><header><h2>Верф</h2><span class="bank"></span></header><div class="body"><ul id="ups"></ul><h3>Барви човна</h3><div id="looks"></div></div><footer><button class="back" type="button">Назад</button></footer></section>
-<section id="tasks" class="panel" hidden aria-label="Накази кошового"><header><h2>Накази кошового</h2><span class="bank"></span></header><div class="body"><p id="taskSum"></p><ul id="taskList"></ul></div><footer><button class="back" type="button">Назад</button></footer></section>
+<section id="yard" class="panel" hidden aria-label="Верф"><header><h2>Верф</h2><span class="bank"></span></header><div class="body"><ul id="ups"></ul><h3>Стерновий</h3><ul id="hels"></ul><h3>Барви човна</h3><div id="looks"></div></div><footer><button class="back" type="button">Назад</button></footer></section>
+<section id="tasks" class="panel" hidden aria-label="Накази кошового"><header><h2>Накази кошового</h2><span class="bank"></span></header><div class="body"><p id="taskSum"></p><ul id="taskList"></ul><h3 id="findSum"></h3><ul id="findList"></ul></div><footer><button class="back" type="button">Назад</button></footer></section>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
 <script src="three.min.js"></script>
-<script src="game.js?v=8"></script>
+<script src="game.js?v=9"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
