@@ -1804,7 +1804,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=140;
+const gameVersion=141;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2400,8 +2400,11 @@ function validCamp(c){
 }
 function recordCamp(){
  if(memoryTrip||training)return;
- delete p.camp;
- if(!p.talk||p.hp<=0||p.end!=null||airborne||altitude>0||targets().length||bolts.some(b=>!b.ally))return;
+ if(!p.talk||p.hp<=0||p.end!=null||targets().length){
+  delete p.camp;return
+ }
+ if(!validCamp(p.camp)||p.camp[0]!==p.i||p.camp[1]!==+!!p.below)delete p.camp;
+ if(airborne||altitude>0||bolts.some(b=>!b.ally))return;
  const [x,z,r,yaw]=room?returnPoint:[p.x,p.z,p.rot,angle];
  if(!p.below&&p.i===9&&Math.abs(x)>4.75)return;
  const wrap=a=>Math.atan2(sin(a),cos(a));
@@ -4640,6 +4643,7 @@ function leap(){
  }
  blockHeldPlunge=(wardJump()||(p.below||training?.duel)&&targets().some(e=>e.pulse&&!e.pulse.passed))&&(pressHit||controller.hit||!!held.KeyJ);
  edgeGrace=0;pendingDodge=null;
+ if(!airborne&&!altitude)recordCamp();
  if(training?.course)training.jumps++;
  airborne=true;rise=altitude===0&&crates.some(c=>!c.hidden&&dist(p,c)<4.4)?8.45:7.45;queued=jumpBuffer=0;
 }
@@ -5386,7 +5390,7 @@ function milestones(){
 }
 function pausePanel(){
  modal(p.below?'Підземелля · Дві чаші':chapters[p.i][0],
-  'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br><span class="prefs">Подорож '+slot+' збережено. '+(p.camp?'Збережено місце й напрямок огляду.'+(room?' Повернешся надвір.':''):'Повернешся до входу. Після зачистки можна зберігати місце на землі.')+'</span>',
+  'День '+chapters[p.i][5]+' · '+(p.house||'Вступ до Колегії')+'<br>Склади '+p.sy+'/7 · трави '+p.herbs+' · досвід '+p.xp+'/60<br><span class="prefs">Подорож '+slot+' збережено. '+(p.camp?(airborne||altitude>0?'Повернешся до останнього безпечного місця на землі.':'Збережено місце й напрямок огляду.')+(room?' Повернешся надвір.':''):'Повернешся до входу. Після зачистки можна зберігати місце на землі.')+'</span>',
   [['Продовжити',resume],['Здобутки подорожі',milestones],['Оборона знаків · '+(p.wardMode?'увімкнена':'вимкнена'),wardPanel],...(p.below?[['Повернутися на поверхню',()=>changeDepth(false)]]:[]),...(p.plus?[['Літопис · '+endingsKnown(p).length+'/3',()=>chronicle(p,pausePanel)]]:[]),...screenAction(pausePanel),['Керування',()=>help(false)],['Налаштування',()=>configure(false)],['Зберегти копію · зараз №'+slot,saveCopy],['Завантажити файл подорожі',()=>downloadSave(p,resume)],['До титульного екрана',start]])
 }
 function move(dt){
@@ -6472,6 +6476,10 @@ window.addEventListener?.('resize',()=>{
  releaseInputs();
  if(paused)paint()
 });
+function saveOnExit(){
+ if(!paused&&!training&&!memoryTrip&&p.hp>0&&!$('ui').hidden)save()
+}
+window.addEventListener?.('pagehide',saveOnExit);
 onkeyup=e=>delete held[e.code];onblur=()=>{controller.muted=true;releaseInputs();menu()};
 function freezeBeat(hidden){
  const s=rhythm;
