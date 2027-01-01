@@ -21,6 +21,19 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+falcon(){
+const {run,click}=createGame()
+run(`fresh(true);p.talk=true;beginFalcon();assert(!training);p.lessons=[2];const startCoins=p.coins,startPlanks=p.wood; journal()`)
+click('Сокіл над двором');click('На поміст')
+run('assert(training.falcon&&support());leap();advance(2);combat("hit");advance(90);assert(!training&&!p.falcon&&p.coins===startCoins&&p.wood===startPlanks)')
+for(let i=0;i<2;i++){
+ click('Повторити')
+ run(`leap();advance(33);paint();assert(canDiveHigh());combat("hit");advance(90);assert(!training&&p.falcon&&p.coins===startCoins+25&&p.wood===startPlanks);assert(unpack(bundle(p)).falcon)`)
+}
+click('Повторити');run('menu()');click('Завершити спробу');run('assert(!training&&p.falcon)')
+console.log('PASS two-dummy dive, early impact, single payout, exit and saved mastery')
+
+},
 highDive(){
 const {run}=createGame()
 run(`fresh(true);p.talk=true;
