@@ -164,7 +164,7 @@ export function shoot(b, target, at, tier, r, mega) {
     res.steps = settle(b, b.hp, res.broken.map(x => x[0]).filter(i => P[i].boom)); res.fallen = gone(res.steps); res.booms = res.steps.filter(s => !s.fall).length;
     b.chain = Math.max(b.chain, res.fallen.length); b.booms = Math.max(b.booms, res.booms);
     for (const i of res.fallen) { res.points += PTS[P[i].k]; b.left--; b.fell++; }
-    if (b.auto && b.left && b.left <= b.parts.length * CRUMBS) b.hp.forEach((h, i) => { if (h > 0) { b.hp[i] = 0; b.left--; res.rest.push(i); res.points += PTS[P[i].k]; } });
+    if (b.auto && b.left && b.left <= b.parts.length * (b.crumbs || CRUMBS)) b.hp.forEach((h, i) => { if (h > 0) { b.hp[i] = 0; b.left--; res.rest.push(i); res.points += PTS[P[i].k]; } });
   }
   return res;
 }

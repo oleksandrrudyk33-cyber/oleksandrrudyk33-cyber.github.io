@@ -79,11 +79,18 @@ function mountains(L, seed) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b, 3)); g.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); g.setAttribute('aM', new T.Float32BufferAttribute(new Float32Array(b.length), 3)); g.computeVertexNormals(); return g;
 }
 /* ---------- небо ---------- */
-const NOISE_GLSL = `float h21(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + 1.), f.x), f.y); }`;
+// шум беремо з готової картинки: на телефоні одна вибірка дешевша за чотири обчислення
+const NZ = { value: null };
+function noiseTex() {
+  const N = 16, S = 128, R = rng(41), g = Float32Array.from({ length: N * N }, () => R()), px = new Uint8Array(S * S * 4), s = v => v * v * (3 - 2 * v);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * N, v = y / S * N, i = Math.floor(u), j = Math.floor(v), a = s(u - i), b = s(v - j), q = (m, n) => g[(n % N) * N + m % N]; px.fill(Math.round(lerp(lerp(q(i, j), q(i + 1, j), a), lerp(q(i, j + 1), q(i + 1, j + 1), a), b) * 255), (y * S + x) * 4, (y * S + x) * 4 + 4); }
+  const t = new T.DataTexture(px, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+const NOISE_GLSL = `uniform sampler2D uNz; float h21(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float vn(vec2 p){ return texture2D(uNz, p * .0625).r; }`;
 function sky(L) {
   return new T.ShaderMaterial({
-    side: T.BackSide, depthWrite: false, fog: false, uniforms: { uTime: U.uTime, a: { value: C(L.top) }, b: { value: C(L.hor) }, g: { value: C(L.glow) }, d: { value: new T.Vector3(...L.gd).normalize() }, cl: { value: L.cloud }, st: { value: L.star || 0 }, au: { value: L.aurora || 0 }, fl: U.uFlash, lit: { value: C(L.sc) }, dk: { value: L.storm ? .45 : 1 } },
+    side: T.BackSide, depthWrite: false, fog: false, uniforms: { uNz: NZ, uTime: U.uTime, a: { value: C(L.top) }, b: { value: C(L.hor) }, g: { value: C(L.glow) }, d: { value: new T.Vector3(...L.gd).normalize() }, cl: { value: L.cloud }, st: { value: L.star || 0 }, au: { value: L.aurora || 0 }, fl: U.uFlash, lit: { value: C(L.sc) }, dk: { value: L.storm ? .45 : 1 } },
     vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w * .99999; }',
     fragmentShader: `varying vec3 v; uniform vec3 a, b, g, d, lit; uniform float cl, st, au, uTime, fl, dk; ${NOISE_GLSL}
 void main(){ vec3 r = normalize(v); float y = max(r.y, 0.); vec3 c = mix(b, a, pow(smoothstep(-.02, .25, y), .8));
@@ -155,14 +162,14 @@ function weather(L) {
 }
 function waterfall(L) {
   const g = new T.PlaneGeometry(1.7, 8, 1, 12), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setZ(i, y > 3 ? -(y - 3) * 1.2 : 0); }
-  const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: { uTime: U.uTime, w: { value: C(0x8fd4d0) } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 u; uniform float uTime; uniform vec3 w; ${NOISE_GLSL} void main(){ float n = vn(vec2(u.x * 9., u.y * 5. + uTime * 2.6)) * .6 + vn(vec2(u.x * 22., u.y * 9. + uTime * 4.)) * .4; vec3 c = mix(w, vec3(1.), smoothstep(.42, .72, n) + smoothstep(.16, 0., u.y)); float a = smoothstep(0., .1, u.x + (n - .5) * .1) * smoothstep(1., .9, u.x + (n - .5) * .1); gl_FragColor = vec4(c, a * .94);\n#include <colorspace_fragment>\n}` });
+  const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: { uNz: NZ, uTime: U.uTime, w: { value: C(0x8fd4d0) } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 u; uniform float uTime; uniform vec3 w; ${NOISE_GLSL} void main(){ float n = vn(vec2(u.x * 9., u.y * 5. + uTime * 2.6)) * .6 + vn(vec2(u.x * 22., u.y * 9. + uTime * 4.)) * .4; vec3 c = mix(w, vec3(1.), smoothstep(.42, .72, n) + smoothstep(.16, 0., u.y)); float a = smoothstep(0., .1, u.x + (n - .5) * .1) * smoothstep(1., .9, u.x + (n - .5) * .1); gl_FragColor = vec4(c, a * .94);\n#include <colorspace_fragment>\n}` });
   return new T.Mesh(g, m);
 }
 
 U.uFlash = { value: 0 };
 export class World {
-  constructor(scene, density = 1) { this.scene = scene; this.density = density; this.wm = modelMaterial(true); this.tm = modelMaterial(false); this.root = null; this.flash = 0; this.next = 4; }
-  dispose() { if (!this.root) return; this.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== this.wm && o.material !== this.tm) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); this.root = null; }
+  constructor(scene, density = 1) { this.scene = scene; this.density = density; NZ.value ||= noiseTex(); this.wm = modelMaterial(true); this.tm = modelMaterial(false); this.fm = modelMaterial(true, 0, true); this.gm = modelMaterial(false, 0, true); this.root = null; this.flash = 0; this.next = 4; }
+  dispose() { if (!this.root) return; this.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && ![this.wm, this.tm, this.fm, this.gm].includes(o.material)) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); this.root = null; }
   build(i) {
     if (this.root && this.i === i) return; // той самий краєвид не перебудовуємо
     this.dispose(); const L = this.L = LOOK[i], seed = i * 13.7 + 2, H = this.H = heightFn(L, seed), R = rng(i * 97 + 11), root = this.root = new T.Group(); this.scene.add(root); this.i = i;
@@ -172,14 +179,15 @@ export class World {
     this.hemi = new T.HemisphereLight(L.sky, L.gr, L.hi); root.add(this.hemi); this.si = L.si; this.hiI = L.hi;
     U.uSkyT.value.set(L.top); U.uSkyH.value.set(L.hor); U.uGrd.value.set(L.gr); U.uSunC.value.set(L.sc).multiplyScalar(L.si * .5); U.uGlow.value = L.night ? .7 : .25; U.uWind.value = L.storm ? 2.4 : 1; U.uFlash.value = 0;
     const add = (g, m, sh = 1, cast = 0) => { const q = new T.Mesh(g, m); q.receiveShadow = !!sh; q.castShadow = !!cast; root.add(q); return q; };
-    const sk = add(new T.SphereGeometry(140, 24, 16), sky(L), 0); sk.renderOrder = -2; sk.frustumCulled = false; this.sky = sk;
-    add(terrain(L, H, i + 1), this.tm); add(mountains(L, seed), this.tm, 0);
-    if (L.water) { const w = water(L); w.uniforms.uTime = U.uTime; const q = add(new T.PlaneGeometry(130, 90).rotateX(-Math.PI / 2), w, 0); q.position.set(0, L.wy, -26); }
+    const sk = add(new T.SphereGeometry(140, 24, 16), sky(L), 0); sk.renderOrder = 2; // небо малюємо останнім: лише там, де його видно
+     sk.frustumCulled = false; this.sky = sk;
+    add(terrain(L, H, i + 1), this.gm); add(mountains(L, seed), this.gm, 0).renderOrder = 1;
+    if (L.water) { const w = water(L); w.uniforms.uTime = U.uTime; w.uniforms.uNz = NZ; const q = add(new T.PlaneGeometry(130, 90).rotateX(-Math.PI / 2), w, 0); q.position.set(0, L.wy, -26); q.renderOrder = 1; }
     if (L.fall) { const w = waterfall(L), hx = 2.35; w.position.set(3.1, 1.6, -7.4); w.scale.set(1.15, .92, 1); root.add(w); }
     // рослини
     const D = new T.Object3D(), col = new T.Color(), o = { seed: i + 3, snowy: L.flora.snowy, leaf: L.leaf, tuft: C(L.g2).multiplyScalar(.95).getHex(), rock: L.r2 };
     for (const [k, n0] of Object.entries(L.flora)) {
-      if (!GEOS[k] || !n0) continue; const big = BIG[k], n = Math.round(n0 * (big ? 1 : this.density)); const m = new T.InstancedMesh(GEOS[k](o), this.wm, n); let c = 0, tries = 0; const [s0, s1] = SIZE[k];
+      if (!GEOS[k] || !n0) continue; const big = BIG[k], n = Math.round(n0 * (big ? 1 : this.density)); const m = new T.InstancedMesh(GEOS[k](o), k === 'crys' ? this.wm : this.fm, n); let c = 0, tries = 0; const [s0, s1] = SIZE[k];
       while (c < n && tries++ < n * 40) {
         const near = !big && R() < .5, x = near ? (R() - .5) * 9 : (R() - .5) * (big ? 30 : 16), z = near ? (R() < .3 ? 5.2 + R() * 2.6 : -6 + R() * 8) : (big ? -26 + R() * 27.5 : -11 + R() * 13);
         const y = H(x, z), sl = Math.abs(H(x + .25, z) - H(x - .25, z)) + Math.abs(H(x, z + .25) - H(x, z - .25)); if (sl > (k === 'rock' ? .9 : .42) || y < L.wy + .15 || y < -1.6) continue;
@@ -187,14 +195,16 @@ export class World {
         const sc = (s0 + R() * (s1 - s0)) * (big && k !== 'rock' && z < -12 ? 1.35 : 1); D.position.set(x, y - .03, z); D.rotation.set(0, R() * TAU, 0); D.scale.set(sc, sc * (.9 + R() * .25), sc); D.updateMatrix(); m.setMatrixAt(c, D.matrix);
         if (k === 'flower') col.set(L.fl[R() * L.fl.length | 0]); else col.setScalar(.86 + R() * .28); m.setColorAt(c, col); c++;
       }
-      m.count = c; m.castShadow = !!big; m.receiveShadow = true; m.frustumCulled = false; root.add(m);
+      m.count = c; m.userData.n = big ? 0 : c; m.castShadow = !!big; m.receiveShadow = true; m.frustumCulled = false; root.add(m);
     }
     // передній план: каміння й кущі обабіч метальника
     const b = new Builder(i + 70); for (let j = 0; j < 7; j++) { const s = j % 2 ? 1 : -1, x = s * (1.35 + (j >> 1) * .28 + R() * .2), z = LZ - .9 + (j >> 1) * .5; b.rock([x, H(x, z) + .08, z], [.4 + R() * .3, .3 + R() * .3, .4 + R() * .3], L.r2, { r: [0, R() * 6, 0] }); } add(b.geo(), this.tm, 1, 1);
     if (L.clouds) { const m = new T.InstancedMesh(GEOS.puff(o), this.wm, 90); for (let j = 0; j < 90; j++) { const f = j / 90, z = 3.4 - f * 44, w = 5 + f * 34; D.position.set((R() - .5) * 2 * w, -4.2 - R() * 1.2 + (j < 14 ? .8 : 0), j < 14 ? 3.4 + (R() - .5) : z); const s = 1 + f * 2.4 + R() * .6; D.scale.set(s * 1.3, s, s); D.rotation.set(0, R() * 6, 0); D.updateMatrix(); m.setMatrixAt(j, D.matrix); } m.frustumCulled = false; root.add(m); }
-    this.fly = weather(L); root.add(this.fly);
+    this.fly = weather(L); root.add(this.fly); this.fly.userData.n = this.fly.geometry.instanceCount; this.detail(this.lod);
     this.next = 3;
   }
+  // k: скільки дрібної трави й снігу лишати на слабкому пристрої
+  detail(k = 1) { this.lod = k; if (!this.root) return; for (const m of this.root.children) if (m.isInstancedMesh && m.userData.n) m.count = Math.round(m.userData.n * k); this.fly.geometry.instanceCount = Math.round(this.fly.userData.n * k); }
   // висота, на якій лежать уламки
   ground(x, z) { return Math.abs(x) < PLATE.x - .1 && z > PLATE.z0 && z < 1.3 ? Math.max(0, this.H(x, z)) : this.H(x, z); }
   update(dt) {
