@@ -42,7 +42,7 @@ const EXT = (() => {
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
-      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.cm = Math.max(0, Math.min(10, Math.round(+s.cm || 0)));
@@ -464,7 +464,7 @@ const EXT = (() => {
       '<button class="btn ib" data-a="farch">' + icT('target') + 'Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
       '<button class="btn ib" data-a="fanvil">' + icT('anvil') + 'Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
       '<button class="btn ib" data-a="fcm">' + icT('swords') + 'Дружинник-супутник' + ((P.rk | 0) >= 5 ? ' <small>(рів. ' + (x.cm | 0) + ')</small>' : ' <small>(з чину Дружинник)</small>') + '</button>' +
-      '<button class="btn ib" data-a="fhunt">' + icT('bow') + 'Полювання в лісі <small>(' + triesLeft('hunt', 3) + '/3)</small></button>' +
+      '<button class="btn ib" data-a="fhunt">' + icT('bow') + 'Полювання <small>(рекорд ' + (x.hb | 0) + ', ' + triesLeft('hunt', 3) + '/3)</small></button>' +
       '<button class="btn ib" data-a="ffort">' + icT('rune') + 'Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
   }
   function frame(title, body) { openModal('<div class="invhead"><h2>' + title + '</h2><div class="gold" title="Золото"><b>' + fmt(P.gold) + '</b></div><button class="x" data-a="camp">✕</button></div>' + body, 'invbox'); ui.inv = true; ui.panel = 'fun'; }
@@ -511,18 +511,89 @@ const EXT = (() => {
     if (day === 6 || day === 3) { const it = genItem(ms, { min: day === 6 ? 3 : 2, boost: day === 6 ? 1.5 : .8 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' і ' + it.name; } else P.gold += sellPrice(it); }
     snd('perk'); save(); toast('Щоденна нагорода: <b>' + tx + '</b>', 'big'); showDaily();
   }
+  /* --- полювання: тридцять секунд на галявині --- */
+  const GAMEK = {   // t: секунд на перехід галявини, p: очки, hp: влучань, w: вага появи
+    hare: { n: 'заєць', m: 'зайці', t: 2.9, p: 3, hp: 1, w: 30 }, duck: { n: 'качка', m: 'качки', t: 3.4, p: 4, hp: 1, w: 22 }, deer: { n: 'олень', m: 'олені', t: 3.9, p: 6, hp: 1, w: 26 },
+    boar: { n: 'вепр', m: 'вепри', t: 4.4, p: 9, hp: 2, w: 15 }, bear: { n: 'ведмідь', m: 'ведмеді', t: 6.5, p: 16, hp: 3, w: 5 }, white: { n: 'білий олень', m: 'білі олені', t: 4.6, p: -12, hp: 1, w: 7 }
+  };
+  const HBIO = ['forest', 'autumn', 'meadow', 'winter'];
+  let hunt = null;
+  const huntPt = () => 1.8 + .55 * pdn();
   function showHunt(res) {
-    ensure(); const left = triesLeft('hunt', 3), ms = pdn(), c1 = 20 + 6 * ms, c2 = 50 + 14 * ms;
-    const b = (id, t, c) => '<button class="btn' + (id === 'h2' ? ' big' : '') + '" data-a="hunt" data-k="' + id + '"' + (left < 1 || P.gold < c ? ' disabled' : '') + '>' + t + ' (' + fmt(c) + ' з.)</button>';
-    frame('Полювання в лісі', '<p class="flavor">Мисливці йдуть до лісу. Чим більше спорядження візьмеш, тим багатшою буде здобич.</p>' + (res ? '<p class="gold">' + res + '</p>' : '') + '<div class="btns">' + b('h1', 'Рогатина і пастки', c1) + b('h2', 'Повний виїзд із псами', c2) + '</div><p class="hint">Спроб на сьогодні: ' + left + ' з 3. Невдача можлива.</p>');
+    endHunt(); const x = ensure(), left = triesLeft('hunt', 3), ms = pdn(), c1 = 20 + 6 * ms, c2 = 50 + 14 * ms;
+    const b = (id, t, d, c) => '<button class="btn' + (id === 'h2' ? ' big' : '') + '" data-a="hunt" data-k="' + id + '"' + (left < 1 || P.gold < c ? ' disabled' : '') + '>' + t + ' · ' + fmt(c) + ' з.<br><small>' + d + '</small></button>';
+    frame('Полювання', (res || '<p class="flavor">Торкнися місця, куди полетить стріла. Звір біжить, тож цілься трохи поперед нього.</p>') + '<div class="btns">' + b('h1', 'Сам із луком', '30 секунд, 12 стріл', c1) + b('h2', 'Виїзд із псами', '40 секунд, 18 стріл, пси женуть більше звіра', c2) + '</div><p class="hint">Вепр і ведмідь падають не з першої стріли. Білого оленя не чіпай: він священний.</p><p class="hint">Спроб на сьогодні: ' + left + ' з 3. Рекорд: ' + (x.hb | 0) + '. Від 30 очок дають річ, від 55 рідкісну.</p>');
   }
+  function endHunt() { if (hunt) { hunt.over = 1; hunt = null; } ui.hunt = 0; }
   function doHunt(k) {
-    ensure(); if (triesLeft('hunt', 3) < 1) return; const ms = pdn(), full = k === 'h2', c = full ? 50 + 14 * ms : 20 + 6 * ms; if (P.gold < c) return;
-    P.gold -= c; ensure().tries.hunt++; qEv('hunt'); const x = Math.random(); let tx;
-    if (x < (full ? .12 : .3)) tx = 'Лише старий слід: жодної здобичі.';
-    else if (x < (full ? .6 : .85)) { const g = Math.round(c * rnd(1.5, 2.4)); P.gold += g; tx = 'Здобуто шкури й м\'ясо: +' + fmt(g) + ' з.'; }
-    else { const it = genItem(ms, { min: full ? 2 : 1, boost: full ? 1.1 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx = 'У барлозі знайшли: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx = 'Здобич продано.'; } }
-    snd('coin'); save(); showHunt(tx);
+    const x = ensure(); if (triesLeft('hunt', 3) < 1) return; const ms = pdn(), full = k === 'h2', c = full ? 50 + 14 * ms : 20 + 6 * ms; if (P.gold < c) return;
+    P.gold -= c; x.tries.hunt++; qEv('hunt'); save();
+    const h = hunt = { full, T: full ? 40 : 30, left: full ? 40 : 30, ar: full ? 18 : 12, list: [], shots: [], got: {}, score: 0, next: .5, cd: 0, pops: [], bio: HBIO[dnum() % HBIO.length], over: 0, hits: 0, shot: 0 };
+    frame('Полювання', '<div class="huntw"><canvas id="huntCv"></canvas><div class="hunth"><span id="hT"></span><span id="hA"></span><span id="hS"></span></div></div><p class="hint" id="hMsg">Торкнися місця, куди стріляти.</p>'); ui.hunt = 1;
+    const cv = $('huntCv'), rc = cv.getBoundingClientRect(), low = typeof G3 !== 'undefined' && G3 && P.q3 >= 2, q = low ? 1 : Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(200, Math.min(900, Math.round((rc.width || 420) * q))); cv.height = Math.round(cv.width * 1.02);
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); huntShoot((e.clientX - r.left) / (r.width || 1), (e.clientY - r.top) / (r.height || 1)); });
+    let last = performance.now(), bad = 0;
+    const loop = now => {
+      if (h.over || hunt !== h) return; if (!document.body.contains(cv)) { endHunt(); return; }
+      const dt = Math.min(.06, Math.max(.001, (now - last) / 1000)); last = now;
+      if (!document.hidden) { huntStep(h, dt); if (h.over) return; try { if (!bad && use3d() && G3.hunt) G3.hunt(cv, h.bio, h, dt); else huntDraw(cv, h); } catch (e) { bad = 1; console.warn(e); } }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function huntShoot(u, v) {
+    const h = hunt; if (!h || h.over || h.cd > 0 || h.ar < 1 || h.shots.length > 4) return; h.ar--; h.shot++; h.cd = .32; snd('swing');
+    let d = -5, bd = .22; for (const a of h.list) if (a.fall == null && a.u != null) { const q = Math.hypot(a.u - u, a.v - v); if (q < bd) { bd = q; d = a.d; } }
+    h.shots.push({ u, v, d, t: 0, T: .26 + (-d) * .012 });
+  }
+  function huntSpawn(h) {
+    const ks = Object.keys(GAMEK).filter(k => k !== 'bear' || h.full); let tw = 0; for (const k of ks) tw += GAMEK[k].w; let r = Math.random() * tw, k = ks[0]; for (const q of ks) { r -= GAMEK[q].w; if (r <= 0) { k = q; break; } }
+    const dir = Math.random() < .5 ? 1 : -1, lanes = [-.6, -2.6, -4.8, -7].filter(d => !h.list.some(a => a.d === d && a.dir !== dir && a.fall == null)), K = GAMEK[k];
+    h.list.push({ k, dir, x: -1.3 * dir, d: lanes.length ? pick(lanes) : -2.6, y: k === 'duck' ? rnd(2.2, 3.6) : 0, v: 2.6 / K.t * rnd(.88, 1.12), hp: K.hp, ph: Math.random() * 3, mv: 1, stop: (k === 'deer' || k === 'white') && Math.random() < .55 ? rnd(-.5, .5) : null, wait: 0, hurt: 0 });
+  }
+  function huntStep(h, dt) {
+    h.left -= dt; h.cd -= dt; h.next -= dt; if (h.next <= 0 && h.left > 1.5) { huntSpawn(h); h.next = (h.full ? .95 : 1.25) * rnd(.7, 1.25); }
+    for (const a of h.list) {
+      if (a.fall != null) { a.fall += dt; continue; } if (a.hurt > 0) a.hurt -= dt;
+      if (a.wait > 0) { a.wait -= dt; a.mv = a.wait <= 0 ? 1 : 0; continue; }
+      a.x += a.dir * a.v * dt; a.ph += dt; if (a.stop != null && (a.x - a.stop) * a.dir > 0) { a.stop = null; a.wait = 1; a.mv = 0; }
+    }
+    h.list = h.list.filter(a => a.fall != null ? a.fall < 1.1 : Math.abs(a.x) < 1.45);
+    for (const s of h.shots) {
+      s.t += dt; if (s.t < s.T || s.hit != null) continue; s.hit = 0; let best = null, bd = 1;
+      for (const a of h.list) { if (a.fall != null || a.u == null) continue; const R = Math.max(.042, a.r), q = Math.hypot((a.u - s.u) / (R * 1.15), (a.v - s.v) / (R * .95)); if (q < (a.k === 'white' ? Math.min(bd, .7) : bd)) { bd = q; best = a; } }
+      if (best) {
+        s.hit = 1; h.hits++; const K = GAMEK[best.k]; best.hp--; if (best.hp > 0) { best.hurt = .35; best.v *= 1.25; best.stop = null; best.wait = 0; best.mv = 1; snd('hit'); h.pops.push({ u: best.u, v: best.v, t: 0, s: 'Ще!' }); }
+        else { best.fall = 0; best.mv = 0; h.got[best.k] = (h.got[best.k] | 0) + 1; h.score = Math.max(0, h.score + K.p); h.pops.push({ u: best.u, v: best.v, t: 0, s: (K.p > 0 ? '+' : '−') + Math.abs(K.p), bad: K.p < 0 }); snd(K.p < 0 ? 'hurt' : K.p > 8 ? 'crit' : 'kill'); if (K.p < 0) { const m = $('hMsg'); if (m) m.textContent = 'Білого оленя бити гріх! Боги гніваються.'; } }
+      } else snd('dodge');
+    }
+    h.shots = h.shots.filter(s => s.hit ? false : s.t < s.T + .45); for (const p of h.pops) p.t += dt; h.pops = h.pops.filter(p => p.t < .9);
+    const set = (i, v) => { const e = $(i); if (e && e.textContent !== v) e.textContent = v; }; set('hT', 'Час ' + Math.max(0, Math.ceil(h.left))); set('hA', 'Стріл ' + h.ar); set('hS', 'Очок ' + h.score);
+    const w = $('huntCv'), box = w && w.parentNode; if (box) { let e = box.querySelectorAll('.hpop'); while (e.length < h.pops.length) { const n = document.createElement('b'); n.className = 'hpop'; box.appendChild(n); e = box.querySelectorAll('.hpop'); } e.forEach((n, i) => { const p = h.pops[i]; n.style.display = p ? '' : 'none'; if (p) { n.textContent = p.s; n.style.left = p.u * 100 + '%'; n.style.top = (p.v * 100 - p.t * 14) + '%'; n.style.opacity = 1 - p.t / .9; n.style.color = p.bad ? '#ff8a6a' : '#ffe27a'; } }); }
+    if (h.left <= 0 || h.ar < 1 && !h.shots.length) finishHunt(h);
+  }
+  function finishHunt(h) {
+    h.over = 1; ui.hunt = 0; if (hunt === h) hunt = null; setTimeout(() => { if (!hunt && typeof G3 !== 'undefined' && G3 && G3.dropHunt) try { G3.dropHunt(); } catch (e) {} }, 30000); const x = ensure(), sc = h.score, ms = pdn(), g = Math.round(sc * huntPt()); P.gold += g; P.st.gold = (P.st.gold || 0) + g;
+    const list = Object.keys(h.got).map(k => (h.got[k] > 1 ? GAMEK[k].m + ' ×' + h.got[k] : GAMEK[k].n)).join(', '), rec = sc > (x.hb | 0); if (rec) x.hb = sc;
+    let tx = '<p class="gold">' + (list ? 'Здобич: ' + list + '. ' : 'Цього разу без здобичі. ') + 'Очок: ' + sc + (g ? ', +' + fmt(g) + ' з.' : '.') + (rec && sc ? ' Новий рекорд!' : '') + '</p>';
+    if (sc >= 30) { const it = genItem(ms, { min: sc >= 55 ? 2 : 1, boost: sc >= 55 ? 1.2 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += '<p class="gold">Мисливці дарують: ' + it.name + '</p>'; } else { P.gold += sellPrice(it); tx += '<p class="gold">Дарунок продано: торба повна.</p>'; } }
+    snd(sc >= 30 ? 'perk' : 'coin'); save(); checkAch(); if (ui.panel === 'fun' && $('huntCv')) showHunt(tx); return sc;
+  }
+  function huntDraw(cv, h) {   // запасна 2D-картинка, коли 3D немає
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, t = h.T - h.left, k = W / 200; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = REALG; g.save(); g.translate(-60, 20); SPR.drawBg(g, BIOMES[h.bio], 160, t); g.restore(); g.fillStyle = BIOMES[h.bio].ground; g.fillRect(0, 196, 200, 20);
+    for (const a of h.list.slice().sort((p, q) => p.d - q.d)) {
+      const f = 1 + a.d / 9, s = .62 + .5 * f, x = 100 + a.x * 100, y0 = 134 + f * 46, y = y0 - (a.y || 0) * 26, hop = a.k === 'hare' && a.mv ? Math.abs(Math.sin(a.ph * 7)) * 6 : 0; a.u = x / 200; const ch = { hare: 7, duck: 0, deer: 24, white: 24, boar: 13, bear: 19 }[a.k] * s, rr = { hare: 9, duck: 10, deer: 17, white: 17, boar: 17, bear: 21 }[a.k] * s; a.v = (y - ch - hop) / (H / k); a.r = rr / 200;
+      g.save(); g.translate(x, y - hop + (a.k === 'duck' && a.fall != null ? Math.min(y0 - y, a.fall * a.fall * 200) : 0)); g.scale(s * a.dir, s); if (a.fall != null) { g.globalAlpha = Math.max(0, 1.1 - a.fall); g.rotate(Math.min(1.4, a.fall * 4)); }
+      if (a.k === 'boar' || a.k === 'bear') { const o = SPR.beast(a.k, a.k, { leg: a.mv ? Math.floor(a.ph * 9) % 4 : 1, lunge: 0 }), q = 1 / (o.sc || 1); g.scale(q, q); g.drawImage(o.c, -o.ax * (o.sc || 1), -o.ay * (o.sc || 1)); }
+      else if (a.k === 'duck') { const f2 = Math.sin(a.ph * 22) * 7; g.fillStyle = '#7a6a58'; g.beginPath(); g.ellipse(0, 0, 9, 4, 0, 0, 7); g.fill(); g.fillStyle = '#1f6a3e'; g.beginPath(); g.ellipse(10, -3, 3.4, 3, 0, 0, 7); g.fill(); g.fillStyle = '#f0b43a'; g.fillRect(13, -3.5, 4, 1.6); g.fillStyle = '#5e5244'; g.beginPath(); g.moveTo(-4, -1); g.lineTo(0, -4 - f2); g.lineTo(5, -1); g.fill(); }
+      else {
+        const big = a.k !== 'hare', c = a.k === 'white' ? '#f4f1ea' : big ? '#a8693c' : '#9a8468', z = big ? 1 : .42, L = a.mv ? Math.sin(a.ph * 14) * 5 : 0; g.scale(z, z); g.strokeStyle = c; g.lineWidth = 2.6; g.lineCap = 'round'; for (const [lx, q] of [[-11, L], [-8, -L], [9, -L], [12, L]]) { g.beginPath(); g.moveTo(lx, -18); g.lineTo(lx + q, 0); g.stroke(); }
+        g.fillStyle = c; g.beginPath(); g.ellipse(0, -21, 16, 7.5, 0, 0, 7); g.fill(); g.lineWidth = 6; g.beginPath(); g.moveTo(12, -23); g.lineTo(18, big ? -36 : -28); g.stroke(); g.beginPath(); g.ellipse(21, big ? -38 : -30, 6, 3.8, .2, 0, 7); g.fill();
+        g.lineWidth = big ? 1.4 : 3.4; if (big) g.strokeStyle = a.k === 'white' ? '#ffd84a' : '#cdb78c'; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(18, -40); g.lineTo(16 + q * 3, -50); if (big) { g.lineTo(13 + q * 6, -58); g.moveTo(16 + q * 3, -50); g.lineTo(22 + q * 3, -56); } g.stroke(); }
+      }
+      g.restore();
+    }
+    g.strokeStyle = '#f4e0b0'; g.lineWidth = 1.6; for (const s of h.shots) { const q = Math.min(1, s.t / s.T), ex = s.u * 200, ey = s.v * H / k, x = 104 + (ex - 104) * q, y = H / k + (ey - H / k) * q, dx = ex - 104, dy = ey - H / k, l = Math.hypot(dx, dy) || 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - dx / l * 14, y - dy / l * 14); g.stroke(); }
   }
   const cmCost = lv => Math.round(250 * Math.pow(1.7, lv));
   const compMul = () => .18 + .03 * (ensure().cm | 0);
@@ -669,5 +740,5 @@ const EXT = (() => {
       }
     });
   }
-  return { compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
+  return { huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
 })();

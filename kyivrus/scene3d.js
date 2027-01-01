@@ -612,6 +612,55 @@ uniform float uIce; void main(){ vec3 V=uCam-vW; float D=length(V); V/=D; vec2 p
   }
   function dropTab() { if (!tab) return; dropWorld(tab.w); tab.sky.geometry.dispose(); tab.sky.material.dispose(); for (const m of tab.who) m.dispose(); tab = null; }
 
+  /* ---------- полювання: галявина, звірі й стріли ---------- */
+  const GAME = { deer: [0xa8693c, 0x6a4022, 0xe8d8b8, 0x1a120c, 0xcdb78c], white: [0xf4f1ea, 0xd6d0c2, 0xffffff, 0x2a2a3a, 0xffd84a], hare: [0x9a8468, 0x6a5844, 0xe8e0d0, 0x1a120c] };
+  function deer(k) {   // ті самі суглоби, що й у beast, тож рухає його animBeast
+    const c = GAME[k], fur = two(c[0], mixH(c[0], c[1], .4)), H = .92, W = .13, fx = .34, bx = -.4, lw = .042, p = [];
+    const J = [[-1, 0, H, 0], [0, .34, H + .06, 0], [1, .5, H + .18, 0], [2, .74, H + .56, 0], [0, fx, H - .06, -W], [4, fx, H * .48, -W], [0, fx, H - .06, W], [6, fx, H * .48, W], [0, bx, H - .04, -W], [8, bx - .03, H * .48, -W], [0, bx, H - .04, W], [10, bx - .03, H * .48, W], [0, -.58, H + .1, 0]];
+    p.push([Ball(1, 1), fur, TR(-.14, H + .03, 0, 0, 0, .04, .5, .22, .185), .08, 0], [Ball(1, 1), fur, TR(.27, H + .05, 0, 0, 0, .2, .27, .26, .19), .08, 1], [Ball(1, 1), c[2], TR(0, H - .1, 0, 0, 0, 0, .44, .1, .13), .05, 0], [Cyl(.075, .15, .62, 7), fur, TR(.57, H + .36, 0, 0, 0, -.5), .08, 2], [Cone(.1, .34, 6), c[2], TR(.56, H + .2, 0, 0, 0, PI - .5), .06, 2],
+      [boulder(36, 1, 3), fur, TR(.74, H + .68, 0, 0, 0, 0, .15, .12, .11), .06, 2], [Cyl(.04, .075, .26, 6), fur, TR(.91, H + .63, 0, 0, 0, -PI / 2 - .25), .06, 2], [Box(.05, .05, .06), 0x1a1614, TR(1.03, H + .6, 0), 0, 2], [Ball(1, 0), c[2], TR(-.62, H + .08, 0, 0, 0, .5, .05, .1, .06), .05, 12]);
+    for (const s of [-1, 1]) { p.push([Cone(.045, .2, 4), fur, TR(.66, H + .76, s * .14, s * 1.1, 0, .3), .06, 2], [Box(.03, .032, .028), c[3], TR(.82, H + .7, s * .095), 0, 2]);
+      const A = [[.68, H + .9, .1, .25, .1, .36], [.58, H + 1.14, .2, .5, .5, .34], [.52, H + 1.4, .3, .35, -.1, .28], [.72, H + 1.06, .15, .2, -.9, .24], [.68, H + 1.32, .27, .2, -.8, .22]]; for (const [x, y, z, rx, rz, l] of A) p.push([Cyl(.01, .022, l, 5), c[4], TR(x, y, s * z, s * rx, 0, rz), .05, 2]); }
+    for (const [b, x, z] of [[4, fx, -W], [6, fx, W], [8, bx, -W], [10, bx, W]]) { const bk = b > 7; p.push([Cyl(lw * (bk ? 2.1 : 1.6), lw, H * .56, 6), fur, TR(x, H * .72, z, 0, 0, bk ? .12 : 0), .08, b], [Cyl(lw, lw * .7, H * .46, 5), fur, TR(x - (bk ? .02 : 0), H * .25, z), .08, b + 1], [Box(.09, .07, .07), 0x2a2018, TR(x + .01, .035, z), .03, b + 1]); }
+    const r = rig(J, p); r.kind = 'wolf'; r.H = H; return r;
+  }
+  function hare() {
+    const c = GAME.hare, fur = two(c[0], mixH(c[0], c[1], .4)), H = .26, W = .09, fx = .16, bx = -.14, p = [];
+    const J = [[-1, 0, H, 0], [0, .1, H, 0], [1, .2, H + .1, 0], [2, .27, H + .12, 0], [0, fx, H - .04, -W], [4, fx, H * .48, -W], [0, fx, H - .04, W], [6, fx, H * .48, W], [0, bx, H - .04, -W], [8, bx, H * .48, -W], [0, bx, H - .04, W], [10, bx, H * .48, W], [0, -.3, H + .04, 0]];
+    p.push([Ball(1, 1), fur, TR(-.02, H + .03, 0, 0, 0, .1, .29, .17, .15), .08, 0], [Ball(1, 1), fur, TR(-.15, H + .02, 0, 0, 0, 0, .18, .19, .17), .08, 0], [Ball(1, 1), c[2], TR(0, H - .07, 0, 0, 0, 0, .24, .09, .11), .05, 0], [Ball(1, 1), fur, TR(.28, H + .18, 0, 0, 0, -.2, .13, .11, .1), .06, 2], [Box(.03, .03, .04), 0x2a1a16, TR(.41, H + .15, 0), 0, 2], [Ball(.065, 0), 0xffffff, TR(-.33, H + .08, 0), .05, 12]);
+    for (const s of [-1, 1]) p.push([Ball(1, 0), fur, TR(.19, H + .38, s * .05, s * .15, 0, .35, .035, .17, .045), .05, 2], [Box(.025, .03, .02), c[3], TR(.33, H + .22, s * .08), 0, 2]);
+    for (const [b, x, z] of [[4, fx, -W], [6, fx, W], [8, bx, -W], [10, bx, W]]) p.push([Cyl(b > 7 ? .07 : .035, .03, H * .6, 5), fur, TR(x, H * .66, z), .06, b], [Box(b > 7 ? .17 : .08, .05, .06), fur, TR(x + .03, .03, z), .05, b + 1]);
+    const r = rig(J, p); r.kind = 'wolf'; r.H = H; return r;
+  }
+  function duck() {
+    const p = [[Ball(1, 1), two(0x8a7a68, 0x6e604f), TR(0, 0, 0, 0, 0, .05, .3, .13, .14), .06, 0], [Cyl(.045, .07, .24, 6), 0x1f6a3e, TR(.33, .07, 0, 0, 0, -1.1), .05, 0], [Ball(.085, 1), 0x1f6a3e, TR(.46, .13, 0), .05, 0], [Box(.14, .025, .06), 0xf0b43a, TR(.58, .11, 0), 0, 0], [Cyl(.075, .075, .03, 7), 0xffffff, TR(.25, .035, 0, 0, 0, -1.1), 0, 0], [Cone(.09, .24, 4), 0xefe6d2, TR(-.36, .02, 0, 0, 0, 1.6), .05, 0]];
+    for (const s of [-1, 1]) p.push([Box(.22, .025, .34), two(0x7a6a58, 0x5e5244), TR(.02, .06, s * .26), .05, s < 0 ? 1 : 2], [Box(.14, .022, .26), 0x2f5aa8, TR(-.02, .06, s * .52), .05, s < 0 ? 1 : 2]);
+    const r = rig([[-1, 0, 0, 0], [0, 0, .05, -.1], [0, 0, .05, .1]], p); r.kind = 'duck'; return r;
+  }
+  let hu = null; const camH = new T.PerspectiveCamera(44, 1, .1, 900), HUD = 9.5, HCY = { deer: .95, white: .95, hare: .28, duck: 0, boar: .55, bear: .75 }, HSZ = { deer: .85, white: .85, hare: .55, duck: .6, boar: .78, bear: .95 };
+  function dropHunt() { if (!hu) return; dropWorld(hu.w); hu.sky.geometry.dispose(); hu.sky.material.dispose(); for (const k in hu.pool) for (const m of hu.pool[k]) m.dispose(); for (const m of hu.live.values()) m.dispose(); for (const a of hu.arr) a.traverse(o => o.geometry && o.geometry.dispose()); hu = null; }
+  function hunt(cv, biome, h, dt) {
+    if (!hu || hu.b !== biome) {
+      dropHunt(); const sc = mkScene(), w = mkWorld({ n: 61, L: 900, ev: [], def: { biome, n: '' } }); sc.add(w.g); const sky = mkSky(); sky.frustumCulled = false; sky.renderOrder = 5; sc.add(sky);
+      const arr = [0, 1, 2, 3, 4].map(() => { const g = new T.Group(); g.add(new T.Mesh(geo(raw([[Cyl(.016, .016, .9, 5), 0xd8b070, TR(0, 0, 0, PI / 2)], [Cone(.04, .14, 4), 0xdfe6ec, TR(0, 0, .5, PI / 2)], [Box(.12, .01, .2), 0xc8382c, TR(0, 0, -.36)], [Box(.01, .12, .2), 0xf4ecd8, TR(0, 0, -.36)]])), M)); g.visible = false; sc.add(g); return g; });
+      const L = sc.lt.sun.shadow.camera; L.left = -12; L.right = 12; L.top = 12; L.bottom = -12; hu = { b: biome, sc, w, sky, C, arr, pool: {}, live: new Map() };
+    }
+    use(biome); U.uT.value += dt; setPal(C.pals, hu.w.p0 + .12, hu.sc.lt); U.uStar.value = C.star ? 1 : 0; U.uIce.value = C.ice ? 1 : 0;
+    const X = 20, Z = pz(X), Y = land(X, Z), as = cv.width / cv.height, tv = Math.tan(camH.fov * PI / 360); camH.aspect = as; camH.updateProjectionMatrix(); camH.position.set(X, Y + 2.5, Z + HUD); v1.set(X, Y + 1.7, Z - 4); camH.lookAt(v1); camH.updateMatrixWorld(); U.uCam.value.copy(camH.position); U.uHero.value.set(X, Y, Z);
+    const seen = new Set();
+    for (const a of h.list) {
+      let m = hu.live.get(a); if (!m) { const q = hu.pool[a.k]; m = q && q.pop() || (a.k === 'hare' ? hare() : a.k === 'duck' ? duck() : a.k === 'deer' || a.k === 'white' ? deer(a.k) : beast(a.k, a.k)); m.k = a.k; m.ph = 0; m.seed = a.x * 9; hu.sc.add(m.root); m.root.visible = true; hu.live.set(a, m); } seen.add(a);
+      const hw = (HUD - a.d) * tv * as, x = X + a.x * hw, z = pz(x) + a.d, hop = a.k === 'hare' && a.mv ? Math.abs(Math.sin(a.ph * 7)) * .32 : 0, y = land(x, z) + (a.y || 0) + hop;
+      m.ph = a.ph * (a.k === 'hare' ? 14 : a.k === 'deer' || a.k === 'white' ? 11 : 9); m.root.position.set(x, a.k === 'duck' && a.fall != null ? Math.max(land(x, z) + .15, y - a.fall * a.fall * 9) : y, z); m.root.rotation.y = a.dir > 0 ? 0 : PI; const s = a.k === 'hare' ? 1.35 : a.k === 'duck' ? 1.25 : 1.1; m.root.scale.setScalar(s);
+      if (a.k === 'duck') { const f = a.fall != null ? 1 : Math.sin(a.ph * 22) * .9; m.b[1].rotation.x = -f; m.b[2].rotation.x = f; m.root.rotation.z = a.fall != null ? a.fall * 5 : .08 * Math.sin(a.ph * 3); } else animBeast(m, a.fall != null ? { dead: a.fall * 2.2 } : { walk: a.mv, hurt: a.hurt > 0 }, dt);
+      m.mat.emissive.setRGB(a.hurt > 0 ? .3 : a.k === 'white' ? .1 : 0, a.k === 'white' ? .1 : 0, a.k === 'white' ? .07 : 0);
+      v1.set(x, y + HCY[a.k] * s, z).project(camH); a.u = v1.x * .5 + .5; a.v = .5 - v1.y * .5; a.r = HSZ[a.k] * s / (HUD - a.d) / tv / as * .5;
+    }
+    for (const [a, m] of hu.live) if (!seen.has(a)) { hu.live.delete(a); m.root.visible = false; (hu.pool[m.k] = hu.pool[m.k] || []).push(m); }
+    hu.arr.forEach((g, i) => { const s = h.shots[i]; g.visible = !!s; if (!s) return; const k = Math.min(1, s.t / s.T); v1.set(s.u * 2 - 1, 1 - s.v * 2, .5).unproject(camH).sub(camH.position).normalize(); const far = (HUD - s.d) / Math.max(.2, -v1.z); const ex = camH.position.x + v1.x * far, ey = camH.position.y + v1.y * far, ez = camH.position.z + v1.z * far, sx = X + .35, sy = camH.position.y - 1, sz = camH.position.z - 1.4; g.position.set(sx + (ex - sx) * k, sy + (ey - sy) * k + Math.sin(k * PI) * .35, sz + (ez - sz) * k); g.lookAt(ex, ey - (1 - k) * .1 + .01, ez - .01); });
+    const { sun } = hu.sc.lt; sun.position.set(X, Y, Z - 3).addScaledVector(U.uSun.value, 42); sun.target.position.set(X, Y, Z - 3); sun.target.updateMatrixWorld(); const R2 = r2(cv.width, cv.height), g = cv.getContext('2d'); R2.render(hu.sc, camH); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(R2.domElement, 0, 0); if (world) { use(world.r.def.biome); theme(); }
+  }
+
   /* ---------- табір ---------- */
   const GOLD = 0xf0b83a, CIN = 0xb8322a, LIME = two(0xf3ead8, 0xdccfb8), SLATE = two(0x6a6a7c, 0x4c4c5e), TILE = two(0xa8442e, 0x7e2c1e), STN = two(0xb8ae9e, 0x958c80), SHNG = two(0x8a6440, 0x66472c);
   const at = (parts, x, y, z, ry = 0, s = 1) => { const m = TR(x, y, z, 0, ry, 0, s); return parts.map(p => [p[0], p[1], p[2] ? m.clone().multiply(p[2]) : m, p[3], p[4]]); };
@@ -670,5 +719,5 @@ uniform float uIce; void main(){ vec3 V=uCam-vW; float D=length(V); V/=D; vec2 p
     return Object.keys(SITE).map(id => { const [x, z] = id === 'watch' ? [7.4, 6.8] : SITE[id]; prj.set(x, (lv[id] ? HGT[id] * (.72 + .035 * lv[id]) : .8), z).project(camS); return [id, (prj.x * .5 + .5) * w, (-prj.y * .5 + .5) * h]; });
   }
   const drop2 = () => { dropTab(); if (cmp) { cmp.g.traverse(o => { if (o.geometry && !o.geometry.keep) o.geometry.dispose(); }); for (const f of cmp.folk) f.dispose(); cmp = null; } };
-  return { frame, snap, supports, portrait: portrait3, preview, tableau, camp, drop2, kit: { T, human, beast, dragon, weapon, raw, geo, pget, shoot, TR, Box, Cyl, Cone, Ball, Tor, tri3, boulder, two, rgb, mix, hash, M, PI, TAU, def, at, izba, bldg }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles, quality, geos: ren.info.memory.geometries, progs: ren.info.programs.length }), setQuality: (q, p) => { tried = 0; good = 0; setQ(q, p); }, get on() { return on; } };
+  return { frame, snap, supports, portrait: portrait3, preview, tableau, hunt, dropHunt, camp, drop2, kit: { T, human, beast, dragon, weapon, raw, geo, pget, shoot, TR, Box, Cyl, Cone, Ball, Tor, tri3, boulder, two, rgb, mix, hash, M, PI, TAU, def, at, izba, bldg }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles, quality, geos: ren.info.memory.geometries, progs: ren.info.programs.length }), setQuality: (q, p) => { tried = 0; good = 0; setQ(q, p); }, get on() { return on; } };
 })();
