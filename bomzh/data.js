@@ -1,7 +1,7 @@
 'use strict';
 const HELP_T=typeof COMPANION!=='undefined'?COMPANION:require('./core.js').COMPANION;
 /* Зміст гри: рівні, покупки, апгрейди, справи, події. Баланс крутиться тут. */
-const TIERS=['Бомж на лавці','Вуличний трудяга','Торгаш із ринку','Підприємець із ларьком','Бізнесмен у малиновому','Магнат','Мільярдер'];
+const TIERS=['Бомж на лавці','Вуличний трудяга','Торгаш із ринку','Підприємець із ларьком','Бізнесмен у малиновому','Магнат','Мільярдер','Космічний магнат'];
 const CHAPTERS=[
  {n:'Лавка біля вокзалу',sub:'Перша зима без даху'},
  {n:'Вулиця і світлофор',sub:'Перші чесні копійки'},
@@ -9,14 +9,18 @@ const CHAPTERS=[
  {n:'Свій ларьок',sub:'Братва цікавиться'},
  {n:'Малиновий піджак',sub:'Борги ростуть самі'},
  {n:'Центр міста',sub:'Сейфи й великі люди'},
- {n:'Дорога до острова',sub:'Останній ривок до мільярда'}
+ {n:'Дорога до острова',sub:'Останній ривок до мільярда'},
+ {n:'Великий порт',sub:'Контейнери люблять свій колір'},
+ {n:'Завод ракет',sub:'Стрічка не чекає'},
+ {n:'Місяць',sub:'А тут, виявляється, коти'}
 ];
-const NCH=7,PER=10,LAST=70,GOAL=1e9;
-const chapterOf=L=>Math.min(NCH,Math.ceil(L/PER));          // 1..7
+const NCH=10,PER=10,BILL=70,LAST=100,GOAL=1e9;   // BILL: рівень, де герой стає мільярдером
+const chapterOf=L=>Math.min(NCH,Math.ceil(L/PER));          // 1..10
 const isBoss=L=>L%PER===0;
 
 /* ---------- малюнки полів: 8 рядків по 7 ----------
-   . фішка  # діра  b/B/S коробка, ящик, сейф  i/I лід  c ланцюг  d борг  * картата сумка  j лід+ланцюг */
+   . фішка  # діра  b/B/S коробка, ящик, сейф  i/I лід  c ланцюг  d борг  * картата сумка  j лід+ланцюг
+   0-4 контейнер свого кольору  > < стрічка  k кіт  K кіт у шоломі */
 const MAPS={
  full:['.......','.......','.......','.......','.......','.......','.......','.......'],
  round:['#.....#','.......','.......','.......','.......','.......','.......','#.....#'],
@@ -65,6 +69,33 @@ const MAPS={
  yacht:['###.###','##...##','.......','.......','.BBBBB.','.IIIII.','.......','.......'],
  maze:['.......','.......','c.B.B.c','.......','B.S.S.B','.......','c.B.B.c','.......'],
  storm:['...*...','.......','.......','I.I.I.I','.......','dd...dd','.......','.......'],
+ dock1:['.......','.......','.......','1.0.0.1','.......','.......','.......','.......'],
+ dock2:['.......','.......','22...22','.......','..bbb..','.......','33...33','.......'],
+ dock3:['..*.*..','.......','.......','.0.1.0.','.......','.1.0.1.','.......','.......'],
+ dock4:['#.....#','.......','4.iii.4','..iii..','4.iii.4','.......','22...22','#.....#'],
+ dock5:['.......','.......','.33333.','.......','c.c.c.c','.......','.11111.','.......'],
+ crane:['...####','...####','.......','.......','00.1.22','00.1.22','.......','.......'],
+ dock6:['.......','.......','4.S.S.4','.......','4.....4','.......','.00000.','.......'],
+ dock7:['.......','.......','1.1.1.1','.......','.......','d.....d','.2.2.2.','.......'],
+ dock8:['##...##','.......','0123401','.......','.......','BB...BB','.......','.......'],
+ belt1:['.......','.......','.......','.......','>>>>>>>','.......','.......','.......'],
+ belt2:['.......','.......','>>>>>>>','.......','..BBB..','.......','<<<<<<<','.......'],
+ belt3:['.......','.......','b.b.b.b','>>>>>>>','.......','<<<<<<<','b.b.b.b','.......'],
+ belt4:['.*...*.','.......','.......','>>>>>>>','.......','.......','<<<<<<<','.......'],
+ belt5:['#.....#','.......','.iiiii.','.......','>>>>>>>','.......','.iiiii.','#.....#'],
+ belt6:['.......','.......','>>>.<<<','.......','0.1.2.3','.......','<<<.>>>','.......'],
+ belt7:['.......','.......','ccc.ccc','.......','<<<<<<<','.......','ccc.ccc','.......'],
+ belt8:['.......','.......','>>>>>>>','.......','.......','<<<<<<<','.......','dd...dd'],
+ belt9:['##...##','.......','>>>>>>>','.S.S.S.','.......','<<<<<<<','.0.1.0.','.......'],
+ cat1:['.......','.......','.......','..k.k..','.......','.......','.......','.......'],
+ cat2:['#.....#','.......','.k...k.','.......','..iii..','..iii..','...k...','#.....#'],
+ cat3:['.......','.......','.k.k.k.','.......','.......','44.3.44','.......','.......'],
+ cat4:['.......','.......','.k...k.','.......','>>>>>>>','.......','.k...k.','.......'],
+ cat5:['.......','.......','.K...K.','.......','BBB.BBB','.......','.......','.......'],
+ cat6:['..*.*..','.......','.......','.k.k.k.','.......','..ccc..','.......','.......'],
+ cat7:['.......','.......','..K.K..','.......','.......','.......','.d.d.d.','.......'],
+ cat8:['##...##','##...##','.......','.K.K.K.','.......','S.b.b.S','.......','.......'],
+ cat9:['#.....#','.......','.K.1.K.','.......','>>>>>>>','.......','.iiiii.','#.....#'],
  arena:['.......','.......','.......','.......','.......','.......','.......','.......'],
  arenaR:['#.....#','.......','.......','.......','.......','.......','.......','#.....#']
 };
@@ -77,6 +108,9 @@ const LV=[
  /* 41 */ ['debtice','debt ice t0:51'],['snake','box t0:54'],['debtbag','bag:4 debt t2:59'],['chains2','chain t4:54 t3:41'],['debtlock','debt chain t1:58'],['safe1','box t0:55'],['vault','box ice t1:49'],['debt3','debt box t2:60'],['bags1','bag:5 t4:61'],['arenaR','B4'],
  /* 51 */ ['safe2','box t3:34'],['tower','box t1:52'],['bank','box ice chain t0:50'],['office','box ice t3:56'],['gold','bag:4 box t4:36'],['debtlock','debt chain t0:61'],['maze','box chain t0:68'],['vault','box ice t2:48'],['port','bag:3 debt t1:63'],['arena','B5'],
  /* 61 */ ['deck','ice chain box t2:45'],['isle','ice debt t4:67'],['yacht','box ice t1:58'],['storm','bag:4 ice t0:63'],['bank','box chain t4:59'],['maze','box chain t1:68'],['port','bag:4 box debt t2:59'],['safe2','box t0:53 t2:53'],['isle','ice debt t3:70'],['arenaR','B6'],
+ /* 71 */ ['dock1','cont t1:64'],['dock2','cont box t2:66'],['dock3','bag:4 cont t0:66'],['dock4','cont ice t4:72'],['dock5','cont chain t3:61'],['crane','cont t0:51 t1:51'],['dock6','cont box t0:66'],['dock7','cont debt t1:72'],['dock8','cont box t2:66'],['arena','B7'],
+ /* 81 */ ['belt1','t0:63 t3:63'],['belt2','box t1:83'],['belt3','box t2:89'],['belt4','bag:4 t4:91'],['belt5','ice t3:63'],['belt6','cont t0:82'],['belt7','chain t1:79'],['belt8','debt t4:85'],['belt9','box cont t0:81'],['arenaR','B8'],
+ /* 91 */ ['cat1','cat t2:60'],['cat2','cat ice t1:66'],['cat3','cat cont t4:75'],['cat4','cat t3:68 t0:55'],['cat5','cat box t2:58'],['cat6','cat bag:3 t2:50'],['cat7','cat debt t0:71'],['cat8','cat box t1:54'],['cat9','cat cont t0:88'],['arenaR','B9'],
 ];
 const BOSSES=[
  {n:'Охоронець ринку',say:'Без довідки далі не пройдеш!',bg:'#ff9d9d',weak:1,hp:330,every:4,atk:'box',tip:'Ставить коробки на поле',o:{jacket:'#1d1d2b',pants:'#1d1d2b',glasses:true,cap:'#111'}},
@@ -85,7 +119,10 @@ const BOSSES=[
  {n:'Рекетир-дзюдоїст',say:'Поговоримо на килимі.',bg:'#d6b5ff',weak:3,hp:455,every:4,atk:'throw',tip:'Кидком перемішує все поле',o:{jacket:'#fff',pants:'#fff',bald:true,chain:true}},
  {n:'Банкір-крокодил',say:'Відсотки не обговорюються.',bg:'#a5e58a',weak:4,hp:465,every:4,atk:'debt',tip:'Підкидає борги, що ростуть',o:{jacket:'#0f8f82',pants:'#14141f',tie:'#ffc21a',glasses:true}},
  {n:'Олігарх Сергійович',say:'Мільярд з неба не падає. Ну, майже.',bg:'#ffb3c8',weak:0,hp:470,every:3,atk:'safe',tip:'Ховається за сейфами й лікується',o:{jacket:'#14141f',pants:'#14141f',tie:'#ffc21a',chain:true,glasses:true,hair:'#aaa'}},
- {n:'Міжнародний аудитор',say:'Покажіть усі документи. Усі.',bg:'#9be7ff',weak:2,hp:470,every:3,atk:'audit',tip:'Забороняє один колір і в’яже ланцюги',o:{jacket:'#8e98a8',pants:'#4a5568',glasses:true,tie:'#e8336d'}}
+ {n:'Міжнародний аудитор',say:'Покажіть усі документи. Усі.',bg:'#9be7ff',weak:2,hp:470,every:3,atk:'audit',tip:'Забороняє один колір і в’яже ланцюги',o:{jacket:'#8e98a8',pants:'#4a5568',glasses:true,tie:'#e8336d'}},
+ {n:'Начальниця порту',say:'Без накладної навіть чайка не сяде.',bg:'#7fc6e8',weak:3,hp:530,every:3,atk:'cont',tip:'Ставить контейнери, які відкриває лише свій колір',o:{jacket:'#ff7a3d',pants:'#24406b',hair:'#8a3f2b',cap:'#ffc21a'}},
+ {n:'Робот-контролер',say:'Брак. Брак. Ви теж брак.',bg:'#b9c4e6',weak:4,hp:550,every:3,atk:'press',tip:'Штампує ящики й ланцюги',o:{robot:true,jacket:'#9aa5b1',pants:'#5b6675'}},
+ {n:'Кіт-імператор',say:'Мяу. У перекладі: місяць мій.',bg:'#3b3470',weak:1,hp:520,every:4,atk:'cats',tip:'Кличе котів і лікується, поки вони на полі',o:{cat:true,jacket:'#6b4de0',pants:'#4a30b5'}}
 ];
 const RIVALS=[
  {n:'Шаурма-Король',bg:'#ffd27a',weak:1,atk:'lure',o:{jacket:'#e08a14',pants:'#2b2b3d',cap:'#111',mustache:true}},
@@ -95,9 +132,9 @@ const RIVALS=[
  {n:'Тітка Люда з кіоску навпроти',bg:'#ffb3c8',weak:0,atk:'lure',o:{jacket:'#e8336d',pants:'#4a5568',hair:'#c07a2c'}}
 ];
 /* ходи підібрані пробними іграми бота: tools/tune.cjs */
-const MOVES=/*MOVES*/[13,13,17,19,26,25,27,28,26,24,18,20,22,21,20,22,23,21,24,24,17,19,19,17,20,19,21,18,22,23,18,22,14,18,18,21,19,20,20,22,20,20,22,20,18,18,20,21,21,25,13,23,18,19,17,21,21,20,22,22,22,22,22,23,22,22,22,24,19,26]/*END*/;
+const MOVES=/*MOVES*/[13,13,17,19,26,25,27,28,26,24,18,20,22,21,20,22,23,21,24,24,17,19,19,17,20,19,21,18,22,23,18,22,14,18,18,21,19,20,20,22,20,20,22,20,18,18,20,21,21,25,13,23,18,19,17,21,21,20,22,22,22,22,22,23,22,22,22,24,19,26,22,19,21,23,21,22,20,21,22,23,14,16,16,16,15,16,17,15,15,23,20,21,22,15,19,14,22,21,19,24]/*END*/;
 function levelCfg(L){
-  let n=L;if(L>LAST){n=30+((L-LAST-1)%40)+1;}
+  let n=L;if(L>LAST){n=LAST-50+((L-LAST-1)%50)+1;}
   const [map,goals,colors]=LV[n-1];const c={L,map:MAPS[map],moves:MOVES[n-1]||25,goals:[],colors:colors||5};
   if(goals[0]==='B'){const b=BOSSES[+goals[1]];c.boss=Object.assign({},b);if(L>LAST)c.boss.hp=Math.round(b.hp*1.1);c.kind='boss';}
   else{for(const g of goals.split(' ')){const[k,v]=g.split(':');c.goals.push({k,need:+v||0});}c.kind=c.goals[0].k;}
@@ -128,7 +165,11 @@ const ITEMS=[
  {id:'mall',tier:5,cat:'Актив',c:'act',name:'Торговий центр',desc:'Здаєш площі й спиш спокійно.',cost:{cash:1900000,know:1300,net:1300},inc:6300},
  {id:'startup',tier:5,cat:'Бізнес',c:'biz',name:'IT-стартап',desc:'Ніхто не розуміє, що ви робите, але гроші ллються.',cost:{cash:3200000,know:2300},inc:10600},
  {id:'bank',tier:6,cat:'Актив',c:'act',name:'Власний банк',desc:'Тепер гроші працюють, а не ти.',cost:{cash:35000000,know:2400,net:2400},inc:45000},
- {id:'island',tier:6,cat:'Актив',c:'act',name:'Острів і яхта',desc:'Пасивний дохід на автопілоті. Мрія здійснилась.',cost:{cash:240000000,str:3000,net:3000},inc:180000}
+ {id:'island',tier:6,cat:'Актив',c:'act',name:'Острів і яхта',desc:'Пасивний дохід на автопілоті. Мрія здійснилась.',cost:{cash:240000000,str:3000,net:3000},inc:180000},
+ {id:'port',tier:7,cat:'Бізнес',c:'biz',name:'Власний порт',desc:'Контейнери твої, чайки теж трохи твої.',cost:{cash:2e9,str:3500,net:3500},inc:600000},
+ {id:'factory',tier:7,cat:'Бізнес',c:'biz',name:'Завод ракет',desc:'У рекламі чесно: «майже не вибухають».',cost:{cash:5e9,str:4500,know:4500},inc:1500000},
+ {id:'ship',tier:7,cat:'Актив',c:'act',name:'Ракета «Шаурма-1»',desc:'Перший політ із соусом на борту.',cost:{cash:11e9,know:6000,net:5000},inc:3300000},
+ {id:'moon',tier:7,cat:'Актив',c:'act',name:'Ларьок на Місяці',desc:'Черги нема, зате який вид.',cost:{cash:22e9,str:7000,know:7000,net:7000},inc:7000000}
 ];
 const UPS=[
  {id:'moves',name:'Тугі кросівки',desc:'+1 хід на кожному рівні.',max:5,cost:l=>200*Math.pow(11,l)},
@@ -188,7 +229,19 @@ const QUESTS=[
  Q('q71',7,'wife','Острів на двох','Дружина знайшла острів на карті. «Туди тільки з повною скринею діамантів».','Вона вже пакує валізи. Бублик теж.','t4',360,{c:4,up:'wife'}),
  Q('q72',7,'vasya','Останній контейнер','Дядько Вася йде на пенсію. Останній рейс, усі сумки донизу.','«Був би в мене син, хотів би, щоб як ти».','bag',10,{c:5,up:'vasya'}),
  Q('q73',7,'tolik','Великий салют','Толік хоче салют на честь мільярда. Підірви 60 спецфішок.','Місто не спало. Воно аплодувало.','boom',60,{c:5,up:'tolik'}),
- Q('q74',7,'baba','З лавки на яхту','Лишився один. Той, що з паперами. Баба Галя тримає кулаки.','Та сама лавка. Той самий пес. Тільки вид інший: море.','boss7',1,{c:8,up:'hacker'})
+ Q('q74',7,'baba','З лавки на яхту','Лишився один. Той, що з паперами. Баба Галя тримає кулаки.','Та сама лавка. Той самий пес. Тільки вид інший: море.','boss7',1,{c:8,up:'hacker'}),
+ Q('q81',8,'zoya','Переплутані накладні','Зоя з порту сидить на контейнері й курить накладну. «Відкривай свій колір, чуже не чіпай».','«Чисто, швидко, нічого не втопив. Беру вас на постійно».','cont',50,{c:3,b:['hammer','rocket']}),
+ Q('q82',8,'vasya','Вася повернувся','На пенсії дядько Вася витримав два тижні. Сумки знову самі себе не спустять.','«Море, контейнери, сумки... Оце відпочинок!»','bag',10,{c:3,b:['moves','moves']}),
+ Q('q83',8,'dog','Бублик і чайки','Чайка вкрала в Бублика шаурму. Склич голубів, хай розберуться між собою.','Підписано мирну угоду. Шаурму ділять навпіл.','bird',20,{c:3,up:'dog'}),
+ Q('q84',8,'kolya','Коля в морі','Коля купив катер і боїться на ньому плавати. Покажи, що таке кураж: три зірки шість разів.','Коля відплив на цілих п’ять метрів. Пишається.','win3',6,{c:4,b:['rocket','rocket']}),
+ Q('q91',9,'hacker','Код для стрічки','Сергійко написав програму для конвеєра. Тепер він їде боком. Чотири вибухи за хід допоможуть.','Конвеєр їде куди треба. Сергійко робить вигляд, що так і задумав.','casc4',12,{c:3,up:'hacker'}),
+ Q('q92',9,'director','Паливо власного рецепту','Директор каже, що ракета літає на петардах. Потрібно багато.','«Підлетіла! На два метри. Але ж підлетіла».','bomb',20,{c:3,b:['hammer','moves']}),
+ Q('q93',9,'baba','Генеральне прибирання','Баба Галя побачила цех. «Це що за склад ящиків? Ану прибрати».','Цех блищить. Робот-контролер просить автограф.','box',70,{c:4,up:'baba'}),
+ Q('q94',9,'tolik','Шолом для Толіка','У шолом Толік не влазить. Йому потрібен час і салют із 80 спецфішок.','Шолом розтягнули. Толік схожий на чайник і щасливий.','boom',80,{c:4,up:'tolik'}),
+ Q('q101',10,'cat','Хто тут живе','За кратером хтось нявкнув. Потім ще хтось. Злови їх, вони ж голодні.','Коти погодились на переговори. Ціна питання: шаурма.','cat',16,{c:3,b:['hammer','hammer','rocket']}),
+ Q('q102',10,'wife','Сніданок із видом','Дружина хоче снідати, дивлячись на Землю. До столу треба діаманти, так гарніше.','«Бачиш отам маленьку крапку? Це наша лавка».','t4',380,{c:4,up:'wife'}),
+ Q('q103',10,'cat','Шаурма в невагомості','Кіт-кухар уперше в житті бачить лаваш. Неси шаурму, багато шаурми.','Соус літає по всьому Місяцю. Клієнти ловлять ротом.','t1',420,{c:4,up:'vasya'}),
+ Q('q104',10,'baba','Найвища лавка','Баба Галя поставила на Місяці лавку. Бракує тільки того, хто на ній сидітиме. Домовся з імператором.','Та сама лавка, тільки внизу світиться Земля. Далі вже нікуди. Хоча...','boss10',1,{c:10,b:['hammer','rocket','shuffle','moves']})
 ];
 /* щоденні справи: три на день */
 const DAILY=[
@@ -206,7 +259,7 @@ function migrate(d){
   for(const k of['cash','str','know','net','wins'])if(isFinite(d[k])&&d[k]>0)S[k]=+d[k];
   for(const k of['owned','flags','ach'])S[k]=Object.assign({},d[k]);
   S.seen=(d.seen||[]).slice(-12);S.boost=Object.assign(S.boost,d.boost);S.stat=Object.assign(S.stat,d.stat);S.won=!!d.won;
-  S.level=Math.max(1,Math.min(LAST+1,Math.floor(+d.level)||1));
+  S.level=Math.max(1,Math.min(BILL+1,Math.floor(+d.level)||1));
   for(const u of UPS){const l=(d.ups||{})[u.id]||0;if(l)S.ups[u.id]=Math.min(u.max,l);}
   for(let L=1;L<S.level;L++)S.stars[L]=1;
   if(S.level>3)S.helpers.dog=1;if(S.level>10)S.helpers.baba=1;if(S.owned.partner)S.helpers.wife=1;
@@ -218,10 +271,10 @@ const incomeBase=S=>ITEMS.reduce((a,i)=>a+(S.owned[i.id]?i.inc:0),0)*(1+.1*up(S,
 const income=S=>incomeBase(S)*(S.weakFor>0?(S.flags.dach?.8:.6):1);
 const tier=S=>ITEMS.reduce((a,i)=>S.owned[i.id]?Math.max(a,i.tier):a,0);
 const ownedIn=(S,t)=>ITEMS.filter(i=>i.tier===t&&S.owned[i.id]).length;
-const tierOpen=(S,t)=>chapterOf(Math.min(S.level,LAST))>=t||S.level>LAST||tier(S)>=t;
+const tierOpen=(S,t)=>(t>6?S.level>BILL:chapterOf(Math.min(S.level,LAST))>=t)||tier(S)>=t;
 const afford=(S,c)=>Object.entries(c).every(([k,v])=>S[k]>=v);
 const fat=S=>1+.15*up(S,'fat');
-const bossNeeds=(S,L)=>{const ch=chapterOf(L);return L>LAST||ch>6?0:Math.max(0,(ch===6?1:2)-ownedIn(S,ch));};   // скільки ще купити перед босом
+const bossNeeds=(S,L)=>{const ch=chapterOf(L);return ch>6?0:Math.max(0,(ch===6?1:2)-ownedIn(S,ch));};   // скільки ще купити перед босом
 const starsFor=(left,max)=>left>=max*.3?3:left>=max*.12?2:1;
 const helperNeed=(S,h)=>HELP_T[h].need[Math.min(2,(S.helpers[h]||1)-1)];
 /* прибуток за фішки ходу */
@@ -261,19 +314,19 @@ const dReady=S=>S.daily&&!S.daily.got&&S.daily.list.every(q=>dHave(S,q)>=q.n);
 function applyStats(S,b){ // лічильники справ із поля
   const s=b.stat,d=(k,n)=>n&&count(S,k,n);
   s.tiles.forEach((n,t)=>d('t'+t,n));d('rocket',s.made.r||0);d('bomb',s.made.bomb||0);d('bird',s.made.bird||0);d('disco',s.made.disco||0);
-  for(const k of['box','ice','chain','bag','debt','boom'])d(k,s[k]);d('mix',s.mega);
+  for(const k of['box','ice','chain','bag','debt','cont','cat','boom'])d(k,s[k]);d('mix',s.mega);
   S.stat.bombs+=s.made.bomb||0;S.stat.rainbows+=s.made.disco||0;
-  b.stat={tiles:[0,0,0,0,0],made:{},combo:0,box:0,ice:0,chain:0,bag:0,debt:0,casc:0,mega:0,boom:0};
+  b.stat={tiles:[0,0,0,0,0],made:{},combo:0,box:0,ice:0,chain:0,bag:0,debt:0,cont:0,cat:0,casc:0,mega:0,boom:0};
 }
 function winLevel(S,L,left,max,opt){
   const boss=opt.boss,st=boss?starsFor(left,max):starsFor(left,max),first=!S.stars[L],old=S.stars[L]||0;
   let cash=reward(Math.min(L,LAST))*(1+.1*up(S,'bonus'))*(first?1:.4)*(boss?2:1)*(1+.1*(st-1));
   cash=Math.round(cash+income(S)*12);const res=Math.round((5+L*.7)*fat(S)*(first?1:.4)*(boss?2.5:1));
-  if(L===LAST&&first)cash+=Math.max(0,Math.round(GOAL-S.cash-cash));   // контрольний пакет
+  if(L===BILL&&first)cash+=Math.max(0,Math.round(GOAL-S.cash-cash));   // контрольний пакет
   S.cash+=cash;S.str+=res;S.know+=res;S.net+=res;
   S.stars[L]=Math.max(old,st);S.wins++;S.fails[L]=0;if(S.weakFor>0)S.weakFor--;if(S.raidIn>0)S.raidIn--;
   count(S,'win');if(st===3)count(S,'win3');if(!opt.boosted)count(S,'clean');
-  const gift=[];if(boss){S.stat.bosses++;count(S,'boss');if(L===LAST)count(S,'boss7');gift.push('hammer','rocket','moves');}else if(first&&L%3===0)gift.push(['hammer','shuffle','rocket','moves'][(L/3|0)%4]);
+  const gift=[];if(boss){S.stat.bosses++;count(S,'boss');if(L===BILL)count(S,'boss7');if(L===LAST)count(S,'boss10');gift.push('hammer','rocket','moves');}else if(first&&L%3===0)gift.push(['hammer','shuffle','rocket','moves'][(L/3|0)%4]);
   gift.forEach(g=>S.boost[g]++);
   if(first&&L===S.level){S.level++;S.hot=(S.hot||0)+1;S.stat.hot=Math.max(S.stat.hot||0,S.hot);}
   return {st,cash,res,gift,first,better:st>old};
@@ -318,4 +371,4 @@ const WEEK=[['hammer'],['shuffle','shuffle'],['rocket'],['moves'],['hammer','roc
 function winDay(S){
   const i=(S.week||0)%7,cash=Math.round(reward(Math.min(S.level,LAST))*(i===6?3:.9)),b=WEEK[i];S.week=(S.week||0)+1;S.daily.won=1;S.cash+=cash;b.forEach(x=>S.boost[x]++);count(S,'day');return {i,cash,b};
 }
-if(typeof module!=='undefined')module.exports={TIERS,CHAPTERS,MAPS,LV,BOSSES,MOVES,levelCfg,raidCfg,reward,ITEMS,UPS,BOOSTS,boostCost,contCost,QUESTS,DAILY,fresh,migrate,up,incomeBase,income,tier,ownedIn,tierOpen,afford,fat,bossNeeds,starsFor,helperNeed,earnTiles,count,syncQuests,qHave,qReady,claimQuest,syncDaily,dReady,applyStats,winLevel,loseLevel,mercy,startSpecials,chapterOf,isBoss,LAST,PER,GOAL,chestReady,openChest,HELPERS,HOT,hotStart,TWISTS,daySpec,dayCfg,winDay,DAYMIN};
+if(typeof module!=='undefined')module.exports={TIERS,CHAPTERS,MAPS,LV,BOSSES,MOVES,levelCfg,raidCfg,reward,ITEMS,UPS,BOOSTS,boostCost,contCost,QUESTS,DAILY,fresh,migrate,up,incomeBase,income,tier,ownedIn,tierOpen,afford,fat,bossNeeds,starsFor,helperNeed,earnTiles,count,syncQuests,qHave,qReady,claimQuest,syncDaily,dReady,applyStats,winLevel,loseLevel,mercy,startSpecials,chapterOf,isBoss,LAST,BILL,PER,GOAL,chestReady,openChest,HELPERS,HOT,hotStart,TWISTS,daySpec,dayCfg,winDay,DAYMIN};

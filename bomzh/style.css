@@ -20,7 +20,7 @@ svg{display:block}
 .top .av svg{width:100%;height:auto;margin-top:-10px}
 .rank{font-family:var(--font-d);font-weight:900;font-size:14px;line-height:1.1;color:var(--pink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cash{font-family:var(--font-d);font-weight:900;font-size:25px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cash small{font-size:13px;color:var(--good);margin-left:4px}.cash small.bad{color:#c0245c}
+.cash small{font-size:13px;color:var(--good);margin-left:4px}.cash.long{font-size:20px}.cash.long small{font-size:12px}.cash small.bad{color:#c0245c}
 .res{display:flex;gap:9px;margin-top:2px;font-family:var(--font-d);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
 .res span{display:flex;align-items:center;gap:3px}.res .ico{width:19px;height:19px}
 .rnd{width:44px;height:44px;border:4px solid var(--ink);border-radius:14px;background:#fff;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;padding:0}

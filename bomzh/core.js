@@ -19,19 +19,22 @@ class Board{
     this.rnd=rnd||Math.random;this.uid=1;this.cfg=cfg;
     const n=W*H,z=()=>new Array(n).fill(0);
     this.t=new Array(n).fill(null);this.hole=z();this.box=z();this.ice=z();this.chain=z();this.debt=z();
+    this.cont=z();this.cat=z();this.belt=z();   // контейнер свого кольору (колір+1), кіт (життя), стрічка (±1)
     this.moves=cfg.moves;this.maxMoves=cfg.moves;this.turn=0;this.used=0;
     this.colors=cfg.colors||NC;
-    this.stat={tiles:[0,0,0,0,0],made:{},combo:0,box:0,ice:0,chain:0,bag:0,debt:0,casc:0,mega:0,boom:0};
+    this.stat={tiles:[0,0,0,0,0],made:{},combo:0,box:0,ice:0,chain:0,bag:0,debt:0,cont:0,cat:0,casc:0,mega:0,boom:0};
     let bagsOn=0;
     for(let r=0;r<H;r++)for(let c=0;c<W;c++){
       const i=r*W+c,ch=(cfg.map[r]||'.......')[c]||'.';
       if(ch==='#')this.hole[i]=1;else if(ch==='b')this.box[i]=1;else if(ch==='B')this.box[i]=2;else if(ch==='S')this.box[i]=3;
       else if(ch==='i')this.ice[i]=1;else if(ch==='I')this.ice[i]=2;else if(ch==='c')this.chain[i]=1;else if(ch==='d')this.debt[i]=1;
+      else if(ch>='0'&&ch<='4')this.cont[i]=+ch+1;else if(ch==='k')this.cat[i]=1;else if(ch==='K')this.cat[i]=2;
+      else if(ch==='>')this.belt[i]=1;else if(ch==='<')this.belt[i]=-1;
       else if(ch==='j'){this.ice[i]=1;this.chain[i]=1;}
       else if(ch==='*'){this.t[i]={id:this.uid++,t:BAG,sp:null};bagsOn++;}
     }
     this.bagsLeft=0;
-    const cnt={box:this.box.filter(x=>x).length,ice:this.ice.filter(x=>x).length,chain:this.chain.filter(x=>x).length,debt:this.debt.filter(x=>x).length};
+    const cnt={box:this.box.filter(x=>x).length,ice:this.ice.filter(x=>x).length,chain:this.chain.filter(x=>x).length,debt:this.debt.filter(x=>x).length,cont:this.cont.filter(x=>x).length,cat:this.cat.filter(x=>x).length};
     this.goals=cfg.goals.map(g=>{const o={k:g.k,need:g.need||cnt[g.k]||0,have:0};if(g.k==='bag')this.bagsLeft=Math.max(0,o.need-bagsOn);return o;});
     this.boss=cfg.boss?Object.assign({},cfg.boss,{max:cfg.boss.hp,left:cfg.boss.every,ban:-1}):null;
     if(this.boss)this.goals.unshift({k:'boss',need:this.boss.hp,have:0});
@@ -39,7 +42,7 @@ class Board{
     for(const sp of cfg.start||[])this.putSpecial(sp);
   }
   /* ---- заповнення ---- */
-  plain(i){return !this.hole[i]&&!this.box[i]&&!this.debt[i];}      // тут може стояти фішка
+  plain(i){return !this.hole[i]&&!this.box[i]&&!this.debt[i]&&!this.cont[i]&&!this.cat[i];}      // тут може стояти фішка
   free(i){return this.plain(i)&&!this.chain[i];}                    // фішка тут рухається
   fill(){
     for(let tries=0;tries<400;tries++){
@@ -145,7 +148,7 @@ class Board{
       rows.sort((a,b)=>b[0]-a[0]);const acts=rows.slice(0,2+(lv>1?1:0)).map(([,r])=>({i:r*W,sp:'row'}));pw.rows=acts.map(a=>a.i/W);
       this.resolve(ev,acts,[]);
     }else if(kind==='tolik'){
-      const b=cells.map(i=>[this.box[i]||this.debt[i]||this.chain[i]||this.ice[i]?this.worth(i)+this.rnd():0,i]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0,5+lv);
+      const b=cells.map(i=>[this.box[i]||this.debt[i]||this.chain[i]||this.ice[i]||this.cont[i]||this.cat[i]?this.worth(i)+this.rnd():0,i]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0,5+lv);
       const hits=b.map(x=>({i:x[1],sp:'hit',strong:1}));
       if(this.boss){pw.boss=14+6*lv;this.hurt(pw.boss,ev,0,-1);}
       else while(hits.length<4){hits.push({i:cells[Math.floor(this.rnd()*cells.length)],sp:'hit'});}
@@ -162,18 +165,19 @@ class Board{
   }
   worth(i){ // наскільки клітинка корисна для цілей
     if(this.hole[i])return 0;const un=k=>this.goals.some(g=>g.k===k&&g.have<g.need);
-    if(this.box[i])return un('box')?5:2;if(this.debt[i])return un('debt')?7:4;
+    if(this.box[i])return un('box')?5:2;if(this.debt[i])return un('debt')?7:4;if(this.cont[i])return un('cont')?6:3;if(this.cat[i])return un('cat')?7:3;
     let v=0;if(this.chain[i])v+=un('chain')?5:1.5;if(this.ice[i])v+=un('ice')?5:0;
     const x=this.t[i];if(x){if(x.t===BAG)return 0;const c=this.col(i);if(c>=0&&un('t'+c))v+=2.5;if(this.boss&&c===this.boss.weak)v+=2;
       for(let r=(i/W|0)-1;r>=0;r--){const y=this.t[r*W+i%W];if(y&&y.t===BAG){v+=3.5;break;}}v+=.3;}
     return v;
   }
-  target(ban){let best=-1,bv=-1;for(let i=0;i<W*H;i++){if(this.hole[i]||ban.has(i))continue;const v=this.worth(i)+this.rnd()*.9;if((this.t[i]&&this.t[i].t!==BAG||this.box[i]||this.debt[i])&&v>bv){bv=v;best=i;}}return best;}
+  target(ban){let best=-1,bv=-1;for(let i=0;i<W*H;i++){if(this.hole[i]||ban.has(i))continue;const v=this.worth(i)+this.rnd()*.9;if((this.t[i]&&this.t[i].t!==BAG||this.box[i]||this.debt[i]||this.cont[i]||this.cat[i])&&v>bv){bv=v;best=i;}}return best;}
   hurt(n,ev,at,from){const b=this.boss;if(!b||b.hp<=0)return;b.hp=Math.max(0,b.hp-n);this.goal('boss',n);}
   /* розв'язання ходу: хвилі «вибух → падіння», поки щось відбувається */
   resolve(ev,acts,pivots){
     let wave=0;
     for(;;wave++){
+      this.catHit=new Set();
       const groups=this.findGroups();
       if(!groups.length&&!acts.length)break;
       const p={e:'clear',wave,hits:[],fx:[],born:[],groups:groups.length};
@@ -182,6 +186,8 @@ class Board{
         if(i<0||this.hole[i])return;
         if(this.box[i]){this.box[i]--;this.stat.box+=this.box[i]?0:1;p.hits.push({i,at,k:'box',left:this.box[i]});if(!this.box[i])p.g=this.goal('box')||p.g;return;}
         if(this.debt[i]){this.debt[i]=0;this.stat.debt++;this.debtHit=true;this.goal('debt');p.hits.push({i,at,k:'debt'});return;}
+        if(this.cont[i]){const c=this.cont[i]-1;this.cont[i]=0;this.stat.cont++;this.goal('cont');p.hits.push({i,at,k:'cont',c});return;}
+        if(this.cat[i]){if(this.catHit.has(i))return;this.catHit.add(i);this.cat[i]--;if(!this.cat[i]){this.stat.cat++;this.goal('cat');}p.hits.push({i,at,k:'cat',left:this.cat[i]});return;}
         const x=this.t[i];if(!x)return;
         if(x.t===BAG)return;
         if(this.chain[i]){this.chain[i]=0;this.stat.chain++;const g=this.goal('chain');p.hits.push({i,at,k:'chain',g});gone.add(i);return;}
@@ -200,7 +206,7 @@ class Board{
         if(g.sp){const ok=g.cells.filter(i=>!this.chain[i]);born=pivots.find(x=>ok.includes(x));if(born===undefined)born=ok.length?ok[ok.length>>1]:-1;}
         for(const i of g.cells){
           cellHit(i,0,'m');
-          const r=i/W|0,c=i%W;for(const[y,x]of[[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(y>=0&&x>=0&&y<H&&x<W){const j=y*W+x;if(this.box[j]||this.debt[j])adj.set(j,1);}
+          const r=i/W|0,c=i%W;for(const[y,x]of[[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(y>=0&&x>=0&&y<H&&x<W){const j=y*W+x;if(this.box[j]||this.debt[j]||this.cat[j]||this.cont[j]===g.t+1)adj.set(j,1);}
         }
         if(born>=0){const n={id:this.uid++,t:-1,sp:g.sp};this.t[born]=n;p.born.push({i:born,id:n.id,sp:g.sp,from:g.cells,t:g.t});const k=g.sp==='h'||g.sp==='v'?'r':g.sp;this.stat.made[k]=(this.stat.made[k]||0)+1;}
       }
@@ -240,7 +246,7 @@ class Board{
         else if(q.sp==='cross'){line('h',r,c,at);line('v',r,c,at);}
         else if(q.sp==='row'){p.fx.push({k:'broom',r,at});for(let x=0;x<W;x++)blast(r*W+x,at+x*70);}
         else if(q.sp==='bomb')boom(1,2,at);
-        else if(q.sp==='hit'){if(q.strong){p.fx.push({k:'fist',i:q.i,at});while(this.box[q.i])cellHit(q.i,at,'b');if(this.debt[q.i]||this.chain[q.i])cellHit(q.i,at,'b');else if(this.t[q.i]&&this.ice[q.i])cellHit(q.i,at,'b');}else{gone.delete(q.i);blast(q.i,at);}}
+        else if(q.sp==='hit'){if(q.strong){p.fx.push({k:'fist',i:q.i,at});while(this.box[q.i])cellHit(q.i,at,'b');if(this.debt[q.i]||this.chain[q.i]||this.cont[q.i]||this.cat[q.i])cellHit(q.i,at,'b');else if(this.t[q.i]&&this.ice[q.i])cellHit(q.i,at,'b');}else{gone.delete(q.i);blast(q.i,at);}}
         else if(q.sp==='bird'){for(const[y,x]of[[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(y>=0&&x>=0&&y<H&&x<W)blast(y*W+x,at);fly(null,at+40);}
         else if(q.sp==='disco'){
           const t=q.with>=0&&q.with<NC?q.with:this.common();const list=[];for(let i=0;i<W*H;i++)if(this.col(i)===t)list.push(i);
@@ -271,7 +277,7 @@ class Board{
           }
         }
         if(r>0&&this.t[up]&&!mv.has(this.t[up].id)&&!this.chain[up]){go(up,i);continue;}
-        if(r>0&&(this.box[up]||this.debt[up]||this.chain[up]||this.hole[up])){
+        if(r>0&&(this.box[up]||this.debt[up]||this.chain[up]||this.hole[up]||this.cont[up]||this.cat[up])){
           for(const d of(this.rnd()<.5?[-1,1]:[1,-1])){
             const cc=c+d,j=up+d;if(cc<0||cc>=W||!this.free(j)||!this.t[j]||mv.has(this.t[j].id))continue;
             const under=j+W;if(this.plain(under)&&!this.t[under]&&!this.chain[under])continue;
@@ -292,12 +298,15 @@ class Board{
     for(let k=0;k<12&&!this.findMoves(1).length;k++){
       this.doShuffle(ev);if(this.findMoves(1).length)return;
       /* поле зовсім заблоковане: знімаємо кілька перешкод, щоб хід завжди був */
-      const l=[];for(let i=0;i<W*H;i++)if(this.chain[i]||this.debt[i]||this.box[i])l.push(i);
+      const l=[];for(let i=0;i<W*H;i++)if(this.chain[i]||this.debt[i]||this.box[i]||this.cont[i]||this.cat[i])l.push(i);
       const acts=[];for(let n=0;n<4&&l.length;n++)acts.push({i:l.splice(Math.floor(this.rnd()*l.length),1)[0],sp:'hit',strong:1});
       if(!acts.length)return;this.resolve(ev,acts,[]);
     }
   }
   endTurn(ev){
+    if(!this.done()){
+      this.shiftBelts(ev);this.jumpCats(ev);
+    }
     if(!this.done()){
       if(this.debt.some(x=>x)){
         if(!this.debtHit)this.spread(ev,1);
@@ -306,7 +315,28 @@ class Board{
     }
     this.debtHit=false;this.calm(ev);
   }
-  pickTiles(n,flt){const l=[];for(let i=0;i<W*H;i++)if(this.free(i)&&this.col(i)>=0&&(!flt||flt(i)))l.push(i);const o=[];while(o.length<n&&l.length)o.push(l.splice(Math.floor(this.rnd()*l.length),1)[0]);return o;}
+  /* стрічка: суцільний відрізок рядка прокручується на одну клітинку */
+  shiftBelts(ev){
+    const mv=[];
+    for(let r=0;r<H;r++)for(let c=0;c<W;){
+      const d=this.belt[r*W+c];if(!d){c++;continue;}let e=c;while(e+1<W&&this.belt[r*W+e+1]===d)e++;
+      const a=[];for(let x=c;x<=e;x++)a.push(r*W+x);c=e+1;
+      if(a.length<2||a.some(i=>!this.free(i)||!this.t[i]))continue;
+      const xs=a.map(i=>this.t[i]),n=a.length;a.forEach((i,k)=>{const q=(k+d+n)%n;this.t[a[q]]=xs[k];mv.push({id:xs[k].id,from:i,to:a[q],wrap:Math.abs(q-k)>1,d});});
+    }
+    if(!mv.length)return;ev.push({e:'belt',mv});this.resolve(ev,[],[]);
+  }
+  /* кіт щоходу перестрибує на сусідню клітинку, фішка стає на його місце */
+  jumpCats(ev){
+    const mv=[];
+    for(const i of this.cat.map((x,k)=>x?k:-1).filter(k=>k>=0)){
+      const l=[i%W?i-1:-1,i%W<W-1?i+1:-1,i-W,i+W].filter(j=>j>=0&&j<W*H&&this.free(j)&&this.col(j)>=0&&!this.belt[j]&&!this.ice[j]);
+      if(!l.length)continue;const j=l[Math.floor(this.rnd()*l.length)];
+      mv.push({from:i,to:j,id:this.t[j].id,hp:this.cat[i]});this.t[i]=this.t[j];this.t[j]=null;this.cat[j]=this.cat[i];this.cat[i]=0;
+    }
+    if(!mv.length)return;ev.push({e:'cat',mv});this.resolve(ev,[],[]);
+  }
+  pickTiles(n,flt){const l=[];for(let i=0;i<W*H;i++)if(this.free(i)&&!this.belt[i]&&this.col(i)>=0&&(!flt||flt(i)))l.push(i);const o=[];while(o.length<n&&l.length)o.push(l.splice(Math.floor(this.rnd()*l.length),1)[0]);return o;}
   spread(ev,n){
     if(this.debt.filter(x=>x).length>=14)return;
     const l=this.pickTiles(n,i=>[i-1,i+1,i-W,i+W].some(j=>j>=0&&j<W*H&&this.debt[j]&&this.near(i,j)));
@@ -323,6 +353,9 @@ class Board{
     else if(b.atk==='lure'){a.turn=[];for(const i of this.pickTiles(5,i=>this.col(i)===b.weak)){let t;do t=Math.floor(this.rnd()*NC);while(t===b.weak);this.t[i].t=t;a.turn.push({i,id:this.t[i].id,t});}box(1,2);}
     else if(b.atk==='throw'){chain(2);this.doShuffle(ev);}
     else if(b.atk==='debt')debt(2);
+    else if(b.atk==='cont'){if(this.cont.filter(x=>x).length<9)for(const i of this.pickTiles(3,i=>i>=W)){let c;do c=Math.floor(this.rnd()*NC);while(c===b.weak);a.cells.push({i,id:this.t[i].id,k:'cont',c});this.t[i]=null;this.cont[i]=c+1;}}
+    else if(b.atk==='press'){box(1,2);chain(2);}
+    else if(b.atk==='cats'){if(this.cat.filter(x=>x).length<4)for(const i of this.pickTiles(1,i=>i>=W&&!this.ice[i])){a.cells.push({i,id:this.t[i].id,k:'cat'});this.t[i]=null;this.cat[i]=1;}heal(4*this.cat.filter(x=>x).length);}
     else if(b.atk==='safe'){box(1,3);heal(8);}
     else if(b.atk==='audit'){let t;do t=Math.floor(this.rnd()*NC);while(t===b.weak||t===b.ban);b.ban=t;a.ban=t;chain(2);}
     this.resolve(ev,[],[]);
@@ -352,7 +385,7 @@ class Board{
     if(A.sp&&B.sp)return 40;
     if(A.sp||B.sp){const sp=A.sp||B.sp,at=A.sp?m.b:m.a;return this.areaWorth(sp,at,(A.sp?B:A).t);}
     let v=0;const g=this.tryGroups(m.a,m.b);const T=this.t,x=T[m.a];T[m.a]=T[m.b];T[m.b]=x;
-    for(const G of g){const seen=new Set();for(const i of G.cells){v+=1+this.worth(i);const r=i/W|0,c=i%W;for(const[y,xx]of[[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(y>=0&&xx>=0&&y<H&&xx<W){const j=y*W+xx;if((this.box[j]||this.debt[j])&&!seen.has(j)){seen.add(j);v+=this.worth(j);}}}
+    for(const G of g){const seen=new Set();for(const i of G.cells){v+=1+this.worth(i);const r=i/W|0,c=i%W;for(const[y,xx]of[[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(y>=0&&xx>=0&&y<H&&xx<W){const j=y*W+xx;if((this.box[j]||this.debt[j]||this.cat[j]||this.cont[j]===G.t+1)&&!seen.has(j)){seen.add(j);v+=this.worth(j);}}}
       v+={disco:16,bomb:9,h:7,v:7,bird:6}[G.sp]||0;}
     T[m.b]=T[m.a];T[m.a]=x;return v+(m.a/W|0)*.12;
   }
