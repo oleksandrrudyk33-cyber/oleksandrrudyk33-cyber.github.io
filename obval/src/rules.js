@@ -40,8 +40,8 @@ export function hit(old, max, amount, kind) {
   return { hp: 0, stage: 3, points: PTS[kind], style };
 }
 // Міцність росте від локації до локації (у 0.11 таблиця мала 8 чисел на 10 назв).
-export const SCALE = [1, 3, 6.5, 10, 10.5, 15, 16, 17.5, 25, 27];
-export const resistance = (kind, stage) => Math.max(1, Math.round(HP[kind] * SCALE[stage]));
+export const SCALE = [1, 3.2, 7.2, 11.5, 12, 18, 17, 20, 29, 31];
+export const resistance = (kind, scale) => Math.max(1, Math.round(HP[kind] * scale));
 
 /* ---------- опори: що на чому стоїть ---------- */
 export const HALF = .5;
@@ -81,7 +81,7 @@ export function supports(parts) {
       if (at.length > 1 && up.length) cuts.push({ at, up, sum: at.reduce((s, a) => s + a[1], 0) });
     }
   }
-  return { below, side, ground, cuts, arches: Object.values(arches), archOf: parts.map(p => p.arch || 0), n, parts };
+  return { box: B, below, side, ground, cuts, arches: Object.values(arches), archOf: parts.map(p => p.arch || 0), n, parts };
 }
 // Повертає список індексів, що втратили опору, якщо живі лише alive.
 export function falling(sup, alive0) {
@@ -115,10 +115,36 @@ export function falling(sup, alive0) {
 }
 
 /* ---------- один постріл ---------- */
-export const newBoard = (parts, stage) => { const max = parts.map(p => resistance(p.k, stage)); return { parts, stage, max, hp: max.slice(), sup: supports(parts), left: parts.length, fell: 0, broke: 0, shots: 0 }; };
+export const newBoard = (parts, stage, scale = SCALE[stage]) => { const max = parts.map(p => resistance(p.k, scale)); return { parts, stage, scale, max, hp: max.slice(), sup: supports(parts), left: parts.length, fell: 0, broke: 0, shots: 0, chain: 0, booms: 0, top: 0 }; };
+/* Іскристе барило: зачіпає все довкола. Зблизька ламає будь-що, далі ламає дерево, а камінь лише тріскає. */
+export const BLAST = [.42, .95], BLOW = [1.1, .65];
+// Ланцюг: барила спрацьовують, решта падає без опори, і так по колу, доки все не вляжеться. Кроки потрібні для показу.
+function settle(b, hp, lit) {
+  const P = b.parts, box = b.sup.box, full = resistance(4, b.scale), steps = []; let q = lit;
+  for (;;) {
+    if (q.length) {
+      const wave = q; q = [];
+      for (const k of wave) {
+        const s = { boom: k, broke: [], hurt: [] }, c = P[k].p;
+        for (let i = 0; i < P.length; i++) {
+          if (hp[i] <= 0) continue; let d = 0; for (let a = 0; a < 3; a++) d += Math.max(0, box[i].min[a] - c[a], c[a] - box[i].max[a]) ** 2;
+          d = Math.sqrt(d); if (d > BLAST[1]) continue;
+          hp[i] = Math.max(0, hp[i] - Math.round(full * BLOW[d < BLAST[0] ? 0 : 1]));
+          if (hp[i]) s.hurt.push(i); else { s.broke.push(i); if (P[i].boom) q.push(i); }
+        }
+        steps.push(s);
+      }
+      continue;
+    }
+    const f = falling(b.sup, hp.map(h => h > 0)); if (!f.length) return steps;
+    for (const i of f) { hp[i] = 0; if (P[i].boom) q.push(i); }
+    steps.push({ fall: f });
+  }
+}
+const gone = steps => steps.flatMap(s => s.fall || s.broke);
 export function shoot(b, target, at, tier, r) {
-  const res = { broken: [], hurt: [], fallen: [], points: 0 };
-  b.shots++;
+  const res = { broken: [], hurt: [], fallen: [], steps: [], booms: 0, points: 0 };
+  b.shots++; b.top = Math.max(b.top, tier);
   if (target < 0 || b.hp[target] <= 0) return res;
   const P = b.parts, power = force(tier, r[0]), width = spread(tier, power, r[1]);
   const d = i => { const p = P[i].p; return (p[0] - at[0]) ** 2 + (p[1] - at[1]) ** 2 + (p[2] - at[2]) ** 2; };
@@ -130,16 +156,27 @@ export function shoot(b, target, at, tier, r) {
     if (h.points) { res.broken.push([i, h.style]); res.points += h.points; b.left--; b.broke++; }
     else res.hurt.push([i, h.stage]);
   }
-  if (res.broken.length) for (const i of falling(b.sup, b.hp.map(h => h > 0))) { b.hp[i] = 0; res.fallen.push(i); res.points += PTS[P[i].k]; b.left--; b.fell++; }
+  if (res.broken.length) {
+    res.steps = settle(b, b.hp, res.broken.map(x => x[0]).filter(i => P[i].boom)); res.fallen = gone(res.steps); res.booms = res.steps.filter(s => !s.fall).length;
+    b.chain = Math.max(b.chain, res.fallen.length); b.booms = Math.max(b.booms, res.booms);
+    for (const i of res.fallen) { res.points += PTS[P[i].k]; b.left--; b.fell++; }
+  }
   return res;
 }
-// Лінія обвалу: що впаде, якщо зникне ця деталь.
-export function forecast(b, i) { const a = b.hp.map(h => h > 0); a[i] = false; return falling(b.sup, a); }
+// Лінія обвалу: що зникне слідом, якщо зникне ця деталь.
+export function forecast(b, i) { const hp = b.hp.slice(); hp[i] = 0; return gone(settle(b, hp, b.parts[i].boom ? [i] : [])); }
 export const share = b => b.fell / Math.max(1, b.parts.length);
 // Зірки: 1 за проходження, 2 і 3 за частку, що впала сама (межі зняті з прогонів ботів).
-export const STAR = [[.56, .68], [.54, .66], [.56, .66], [.48, .56], [.55, .68], [.52, .6], [.54, .68], [.34, .41], [.64, .72], [.42, .5]];
+export const STAR = [[.6, .76], [.66, .78], [.62, .74], [.6, .72], [.66, .82], [.63, .75], [.62, .72], [.52, .64], [.66, .82], [.58, .72]];
 export const starsFor = (stage, sh) => 1 + STAR[stage].filter(v => sh >= v).length;
 export const stars = b => starsFor(b.stage, share(b));
+
+// Завдання локацій: n постріли, c деталей одним обвалом, b барил одним пострілом, k найвищий дозволений ранг метальника.
+export const GOALS = [[{ n: 20 }, { c: 50 }, { k: 1 }], [{ n: 20 }, { c: 50 }, { k: 2 }], [{ n: 26 }, { b: 2 }, { k: 3 }], [{ n: 34 }, { c: 40 }, { k: 4 }], [{ n: 24 }, { c: 70 }, { k: 4 }],
+  [{ n: 26 }, { c: 36 }, { k: 5 }], [{ n: 48 }, { c: 45 }, { k: 6 }], [{ n: 36 }, { b: 3 }, { k: 6 }], [{ n: 34 }, { c: 32 }, { k: 7 }], [{ n: 36 }, { c: 60 }, { k: 8 }]];
+export const reward = loc => 30 + 15 * loc;
+// best: { chain, booms } за цю спробу; won: споруда складена; top: найвищий ужитий ранг
+export const goalDone = (g, b, won) => g.n ? won && b.shots <= g.n : g.k ? won && b.top <= g.k : g.c ? b.chain >= g.c : b.booms >= g.b;
 
 /* ---------- арсенал: 30 моделей на 12 рангів ---------- */
 export const track = i => Math.min(12, Math.floor(i * 12 / 30) + 1);
