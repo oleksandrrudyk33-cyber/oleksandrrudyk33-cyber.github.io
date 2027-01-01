@@ -1359,6 +1359,17 @@ function findPath(goal){
  }
  return [start]
 }
+let goalPress=null,ignoreGoalUntil=0;
+function quickGuide(){
+ if(paused||training)return;
+ const [goal,name]=route();
+ if(!goal)return;
+ if(near===goal&&!airborne){
+  tell((controller.id!==null?'A · ':touchUI?'Натисни · ':'E · ')+goal.name);return
+ }
+ guideTo(goal);
+ tell(name||goal.name||'Стежка до цілі')
+}
 function guideTo(goal){
  const path=findPath(goal);
  const first=path.find(a=>dist(a,p)>.38)||goal;
@@ -1836,7 +1847,7 @@ function help(fromTitle,section=-1){
  ['Геймпад','Лівий стік · рух, натисни для бігу. Правий · огляд, натисни для прицілу.<br><br>A · взаємодія або стрибок. B · ривок. X · удар. Y · зілля. LB · захист. RB · «Світи». LT · вітер. RT · зміна зброї.<br><br>Хрестовина ліворуч і праворуч змінює ціль, вгору відкриває речі, вниз — таланти. View · журнал. Start · пауза. У меню обирай рядок хрестовиною, натисни A для вибору або B для повернення.'],
  ['Бій · зброя та захист','Утримуй удар для серії. Третім ударом або вітром відкинь тінь на ящик, щоб оглушити її. «Подих вітру» відкривається в підземеллі.<br><br>Золота дуга захищає щитоносця. Зайди збоку, відбий атаку, удар тричі або атакуй згори. Якщо маєш наруч, після парирування натисни удар для «Луни».<br><br>Арбалет стріляє до 13 м. Після посилення на ковадлі дві золоті поділки готують «Пробій». Третій болт пробиває один ящик.'],
  ['Стрибки й ривки','Стрибни на ящик, щоб бити згори. У повітрі натисни удар для стрімкого приземлення. Зелене коло над ящиком означає, що ти над опорою.<br><br>На «Стежці» мале коло прогнозує посадку. Бірюзова крапка означає, що за такого руху ти потрапиш у ціль.<br><br>Натисни ривок перед приземленням. Золота рамка підтвердить, що герой зробить ривок після посадки. З «Полярною зорею» блакитна смуга показує готовність пастки.'],
- ['Карта й небезпека','Мінікарта повертається разом із камерою. Золотий ромб позначає ціль, червоні точки — ворогів. Змінити розмір можна в налаштуваннях.<br><br>Сіра стрілка показує ворога за спиною. Помаранчева попереджає про атаку, крапка під нею — про постріл. Блакитна рамка підказує, яку кнопку натиснути.'],
+ ['Карта й небезпека','Утримуй назву завдання пів секунди й відпусти або натисни G. Камера повернеться до маршруту, а на землі з’являться стрілки на 16 секунд.<br><br>Мінікарта повертається разом із камерою. Золотий ромб позначає ціль, червоні точки — ворогів. Змінити розмір можна в налаштуваннях.<br><br>Сіра стрілка показує ворога за спиною. Помаранчева попереджає про атаку, крапка під нею — про постріл. Блакитна рамка підказує, яку кнопку натиснути.'],
  ['Заробіток і бубни','У журналі відкрий «Дохід». Збирай трави й деревину у дворі, обери замовлення в Книзі ремесел, працюй на ковадлі й віднеси виріб до лавки Корнія.<br><br>На бубнах натискай 1, 2, 3 або J, K, L. На геймпаді — X, A, Y. Таймер чекає першого влучання. Перейти на вільний темп можна кнопкою під бубнами, клавішею P або Start.']
  ];
  if(guide[section]){
@@ -4667,6 +4678,7 @@ function stepKey(e){
 }
 const hitPointers=new Set();
 function releaseInputs(){
+ goalPress=null;
  hitPointers.clear();
  bagDrag=null;
  lastStep=null;
@@ -5097,7 +5109,13 @@ function stepQuarrel(b,dt){
 }
 function combat(k,direction){if(room||training?.course)return;
  if(paused)return;
- if(!p.talk&&['hit','cast'].includes(k))return tell('Поговори з '+chapters[p.i][1]+' · E');if(k==='heal'){if(p.pots&&p.hp<maxHealth()){p.pots--;p.hp=Math.min(maxHealth(),p.hp+(p.talents[0]>=3?75:55)+(p.rescued===3?12:0));save();tell('Зілля відновило сили')}else tell(p.pots?'Здоров’я повне':'Зілля є в лавці');return}
+ if(!p.talk&&['hit','cast'].includes(k)){
+  if(near===npc)return quickGuide();
+  tell('Спершу підійди · '+npc.name);
+  if(!windGuide)windGuide={goal:npc,path:findPath(npc),until:ticks+16,last:ticks};
+  return
+ }
+ if(k==='heal'){if(p.pots&&p.hp<maxHealth()){p.pots--;p.hp=Math.min(maxHealth(),p.hp+(p.talents[0]>=3?75:55)+(p.rescued===3?12:0));save();tell('Зілля відновило сили')}else tell(p.pots?'Здоров’я повне':'Зілля є в лавці');return}
  if(k==='dodge'&&(airborne||dash>0)){
   if(canQueueDodge()){
    pendingDodge={time:.14,dir:direction||dodgeDirection()};jumpBuffer=0
@@ -6378,7 +6396,9 @@ onkeydown=e=>{
   return
  }
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault?.();
- if(e.code==='KeyM'&&!e.repeat)return journal();stepKey(e);held[e.code]=1;if(e.repeat)return;if(e.code==='KeyX')return swapWeapon(e.shiftKey?-1:1);if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
+ if(e.code==='KeyM'&&!e.repeat)return journal();
+ if(e.code==='KeyG'&&!e.repeat)return quickGuide();
+ stepKey(e);held[e.code]=1;if(e.repeat)return;if(e.code==='KeyX')return swapWeapon(e.shiftKey?-1:1);if(e.code==='KeyV')return castGust();if(e.code==='KeyT')return nextTarget(e.shiftKey?-1:1);if(e.code==='KeyC')return leap();if(e.code==='KeyI')return equipment();if(e.code==='KeyR')return leave();if(e.code==='KeyQ')aim();else if(e.code==='KeyE')interact();else if(e.code==='Escape')menu();else combat(({KeyF:'guard',KeyK:'cast',KeyL:'dodge',Space:'dodge',KeyH:'heal'})[e.code])};
 window.addEventListener?.('resize',()=>{
  releaseInputs();
  if(paused)paint()
@@ -6395,7 +6415,23 @@ $('gust').onpointerdown=e=>{e.preventDefault();castGust()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
 $('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
 for(let id of ['cast','dodge','heal','guard'])$(id).onpointerdown=e=>{e.preventDefault();combat(id)};
-$('top').onclick=()=>{if(!paused)talents()};$('goal').onclick=journal;$('bag').onpointerdown=e=>{
+$('top').onclick=()=>{if(!paused)talents()};$('goal').onpointerdown=e=>{
+ if(paused||e.button!==0||goalPress)return;
+ ignoreGoalUntil=0;
+ goalPress={id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp};
+ $('goal').setPointerCapture(e.pointerId)
+};
+$('goal').onpointerup=e=>{
+ const a=goalPress;if(!a||e.pointerId!==a.id)return;
+ goalPress=null;
+ if(Math.hypot(e.clientX-a.x,e.clientY-a.y)>18){ignoreGoalUntil=performance.now()+500;return}
+ if(!training&&e.timeStamp-a.start>=430){ignoreGoalUntil=performance.now()+500;quickGuide()}
+};
+$('goal').onlostpointercapture=$('goal').onpointercancel=e=>{
+ if(e.pointerId===goalPress?.id)goalPress=null
+};
+$('goal').onclick=e=>{if(!e?.detail||performance.now()>=ignoreGoalUntil)journal()};
+$('bag').onpointerdown=e=>{
  if(bagDrag||e.button!==0)return;
  ignoreBagUntil=0;
  bagDrag={x:e.clientX,y:e.clientY,id:e.pointerId};
