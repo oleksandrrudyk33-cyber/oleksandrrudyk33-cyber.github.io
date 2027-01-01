@@ -4419,7 +4419,9 @@ function stepKey(e){
   lastStep=null;quickStep(...pair)
  }else lastStep={key:e.code,t:now}
 }
+const hitPointers=new Set();
 function releaseInputs(){
+ hitPointers.clear();
  bagDrag=null;
  lastStep=null;
  clearPad();
@@ -5979,6 +5981,16 @@ function placeStick(x,y){
 function stickScale(){return [.72,1,1.28][settings.stroke]||1}
 $('fx').onpointerdown=e=>{if(paused)return;if(e.pointerType==='mouse'&&e.button===2){combat('guard');return}let joypad=e.pointerType!=='mouse'&&(settings.hand?e.clientX>innerWidth*.53:e.clientX<innerWidth*.47);
  if(joypad&&[...touches.values()].some(t=>t.joypad))return;
+ if(!joypad&&e.pointerType==='touch'){
+  const other=[...touches.values()].filter(a=>a.touch&&!a.joypad);
+  if(other.length>=2)return;
+  if(other.length)other[0].drag=true;
+  if(other.length){
+   const a=other[0];a.pinch=true;
+   touches.set(e.pointerId,{touch:true,joypad:false,drag:true,pinch:true,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY});
+   $('fx').setPointerCapture(e.pointerId);return
+  }
+ }
  if(joypad)placeStick(e.clientX,e.clientY);
  touches.set(e.pointerId,{started:e.timeStamp??performance.now(),touch:e.pointerType==='touch',ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,joypad});$('fx').setPointerCapture(e.pointerId)};
 $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
@@ -6003,9 +6015,7 @@ $('fx').onpointermove=e=>{let a=touches.get(e.pointerId);if(!a||paused)return;
     a.x=e.clientX;a.y=e.clientY;return
    }
   }
-  if(a.pinch){
-   a.x=e.clientX;a.y=e.clientY;return
-  }
+  if(a.pinch)a.pinch=false;
   if(!a.drag){if(Math.hypot(e.clientX-a.ox,e.clientY-a.oy)<5)return;a.drag=true}lock=null;angle-=(e.clientX-a.x)*.0055*sensitivity[settings.turn];look=clamp(look+(e.clientY-a.y)*.00086*sensitivity[settings.turn]*(settings.vertical?-1:1),-.13,.115);a.x=e.clientX;a.y=e.clientY}};
 $('fx').onpointerup=$('fx').onpointercancel=e=>{let tap=touches.get(e.pointerId);
  if(tap&&!tap.drag&&!tap.pinch&&!paused&&e.type==='pointerup'&&(e.pointerType==='touch'||e.button===0)&&Math.hypot(e.clientX-tap.ox,e.clientY-tap.oy)<8&&onRadar(tap.ox,tap.oy)&&onRadar(e.clientX,e.clientY)){
@@ -6081,8 +6091,8 @@ $('bag').onpointerup=e=>{
  }
 };
 $('bag').onlostpointercapture=$('bag').onpointercancel=()=>{bagDrag=null};
-$('bag').onclick=e=>{if(!e?.detail||performance.now()>=ignoreBagUntil)equipment()};$('out').onclick=leave;$('hit').onpointerdown=e=>{e.preventDefault();$('hit').setPointerCapture(e.pointerId);pressHit=true;combat('hit')};
-$('hit').onlostpointercapture=$('hit').onpointerup=$('hit').onpointercancel=()=>pressHit=false;
+$('bag').onclick=e=>{if(!e?.detail||performance.now()>=ignoreBagUntil)equipment()};$('out').onclick=leave;$('hit').onpointerdown=e=>{e.preventDefault();$('hit').setPointerCapture(e.pointerId);hitPointers.add(e.pointerId);pressHit=true;combat('hit')};
+$('hit').onlostpointercapture=$('hit').onpointerup=$('hit').onpointercancel=e=>{hitPointers.delete(e.pointerId);pressHit=hitPointers.size>0};
 $('use').onclick=interact;$('pause').onclick=menu;
 applySettings();p={i:0,hp:100,mp:100,level:1,coins:10,pots:3,sy:0,done:[],dead:[]};enter();start();requestAnimationFrame(loop);
 
