@@ -91,7 +91,7 @@ export function detailTexture(S = 256) {
 }
 
 /* ---------- матеріал ---------- */
-export const U = { uTime: { value: 0 }, uDet: { value: null }, uSkyT: { value: new T.Color() }, uSkyH: { value: new T.Color() }, uGrd: { value: new T.Color() }, uSunV: { value: new T.Vector3() }, uSunC: { value: new T.Color() }, uPulse: { value: 0 }, uHot: { value: new T.Color(0xffa030) }, uGlow: { value: 1 }, uWind: { value: 1 } };
+export const U = { uTime: { value: 0 }, uDet: { value: null }, uSkyT: { value: new T.Color() }, uSkyH: { value: new T.Color() }, uGrd: { value: new T.Color() }, uSunV: { value: new T.Vector3() }, uSunC: { value: new T.Color() }, uPulse: { value: 0 }, uHot: { value: new T.Color(0xffa030) }, uGlow: { value: 1 }, uWind: { value: 1 }, uPaint: { value: new T.Vector4(0, 0, 0, 0) }, uGilt: { value: 0 } };
 // спільний хвіст: мідний полиск, кристал, світіння
 const SHINE = `
 vec3 oVd = normalize(vViewPosition); float oNv = saturate(dot(normal, oVd));
@@ -140,7 +140,7 @@ outgoingLight += uHot * vA.y * (.16 + .3 * uPulse) * (.6 + .9 * pow(1. - oNv, 1.
 // тінь для деталей рахується з тією ж фаскою, тому окремого матеріалу не потрібно: різниця менша за піксель
 
 // матеріал моделей (арсенал, рослини): колір у вершинах, aM = [мідь, світіння, вітер]
-export function modelMaterial(wind) {
+export function modelMaterial(wind, paint) {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -148,13 +148,17 @@ export function modelMaterial(wind) {
 vM = aM;` + (wind ? `
 vec3 oO = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz; float oW = sin(uTime * 1.7 + oO.x * .7 + oO.z * .5) + .5 * sin(uTime * 3.1 + oO.x * 1.9);
 transformed.x += oW * aM.z * .05 * uWind; transformed.z += oW * aM.z * .025 * uWind;` : ''));
+    if (paint) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPaint; uniform float uGilt, uTime;').replace('#include <color_fragment>', `#include <color_fragment>
+float pl = dot(diffuseColor.rgb, vec3(.3, .55, .15)); vec3 pc = uGilt > 1.5 ? .5 + .5 * cos(6.283 * (vec3(0., .33, .67) + uTime * .12 - vViewPosition.y * .35)) : uPaint.rgb;
+diffuseColor.rgb = mix(diffuseColor.rgb, pc * (.25 + pl * 1.7), uPaint.a * (1. - vM.y));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyT, uSkyH, uGrd, uSunV, uSunC; varying vec3 vM;').replace('#include <opaque_fragment>', SHINE + `
 vec3 base = diffuseColor.rgb;
-outgoingLight = mix(outgoingLight, outgoingLight * .6 + (base + .05) * oEnv * 1.35 + uSunC * oSp * (.5 + base) * .9, vM.x);
+outgoingLight = mix(outgoingLight, outgoingLight * .6 + (base + .05) * oEnv * 1.35 + uSunC * oSp * (.5 + base) * .9, ${paint ? 'max(vM.x, uPaint.a * min(uGilt, 1.) * .8)' : 'vM.x'});
 outgoingLight += oEnv * pow(1. - oNv, 4.) * .14 * (1. - vM.x);
 outgoingLight = mix(outgoingLight, base * 1.7, vM.y);
 #include <opaque_fragment>`);
   };
+  m.customProgramCacheKey = () => 'model' + (wind ? 1 : 0) + (paint ? 1 : 0);
   return m;
 }
 
