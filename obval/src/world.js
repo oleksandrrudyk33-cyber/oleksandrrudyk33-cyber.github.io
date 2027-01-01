@@ -164,6 +164,7 @@ export class World {
   constructor(scene, density = 1) { this.scene = scene; this.density = density; this.wm = modelMaterial(true); this.tm = modelMaterial(false); this.root = null; this.flash = 0; this.next = 4; }
   dispose() { if (!this.root) return; this.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== this.wm && o.material !== this.tm) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); this.root = null; }
   build(i) {
+    if (this.root && this.i === i) return; // той самий краєвид не перебудовуємо
     this.dispose(); const L = this.L = LOOK[i], seed = i * 13.7 + 2, H = this.H = heightFn(L, seed), R = rng(i * 97 + 11), root = this.root = new T.Group(); this.scene.add(root); this.i = i;
     this.scene.fog = new T.FogExp2(L.fog, L.fd);
     const sun = this.sun = new T.DirectionalLight(L.sc, L.si); sun.position.set(...L.sun).multiplyScalar(16); sun.target.position.set(0, 0, 0); sun.castShadow = true;
