@@ -91,7 +91,7 @@ function drawMap(){
     const off=ch>chapterOf(cur);
     let pts='';POS.forEach(([x,y],i)=>{pts+=(i?'L':'M')+x*4+' '+y+' ';});
     h+=`<div class="chap ${off?'off':''}" data-ch="${ch}"><canvas class="scn" data-sc="${ch}" width="600" height="1290"></canvas><svg class="trail" viewBox="0 0 400 860" preserveAspectRatio="none"><path d="${pts}" fill="none" stroke="${INK}" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/><path d="${pts}" fill="none" stroke="#fff3cf" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 20"/></svg>
-      <div class="chaph"><b>${ch}. ${CHAPTERS[ch-1].n}</b><span>${CHAPTERS[ch-1].sub}</span></div>`;
+      <div class="chaph"><b>${ch}. ${CHAPTERS[ch-1].n}</b><span>${CHAPTERS[ch-1].sub}</span>${ch>1&&!off?`<button data-comic="${ch}">Комікс</button>`:''}</div>`;
     for(let L=(ch-1)*PER+1;L<=ch*PER;L++){const p=nodeAt(L),b=isBoss(L),c=L===S.level?'cur':L<S.level?'done':'lock',s=S.stars[L]||0;
       h+=`<button class="node ${c} ${b?'boss':''}" data-lv="${L}" style="left:${p.x}%;top:${p.y}px" aria-label="Рівень ${L}">${b?bossFace(ch-1):L}</button>`;
       if(s)h+=`<div class="nst" style="left:${p.x}%;top:${p.y}px">${[1,2,3].map(i=>ico(i<=s?SPR.star:SPR.staroff)).join('')}</div>`;}
@@ -112,7 +112,7 @@ async function hop(from,to){
   mapKey='';const old=S.level;S.level=from;drawMap();S.level=old;const me=$('#me');if(!me)return;scrollMap(from);await sleep(350);
   const a=nodeAt(from),b=nodeAt(to);
   if(a.ch===b.ch){me.style.left=b.x+'%';me.style.top=b.y+'px';[0,170,340,510].forEach((t,i)=>setTimeout(()=>Snd.sfx('step',i),t));scrollMap(to,true);await sleep(760);}
-  mapKey='';drawMap();if(a.ch!==b.ch){scrollMap(from);await sleep(60);scrollMap(to,true);await sleep(700);await ask({top:`<div class="eart" style="height:150px;overflow:hidden">${scenery(b.ch)}</div>`,title:CHAPTERS[b.ch-1].n,body:'Новий розділ: '+CHAPTERS[b.ch-1].sub.toLowerCase()+'. '+NEWS[b.ch-1],buttons:[{label:'Уперед!'}]});}
+  mapKey='';drawMap();if(a.ch!==b.ch){scrollMap(from);await sleep(60);scrollMap(to,true);await sleep(700);await comic(b.ch);await ask({title:'Що нового',body:NEWS[b.ch-1],buttons:[{label:'Зрозуміло'}]});}
 }
 const NEWS=['','Відкрились нові покупки, а на полі чекають міцні ящики й товстий лід.','Картаті сумки треба спустити донизу, а ланцюги збити матчем.','Борги на полі ростуть щоходу, якщо їх не чіпати.','З’явились сейфи: щоб відкрити, треба три удари.','Тут усе й одразу. Зате й гроші серйозні.','Попереду аудитор, острів і мільярд.','Кольорові контейнери відкриває лише фішка такого самого кольору поруч. Або добрий вибух.','Стрічка щоходу зсуває фішки на клітинку. Інколи це навіть на користь.','Місцеві коти стрибають щоходу. Лови їх матчем поруч.'];
 
@@ -503,7 +503,7 @@ function settings(){Snd.sfx('tap');modal({title:'Налаштування',html:
 
 /* ---------- старт ---------- */
 document.addEventListener('click',e=>{
-  Snd.wake();const n=e.target.closest('[data-go]'),l=e.target.closest('[data-lv]'),c=e.target.closest('[data-chest]');
+  Snd.wake();const n=e.target.closest('[data-go]'),l=e.target.closest('[data-lv]'),c=e.target.closest('[data-chest]');const cm=e.target.closest('[data-comic]');if(cm){Snd.sfx('tap');comic(+cm.dataset.comic);return;}
   if(n){Snd.sfx('tap');go(n.dataset.go);}else if(l){Snd.sfx('tap');openLevel(+l.dataset.lv);}
   else if(c){const ch=+c.dataset.chest,i=chestReady(S,ch);if(i<0){toast('Збирай зірки цього розділу, щоб відкрити скриню');return;}const r=openChest(S,ch,i);save();View.confetti(80);Snd.sfx('win');mapKey='';drawMap();modal({top:`<div style="width:130px;margin:auto">${CHEST}</div>`,title:'Скриня розділу',chips:chip(SPR.cash,'+'+uah(r.cash))+r.b.map(b=>chip(BOOST_ICO[b],'+1')).join(''),buttons:[{label:'Забрати'}]});}
 });
