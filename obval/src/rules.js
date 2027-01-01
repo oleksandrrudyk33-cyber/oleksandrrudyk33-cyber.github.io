@@ -40,7 +40,7 @@ export function hit(old, max, amount, kind) {
   return { hp: 0, stage: 3, points: PTS[kind], style };
 }
 // Міцність росте від локації до локації (у 0.11 таблиця мала 8 чисел на 10 назв).
-export const SCALE = [1, 3.2, 7.2, 11.5, 12, 18, 17, 20, 29, 31];
+export const SCALE = [1, 3.2, 7.2, 11.5, 12, 18, 17, 20, 29, 31, 31, 32, 32, 33, 33];
 export const resistance = (kind, scale) => Math.max(1, Math.round(HP[kind] * scale));
 
 /* ---------- опори: що на чому стоїть ---------- */
@@ -167,13 +167,14 @@ export function shoot(b, target, at, tier, r) {
 export function forecast(b, i) { const hp = b.hp.slice(); hp[i] = 0; return gone(settle(b, hp, b.parts[i].boom ? [i] : [])); }
 export const share = b => b.fell / Math.max(1, b.parts.length);
 // Зірки: 1 за проходження, 2 і 3 за частку, що впала сама (межі зняті з прогонів ботів).
-export const STAR = [[.6, .76], [.66, .78], [.62, .74], [.6, .72], [.66, .82], [.63, .75], [.62, .72], [.52, .64], [.66, .82], [.58, .72]];
+export const STAR = [[.6, .76], [.66, .78], [.62, .74], [.6, .72], [.66, .82], [.63, .75], [.62, .72], [.52, .64], [.66, .82], [.58, .72], [.68, .84], [.68, .82], [.62, .76], [.58, .7], [.6, .76]];
 export const starsFor = (stage, sh) => 1 + STAR[stage].filter(v => sh >= v).length;
 export const stars = b => starsFor(b.stage, share(b));
 
 // Завдання локацій: n постріли, c деталей одним обвалом, b барил одним пострілом, k найвищий дозволений ранг метальника.
 export const GOALS = [[{ n: 20 }, { c: 50 }, { k: 1 }], [{ n: 20 }, { c: 50 }, { k: 2 }], [{ n: 26 }, { b: 2 }, { k: 3 }], [{ n: 34 }, { c: 40 }, { k: 4 }], [{ n: 24 }, { c: 70 }, { k: 4 }],
-  [{ n: 26 }, { c: 36 }, { k: 5 }], [{ n: 48 }, { c: 45 }, { k: 6 }], [{ n: 36 }, { b: 3 }, { k: 6 }], [{ n: 34 }, { c: 32 }, { k: 7 }], [{ n: 36 }, { c: 60 }, { k: 8 }]];
+  [{ n: 26 }, { c: 36 }, { k: 5 }], [{ n: 48 }, { c: 45 }, { k: 6 }], [{ n: 36 }, { b: 3 }, { k: 6 }], [{ n: 34 }, { c: 32 }, { k: 7 }], [{ n: 36 }, { c: 60 }, { k: 8 }],
+  [{ n: 28 }, { c: 70 }, { k: 8 }], [{ n: 38 }, { c: 70 }, { k: 9 }], [{ n: 36 }, { b: 2 }, { k: 9 }], [{ n: 50 }, { c: 50 }, { k: 10 }], [{ n: 42 }, { c: 40 }, { k: 10 }]];
 export const reward = loc => 30 + 15 * loc;
 // best: { chain, booms } за цю спробу; won: споруда складена; top: найвищий ужитий ранг
 export const goalDone = (g, b, won) => g.n ? won && b.shots <= g.n : g.k ? won && b.top <= g.k : g.c ? b.chain >= g.c : b.booms >= g.b;

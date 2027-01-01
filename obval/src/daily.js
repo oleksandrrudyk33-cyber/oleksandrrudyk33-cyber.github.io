@@ -19,7 +19,7 @@ export function daily(k) {
   let h = 2166136261; for (const c of k + 'обвал') h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   const K = kit(h), R = K.R, pick = a => a[R() * a.length | 0], chance = p => R() < p, int = (a, b) => a + (R() * (b - a + 1) | 0);
   for (let i = 0; i < 5; i++) R();
-  const look = R() * 10 | 0, item = R() * 30 | 0, [S, W, T, D, F, G] = pick(PAL);
+  const look = R() * (k < '2027-01-02' ? 10 : 15) | 0, item = R() * 30 | 0, [S, W, T, D, F, G] = pick(PAL);
   const keg = (...a) => K.keg(...a);
   // верхівки: x, z, низ y, ширина w
   const cap = (x, z, y, w) => {

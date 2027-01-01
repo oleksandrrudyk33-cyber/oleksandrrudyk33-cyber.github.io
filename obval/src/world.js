@@ -1,4 +1,4 @@
-// Краєвиди: рельєф, небо, вода, рослини, погода й світло для кожної з десяти локацій.
+// Краєвиди: рельєф, небо, вода, рослини, погода й світло для кожної з локацій.
 import * as T from 'three';
 import { U, Builder, rng, modelMaterial, TAU } from './geo.js';
 const C = h => new T.Color(h), clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
@@ -18,7 +18,17 @@ export const LOOK = [
   { top: 0x2a345c, hor: 0x9ba2bc, glow: 0xaab0d8, gd: [-.4, .25, -1], sun: [-.55, .8, .6], sc: 0xe6e2f4, si: 2.7, sky: 0xa4acd0, gr: 0x5c5a66, hi: 1.9, fog: 0x7f88a6, fd: .019, g1: 0x567263, g2: 0x7c9474, r1: 0x5c627e, r2: 0x7e849c, dirt: 0x928f98, hill: 5.5, deep: 4.6, wy: -2.6, water: 0x34507c, mt: [0x3f4668, 0x565e84, 0x7078a0], cloud: 1.1, flora: { fir: 26, tuft: 190, rock: 50 }, fly: 'rain', storm: 1, night: .5 },
   { top: 0x1b1f58, hor: 0x9a78d0, glow: 0x7fe0e0, gd: [.2, .4, -1], sun: [.5, .8, .6], sc: 0xffe6e0, si: 2.4, sky: 0xa09cf0, gr: 0x6a5490, hi: 1.7, fog: 0x7c70bc, fd: .0165, g1: 0x4f9088, g2: 0x86b89c, r1: 0x65548c, r2: 0x8e7cb4, dirt: 0xa294bc, hill: 3.4, deep: 4, wy: -2.4, water: 0x3f62b0, mt: [0x4c4488, 0x675aa6, 0x8c78c4], cloud: .3, star: 1, aurora: 1, flora: { crys: 46, tree: 12, tuft: 190, flower: 70, rock: 24 }, leaf: 0xa27ad0, fl: [0x90f0f0, 0xe0b0ff], fly: 'spark', night: .9 },
   { top: 0x3c7fa0, hor: 0xffd0a0, glow: 0xffbc7c, gd: [-.5, .2, -1], sun: [-.7, .7, .55], sc: 0xffd6a6, si: 2.6, sky: 0xb4d4e0, gr: 0x8a5a40, hi: 1.3, fog: 0xe8b894, fd: .0165, g1: 0x8a9a50, g2: 0xb0aa5c, r1: 0x9a5a40, r2: 0xc27e58, dirt: 0xc08c66, hill: 8, canyon: 1, deep: 4, wy: -2.5, water: 0x3f9c98, mt: [0xa8705a, 0xc08c72, 0xdcb094], cloud: .4, fall: 1, flora: { tree: 16, palm: 0, fern: 40, tuft: 190, rock: 40 }, fly: 'mote' },
-  { top: 0x3f62c0, hor: 0xffc8b4, glow: 0xffe0a0, gd: [0, .16, -1], sun: [.6, .62, .65], sc: 0xffe4c0, si: 2.6, sky: 0xc8c8f4, gr: 0xb0909c, hi: 1.4, fog: 0xf0c4cc, fd: .0095, g1: 0x8fb08c, g2: 0xc0c89a, r1: 0x9a8eae, r2: 0xc0b4cc, dirt: 0xd8ccd4, hill: -7, deep: 7, wy: -9, water: 0, clouds: 1, mt: [0xa894c0, 0xc6a8c4, 0xe4c0c4], cloud: .5, star: .15, flora: { poplar: 6, tree: 8, tuft: 170, flower: 90, rock: 18 }, fl: [0xffffff, 0xffd670, 0xc8a8f4], fly: 'spark' }
+  { top: 0x3f62c0, hor: 0xffc8b4, glow: 0xffe0a0, gd: [0, .16, -1], sun: [.6, .62, .65], sc: 0xffe4c0, si: 2.6, sky: 0xc8c8f4, gr: 0xb0909c, hi: 1.4, fog: 0xf0c4cc, fd: .0095, g1: 0x8fb08c, g2: 0xc0c89a, r1: 0x9a8eae, r2: 0xc0b4cc, dirt: 0xd8ccd4, hill: -7, deep: 7, wy: -9, water: 0, clouds: 1, mt: [0xa894c0, 0xc6a8c4, 0xe4c0c4], cloud: .5, star: .15, flora: { poplar: 6, tree: 8, tuft: 170, flower: 90, rock: 18 }, fl: [0xffffff, 0xffd670, 0xc8a8f4], fly: 'spark', fc: 0xfff0c0 },
+  // осінь на узвозі
+  { top: 0x4f8ab8, hor: 0xffd9a8, glow: 0xffb46a, gd: [.35, .18, -1], sun: [.74, .6, .58], sc: 0xffd29a, si: 2.8, sky: 0xbcd0e8, gr: 0x96683c, hi: 1.25, fog: 0xf0cfa4, fd: .0115, g1: 0xb09a3e, g2: 0xd0a848, r1: 0x8a6a54, r2: 0xac8a6a, dirt: 0xc49a66, hill: 3, deep: 3, wy: -2.3, water: 0x4a8494, mt: [0xa8805c, 0xc49c78, 0xd8bea0], cloud: .65, leaf: 0xd8782c, flora: { tree: 34, poplar: 10, fir: 8, tuft: 250, flower: 30, rock: 22 }, fl: [0xe8a030, 0xf6f2ea], fly: 'petal', fc: 0xe08a30 },
+  // шторм на морі
+  { top: 0x28405a, hor: 0xc0b8a8, glow: 0xffd8a0, gd: [-.45, .1, -1], sun: [-.6, .62, .66], sc: 0xffe6c4, si: 2.6, sky: 0x9ab0c8, gr: 0x4e5a60, hi: 1.7, fog: 0x8496a4, fd: .0155, g1: 0x5f7a5c, g2: 0x869a6a, r1: 0x4e5a68, r2: 0x74808c, dirt: 0x8a8c86, hill: -4, deep: 4, wy: -1, water: 0x2f5f74, sea: 1, mt: [0x54687c, 0x70849a, 0x92a4b4], cloud: 1.1, flora: { fir: 12, tuft: 170, fern: 20, rock: 60 }, fly: 'rain', storm: 1, night: .45 },
+  // печера вулкана
+  { top: 0x1c1420, hor: 0x8a3a24, glow: 0xff7a2c, gd: [.1, .02, -1], sun: [-.5, .75, .75], sc: 0xffdcc0, si: 2.9, sky: 0xa09cc0, gr: 0xc06a3c, hi: 2, fog: 0x6a3a3c, fd: .0145, g1: 0x5a5468, g2: 0x746c80, r1: 0x4a4458, r2: 0x6c6274, dirt: 0x8c8288, hill: 7.5, deep: 4, wy: -2.1, water: 0xff6a1c, lava: 1, mt: [0x4a3a50, 0x624458, 0x80505a], cloud: .8, flora: { rock: 74, tuft: 30, crys: 0 }, fly: 'spark', fc: 0xff8a30, night: .8 },
+  // вишневий сад
+  { top: 0x5a9ad0, hor: 0xffe0e4, glow: 0xfff0dc, gd: [-.3, .3, -1], sun: [-.68, .8, .6], sc: 0xfff0dc, si: 2.7, sky: 0xd0dcf4, gr: 0x8a8068, hi: 1.35, fog: 0xf0d4dc, fd: .0125, g1: 0x7fa85a, g2: 0xa4c070, r1: 0x7a7480, r2: 0xa09aa4, dirt: 0xd0c0a8, hill: 3.6, deep: 3, wy: -1.9, water: 0x4f9aa0, mt: [0x8ca0b4, 0xb0b8cc, 0xd8d4e0], cloud: .45, leaf: 0xf4a8c4, flora: { tree: 40, fir: 8, tuft: 220, flower: 90, fern: 20, rock: 26 }, fl: [0xffffff, 0xf8b0cc], fly: 'petal', fc: 0xffc4d8 },
+  // зоряна ніч над годинником
+  { top: 0x10183c, hor: 0x5c6cb0, glow: 0xffd890, gd: [.25, .22, -1], sun: [.52, .78, .66], sc: 0xffecc8, si: 2.6, sky: 0x8c9ce0, gr: 0x4a4a70, hi: 1.75, fog: 0x4e5c98, fd: .0145, g1: 0xc4d0e6, g2: 0xe2eaf6, r1: 0x4c5680, r2: 0x707ca6, dirt: 0xa8b0cc, hill: 4.4, deep: 4.4, wy: -2.4, water: 0x3c64a8, mt: [0x38447c, 0x56649c, 0x8090c0], cloud: .25, star: 1, aurora: 1, flora: { fir: 54, snowy: 1, rock: 30 }, fly: 'snow', night: .7 }
 ];
 
 /* ---------- рельєф ---------- */
@@ -91,17 +101,18 @@ void main(){ vec3 r = normalize(v); float y = max(r.y, 0.); vec3 c = mix(b, a, p
 /* ---------- вода ---------- */
 function water(L) {
   return new T.ShaderMaterial({
-    fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { w: { value: C(L.water) }, a: { value: C(L.top) }, b: { value: C(L.hor) }, s: { value: new T.Vector3(...L.gd).normalize() }, g: { value: C(L.glow) }, sea: { value: L.sea || 0 } }]),
+    fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { w: { value: C(L.water) }, a: { value: C(L.top) }, b: { value: C(L.hor) }, s: { value: new T.Vector3(...L.gd).normalize() }, g: { value: C(L.glow) }, sea: { value: L.sea || 0 }, lava: { value: L.lava || 0 } }]),
     vertexShader: `varying vec3 p; #include <fog_pars_vertex>
 void main(){ p = (modelMatrix * vec4(position, 1.)).xyz; vec4 mvPosition = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition; #include <fog_vertex>
 }`.replace(/ #include/g, '\n#include').replace(/> *\n?void/, '>\nvoid'),
-    fragmentShader: `varying vec3 p; uniform vec3 w, a, b, s, g; uniform float uTime, sea; ${NOISE_GLSL}
+    fragmentShader: `varying vec3 p; uniform vec3 w, a, b, s, g; uniform float uTime, sea, lava; ${NOISE_GLSL}
 #include <common>
 #include <fog_pars_fragment>
 void main(){ vec2 q = p.xz * vec2(1., 1.5); float t = uTime; float n1 = vn(q * 1.3 + vec2(t * .5, t * .2)), n2 = vn(q * 2.7 - vec2(t * .35, -t * .3)), n3 = vn(q * 6. + t * .6);
  float fr = 1. / (1. + distance(cameraPosition, p) * .06); vec3 n = normalize(vec3((n1 - .5) * .5 + (n2 - .5) * .35, 1. / fr * .55, (n2 - .5) * .5 + (n3 - .5) * .25)); vec3 v = normalize(cameraPosition - p); float f = pow(1. - max(dot(n, v), 0.), 3.); vec3 r = reflect(-v, n);
  vec3 c = mix(w * (.62 + .5 * n1), mix(b, a, smoothstep(0., .5, abs(r.y))), f * .75 + .08); c += g * pow(max(dot(r, s), 0.), 60.) * 1.6;
  c = mix(c, vec3(.93, .97, 1.), smoothstep(.8, .94, n2 * .6 + n3 * .5) * mix(.4, .16, sea) * smoothstep(40., 8., distance(cameraPosition, p)));
+ if (lava > .5) { float k = vn(q * .8 + vec2(t * .05, t * .03)) * .6 + vn(q * 2.2 - t * .06) * .4; c = mix(w * 1.5 + vec3(.5, .22, .02) * n1, vec3(.16, .05, .04), smoothstep(.46, .6, k)); c += w * .9 * smoothstep(.07, 0., abs(k - .5)); }
  gl_FragColor = vec4(c, 1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -129,16 +140,16 @@ const BIG = { fir: 1, tree: 1, poplar: 1, palm: 1, crys: 1, rock: 1, cactus: 1, 
 
 /* ---------- частинки погоди ---------- */
 function weather(L) {
-  const kind = L.fly, n = { mote: 70, snow: 320, rain: 420, spark: 90 }[kind], g = new T.InstancedBufferGeometry(), R = rng(3), rain = kind === 'rain';
+  const kind = L.fly, n = { mote: 70, snow: 320, rain: 420, spark: 90, petal: 150 }[kind], g = new T.InstancedBufferGeometry(), R = rng(3), rain = kind === 'rain';
   g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
   g.setAttribute('o', new T.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, R), 4));
-  const col = { mote: L.sc, snow: 0xffffff, rain: 0xb4c0e4, spark: L === LOOK[5] ? 0xffc860 : L === LOOK[9] ? 0xfff0c0 : 0xa8f4ff }[kind];
+  const col = L.fc || { mote: L.sc, snow: 0xffffff, rain: 0xb4c0e4, spark: L === LOOK[5] ? 0xffc860 : 0xa8f4ff }[kind];
   const m = new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: kind === 'spark' || kind === 'mote' ? T.AdditiveBlending : T.NormalBlending, uniforms: { uTime: U.uTime, c: { value: C(col) } },
     vertexShader: `attribute vec4 o; varying vec2 u; varying float a; uniform float uTime; void main(){ u = position.xy; vec3 p = vec3(o.x * 14. - 7., o.y * 8., o.z * 15. - 7.); float t = uTime;` +
-      { rain: 'p.y = mod(p.y - t * (9. + o.w * 3.), 8.) - 1.5; p.x -= p.y * .12;', snow: 'p.y = mod(p.y - t * (.5 + o.w * .4), 8.) - 1.; p.x += sin(t * .8 + o.w * 40.) * .4;', spark: 'p.y = .2 + mod(p.y * .6 + t * .12 * (.4 + o.w), 4.2); p.x += sin(t * .6 + o.w * 40.) * .6; p.z += cos(t * .5 + o.w * 30.) * .5;', mote: 'p.y = .2 + mod(p.y + t * .1, 5.); p.x = mod(p.x + 7. + t * .25, 14.) - 7.;' }[kind] +
-      `vec4 v = viewMatrix * vec4(p, 1.); a = ${kind === 'spark' ? '.45 + .55 * sin(t * 2.4 + o.w * 60.)' : kind === 'mote' ? '.28 * (.5 + .5 * sin(t + o.w * 60.))' : kind === 'rain' ? '.34' : '.85'}; a *= smoothstep(1., 3., -v.z); v.xy += position.xy * ${rain ? 'vec2(.011, .22)' : kind === 'snow' ? '(.022 + .026 * o.w)' : '(.03 + .035 * o.w)'}; ${rain ? 'v.x += position.y * .026;' : ''} gl_Position = projectionMatrix * v; }`,
-    fragmentShader: `varying vec2 u; varying float a; uniform vec3 c; void main(){ float d = ${rain ? '1. - abs(u.x)' : 'smoothstep(1., .15, length(u))'}; gl_FragColor = vec4(c, d * a);\n#include <colorspace_fragment>\n}`
+      { rain: 'p.y = mod(p.y - t * (9. + o.w * 3.), 8.) - 1.5; p.x -= p.y * .12;', snow: 'p.y = mod(p.y - t * (.5 + o.w * .4), 8.) - 1.; p.x += sin(t * .8 + o.w * 40.) * .4;', petal: 'p.y = mod(p.y - t * (.35 + o.w * .3), 7.) - .6; p.x = mod(p.x + 7. + t * .5 + sin(t * .9 + o.w * 40.) * .5, 14.) - 7.; p.z += cos(t * .7 + o.w * 30.) * .4;', spark: 'p.y = .2 + mod(p.y * .6 + t * .12 * (.4 + o.w), 4.2); p.x += sin(t * .6 + o.w * 40.) * .6; p.z += cos(t * .5 + o.w * 30.) * .5;', mote: 'p.y = .2 + mod(p.y + t * .1, 5.); p.x = mod(p.x + 7. + t * .25, 14.) - 7.;' }[kind] +
+      `vec4 v = viewMatrix * vec4(p, 1.); a = ${kind === 'spark' ? '.45 + .55 * sin(t * 2.4 + o.w * 60.)' : kind === 'mote' ? '.28 * (.5 + .5 * sin(t + o.w * 60.))' : kind === 'rain' ? '.34' : '.85'}; a *= smoothstep(1., 3., -v.z); ${kind === 'petal' ? 'float w = t * (1.5 + o.w * 2.) + o.w * 60.; vec2 e = position.xy * vec2(.055, .034 * (.35 + .65 * abs(sin(w)))); v.xy += mat2(cos(w), sin(w), -sin(w), cos(w)) * e;' : ''} v.xy += position.xy * ${kind === 'petal' ? '0.' : rain ? 'vec2(.011, .22)' : kind === 'snow' ? '(.022 + .026 * o.w)' : '(.03 + .035 * o.w)'}; ${rain ? 'v.x += position.y * .026;' : ''} gl_Position = projectionMatrix * v; }`,
+    fragmentShader: `varying vec2 u; varying float a; uniform vec3 c; void main(){ float d = ${rain ? '1. - abs(u.x)' : kind === 'petal' ? 'smoothstep(1., .8, length(u))' : 'smoothstep(1., .15, length(u))'}; gl_FragColor = vec4(c, d * a);\n#include <colorspace_fragment>\n}`
   });
   const q = new T.Mesh(g, m); q.frustumCulled = false; q.renderOrder = 5; return q;
 }
