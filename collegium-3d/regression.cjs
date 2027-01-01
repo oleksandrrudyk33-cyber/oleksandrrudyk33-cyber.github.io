@@ -21,6 +21,73 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+flinch(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;settings.motion=0
+const actor=enemies[0];actor.x=p.x+2;actor.z=p.z;actor.dir=0
+impulse(actor,p,7);ticks+=.08
+let pose=hitPose(actor);assert(pose.x>.15&&Math.abs(pose.z)<.001&&pose.drop>0)
+actor.dir=Math.PI/2;pose=hitPose(actor);assert(Math.abs(pose.x)<.001&&pose.z>.15)
+const x=actor.x,z=actor.z;paint();assert(actor.x===x&&actor.z===z)
+settings.motion=1;assert(!hitPose(actor));paint()
+settings.motion=0;ticks+=.3;assert(!hitPose(actor))
+`)
+console.log('PASS directional impact, rotation, decay, stable position, reduced motion')
+
+},
+sight(){
+const {run}=createGame()
+run(`fresh(true);assert(!flightEstimate(enemies[0]));p.lessons=[8];beginLesson(8,true)
+const e=enemies[0],steps=new Set();
+for(let i=0;training&&i<4300;i++){
+ const f=flightEstimate(e)
+ if(f?.ready){
+  paint();steps.add(training.hits);combat('hit')
+  const shot=bolts.at(-1),dt=dist(e,p)/19
+  assert(Math.abs(shot.x+shot.vx*dt+shot.drift*dt*dt*.5-f.impact)<.001)
+  assert(Math.abs(railX(training.rail+dt)-f.target)<.001)
+ }
+ advance(1)
+}
+assert(!training&&steps.size===5&&p.windBest===5)
+`)
+console.log('PASS sight and physics agree, five moving targets with crosswind')
+
+},
+targeting(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;p.x=p.z=p.rot=0
+const [a,b]=enemies,[wall,second]=crates;crates=[wall]
+Object.assign(a,{x:0,z:-3.1,hidden:false});Object.assign(b,{x:4,z:0,hidden:false});Object.assign(wall,{x:0,z:-1.5,hidden:false})
+combat('cast');assert(bolts.pop().to===b)
+p.weapon='crossbow';combat('hit');assert(bolts.pop().vx>18)
+assert(autoTarget(true,true)===a)
+Object.assign(second,{x:0,z:-2.55,hidden:false});crates.push(second)
+assert(autoTarget(true,true)===b)
+second.z=0;altitude=crateTop;assert(autoTarget(true,true)===a);altitude=0;second.z=-2.55
+lock=a;assert(autoTarget(true)===a);lock=null
+a.z=-2.1;b.x=2.3;wall.z=-1;crates=[wall];p.weapon='';p.rot=cd=swing=0
+combat('hit');assert(Math.abs(p.rot+Math.PI/2)<.01)
+b.hidden=true;assert(autoTarget(true)===a);a.hidden=true;assert(!autoTarget(true))
+`)
+console.log('PASS auto aim, cover count, lock priority, spell, sword and bolt direction')
+
+},
+camp(){
+const game=createGame,h=game(),{run}=h
+run(`fresh(true);p.talk=true;for(const e of enemies){e.hidden=true;p.dead.push(e.n)}
+p.x=0;p.z=2;angle=.7;leap();advance(12);assert(airborne)
+saveOnExit();assert(p.camp&&p.camp[3]===2)
+p.x=1;p.z=3;airborne=false;altitude=crateTop;menu();assert(p.camp[2]===0)
+`)
+const other=game(h.storage);other.click('Продовжити')
+other.run(`assert(p.x===0&&p.z===2&&Math.abs(angle-.7)<.001)
+p.i=1;airborne=true;recordCamp();assert(!p.camp)
+p.i=0;p.below=true;p.camp=[0,0,0,2,0,0];recordCamp();assert(!p.camp)
+`)
+console.log('PASS jump checkpoint, page exit, crate pause, position, yaw and chapter isolation')
+
+},
 frames(){
 const {run}=createGame()
 run(`fresh(true);settings.adaptive=0
