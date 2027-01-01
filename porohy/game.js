@@ -70,12 +70,16 @@ const PAL = [
   P(0x0a1330, 0x2c4a72, 0x9fc0e8, .3, .2, 0x9db8ec, .62, 0x5b74a8, 0x25304a, .84, 0x0a1c38, 0x2c5a78, 0xcfe0f4, .0072, .32, 1, 0, 1.25),
   P(0x6a8cc0, 0xffd0a0, 0xffb060, -.3, .15, 0xffcc94, 1.0, 0xc0c4e4, 0x90705c, .8, 0x22506a, 0x68a8a0, 0xfff0e0, .0055, .45, .1, 0, .2)
 ];
+const SEAS = ['Літо', 'Осінь', 'Зима']; let season = 0;
 const pal = {}; for (const k in PAL[0]) pal[k] = PAL[0][k].slice();
 function palAt(s) {
   let a = 0, b = 0, k = 0;
   if (s > END - 60) { a = 8; b = 9; k = sst(END - 60, END + 30, s); }
   else for (let i = 1; i < 9; i++) if (s >= STAGES[i].s0 - 30) { a = i - 1; b = i; k = sst(STAGES[i].s0 - 30, STAGES[i].s0 + 60, s); }
   for (const key in pal) for (let i = 0; i < pal[key].length; i++) pal[key][i] = lerp(PAL[a][key][i], PAL[b][key][i], k);
+  const to = (key, c, k) => { for (let i = 0; i < 3; i++) pal[key][i] = lerp(pal[key][i], c[i], k); };
+  if (season === 1) { to('hor', [1, .8, .52], .22); to('light', [1, .8, .5], .3); to('shal', [.42, .5, .36], .25); pal.fog[0] *= 1.12; }
+  if (season === 2) { const nt = 1 - pal.star[0] * .7, l = .35 + .5 * nt; to('hor', [l * .92, l, l * 1.1], .5); to('top', [l * .62, l * .74, l * .95], .45); to('deep', [.07, .17, .25], .5); to('shal', [.38, .55, .63], .45); to('sky', [.8, .88, 1], .4); to('ground', [.72, .78, .88], .6); pal.fog[0] = Math.max(pal.fog[0], .0078); pal.cloud[0] = Math.max(pal.cloud[0], .62); pal.rain[0] *= .0; }
 }
 
 /* ---------- генерація маршруту ---------- */
@@ -150,7 +154,7 @@ function build(seed) {
 }
 
 /* ---------- збереження, верф і накази ---------- */
-const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], runs: 0, wins: 0, hint: 0 };
+const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], seas: 0, gfx: 0, dpr: 0, runs: 0, wins: 0, hint: 0 };
 try { const o = JSON.parse(localStorage.getItem('porohy-save') || 'null'); if (o && o.v === 1) { const up = Object.assign({}, save.up, o.up); Object.assign(save, o); save.up = up; while (save.stars.length < 10) save.stars.push(0); } } catch (e) { }
 const persist = () => { try { localStorage.setItem('porohy-save', JSON.stringify(save)); } catch (e) { } };
 const UP = [
@@ -207,7 +211,7 @@ const V3 = () => new T.Vector3(), U = {
   uT: { value: 0 }, uTop: { value: V3() }, uHor: { value: V3() }, uGlow: { value: V3() }, uSun: { value: V3() }, uFogD: { value: .006 },
   uDeep: { value: V3() }, uShal: { value: V3() }, uFoam: { value: V3() }, uLed: { value: Array.from({ length: LMAX }, () => new T.Vector4()) },
   uLedP: { value: new Float32Array(LMAX) }, uBase: { value: 0 }, uMap: { value: null }, uMapO: { value: new T.Vector2() }, uN: { value: null },
-  uCloud: { value: 0 }, uStar: { value: 0 }, uFlash: { value: 0 }, uLamp: { value: V3() }, uLampP: { value: V3() }, uAmb: { value: V3() }, uLight: { value: V3() }, uBank: { value: V3() }, uPx: { value: 800 }, uRain: { value: 0 }, uCam: { value: V3() }
+  uCloud: { value: 0 }, uStar: { value: 0 }, uFlash: { value: 0 }, uLamp: { value: V3() }, uLampP: { value: V3() }, uAmb: { value: V3() }, uLight: { value: V3() }, uBank: { value: V3() }, uPx: { value: 800 }, uRain: { value: 0 }, uLeaf: { value: new T.Vector3(1, 1, 1) }, uSnow: { value: 0 }, uCam: { value: V3() }
 };
 /* безшовна текстура шуму: rg — нахил, b — хмарний шум, a — мереживо піни */
 {
@@ -336,8 +340,8 @@ scene.add(hemi, sun, sun.target, lamp);
 function wmat(opt = {}, vert = '') {
   const m = new T.MeshLambertMaterial(Object.assign({ vertexColors: true, flatShading: true }, opt));
   m.onBeforeCompile = sh => {
-    for (const k of ['uTop', 'uHor', 'uGlow', 'uSun', 'uFlash', 'uFogD', 'uT', 'uCam']) sh.uniforms[k] = U[k];
-    sh.vertexShader = 'uniform float uT;\nvarying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert).replace('#include <project_vertex>', `#include <project_vertex>
+    for (const k of ['uLeaf', 'uSnow', 'uTop', 'uHor', 'uGlow', 'uSun', 'uFlash', 'uFogD', 'uT', 'uCam']) sh.uniforms[k] = U[k];
+    sh.vertexShader = 'uniform float uT,uSnow; uniform vec3 uLeaf;\nvarying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert).replace('#include <project_vertex>', `#include <project_vertex>
  vec4 wpp=vec4(transformed,1.);
  #ifdef USE_INSTANCING
  wpp=instanceMatrix*wpp;
@@ -349,6 +353,7 @@ function wmat(opt = {}, vert = '') {
   return m;
 }
 const M = wmat(), MD = wmat({ side: T.DoubleSide }), MTree = wmat({}, `
+ if(vColor.g>vColor.r) vColor.rgb=mix(vColor.rgb*uLeaf,vec3(.95,.97,1.),uSnow*clamp(normal.y*.9+.1,0.,.85));
  #ifdef USE_INSTANCING
  { float ph=instanceMatrix[3].x*.3+instanceMatrix[3].z*.2; float q=max(position.y-.6,0.); transformed.x+=sin(uT*1.3+ph)*q*q*.012; transformed.z+=cos(uT*1.1+ph)*q*q*.008; }
  #endif`);
@@ -377,7 +382,7 @@ function boulder(seed, det = 2, cuts = 13) {
 const GR = [0xa8918a, 0x968a86, 0xb29c90, 0x877f7e].map(rgb), MOSS = rgb(0x8f9150);
 const rockCol = (x, y, z, i) => { let c = GR[Math.floor(hash(i, 3) * 4)]; if (y > .45 && hash(i, 9) > .72) c = mixc(c, MOSS, .5); if (y < .17) c = mixc(c, rgb(0x3b3838), sst(.17, -.02, y) * .85); return mixc(c, [1, 1, 1], clamp(y) * .13); };
 function pool(geo, mat, n, sh = true) { const m = new T.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = sh; m.receiveShadow = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); return m; }
-const rocks = [1, 2, 3, 4, 5].map(i => pool(model([[boulder(i * 77 + 4), rockCol, null, .07]]), M, 70));
+const MR = wmat(); const rocks = [1, 2, 3, 4, 5].map(i => pool(model([[boulder(i * 77 + 4), rockCol, null, .07]]), MR, 70));
 const WOOD = 0x6b4a32, bark = (x, y, z, i) => mixc(rgb(0x7a563a), rgb(0x4c3628), hash(i, 2));
 const logs = pool(model([[Cyl(.42, .5, 4.8, 8), bark, TR(0, .1, 0, 0, 0, PI / 2)], [Cyl(.4, .4, .06, 8), 0xd9b382, TR(2.42, .1, 0, 0, 0, PI / 2)], [Cyl(.48, .48, .06, 8), 0xd9b382, TR(-2.42, .1, 0, 0, 0, PI / 2)], [Cyl(.1, .16, .9, 5), bark, TR(.7, .65, .1, .3, 0, -.5)], [Cyl(.07, .13, .7, 5), bark, TR(-1, .55, -.1, -.4, 0, .4)]]), M, 14);
 const coins = pool(model([[Cyl(.62, .62, .14, 18), 0xffc63a, TR(0, 0, 0, PI / 2), .02], [new T.TorusGeometry(.58, .09, 6, 18), 0xffe07a, null, .02], [Box(.12, .62, .2), 0xfff0b0, null, 0], [Box(.42, .12, .2), 0xfff0b0, TR(0, .1, 0), 0]]), wmat({ emissive: 0x6a4300 }), 90);
@@ -404,7 +409,7 @@ function landY(sd, d, s, b = baseSm(s)) {
   return b + y;
 }
 const GRASS = [0x8a9a48, 0xa3a650, 0xb9ad58, 0x74893f].map(rgb), DRY = rgb(0xd2b866), CLIFF = [0xa98f86, 0x94857f, 0xb8a092, 0x857a78].map(rgb);
-const landGeo = [], decor = {};
+const AUT1 = rgb(0xc98a35), AUT2 = rgb(0xa8722e), SNOW = rgb(0xf2f6fb), SNOW2 = rgb(0xd5e0ee); const landGeo = [], decor = {};
 const nR = Math.round(CL / RS), tri = nR * (DCOL.length - 1) * 2 * 2;
 for (let i = 0; i < SLOTS; i++) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(tri * 9), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(tri * 9), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(tri * 9).fill(1), 3)); const m = new T.Mesh(g, MD); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = true; scene.add(m); landGeo.push({ g, m, c: null }); }
 const leaf = (a, b) => (x, y, z, i) => mixc(rgb(a), rgb(b), clamp(hash(i, 1) * .6 + y * .25));
@@ -412,15 +417,17 @@ const DEC = {
   poplar: [16, MTree, [[Cyl(.16, .24, 1.6, 5), bark, TR(0, .7, 0)], [Ball(1, 1), leaf(0x4f7337, 0x86a24a), TR(0, 4.1, 0, 0, 0, 0, .95, 3.3, .95)], [Ball(1, 1), leaf(0x466a35, 0x7c9a46), TR(.25, 2.6, .1, 0, 1, 0, .8, 1.7, .8)]]],
   oak: [16, MTree, [[Cyl(.22, .36, 1.8, 6), bark, TR(0, .8, 0)], [boulder(41, 1, 6), leaf(0x5a7a35, 0x9aa94a), TR(0, 2.9, 0, 0, 0, 0, 1.7, 1.35, 1.6)], [boulder(42, 1, 6), leaf(0x4d6e33, 0x8a9d45), TR(.95, 2.4, .5, 0, 1, 0, 1.1, .95, 1.1)], [boulder(43, 1, 6), leaf(0x547435, 0x93a548), TR(-.9, 2.5, -.4, 0, 2, 0, 1.15, 1, 1.1)]]],
   bush: [26, MTree, [[boulder(51, 1, 6), leaf(0x68803a, 0xa8ad55), TR(0, .3, 0, 0, 0, 0, .9, .65, .8)], [boulder(52, 1, 6), leaf(0x5d7737, 0x9ba54c), TR(.6, .2, .3, 0, 0, 0, .55, .45, .55)]]],
-  reed: [30, MTree, [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => { const a = i * 2.4, r = .1 + i * .07, h = 1.5 + hash(i, 4) * 1.1; return [[Cyl(.015, .05, h, 3), 0x9aa050, TR(Math.cos(a) * r, h / 2, Math.sin(a) * r, Math.sin(a) * .16, 0, -Math.cos(a) * .16)], [Cyl(.06, .06, .34, 4), 0x6b4426, TR(Math.cos(a) * r * 1.6, h * .98, Math.sin(a) * r * 1.6)]]; })],
-  stone: [16, M, [[boulder(61, 1, 9), (x, y, z, i) => rockCol(x, y + .5, z, i), null, .07]]],
+  reed: [30, MTree, [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => { const a = i * 2.4, r = .1 + i * .07, h = 1.5 + hash(i, 4) * 1.1; return [[Cyl(.015, .05, h, 3, true), 0x9aa050, TR(Math.cos(a) * r, h / 2, Math.sin(a) * r, Math.sin(a) * .16, 0, -Math.cos(a) * .16)], [Cyl(.06, .06, .34, 4, true), 0x6b4426, TR(Math.cos(a) * r * 1.6, h * .98, Math.sin(a) * r * 1.6)]]; })],
+  stone: [16, MR, [[boulder(61, 1, 9), (x, y, z, i) => rockCol(x, y + .5, z, i), null, .07]]],
   hut: [2, M, [[Box(3.6, 1.7, 2.6), 0xf4eee0, TR(0, .85, 0), .02], [Box(3.7, .3, 2.7), 0x5a7fa8, TR(0, .15, 0)], [Cone(3.1, 1.9, 4), 0xc9a253, TR(0, 2.6, 0, 0, PI / 4, 0, 1, 1, .8), .09], [Box(.6, 1.15, .1), 0x4b6f8f, TR(.2, .6, 1.31)], [Box(.55, .5, .1), 0x39424c, TR(-1.05, .95, 1.31)], [Box(.55, .5, .1), 0x39424c, TR(1.2, .95, 1.31)], [Box(.4, 1, .4), 0xece4d2, TR(.8, 3, 0)]]],
   stack: [4, M, [[Ball(1, 1), 0xd8b45a, TR(0, .7, 0, 0, 0, 0, 1, 1.25, 1), .1], [Cyl(.05, .05, 1, 4), WOOD, TR(0, 2.1, 0)]]],
   baba: [1, M, [[boulder(71, 1, 3), 0x9c958c, TR(0, -.1, 0, 0, 0, 0, 1.6, .5, 1.6)], [Cyl(.36, .46, 1.7, 7), 0xb5ada2, TR(0, 1, 0)], [Ball(.33, 1), 0xb9b1a6, TR(0, 2.1, 0)], [Box(.8, .2, .3), 0xa8a096, TR(0, 1.05, .25)], [Cone(.36, .3, 7), 0xa29a90, TR(0, 2.42, 0)]]],
   tower: [1, M, [...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [Cyl(.11, .15, 5, 5), WOOD, TR(a * .85, 2.4, b * .85, b * -.09, 0, a * .09)]), [Box(2.2, .16, 2.2), 0x8a6242, TR(0, 4.7, 0)], [Box(2.2, .5, .1), 0x7b553a, TR(0, 5.1, 1.05)], [Box(2.2, .5, .1), 0x7b553a, TR(0, 5.1, -1.05)], [Box(.1, .5, 2.2), 0x7b553a, TR(1.05, 5.1, 0)], [Box(.1, .5, 2.2), 0x7b553a, TR(-1.05, 5.1, 0)], ...[[-1, -1], [1, 1], [1, -1], [-1, 1]].map(([a, b]) => [Cyl(.07, .07, 1.7, 4), WOOD, TR(a * .95, 5.6, b * .95)]), [Cone(1.9, 1.2, 4), 0xb9944c, TR(0, 7, 0, 0, PI / 4), .1]]],
+  church: [1, M, [[Box(3.4, 3.2, 3.4), 0x8a623f, TR(0, 1.6, 0), .09], [Box(2.4, 2.6, 2.6), 0x80593a, TR(0, 1.3, 2.8), .09], [Box(2.4, 2.6, 2.6), 0x80593a, TR(0, 1.3, -2.8), .09], [Cone(2.7, 1.3, 4), 0x5b4431, TR(0, 3.8, 0, 0, PI / 4), .08], [Cyl(1.1, 1.3, 1.7, 8), 0x8a623f, TR(0, 5, 0), .08], [Ball(1.3, 2), 0x3f7f8f, TR(0, 6.5, 0, 0, 0, 0, 1, 1.05, 1), .05], [Cone(.4, 1.1, 8), 0x3f7f8f, TR(0, 8, 0)], ...[2.8, -2.8].flatMap(z => [[Cone(1.9, 1, 4), 0x5b4431, TR(0, 3, z, 0, PI / 4), .08], [Cyl(.65, .75, 1, 8), 0x8a623f, TR(0, 3.8, z)], [Ball(.78, 1), 0x3f7f8f, TR(0, 4.7, z)], [Cone(.25, .7, 6), 0x3f7f8f, TR(0, 5.6, z)], [Box(.07, .8, .07), 0xffd95a, TR(0, 6.2, z), 0], [Box(.45, .07, .07), 0xffd95a, TR(0, 6.3, z), 0]]), [Box(.1, 1.3, .1), 0xffd95a, TR(0, 9, 0), 0], [Box(.75, .1, .1), 0xffd95a, TR(0, 9.2, 0), 0], [Box(.8, 1.5, .1), 0x3a2a20, TR(1.72, .8, 0, 0, PI / 2)], [Box(.45, .7, .1), 0xffd98a, TR(1.72, 1.9, 1, 0, PI / 2), 0], [Box(.45, .7, .1), 0xffd98a, TR(1.72, 1.9, -1, 0, PI / 2), 0]]],
   mill: [1, M, [[Cyl(1.15, 1.7, 4.2, 8), 0x8a6a4c, TR(0, 2.1, 0), .1], [Cone(1.5, 1.5, 8), 0xb08d4d, TR(0, 4.9, 0), .1], [Box(.6, 1.2, .1), 0x4a3526, TR(0, .6, 1.62)], [Cyl(.12, .12, 1.2, 6), 0x4a3526, TR(0, 4.1, 1.5, PI / 2)]]]
 };
-for (const k in DEC) { const [n, mat, parts] = DEC[k]; const p = pool(model(parts), mat, n * SLOTS, k !== 'reed'); p.count = n * SLOTS; decor[k] = { n, p }; for (let i = 0; i < n * SLOTS; i++) p.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); }
+for (const k in DEC) { const [n, mat, parts] = DEC[k]; const p = pool(model(parts), mat, n * SLOTS, k !== 'reed'); decor[k] = { n, p, l: Array.from({ length: SLOTS }, () => []) }; }
+let decoDirty = true; function packDecor() { decoDirty = false; for (const k in decor) { const D = decor[k]; let c = 0; for (const l of D.l) for (const m of l) D.p.setMatrixAt(c++, m); D.p.count = c; D.p.instanceMatrix.needsUpdate = true; } }
 const sailGeo = model([0, 1, 2, 3].flatMap(i => { const r = i * PI / 2; return [[Box(.1, 3.1, .08), WOOD, new T.Matrix4().makeRotationZ(r).multiply(TR(0, 1.6, 0))], [Box(.62, 2.3, .03), 0xf1e6cc, new T.Matrix4().makeRotationZ(r).multiply(TR(.34, 1.9, .02, 0, .16)), .03]]; }));
 const mills = pool(sailGeo, MD, SLOTS); const millAt = Array.from({ length: SLOTS }, () => null); mills.count = SLOTS;
 /* Січ на Хортиці та фортеця Кодак */
@@ -431,6 +438,7 @@ const fort = (() => {
   parts.push([Box(1.8, 2.8, .2), 0x3a2a20, TR(0, .9, 7.5)], [Box(5, 3, 4), 0xf3ecdc, TR(-6, 2.2, -1), .02], [Cone(4.2, 2.6, 4), 0xc6a052, TR(-6, 5, -1, 0, PI / 4), .08], [Box(3.4, 5, 3.4), 0xf6f0e2, TR(6, 3, -2), .02], [Cone(3, 1.6, 4), 0x4c7a62, TR(6, 6.2, -2, 0, PI / 4)], [Cyl(.9, .9, 1.5, 8), 0xf6f0e2, TR(6, 7.2, -2), .02], [Ball(1.15, 2), 0x4c7a62, TR(6, 8.5, -2, 0, 0, 0, 1, 1.1, 1)], [Cone(.4, 1.3, 8), 0xe5b53a, TR(6, 10, -2)]);
   const m = new T.Mesh(model(parts), M); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
 })();
+const CHURCH = [STAGES[1].s0 + 50, STAGES[3].s0 + 60, STAGES[5].s0 + 50, STAGES[7].s0 + 40, END + 260];
 const fires = Array.from({ length: SLOTS }, () => []);
 function fillChunk(slot, c) {
   const L = landGeo[slot]; L.c = c; const p = L.g.attributes.position.array, q = L.g.attributes.color.array; let i = 0; const s0 = c * CL;
@@ -442,16 +450,16 @@ function fillChunk(slot, c) {
       for (const t of fl ? [[a, b, f], [a, f, e]] : [[a, b, e], [b, f, e]]) {
         const [A, B, C] = t; v1.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]); v2.set(C[0] - A[0], C[1] - A[1], C[2] - A[2]); v3.crossVectors(v1, v2).normalize(); const up = Math.abs(v3.y), d = (A[3] + B[3] + C[3]) / 3, h = hash(Math.round(A[2] * 7), j * 3 + (t[1] === f ? 1 : 0) + sd);
         const rel = (A[1] + B[1] + C[1]) / 3 - rowsB[r]; let g = GRASS[Math.floor(h * 4)]; g = mixc(g, DRY, clamp(noise(-A[2] * .05, d * .08 + sd * 5) * 1.5 - .45) * .85); let k = CLIFF[Math.floor(h * 4)]; k = mixc(k, rgb(0x4a4240), sst(1, -.1, rel) * .7);
-        let c3 = mixc(k, g, sst(.68, .86, up) * sst(1.2, 3.2, d)); const j2 = .94 + h * .12;
+        let c3; if (season === 1) { g = mixc(g, h > .5 ? AUT1 : AUT2, .62); c3 = mixc(k, g, sst(.68, .86, up) * sst(1.2, 3.2, d)); } else if (season === 2) { c3 = mixc(mixc(k, SNOW, .12), mixc(SNOW, SNOW2, h), sst(.5, .74, up) * sst(-.2, .9, rel)); } else c3 = mixc(k, g, sst(.68, .86, up) * sst(1.2, 3.2, d)); const j2 = .94 + h * .12;
         for (const v of t) { p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; q[i] = c3[0] * j2; q[i + 1] = c3[1] * j2; q[i + 2] = c3[2] * j2; i += 3; }
       }
     }
   }
   L.g.attributes.position.needsUpdate = L.g.attributes.color.needsUpdate = true;
   // декор
-  const R = rng(c * 7919 + 13), r = (a, b) => a + R() * (b - a), zero = new T.Matrix4().makeScale(0, 0, 0), wood = noise(c * .37, 8);
+  const R = rng(c * 7919 + 13), r = (a, b) => a + R() * (b - a), wood = noise(c * .37, 8);
   const inFort = s => FORT.some(f => Math.abs(s - f) < 26);
-  const put = (k, f) => { const { n, p } = decor[k]; for (let i = 0; i < n; i++) { const m = f(i); p.setMatrixAt(slot * n + i, m || zero); } p.instanceMatrix.needsUpdate = true; };
+  const put = (k, f) => { const D = decor[k], l = D.l[slot] = []; for (let i = 0; i < D.n; i++) { const m = f(i); if (m) l.push(m); } decoDirty = true; };
   const at = (sd, d, s, sc, sy = sc, sink = .15) => new T.Matrix4().compose(new T.Vector3(cx(s) + sd * (hw(s) + d), landY(sd, d, s) - sink, -s), new T.Quaternion().setFromEuler(new T.Euler(0, r(0, TAU), 0)), new T.Vector3(sc, sy, sc));
   const S = () => s0 + r(0, CL), side = () => R() < .5 ? -1 : 1, free = (sd, s, d) => !(sd < 0 && inFort(s) && d < 46);
   const scat = (prob, d0, d1, a, b) => () => { if (R() > prob) return null; const sd = side(), s = S(), d = d0 + (d1 - d0) * Math.pow(R(), 1.6), k = r(a, b); return free(sd, s, d) ? at(sd, d, s, k, k * r(.85, 1.2)) : null; };
@@ -463,13 +471,14 @@ function fillChunk(slot, c) {
   put('stack', () => { if (!vill && R() > .25) return null; const sd = vill ? vsd : side(), s = S(), d = r(11, 34); return free(sd, s, d) ? at(sd, d, s, r(.9, 1.4)) : null; });
   put('baba', () => { if (hash(c, 77) < .78) return null; const sd = side(), s = S(), d = 6.5; if (!free(sd, s, d)) return null; const m = at(sd, d, s, 1.25); return m; });
   put('tower', () => { if (hash(c, 88) < .84) return null; const sd = side(), s = s0 + 20; return free(sd, s, 8) ? at(sd, 8, s, 1, 1, .4) : null; });
+  put('church', () => { const i = c * CL + 20, on = CHURCH.some(q => Math.abs(q - i) <= CL / 2); if (!on) return null; const s = s0 + 20, d = 12; return new T.Matrix4().compose(new T.Vector3(cx(s) + (hw(s) + d), landY(1, d, s) - .5, -s), new T.Quaternion().setFromEuler(new T.Euler(0, PI + .25, 0)), new T.Vector3(1.25, 1.25, 1.25)); });
   millAt[slot] = null; put('mill', () => { if (hash(c, 99) < .76) return null; const sd = -vsd, s = s0 + 22, d = 14; if (!free(sd, s, d)) return null; const pz = new T.Vector3(cx(s) + sd * (hw(s) + d), landY(sd, d, s) - .3, -s), a = -sd * .35; millAt[slot] = { p: pz, a }; return new T.Matrix4().compose(pz, new T.Quaternion().setFromEuler(new T.Euler(0, a, 0)), new T.Vector3(1.35, 1.35, 1.35)); });
   fires[slot] = []; if (hash(c, 12) > .4) { const s = s0 + 16, sd = vsd; fires[slot].push(new T.Vector3(cx(s) + sd * (hw(s) + 5.5), landY(sd, 5.5, s) + .5, -s)); } if (vill) for (let i = 0; i < 2; i++) { const s = s0 + 10 + i * 14, d = 17 + i * 3; fires[slot].push(new T.Vector3(cx(s) + vsd * (hw(s) + d - .3), landY(vsd, d, s) + 1.1, -s + 1.7)); }
 }
 let fortC = null;
 function updLand(S) {
   const c0 = Math.floor((S - 26) / CL);
-  for (let c = c0; c < c0 + SLOTS; c++) { const k = ((c % SLOTS) + SLOTS) % SLOTS; if (landGeo[k].c !== c) { fillChunk(k, c); if (!warm) break; } }
+  for (let c = c0; c < c0 + SLOTS; c++) { const k = ((c % SLOTS) + SLOTS) % SLOTS; if (landGeo[k].c !== c) { fillChunk(k, c); if (!warm) break; } } if (decoDirty) packDecor();
   const f = S < 400 ? FORT[0] : FORT[1]; if (f !== fortC) { fortC = f; const d = 15, x = cx(f) - hw(f) - d; let y = -1e9; for (const q of [-12, 0, 12]) y = Math.max(y, landY(-1, d - 6, f + q)); fort.position.set(x, y - .7, -f); fort.rotation.y = PI / 2; }
 }
 let warm = true;
@@ -622,7 +631,7 @@ const snd = (() => {
 const G = { mode: 'title', s: 6, o: 0, y: 0, vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: 4, max: 4, pw: 1, dash: false, sh: 0, sc: 0, ch: 0, kb: 0, men: 0, inv: 0, score: 0, coins: 0, combo: 1, comboT: 0, stage: -1, t: 0, air: 0, shake: 0, near: 0, spin: 0, scrape: 0, from: 0, best: 0, slow: 0, wallT: 0, sink: 0, ghosts: 0, hits: 0 };
 try { G.best = +localStorage.getItem('porohy-best') || 0; } catch (e) { }
 const inp = { l: 0, r: 0, dash: 0, ax: 0, pid: null, x0: 0, bdash: 0 };
-const trail = []; let trT = 0, flashT = 6, clock = 0, scroll = 0;
+const trail = [], fish = []; let fishT = 3; const fishM = pool(model([[Ball(.3, 1), (x, y) => y < -.05 ? [.92, .93, .9] : [.45, .56, .6], TR(0, 0, 0, 0, 0, 0, 2.1, .85, .5), .05], [Cone(.3, .5, 4), 0x6f858c, TR(-.78, 0, 0, 0, 0, -PI / 2, 1, 1, .3)]]), M, 6); let trT = 0, flashT = 6, clock = 0, scroll = 0;
 const ui = { score: $('score'), combo: $('combo'), hull: $('hull'), pw: $('pw'), beads: $('beads'), card: $('card'), cn: $('cardName'), cd: $('cardText'), pops: $('pops'), hud: $('hud'), title: $('title'), over: $('over'), pause: $('pause'), hurt: $('hurt') };
 ui.beads.innerHTML = STAGES.map(() => '<i></i>').join(''); ui.hull.innerHTML = '<i></i>'.repeat(8);
 const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u202f');
@@ -639,6 +648,7 @@ function hud() {
 let cardTm = 0;
 function card(n, d) { ui.cn.textContent = n; ui.cd.textContent = d; ui.card.classList.remove('show'); void ui.card.offsetWidth; ui.card.classList.add('show'); clearTimeout(cardTm); cardTm = setTimeout(() => ui.card.classList.remove('show'), 3600); }
 function show(m) { G.mode = m; document.body.dataset.mode = m; ui.title.hidden = m !== 'title'; ui.over.hidden = m !== 'over' && m !== 'win'; ui.pause.hidden = m !== 'pause'; ui.hud.hidden = m !== 'play' && m !== 'pause'; }
+function setSeason(k) { k = Math.min(k, 2); const c = [[1, 1, 1], [2.05, 1.08, .55], [1.9, 1.5, 2.3]][k], r = [[1, 1, 1], [1.04, .98, .92], [1.3, 1.36, 1.45]][k]; U.uLeaf.value.set(...c); U.uSnow.value = k === 2 ? 1 : 0; MR.color.setRGB(...r); if (k !== season) { season = k; for (const l of landGeo) l.c = null; } }
 let stageCoins = [];
 function passStage(i) { // зірки: пройдено, без ударів, 70% дукатів
   const clean = G.sh === 0, n = 1 + (clean ? 1 : 0) + (G.sc >= stageCoins[i] * .7 ? 1 : 0); G.sh = G.sc = 0; if (clean) { track('clean'); if (i === 4) track('did'); }
@@ -646,7 +656,7 @@ function passStage(i) { // зірки: пройдено, без ударів, 70
 }
 function start(stage = 0, keep = false) {
   sheet(null);
-  if (!keep) lap = 0; build(20 + lap * 7 + (keep ? 0 : Math.floor(Math.random() * 5000)));
+  if (!keep) lap = Math.min(save.seas, 2); setSeason(lap); build(20 + lap * 7 + (keep ? 0 : Math.floor(Math.random() * 5000)));
   const gs = stage === 9; if (gs) stage = 8; B = null; gal.visible = false; shots.length = 0; G.ks = gs; const s = gs ? END - 12 : stage ? STAGES[stage].s0 - 6 : 8;
   if (!keep) run = {}; save.runs++; stageCoins = STAGES.map(g => ents.filter(e => e.k === 'coin' && e.s >= g.s0 && e.s < g.s2).length); G.max = 4 + save.up.hull;
   Object.assign(G, { ch: 0, kb: 0, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
@@ -659,7 +669,7 @@ function finish(win) {
   $('overTitle').textContent = win ? 'Хортиця вітає!' : 'Чайку розбито';
   $('overText').textContent = win ? 'Дев’ять порогів позаду, галера на дні. Справжні пороги на початку 1930-х сховала під воду гребля Дніпрогесу.' : B ? `Галера вистояла: у неї лишилося ${Math.max(1, Math.round(B.hp / B.max * 100))}% міцності.` : `Поріг ${g.n} виявився сильнішим.`;
   $('overScore').textContent = fmt(G.score); $('overBest').textContent = rec ? 'Новий рекорд' : 'Рекорд ' + fmt(G.best); $('overCoins').textContent = fmt(G.coins); $('overMen').textContent = fmt(G.men); $('overNear').textContent = fmt(G.near);
-  $('again').textContent = win ? 'Другий похід, швидший' : 'Ще раз';
+  $('again').textContent = win ? ['Осінній похід, швидший', 'Зимовий похід, ще швидший', 'Ще один похід, швидший'][Math.min(lap, 2)] : 'Ще раз';
   $('cont').hidden = win ? false : G.stage < 1; $('cont').textContent = win ? 'Спочатку' : B ? 'Ще раз до галери' : `Продовжити: ${g.n}`; G.won = win; G.atB = !!B;
   show(win ? 'win' : 'over');
 }
@@ -693,7 +703,7 @@ function bossStep(dt) {
   if ((B.pw -= dt) < 0) { B.pw = 8; const s = G.s + 75, o = (Math.random() < .5 ? -1 : 1) * rnd(3, 8), keg = G.hull < G.max && B.pk !== 'keg'; B.pk = keg ? 'keg' : 'powder'; ents.push({ k: B.pk, s, o, r: 1, v: ents.length, a: 0, h: 1, dead: 0 }); for (let j = 0; j < 6; j++) ents.push({ k: 'coin', s: s + 22 + j * 2.6, o: -o * .6, r: .8, v: 0, a: 0, h: 1, dead: 0 }); ents = ents.filter(e => e.s > G.s - 30).sort((a, b) => a.s - b.s); }
   for (const q of shots) { q.t += dt / .5; if (q.t < 1 || q.dead) continue; q.dead = 1; const z = G.s + B.d - 8.5, X = cx(z) + lerp(q.o, B.o, q.big ? 1 : .6); if (!q.big && Math.abs(q.o - B.o) > 3.6) { splash(cx(z) + q.o, G.y, -z, 16, 7, -G.v); continue; }
     const dm = q.big ? 3 : 1; B.hp -= dm; const p = 50 * dm * G.combo; G.score += p; addCombo(); pop((q.big ? 'Бочка пороху! +' : 'Влучили +') + p); snd.boom(); for (let i = 0; i < 20 * dm; i++) spark(X + rnd(1), G.y + rnd(1, 3), -z + .4, rnd(6), rnd(1, 8), rnd(1, 6) - G.v * .8, rnd(.4, 1), rnd(.12, .4), i % 3 ? [.55, .3, .2] : [1, .7, .3], 1, 14); G.shake = Math.max(G.shake, .25);
-    if (B.hp <= 0) { B.dead = .001; for (const e of ents) if (e.k === 'strike') e.dead = 1; G.inv = 9; const sc = 1500 * (1 + lap); G.score += sc; save.bank += 200; save.sunk++; pop('Галеру потоплено! +' + fmt(sc), 1); snd.win(); U.uFlash.value = calmMotion ? .2 : .7; const clean = G.hits === B.hits0, n = 1 + (clean ? 1 : 0) + (B.t < 45 ? 1 : 0); save.stars[9] = Math.max(save.stars[9], n); track('boss'); if (clean) track('bossclean'); track('stars', 0); persist(); break; } }
+    if (B.hp <= 0) { B.dead = .001; for (const e of ents) if (e.k === 'strike') e.dead = 1; G.inv = 9; const sc = 1500 * (1 + lap); G.score += sc; save.bank += 200; save.sunk++; save.seaMax = Math.max(save.seaMax || 0, Math.min(lap + 1, 2)); pop('Галеру потоплено! +' + fmt(sc), 1); snd.win(); U.uFlash.value = calmMotion ? .2 : .7; const clean = G.hits === B.hits0, n = 1 + (clean ? 1 : 0) + (B.t < 45 ? 1 : 0); save.stars[9] = Math.max(save.stars[9], n); track('boss'); if (clean) track('bossclean'); track('stars', 0); persist(); break; } }
   for (let i = shots.length - 1; i >= 0; i--) if (shots[i].dead) shots.splice(i, 1);
 }
 let hintT = 0;
@@ -728,7 +738,7 @@ function step(dt) {
   for (const e of ents) {
     if (e.s > G.s + 46) break; if (e.s < G.s - 9 || (e.s > G.s + 9 && e.k !== 'strike')) continue; if (e.k === 'log' && play) e.o = clamp(e.o + e.dr * dt, -hw(e.s) + 3, hw(e.s) - 3); if (e.dead || !play) continue;
     if (e.k === 'powder') { if (B && !B.dead && Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o) < 2) { e.dead = 1; fire(1); splash(cx(e.s) + e.o, G.y, -e.s, 10, 4); } continue; }
-    if (e.k === 'coin' || e.k === 'keg') { if (Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 1.75 * (1 + .2 * save.up.luck)) { e.dead = 1; const X = cx(e.s) + e.o; if (e.k === 'coin') { G.coins++; G.sc++; save.bank++; track('coin'); G.score += 10 * G.combo; snd.coin(G.coins); G.comboT = Math.max(G.comboT, 3); if (G.coins % 6 === 0) addCombo(); for (let q = 0; q < 7; q++) spark(X, G.y + 1.1, -e.s, rnd(3), rnd(1, 5), rnd(3) - G.v * .6, .45, .1, [1, .82, .35], 1, 6); } else { G.hull = Math.min(G.max + 1, G.hull + 1); G.pw = 1; snd.keg(); track('keg'); pop('Просмолено: +1 до міцності', 1); splash(X, G.y, -e.s, 12, 5); } } continue; }
+    if (e.k === 'coin' || e.k === 'keg') { if (Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 1.75 * (1 + .2 * save.up.luck)) { e.dead = 1; const X = cx(e.s) + e.o; if (e.k === 'coin') { G.coins++; G.sc++; save.bank += lap ? (lap > 1 ? 2 : 1 + G.coins % 2) : 1; track('coin'); G.score += 10 * G.combo; snd.coin(G.coins); G.comboT = Math.max(G.comboT, 3); if (G.coins % 6 === 0) addCombo(); for (let q = 0; q < 7; q++) spark(X, G.y + 1.1, -e.s, rnd(3), rnd(1, 5), rnd(3) - G.v * .6, .45, .1, [1, .82, .35], 1, 6); } else { G.hull = Math.min(G.max + 1, G.hull + 1); G.pw = 1; snd.keg(); track('keg'); pop('Просмолено: +1 до міцності', 1); splash(X, G.y, -e.s, 12, 5); } } continue; }
     if (e.k === 'whirl') continue;
     if (e.k === 'strike') {
       if (e.t === undefined) { if ((e.s - G.s) / Math.max(G.v, 8) < 1.45) { e.t = 0; e.sd = hash(e.v, 3) > .5 ? 1 : -1; if (e.sub === 'arrow') snd.arrows(); } continue; }
@@ -752,6 +762,9 @@ function step(dt) {
   for (const e of ents) { if (e.s > G.s + 46) break; if (e.k !== 'strike' || e.t === undefined || e.dead) continue; e.t += dt; if (e.t < 1.45) continue; e.dead = 1; const X = cx(e.s) + e.o, Y = riverH(e.o, e.s), d = Math.min(...[-2.5, 0, 2.6].map(q => Math.hypot(e.o - G.o - q * sy, e.s - G.s - q * cy)));
     if (e.sub === 'bolt') { strikeBolt(X, Y, -e.s); U.uFlash.value = calmMotion ? .3 : 1; snd.zap(); splash(X, Y, -e.s, 40, 11); G.shake = Math.max(G.shake, .6); } else if (e.sub === 'ball') { snd.splash(1); splash(X, Y, -e.s, 34, 10); } else { snd.thud(); splash(X, Y, -e.s, 16, 4); }
     if (d < e.r + .5) hurt(X, G.y, -e.s, e.sub === 'bolt' ? 'Блискавка!' : e.sub === 'ball' ? 'Ядро!' : 'Стріли!'); else if (play && d < 14) { track('dodge'); const p = 20 * G.combo; G.score += p; if (d < 6) pop('Ухилилися +' + p); } }
+  if (season && !(G.mode === 'title' && calmMotion)) { const n = dt * (season === 2 ? 95 : 16); for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const a = rnd(-4, 42), X = cx(G.s + a) + rnd(17); season === 2 ? spark(X, G.y + rnd(5, 14), -G.s - a, rnd(1.5) + 1, -rnd(2.2, 3.6), rnd(1), rnd(2, 3.2), rnd(.07, .13), [.95, .97, 1], .95, 0) : spark(X, G.y + rnd(5, 11), -G.s - a, rnd(2) + 1.5, -rnd(.6, 1.6), rnd(1.5), rnd(2.5, 4), rnd(.1, .17), Math.random() < .5 ? [.86, .5, .14] : [.78, .28, .1], 1, .25); } }
+  if (season < 2 && (fishT -= dt) < 0) { fishT = rnd(2.5, 7); const a = G.s + rnd(16, 40), o = (Math.random() < .5 ? -1 : 1) * rnd(3, hw(a) - 2); fish.push({ s: a, o, t: 0, d: Math.random() < .5 ? -1 : 1 }); splash(cx(a) + o, riverH(o, a), -a, 5, 3); }
+  for (let i = fish.length - 1; i >= 0; i--) { const q = fish[i]; if ((q.t += dt / .95) > 1) { splash(cx(q.s) + q.o + q.d * 2.6, riverH(q.o, q.s), -q.s, 9, 4); fish.splice(i, 1); } }
   if (G.ch > 0) { G.ch -= dt; if (Math.random() < dt * 60) { const a = rnd(PI); spark(cx(G.s) + G.o + Math.cos(a) * 1.7, G.y + rnd(0, 1.6), -G.s + Math.sin(a) * 3.8, rnd(.5), rnd(1, 3), -G.v * .5, .6, .16, Math.random() < .5 ? [1, .85, .4] : [.55, 1, .85], 1, -1); } if (G.ch <= 0) { G.ch = 0; G.inv = Math.max(G.inv, 1); } }
   if (G.kb > 0) { G.kb = Math.max(0, G.kb - dt); for (const e of ents) { if (e.s > G.s + 20) break; if (e.k !== 'coin' || e.dead || e.s < G.s - 3) continue; const k = 1 - Math.exp(-dt * 7); e.o += (G.o - e.o) * k; e.s += (G.s + 1 - e.s) * k * .5; } }
   if (play) {
@@ -790,6 +803,7 @@ function frame(dt) {
   halo.length = 0; if (boltT > 0 && (boltT -= dt) <= 0) bolt.visible = false; if (bolt.visible) bolt.material.opacity = clamp(boltT * 6);
   let bn2 = 0, np = 0; if (B) { const z = S + B.d, gx = cx(z) + B.o, w = wave(gx, z, t, .25), sk = B.dead ? Math.min(B.dead, 6) : 0; gal.position.set(gx, riverH(0, z) + .1 + w - sk * sk * .32, -z); gal.rotation.set(sk * .12, -Math.atan((cx(z + 1) - cx(z - 1)) / 2) - (B.to - B.o) * .035, Math.sin(t * .9) * .03 + sk * .1); for (let i = 0; i < 18; i++) { const ph = t * 3.6 + (i >> 1) * .12, q = galOars[i]; q.o.rotation.set(0, q.sd * Math.sin(ph) * .4, -.34 + Math.max(0, Math.cos(ph)) * .3); } gal.visible = S + B.d > S - 30 && sk < 6; }
   for (const q of shots) { const z = lerp(S + 3.5, S + (B ? B.d : 30) - 8.5, q.t), X = lerp(q.x, cx(z) + (q.big && B ? B.o : q.o), q.t), r = q.big ? 1.25 : .6; m4.compose(v1.set(X, G.y + 1.5 + Math.sin(q.t * PI) * 1.6, -z), qt.identity(), v2.set(r, r, r)); if (bn2 < 24) balls.setMatrixAt(bn2++, m4); if (Math.random() < .7) spark(X, G.y + 1.5 + Math.sin(q.t * PI) * 1.6, -z, rnd(.3), rnd(.3), -G.v * .6, .4, q.big ? .3 : .16, [.9, .88, .85], .5, 0); }
+  { let n = 0; for (const q of fish) { if (n >= 6) break; const a = (q.t - .5) * 2.4; m4.compose(v1.set(cx(q.s) + q.o + q.d * 2.6 * q.t, riverH(q.o, q.s) + Math.sin(q.t * PI) * 2.1, -q.s), qt.setFromEuler(eu.set(0, q.d < 0 ? PI : 0, -a)), v2.set(1.25, 1.25, 1.25)); fishM.setMatrixAt(n++, m4); } fishM.count = n; fishM.instanceMatrix.needsUpdate = true; }
   qn = 0; if (B && gal.visible) { const z = S + B.d, x = cx(z) + B.o; quad(x, z, 4.2, 10.5, 1, .8); quad(x, z - 12, 3, 7, 1, .55); quad(x, z, 3.6, 9.6, 3, .8); } const cnt = rocks.map(() => 0); let nl = 0, nc = 0, nk = 0, nr = 0, nh = 0, nz = 0, nm = 0, na = 0, ng = 0; const mo = U.uMapO.value.set(Math.round((cx(S + 26) * .5 + cx(S) * .5) * 4) / 4, S - 13);
   for (const e of ents) {
     if (e.s < S - 22) continue; if (e.s > S + 235) break; const X = cx(e.s) + e.o, Y = riverH(e.o, e.s), inMap = e.s < S + 124;
@@ -812,14 +826,14 @@ function frame(dt) {
   const f3 = G.air > .05 ? .15 : 1; quad(x, S, 2.1, 4.6, 1, .55 * f3, -(G.yaw + tan)); quad(x + .35, S - .2, 1.9, 4.5, 3, .7, -(G.yaw + tan)); qGeo.instanceCount = qn; qA.needsUpdate = qB.needsUpdate = true;
   // вітряки
   for (let i = 0; i < SLOTS; i++) { const m = millAt[i]; if (m) { m4.makeRotationY(m.a).setPosition(m.p.x + Math.sin(m.a) * 3, m.p.y + 5.55, m.p.z + Math.cos(m.a) * 3); m4.multiply(cM.makeRotationZ(t * .8 + i)); m4.multiply(cM.makeScale(1.3, 1.3, 1.3)); } else m4.makeScale(0, 0, 0); mills.setMatrixAt(i, m4); } mills.instanceMatrix.needsUpdate = true;
-  const bn = pal.rain[0] > .4 || pal.star[0] > .5 ? 0 : 12; for (let i = 0; i < bn; i++) { const a = t * .13 + i * .2 + (i % 3) * 2, R = 20 + i * 2.2, bs = S + 46 + Math.sin(a) * R; m4.compose(v1.set(cx(bs) + Math.cos(a) * R * 1.2, G.y + 11 + (i % 4) * 1.7 + Math.sin(t * .5 + i) * 1.3, -bs), qt.setFromEuler(eu.set(.1, -a + PI, .12)), v2.set(1, 1, 1)); birds.setMatrixAt(i, m4); } birds.count = bn; birds.instanceMatrix.needsUpdate = true;
+  const bn = season === 2 || pal.rain[0] > .4 || pal.star[0] > .5 ? 0 : 12; for (let i = 0; i < bn; i++) { const a = t * .13 + i * .2 + (i % 3) * 2, R = 20 + i * 2.2, bs = S + 46 + Math.sin(a) * R; m4.compose(v1.set(cx(bs) + Math.cos(a) * R * 1.2, G.y + 11 + (i % 4) * 1.7 + Math.sin(t * .5 + i) * 1.3, -bs), qt.setFromEuler(eu.set(.1, -a + PI, .12)), v2.set(1, 1, 1)); birds.setMatrixAt(i, m4); } birds.count = bn; birds.instanceMatrix.needsUpdate = true;
   // частинки
   for (let i = 0; i < PN; i++) { const p = parts[i]; if (p.l > 0) { p.l -= dt; p.vy -= p.gr * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const a = clamp(p.l / p.L); pp[i * 3] = p.x; pp[i * 3 + 1] = p.y; pp[i * 3 + 2] = p.z; pc[i * 4] = p.c[0]; pc[i * 4 + 1] = p.c[1]; pc[i * 4 + 2] = p.c[2]; pc[i * 4 + 3] = p.a * Math.min(1, a * 2.2); ps[i] = p.sz * (1.5 - a * .5) * 1.5; } else if (ps[i]) { ps[i] = 0; pc[i * 4 + 3] = 0; pp[i * 3 + 1] = -9999; } } for (const k of ['position', 'col', 'sz']) pGeo.attributes[k].needsUpdate = true;
   // ліхтар, вогнища, світлячки
   const lp = pal.lamp[0], fl = 1 + Math.sin(t * 11) * .05 + Math.sin(t * 17.3) * .04; boat.updateMatrixWorld(true); lt.set(.3, 1.72, 3.25).applyMatrix4(hullG.matrixWorld); lamp.position.set(lt.x, lt.y + 1.6, lt.z - 5); lamp.intensity = lp * 1.15 * fl; U.uLampP.value.copy(lamp.position); U.uLamp.value.set(1, .62, .28).multiplyScalar(lp * fl);
   let gi = 0; const gl = (x, y, z, sz, c, a) => { if (gi >= GN) return; gp.set([x, y, z], gi * 3); gc.set([c[0] * a, c[1] * a, c[2] * a, 1], gi * 4); gs[gi++] = sz; }; if (lp > .02 && hullG.visible) gl(lt.x, lt.y, lt.z, 2.6, [1, .66, .3], Math.min(lp, 1) * .8 * fl);
   if (lp > .1) for (const L of fires) for (const q of L) if (-q.z > S - 10 && -q.z < S + 170) { const f = .75 + .25 * Math.sin(t * 9 + q.z) * Math.sin(t * 5.3 + q.x), fg = Math.exp(-Math.pow((-q.z - S) * U.uFogD.value, 2)); gl(q.x, q.y, q.z, 4.2, [1, .55, .2], Math.min(lp, 1) * f * fg); }
-  const ff = clamp((pal.star[0] - .3) * 2.2) * (1 - pal.rain[0]); if (ff > .02) for (let i = 0; i < 46; i++) { const c = Math.floor((S + i * 1.9) / 87.4), s = c * 87.4 + ((87.4 - i * 1.9) % 87.4), sd = i & 1 ? 1 : -1, q = Math.max(0, Math.sin(t * 1.5 + i * 2.1)); gl(cx(s) + sd * (hw(s) - 1.5 + hash(i, 3) * 5) + Math.sin(t * .6 + i) * 1.2, baseSm(s) + 1.2 + hash(i, 8) * 3.4 + Math.sin(t * .9 + i) * .5, -s, .5, [.75, 1, .4], q * ff); }
+  const ff = season ? 0 : clamp((pal.star[0] - .3) * 2.2) * (1 - pal.rain[0]); if (ff > .02) for (let i = 0; i < 46; i++) { const c = Math.floor((S + i * 1.9) / 87.4), s = c * 87.4 + ((87.4 - i * 1.9) % 87.4), sd = i & 1 ? 1 : -1, q = Math.max(0, Math.sin(t * 1.5 + i * 2.1)); gl(cx(s) + sd * (hw(s) - 1.5 + hash(i, 3) * 5) + Math.sin(t * .6 + i) * 1.2, baseSm(s) + 1.2 + hash(i, 8) * 3.4 + Math.sin(t * .9 + i) * .5, -s, .5, [.75, 1, .4], q * ff); }
   for (const q of halo) gl(q[0], q[1], q[2], 4.6, q[3] ? [.45, 1, .8] : [1, .7, .3], .5 + .12 * Math.sin(t * 4)); if (G.ch > 0) for (let i = 0; i < 5; i++) gl(x + Math.sin(t * 3 + i * 1.26) * 1.9, G.y + .9, -S + Math.cos(t * 3 + i * 1.26) * 3.9, 3.2, i % 2 ? [1, .8, .35] : [.4, 1, .8], clamp(G.ch) * .75);
   for (let i = gi; i < GN; i++) { gs[i] = 0; gp[i * 3 + 1] = -9999; } for (const k of ['position', 'col', 'sz']) gGeo.attributes[k].needsUpdate = true;
   if (G.mode === 'win') { if ((fwT -= dt) < 0) { fwT = rnd(.45, 1.1); const X = cx(S + 50) + rnd(24), Y = G.y + rnd(17, 27), Z = -S - rnd(42, 62), c = [[1, .8, .35], [1, .35, .35], [.5, .8, 1], [.75, 1, .55]][Math.random() * 4 | 0]; for (let i = 0; i < 70; i++) { const a = rnd(PI), b = Math.acos(rnd(1)), v = rnd(7, 11); spark(X, Y, Z, Math.sin(b) * Math.cos(a) * v, Math.cos(b) * v, Math.sin(b) * Math.sin(a) * v, rnd(1, 1.9), .55, c, 1, 5); } snd.boom(); } }
@@ -847,6 +861,7 @@ function bankUi() {
   const t = UP.some(u => save.up[u.k] < u.c.length && u.c[save.up[u.k]] <= save.bank); for (const e of document.querySelectorAll('.toYard')) e.classList.toggle('dot', t);
   $('pick').hidden = save.max < 1; document.body.classList.toggle('more', save.max > 0); $('keys').hidden = save.runs > 1 && save.max >= 1; const nS = save.gal ? 10 : 9; if (from !== 9 || !save.gal) from = Math.min(from, save.max);
   $('pickRow').innerHTML = [...STAGES, { n: 'Турецька галера' }].slice(0, nS).map((g, i) => `<button type="button" data-i="${i}" ${i < 9 && i > save.max ? 'disabled' : ''} class="${i === from ? 'on' : ''}" aria-label="${g.n}, зірок: ${save.stars[i]}"><b>${i < 9 ? i + 1 : 'Бій'}</b><span>${i < 9 && i > save.max ? '' : '★'.repeat(save.stars[i]) + '☆'.repeat(3 - save.stars[i])}</span></button>`).join('');
+  const sm = save.seaMax || 0; $('seas').hidden = !sm; $('seas').innerHTML = SEAS.map((n, i) => `<button type="button" data-s="${i}" ${i > sm ? 'disabled' : ''} class="${i === save.seas ? 'on' : ''}">${n}${i ? `<small>дукати ×${i === 1 ? '1,5' : '2'}</small>` : '<small>спокійніше</small>'}</button>`).join('');
   $('pickName').textContent = from === 9 ? 'Бій із галерою' : `${STAGES[from].n} поріг`; $('pickStars').textContent = `★ ${starSum()} з ${nS * 3}`;
 }
 function yardUi() {
@@ -861,18 +876,22 @@ function sheet(id) {
 const btn = (e, k) => { const b = e.target.closest ? e.target.closest('button') : null; return b && !b.disabled && b.dataset[k] !== undefined ? +b.dataset[k] : -1; };
 $('ups').onclick = e => { const j = btn(e, 'u'); if (j < 0) return; const u = UP[j], l = save.up[u.k]; if (l >= u.c.length || u.c[l] > save.bank) return; save.bank -= u.c[l]; save.up[u.k]++; snd.init(); snd.keg(); persist(); yardUi(); };
 $('looks').onclick = e => { const j = btn(e, 'l'); if (j < 0) return; if (!save.looks.includes(j)) { if (LOOKS[j].c > save.bank) return; save.bank -= LOOKS[j].c; save.looks.push(j); snd.init(); snd.keg(); } save.look = j; paint(j); persist(); yardUi(); };
+$('seas').onclick = e => { const j = btn(e, 's'); if (j < 0) return; save.seas = j; persist(); setSeason(j); warm = true; updLand(G.s); warm = false; bankUi(); };
 $('pickRow').onclick = e => { const j = btn(e, 'i'); if (j < 0) return; from = j; bankUi(); };
 for (const e of document.querySelectorAll('.toYard')) e.onclick = () => sheet('yard'); for (const e of document.querySelectorAll('.toTasks')) e.onclick = () => sheet('tasks'); for (const e of document.querySelectorAll('.back')) e.onclick = () => sheet(null);
 
 /* ---------- керування ---------- */
-let dpr = Math.min(window.devicePixelRatio || 1, touch ? 1.6 : 2), W = 0, Hh = 0;
+const dprMax = Math.min(window.devicePixelRatio || 1, touch ? 1.6 : 2); let dpr = dprMax, W = 0, Hh = 0;
+const GFX = ['Графіка: сама', 'Графіка: легка', 'Графіка: повна'];
+function gfx() { const k = save.gfx; dpr = k === 1 ? Math.min(1, dprMax) * .85 : k === 2 ? dprMax : clamp(save.dpr || dprMax, .6, dprMax); sun.castShadow = k === 2 || (k === 0 && save.dpr >= 0 && !save.nosh); if (k === 1) sun.castShadow = false; $('gfx').textContent = GFX[k]; resize(); }
+$('gfx').onclick = () => { save.gfx = (save.gfx + 1) % 3; if (!save.gfx) { save.dpr = 0; save.nosh = 0; } persist(); gfx(); };
 function resize() { W = canvas.clientWidth || innerWidth; Hh = canvas.clientHeight || innerHeight; ren.setPixelRatio(dpr); ren.setSize(W, Hh, false); cam.aspect = W / Math.max(Hh, 1); cam.updateProjectionMatrix(); }
 const go = () => { snd.init(); start(from); };
 function primary() { if (sheetOn) return; if (G.mode === 'title') go(); else if (G.mode === 'over') { snd.init(); start(0); } else if (G.mode === 'win') { lap++; start(0, true); } else if (G.mode === 'pause') resume(); }
 function pause() { if (G.mode !== 'play') return; persist(); show('pause'); snd.sleep(1); inp.l = inp.r = inp.dash = inp.bdash = inp.ax = 0; }
 function resume() { snd.sleep(0); show('play'); }
 $('go').onclick = primary; $('again').onclick = primary; $('resume').onclick = resume; $('restart').onclick = () => { snd.sleep(0); start(0); }; $('home').onclick = () => { snd.sleep(0); persist(); nextQuests(); toTitle(); }; $('overHome').onclick = () => toTitle();
-function toTitle() { B = null; gal.visible = false; sheet(null); lap = 0; build(20); Object.assign(G, { s: 8, o: pathAt(8), y: riverH(0, 8), v: 10, yaw: 0, st: 0, sink: 0, inv: 0, stage: -1, slow: 0, air: 0, vy: 0 }); camI = 0; trail.length = 0; for (const l of landGeo) l.c = null; warm = true; updLand(8); warm = false; from = 0; bankUi(); show('title'); }
+function toTitle() { B = null; gal.visible = false; sheet(null); lap = 0; setSeason(save.seas); build(20); Object.assign(G, { s: 8, o: pathAt(8), y: riverH(0, 8), v: 10, yaw: 0, st: 0, sink: 0, inv: 0, stage: -1, slow: 0, air: 0, vy: 0 }); camI = 0; trail.length = 0; for (const l of landGeo) l.c = null; warm = true; updLand(8); warm = false; from = 0; bankUi(); show('title'); }
 $('cont').onclick = () => { snd.init(); start(G.won ? 0 : G.atB ? 9 : clamp(G.stage, 0, 8)); };
 $('pauseBtn').onclick = () => G.mode === 'pause' ? resume() : pause();
 const muteUi = () => { $('mute').setAttribute('aria-pressed', snd.muted); $('mute').setAttribute('aria-label', snd.muted ? 'Увімкнути звук' : 'Вимкнути звук'); $('mute').classList.toggle('off', snd.muted); }; $('mute').onclick = () => { snd.mute(!snd.muted); muteUi(); }; muteUi();
@@ -892,13 +911,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 addEventListener('blur', () => { inp.l = inp.r = inp.dash = 0; }); addEventListener('resize', resize);
 
 /* ---------- запуск ---------- */
-build(20); G.o = pathAt(G.s); G.y = riverH(0, G.s); resize(); updLand(G.s); warm = false; paint(save.look); bankUi(); show('title'); frame(0.016); document.body.classList.add('ready');
-let last = 0, acc = 0, nf = 0;
+build(20); G.o = pathAt(G.s); G.y = riverH(0, G.s); gfx(); updLand(G.s); warm = false; paint(save.look); setSeason(save.seas); warm = true; updLand(G.s); warm = false; bankUi(); show('title'); frame(0.016); document.body.classList.add('ready');
+let last = 0, acc = 0, nf = 0, slowN = 0;
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (G.mode === 'pause' || document.hidden) return; frame(clamp(raw, .001, .05));
   // підлаштування якості під пристрій
-  if (raw < .2) { acc += raw; if (++nf >= 50) { const f = acc / nf; acc = nf = 0; if (f > .0225) { if (dpr > 1) { dpr = Math.max(1, dpr * .8); resize(); } else if (sun.castShadow && f > .027) sun.castShadow = false; else if (dpr > .7 && f > .027) { dpr *= .85; resize(); } } } }
+  if (raw < .2 && save.gfx === 0 && clock > 4) { acc += raw; if (++nf >= 50) { const f = acc / nf; acc = nf = 0; slowN = f > .0225 ? slowN + 1 : 0; if (slowN > 1) { slowN = 0; if (dpr > 1) { dpr = Math.max(1, dpr * .8); save.dpr = dpr; resize(); } else if (sun.castShadow && f > .027) sun.castShadow = false, save.nosh = 1; else if (dpr > .7 && f > .027) { dpr *= .85; save.dpr = dpr; resize(); } } } }
 }
-if (window.__test) window.__test({ G, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, riverH, get B() { return B; }, boss, pathAt, primary, U, finish });
+if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, riverH, get B() { return B; }, boss, pathAt, primary, U, finish });
 else requestAnimationFrame(n => { last = n; loop(n); });
 })();
