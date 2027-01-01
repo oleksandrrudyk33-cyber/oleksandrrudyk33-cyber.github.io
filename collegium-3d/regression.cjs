@@ -21,6 +21,31 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+frames(){
+const {run}=createGame()
+run(`fresh(true);settings.adaptive=0
+function pace(dt,count){for(let j=0;j<count;j++)frameBudget(dt)}
+pace(.2,17);assert(pacing.factor===1&&pacing.report.ms===200&&pacing.report.fps===5)
+menu();pace(.5,30);assert(pacing.report.ms===200);configure(false)
+assert($("panel").html.includes("Версія "+gameVersion)&&$("panel").html.includes("200 мс"))
+resume();settings.adaptive=1;pace(.05,46);assert(pacing.factor<1)
+pace(1/60,370);assert(pacing.factor===1&&pacing.report.fps===60)
+document.hidden=true;pace(.7,40);assert(pacing.report.fps===60)
+`)
+console.log('PASS frame time, real slow frames, pause exclusion and adaptation')
+
+},
+lettermap(){
+const {run,click}=createGame()
+run(`fresh(true);p.i=2;enter();p.talk=true;paint();journal()
+const plan=document.createElement('canvas');plan.getBoundingClientRect=()=>({left:15,top:20,width:400,height:175})
+drawPlan(plan,npc);plan.onclick({clientX:15+(400-(satchel.z+1)*21)/2,clientY:20+(175+satchel.x*21)/2})`)
+click('Сумка листоноші')
+run('assert(mapPin.goal===satchel);menu()');click('Здобутки подорожі');click('Лист без адреси');click('Показати шлях')
+run('assert(!mapPin&&!paused&&p.track==="post"&&route()[0]===satchel&&windGuide.goal===satchel)')
+console.log('PASS map envelope, quest pin and achievement route')
+
+},
 post(){
 const create=createGame
 for(const support of [true,false]){
@@ -75,7 +100,7 @@ goals(){
 const {run,click,buttons}=createGame()
 run('fresh(true);p.talk=true;menu()')
 click('Здобутки подорожі')
-require('assert').equal(buttons.length,16)
+require('assert').equal(buttons.length,17)
 click('Крила ластівки');click('До стежки');click('Почати стрибки')
 run('assert(training.course);endJumps();resume();go("work");milestones()')
 click('Крила ластівки');require('assert').equal(buttons.length,2)
