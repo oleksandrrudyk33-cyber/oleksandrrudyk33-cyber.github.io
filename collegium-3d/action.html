@@ -4968,8 +4968,15 @@ function hurt(e,n,kind=0){
  if((p.below||training?.duel)&&e.boss&&e.hp>0&&e.hp<=e.max/2&&!e.enraged){
   e.enraged=true;beginPulse(e);tell('Друга фаза · перестрибни хвилю')
  }
- if(e.hp<=0){e.hidden=true;if(training?.siege){training.count++;return}(p.below?p.vault.dead:p.dead).push(e.n);p.coins+=(e.boss?18:4)*(p.plus?2:1);p.herbs++;p.xp+=e.boss?40:15;
- if(p.xp>=60){p.level++;p.hp=maxHealth();p.xp-=60;tell('Рівень '+p.level+' · +1 очко талантів · P')}else tell('Тінь розвіяно · +1 трава');save()}
+ if(e.hp<=0){
+  e.hidden=true;
+  const gold=(e.boss?18:4)*(p.plus?2:1),experience=e.boss?40:15;
+  effects.push({x:e.x,z:e.z,age:0,vanish:e.boss?1.55:1,seed:e.n*2.4,
+   text:training||memoryTrip?'':'+'+gold+' мон. · +'+experience+' досв.'});
+  if(training?.siege){training.count++;return}
+  (p.below?p.vault.dead:p.dead).push(e.n);
+  p.coins+=gold;p.herbs++;p.xp+=experience;
+ if(p.xp>=60){p.level++;p.hp=maxHealth();p.xp-=60;tell('Рівень '+p.level+' · +1 очко талантів · P')}else tell(memoryTrip?'Тінь розвіяно':'Тінь розвіяно · +'+gold+' мон. · +1 трава');save()}
 }
 function damage(n,enemy){if(inv>0||paused)return;if(enemy&&shield(enemy))return;if(training&&!training.siege){tell('Спробуй ще раз · '+lessonCue());return}if(enemy&&p.plus)n=Math.round(n*1.25);if(enemy&&p.charm==="mail")n=Math.max(0,n-4);if(enemy)impulse(p,enemy,enemy.boss?6.8:3.8);scatter(p,'#ff9459');burst(p,'−'+n,'#ff8e75');p.hp=Math.max(0,p.hp-n);inv=.58;warning=.25;
  if(!p.hp&&p.echoes===3&&p.lifeUsed!==p.i){
@@ -5309,7 +5316,7 @@ function move(dt){
  for(let a of motes){a.age+=dt;a.vy-=14*dt;a.x+=a.vx*dt;a.z+=a.vz*dt;a.y+=a.vy*dt}
  motes=motes.filter(a=>a.age<.43&&a.y>.04);guard-=dt;guardCD-=dt;
  for(let a of effects)a.age+=dt;
- effects=effects.filter(a=>a.age<.78);cd-=dt;spell-=dt;inv-=dt;dash-=dt;swing-=dt;warning-=dt;notice-=dt;
+ effects=effects.filter(a=>a.age<(a.vanish?1.34:.78));cd-=dt;spell-=dt;inv-=dt;dash-=dt;swing-=dt;warning-=dt;notice-=dt;
  p.mp=Math.min(100,p.mp+dt*(p.charm==="bell"?6:0)+dt*((p.house==='Полин'?17:10)+(p.folio===3?3:0)));
  if(jumpBuffer>0){
   jumpBuffer-=dt;
@@ -6083,7 +6090,24 @@ function paint(){
  if(guard>0){
   if(p.bracer)for(let k=0;k<6;k++)ring(p,.93,'#ffd783',k*Math.PI/3+(settings.motion?0:ticks*2),.68,1.1);
   for(let y of [.14,.82,1.38])ring(p,.88,'#aafaff',0,Math.PI*2,y)}
- for(let a of effects)label(a,a.text,1.8+a.age*1.6,a.color);
+ for(let a of effects){
+  if(!a.vanish){label(a,a.text,1.8+a.age*1.6,a.color);continue}
+  if(a.text&&(settings.motion||a.age>.24))label(a,a.text,1.5+(settings.motion?0:a.age*.68),'#ffe199');
+  if(settings.motion||a.age>.84)continue;
+  const t=a.age/.84,r=a.vanish*(.44+.28*sin(t*Math.PI))*(1-t);
+  ctx.save();ctx.globalAlpha=1-t*t;
+  const count=settings.quality?24:9;
+  for(let j=0;j<count;j++){
+   const phase=a.seed+j*2.4+t*(2.9+j%4);
+   const height=.13+a.vanish*((j%8)*.216+t*(.48+.16*(j%5)));
+   const [sx,sy,depth]=proj(a.x+r*sin(phase),height,a.z+r*cos(phase));
+   if(depth<.55)continue;
+   const radius=clamp(.033*h/depth,1,6)*(1-t*.61);
+   ctx.fillStyle=j%3===0?'#ffe5a7':j%3===1?'#93deec':'#736b99';
+   ctx.beginPath();ctx.moveTo(sx-radius,sy);ctx.lineTo(sx,sy-radius*2);ctx.lineTo(sx+radius,sy);ctx.lineTo(sx,sy+radius*2);ctx.fill()
+  }
+  ctx.restore()
+ }
  if(lock&&!lock.hidden)ring(lock,.69,heroCover(lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
