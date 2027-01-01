@@ -4303,6 +4303,7 @@ function support(){
  if(room||p.below)return null;
  return crates.find(c=>!c.hidden&&Math.abs(c.x-p.x)<.78&&Math.abs(c.z-p.z)<.78)
 }
+function wardJump(){return ward&&!ward.passed&&ward.age>=1.43}
 function leap(){
  if(paused||room||airborne&&(edgeGrace<=0||plunge))return;
  if(landing>0||dash>.45||guard>0){
@@ -4311,10 +4312,10 @@ function leap(){
  }
  if(swing>0){
   const a=(p.below||training?.duel)&&targets().find(e=>e.pulse)?.pulse;
-  if(!a||a.passed||arrival(a)>.52){if(swing<=.14)jumpBuffer=.18;return}
+  if(!wardJump()&&(!a||a.passed||arrival(a)>.52)){if(swing<=.14)jumpBuffer=.18;return}
   strike=false;swing=0
  }
- blockHeldPlunge=(p.below||training?.duel)&&targets().some(e=>e.pulse&&!e.pulse.passed)&&(pressHit||controller.hit||!!held.KeyJ);
+ blockHeldPlunge=(wardJump()||(p.below||training?.duel)&&targets().some(e=>e.pulse&&!e.pulse.passed))&&(pressHit||controller.hit||!!held.KeyJ);
  edgeGrace=0;pendingDodge=null;
  airborne=true;rise=altitude===0&&crates.some(c=>!c.hidden&&dist(p,c)<4.4)?8.45:7.45;queued=jumpBuffer=0;
 }
@@ -4924,6 +4925,7 @@ function advanceWard(dt){
  }
 }
 function interact(){
+ if(ward)return;
  if(training)return;
  let a=near;if(!a||paused||airborne)return;
  if(altitude>0)return tell('Зійди з ящика для взаємодії');
@@ -5773,7 +5775,7 @@ function paint(){
  }
  if(ward&&!ward.passed&&ward.age>1.43){
   danger.hidden=false;danger.classList.toggle('ready',!airborne);
-  reaction=airborne?'':'jump';danger.textContent=airborne?'Хвиля · у повітрі':'Хвиля знака · стрибай!'
+  reaction=airborne?'':'jump';danger.textContent=airborne?'Хвиля · у повітрі':controller.id!==null?'Стрибай зараз! · A':touchUI?'Хвиля знака · стрибай!':'Стрибай зараз! · C'
  }
  if(!danger.hidden&&settings.reflex&&reactionScale()<1)danger.textContent='◷ '+danger.textContent;
  if(guard>0){
@@ -5807,10 +5809,10 @@ function paint(){
  const statsLine=touchUI?('Рів. '+p.level+(remaining?' ◆'+remaining:'')+' · '+Math.ceil(p.hp)+'/'+maxHealth()+' ♥ · '+p.coins+' мон.'):(remaining?'◆ +'+remaining+' · Рів. '+p.level:'День '+c[5]+' · Рів. '+p.level)+' · '+p.coins+' мон. · '+p.pots+' зіл.';
  if($('stats').textContent!==statsLine)$('stats').textContent=statsLine;
  $('health').max=maxHealth();
- $('mana').value=p.mp;$('health').value=p.hp;$('use').hidden=!near||airborne;
+ $('mana').value=p.mp;$('health').value=p.hp;$('use').hidden=!near||airborne||!!ward;
  if(near)$('use').textContent=(gamepad?'A · ':touchUI?'':'E · ')+(room==='stars'&&dials.includes(near)?'Повернути · '+near.name:lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
- $('jump').disabled=(airborne&&(edgeGrace<=0||plunge))||landing>.16||dash>.61||guard>.16||(swing>.14&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
+ $('jump').disabled=(airborne&&(edgeGrace<=0||plunge))||landing>.16||dash>.61||guard>.16||(swing>.14&&!wardJump()&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
  const hit=$('hit'),caption=(airborne?'Згори':echoCharge>0?'Луна':crossbowReady()?ironReady()?'Пробій':'Постріл':'Удар')+(gamepad?' · X':touchUI?'':' · J');
  const healLabel=gamepad?'Зілля · Y':touchUI?'Зілля '+p.pots:'Зілля · H';
  if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
@@ -5904,7 +5906,7 @@ function sampleController(dt){
  if(edge(8))return journal();
  if(edge(12))return equipment();
  if(edge(13))return talents();
- if(edge(0)&&near&&!airborne)return interact();
+ if(edge(0)&&near&&!airborne&&!ward)return interact();
  if(room&&edge(1))return leave();
  [controller.x,controller.z]=analog(pad.axes[0],pad.axes[1]);
  const [rx,ry]=analog(pad.axes[2],pad.axes[3]);
