@@ -86,7 +86,7 @@ const sellPrice = it => Math.round((3 + it.ilvl * 2.5) * (1 + it.rar * it.rar * 
 
 /* ---------- збереження ---------- */
 function newGame() {
-  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, g3: 1, g3v: 2, df: 0, ask: 0, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
+  const p = { lv: 1, xp: 0, gold: 0, stage: 1, maxStage: 1, kills: 0, deaths: 0, auto: false, autoSell: -1, gfx: 1, g3: 1, g3v: 2, df: 0, ask: 0, speed: 1, equip: {}, bag: [], seen: false, snd: { sfx: true, music: true }, skills: {}, slotUp: {}, sm: {}, x: {}, camp: {}, codex: {}, bestiary: {}, st: {}, ach: {}, sets: {}, v: 3 };
   p.ord = makeOrder(); p.rk = 0;
   p.equip.weapon = mkItem('club', 0, 1); p.equip.body = mkItem('shirt', 0, 1); p.equip.boots = mkItem('lapti', 0, 1);
   return p;
@@ -113,7 +113,7 @@ function normalizeSave(s) {
   n.lv = Math.round(num(s.lv, 1, MAXLV, 1)); n.xp = num(s.xp, 0, 1e12, 0); n.gold = Math.round(num(s.gold, 0, 1e12, 0));
   n.maxStage = Math.round(num(s.maxStage, 1, 9999, 1)); n.stage = Math.round(num(s.stage, 1, n.maxStage, 1));
   n.kills = Math.round(num(s.kills, 0, 1e9, 0)); n.deaths = Math.round(num(s.deaths, 0, 1e9, 0));
-  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.g3 = s.g3 === 0 && s.g3v === 2 ? 0 : 1; n.g3v = 2; n.df = Math.round(num(s.df, -1, 1, 0)); n.ask = s.ask ? 1 : 0; n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
+  n.auto = !!s.auto; n.autoSell = Math.round(num(s.autoSell, -1, 1, -1)); n.speed = Math.round(num(s.speed, 1, 3, 1)); n.g3 = s.g3 === 0 && s.g3v === 2 ? 0 : 1; n.g3v = 2; n.df = Math.round(num(s.df, -1, 1, 0)); n.ask = s.ask ? 1 : 0; n.sm = cleanSm(s.sm); n.seen = !!s.seen; n.gfx = Math.round(num(s.gfx, 0, 2, 1)); n.ord = validOrder(s.ord) || null; n.rk = Math.max(Math.round(num(s.rk, 0, RANKS.length - 1, 0)), s.rk == null ? rankReq(n.maxStage) : 0);
   n.ng = Math.max(0, Math.min(99, Math.round(+s.ng) || 0));
   n.look = s.look && typeof s.look === 'object' ? { s: Math.max(0, Math.min(3, Math.round(+s.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+s.look.h) || 0)), b: s.look.b ? 1 : 0 } : { s: 0, h: 0, b: 0 };
   n.snd = { sfx: !(s.snd && s.snd.sfx === false), music: !(s.snd && s.snd.music === false), vol: Math.max(.1, Math.min(1, +(s.snd && s.snd.vol) || 1)) };
@@ -165,6 +165,18 @@ function skillMods() {
   const na = achCount(); if (na) { m.atkPct = (m.atkPct || 0) + .005 * na; m.hpPct = (m.hpPct || 0) + .005 * na; }
   return m;
 }
+/* майстерність вмінь: очки дає саме бій (застосування, відбиті удари, хвилі герцю) */
+const cleanSm = s => { const o = {}; if (s && typeof s === 'object') for (const id of COMBAT_IDS) { const v = Math.max(0, Math.min(3, Math.round(+s[id]) || 0)); if (v) o[id] = v; } return o; };
+const sm = id => (P.sm && P.sm[id]) | 0;
+const smXp = () => (P.st.sk | 0) + 2 * (P.st.parry | 0) + (P.st.waves | 0);
+const smNeed = n => Math.ceil(3.3 * n * n), smMax = COMBAT_IDS.length * 3;
+const smPts = () => Math.min(smMax, Math.floor(Math.sqrt(smXp() / 3.3) + 1e-9));
+const smSpent = () => COMBAT_IDS.reduce((a, id) => a + sm(id), 0);
+const smFree = () => Math.max(0, smPts() - smSpent());
+let smSeen = -1;
+function smNote() {   // нове очко майстерності
+  const n = smPts(); if (smSeen >= 0 && n > smSeen) { updateSp(); if (!(R && R.auto)) { toast('Майстерність бою росте: <b>+1 очко вмінь</b>', 'big'); EXT.hint('mastery'); } } smSeen = n;
+}
 const campLv = id => (P.camp && P.camp[id]) | 0;
 const achCount = () => P.ach ? Object.keys(P.ach).length : 0;
 const spentPts = () => Object.keys(P.skills || {}).reduce((a, k) => a + (SKILL[k] ? P.skills[k] : 0), 0);
@@ -179,6 +191,7 @@ function hardenSave(p) {
   p.q3 = Math.max(0, Math.min(3, Math.round(+p.q3) || 0));
   if (p.g3v !== 2) { p.g3 = 1; p.g3v = 2; }   // збереження до v102 не мали g3, тож 3D у давніх гравців не вмикалося
   p.rk = Math.max(0, Math.min(RANKS.length - 1, Math.round(+p.rk) || 0)); if (p.maxStage != null && !(p.rk > 0) && +p.maxStage > 1) p.rk = Math.max(p.rk, Math.min(rankReq(Math.max(1, +p.maxStage | 0)), RANKS.length - 1));
+  p.sm = cleanSm(p.sm);
   p.ng = Math.max(0, Math.min(99, Math.round(+p.ng) || 0)); p.df = Math.max(-1, Math.min(1, Math.round(+p.df) || 0)); p.ask = p.ask ? 1 : 0;
   if (p.snd && typeof p.snd === 'object') p.snd.vol = Math.max(.1, Math.min(1, +p.snd.vol || 1));
   if (p.look && typeof p.look === 'object') p.look = { s: Math.max(0, Math.min(3, Math.round(+p.look.s) || 0)), h: Math.max(0, Math.min(5, Math.round(+p.look.h) || 0)), b: p.look.b ? 1 : 0 }; else delete p.look;
@@ -745,7 +758,8 @@ function arenaEnd() {
 }
 /* ---------- вміння гравця: удар, щит, бойовий клич ---------- */
 const SK = { s: { n: 'Удар', cd: 7, ic: 'might' }, b: { n: 'Щит', cd: 6, ic: 'shield' }, c: { n: 'Клич', cd: 0, ic: 'horn' } };
-function addRage(v) { const s = R.sk; if (s.cry > 0) return; const was = s.rage; s.rage = Math.min(100, s.rage + v); if (was < 100 && s.rage >= 100) { EXT.hint('cry'); } }
+const skCd = k => SK[k].cd - (k === 's' ? .8 * sm('sc') : 0), cryT = () => 6 + sm('cl');
+function addRage(v) { const s = R.sk; if (s.cry > 0) return; v *= 1 + .1 * sm('cr'); const was = s.rage; s.rage = Math.min(100, s.rage + v); if (was < 100 && s.rage >= 100) { EXT.hint('cry'); } }
 const heavy = e => e.boss && e.hp > 0 && (e.wu > 0 || e.mW > 0 && (e.mech === 'charge' || e.mech === 'quake'));   // замах, який можна відбити щитом
 const winding = r => r.en.find(heavy);
 const windT = e => e.wu > 0 ? e.wu : e.mW;
@@ -753,23 +767,23 @@ const skReady = k => !!R && R.state === 'run' && R.hero.state !== 'open' && (k =
 function useSkill(k) {
   const r = R; if (!r || ui.modal && !r.auto || !skReady(k)) return false;
   const h = r.hero;
-  if (k === 's') { if (!r.en.length) return false; r.sk.arm = 1; r.sk.s = SK.s.cd; if (h.atk && !h.atk.hit) h.atk = null; }
-  else if (k === 'b') { h.guard = 1.2; h.atk = null; r.sk.b = SK.b.cd; snd('block'); ringFx(h.x + 6, GY - 24, '#bfe8ff', 14); }
-  else { r.sk.cry = 6; r.sk.rage = 0; h.hp = Math.min(h.max, h.hp + h.max * .12); h.poison = null; snd('boss'); shake(1.2); ringFx(h.x, GY - 24, '#ffb04a', 46); fx(h.x, GY - 46, 'text', 'Слава!', '#ffd84a'); for (const e of r.en) if (!e.boss && e.x - h.x < 90) { e.kb = 7; e.cdT = Math.max(e.cdT, .9); e.atkT = -1; } }
-  P.st.sk = (P.st.sk | 0) + 1; skHud(); return true;
+  if (k === 's') { if (!r.en.length) return false; r.sk.arm = 1; r.sk.s = skCd('s'); if (h.atk && !h.atk.hit) h.atk = null; }
+  else if (k === 'b') { h.guard = 1.2 + .2 * sm('bg'); h.atk = null; r.sk.b = SK.b.cd; snd('block'); ringFx(h.x + 6, GY - 24, '#bfe8ff', 14); }
+  else { r.sk.cry = cryT(); r.sk.rage = 0; h.hp = Math.min(h.max, h.hp + h.max * (.12 + .05 * sm('ch'))); h.poison = null; snd('boss'); shake(1.2); ringFx(h.x, GY - 24, '#ffb04a', 46); fx(h.x, GY - 46, 'text', 'Слава!', '#ffd84a'); for (const e of r.en) if (!e.boss && e.x - h.x < 90) { e.kb = 7; e.cdT = Math.max(e.cdT, .9); e.atkT = -1; } }
+  P.st.sk = (P.st.sk | 0) + 1; smNote(); skHud(); return true;
 }
 function powerHit(t) {
   const r = R; if (!t || t.hp <= 0) return; EXT.qEv('power');
   ringFx(t.x, GY - 22 * t.sc, '#ffb04a', 22); slashFx(t.x - 4, GY - 26 * t.sc, '#ffd84a', true, r.stats.wtype); smokeFx(t.x, GY - 4, 4); shake(1.8); r.hs = Math.max(r.hs || 0, .09);
   if (t.mech === 'shell' && t.mW > 0) { t.mW = 0; fx(t.x, GY - 44 * t.sc, 'text', 'Щит розбито!', '#ffb04a'); }
-  const near = r.en.filter(e => e !== t && e.hp > 0 && e.x > t.x - 6 && e.x - t.x < 46).slice(0, 2);
-  heroHit(t, 2.4); if (!t.boss) { t.cdT = Math.max(t.cdT || 0, 1.2); t.atkT = -1; t.kb = 7; }
+  const near = r.en.filter(e => e !== t && e.hp > 0 && e.x > t.x - 6 && e.x - t.x < 46).slice(0, 2 + sm('sw'));
+  heroHit(t, 2.4 * (1 + .1 * sm('sp'))); if (!t.boss) { t.cdT = Math.max(t.cdT || 0, 1.2); t.atkT = -1; t.kb = 7; }
   for (const e of near) { if (r.state !== 'run') return; heroHit(e, 1.1); }
 }
 function parry(e, hv) {
   const r = R, h = r.hero; h.blockT = .35; snd('block'); ringFx(h.x + 8, GY - 26, '#ffe27a', hv ? 30 : 12); EXT.qEv('dodge');
   fx(h.x, GY - 34, 'text', hv ? 'Ідеальний блок!' : 'Відбив!', '#ffe27a'); addRage(hv ? 30 : 8);
-  if (hv) { shake(2); r.hs = Math.max(r.hs || 0, .14); P.st.parry = (P.st.parry | 0) + 1; EXT.qEv('parry'); e.cdT = Math.max(e.cdT || 0, 2); e.atkT = -1; heroHit(e, 2); }
+  if (hv) { shake(2); r.hs = Math.max(r.hs || 0, .14); P.st.parry = (P.st.parry | 0) + 1; EXT.qEv('parry'); e.cdT = Math.max(e.cdT || 0, 2); e.atkT = -1; heroHit(e, 2 * (1 + .3 * sm('br'))); const hl = h.max * .03 * sm('bh'); if (hl && h.hp > 0) { h.hp = Math.min(h.max, h.hp + hl); fx(h.x - 8, GY - 22, 'text', '+' + fmt(hl), '#9ff5a0'); } }
 }
 function skillTick(r, dt, target) {
   const s = r.sk, h = r.hero; if (s.s > 0) s.s -= dt; if (s.b > 0) s.b -= dt; if (s.cry > 0) s.cry -= dt;
@@ -783,7 +797,7 @@ function skillTick(r, dt, target) {
 function skHud() {
   const r = R; if (!r) return; const w = winding(r), box = $('skills'); if (!box) return;
   for (const k of ['s', 'b', 'c']) {
-    const b = $('sk_' + k), on = skReady(k), p = k === 'c' ? (r.sk.cry > 0 ? r.sk.cry / 6 : 1 - r.sk.rage / 100) : clamp(r.sk[k] / SK[k].cd, 0, 1);
+    const b = $('sk_' + k), on = skReady(k), p = k === 'c' ? (r.sk.cry > 0 ? r.sk.cry / cryT() : 1 - r.sk.rage / 100) : clamp(r.sk[k] / skCd(k), 0, 1);
     b.style.setProperty('--cd', (p * 360).toFixed(0) + 'deg'); b.classList.toggle('rdy', on); b.classList.toggle('act', k === 's' ? !!r.sk.arm : k === 'b' ? r.hero.guard > 0 : r.sk.cry > 0); b.classList.toggle('hot', k === 'b' && !!w && on || k === 'c' && on);
   }
 }
@@ -1433,13 +1447,25 @@ function showJournal() {
 }
 
 /* --- навички --- */
-function updateSp() { const n = freePts(), b = $('spBadge'); b.textContent = n; b.style.display = n > 0 ? 'flex' : 'none'; }
+function updateSp() { const n = freePts() + smFree(), b = $('spBadge'); b.textContent = n; b.style.display = n > 0 ? 'flex' : 'none'; }
 let skScroll = 0;
+function combatHtml() {   // майстерність удару, щита й кличу
+  const n = smPts(), fr = smFree(), xp = smXp(), a = smNeed(n), z = smNeed(n + 1);
+  let h = '<div class="branch" style="--c:#ffd84a;grid-column:1/-1"><h3>Майстерність бою' + (fr ? ' <span class="dim">· вільних очок: ' + fr + '</span>' : '') + '</h3><div class="bd">Тут свої очки: їх дають удари, щит, клич і хвилі «Герцю».</div>' +
+    (n < smMax ? '<div class="qp" style="margin:4px 0 8px"><div class="pb"><i style="width:' + Math.round(clamp((xp - a) / (z - a), 0, 1) * 100) + '%"></i></div><span>' + fmt(xp - a) + ' / ' + fmt(z - a) + '</span></div>' : '') + '<div class="tree">';
+  for (const b of COMBAT) {
+    h += '<div>'; for (const s of b.l) { const r = sm(s.id); let p = ''; for (let i = 0; i < 3; i++) p += '<u class="' + (i < r ? 'on' : '') + '"></u>';
+      h += '<button class="sk' + (r >= 3 ? ' maxed' : fr ? ' can' : '') + '" data-a="csk" data-id="' + s.id + '"><img src="' + iconURL(s.ic) + '"><span class="st"><b>' + b.n + ': ' + s.n.toLowerCase() + '</b><em>' + s.d + (r ? ' · зараз ' + r + '×' : '') + '</em></span><span class="pips">' + p + '</span></button>'; }
+    h += '</div>';
+  }
+  return h + '</div>' + (smSpent() ? '<div class="btns"><button class="btn" data-a="cskr">Перерозподілити</button></div>' : '') + '</div>';
+}
 function showSkills() {
   const sc = $('modalBox'); skScroll = sc.scrollTop;
   const free = freePts(), spent = spentPts(), cost = 30 * P.lv;
   let html = '<div class="invhead"><h2>Навички героя</h2><div class="gold star">Очок: <b>' + free + '</b></div><button class="x" data-a="close">✕</button></div>' +
     '<p class="hint" style="margin:0 0 8px">Одне очко за кожен новий рівень. Глибші навички відкриваються, коли вклав очки в цю гілку.</p><div class="tree">';
+  html += combatHtml();
   for (const b of SKILL_TREE) {
     const pts = branchPts(b);
     html += '<div class="branch" style="--c:' + b.color + '"><h3>' + b.n + ' <span class="dim">· ' + pts + ' оч.</span></h3><div class="bd">' + b.d + '</div>';
@@ -1553,6 +1579,8 @@ const actions = {
   inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, howto() { showHowto(); }, menu() { showMenu(); }, map() { showMap(); },
   build(d) { if (tryBuild(d.id)) showCamp(); },
   jtab(d) { jtab = d.t; $('modalBox').scrollTop = 0; showJournal(); },
+  csk(d) { if (!COMBAT_IDS.includes(d.id) || sm(d.id) >= 3 || smFree() < 1) { snd('hurt'); return; } P.sm = P.sm || {}; P.sm[d.id] = sm(d.id) + 1; snd('select'); save(); showSkills(); },
+  cskr() { P.sm = {}; snd('anvil'); save(); showSkills(); },
   skill(d) {
     const s = SKILL[d.id], b = SKILL_TREE.find(x => x.id === s.branch), r = skillRank(s.id);
     if (r >= s.max || freePts() < 1 || skillLocked(s, b)) { snd('hurt'); return; }
@@ -1671,7 +1699,7 @@ if (!window.__TEST) { offlineMsg = EXT.offline() || ''; try { window.__boot = 1;
 
 /* ---------- сервісне: тест балансу ---------- */
 window.__G = {
-  get P() { return P; }, set P(v) { P = v; }, get R() { return R; }, useSkill, skReady, winding, DIFF, startArena, arenaDone, arenaEnd, newGame, startRun, step, calcStats, rating, autoEquipBest, xpNeed, genItem, mkItem, ui, STAGE_N: () => STAGES.length,
+  get P() { return P; }, set P(v) { P = v; }, get R() { return R; }, useSkill, skReady, winding, DIFF, startArena, arenaDone, arenaEnd, smFree, smPts, smXp, newGame, startRun, step, calcStats, rating, autoEquipBest, xpNeed, genItem, mkItem, ui, STAGE_N: () => STAGES.length,
   simStage(n, maxT) {
     startRun(n, { auto: true }); const t0 = R.t; maxT = maxT || 600;
     while (R.state === 'run' || ((R.state === 'victory' || R.state === 'dead') && !R.shown)) { step(TICK); if (R.state === 'victory' || R.state === 'dead') { R.shown = true; } if (R.t > maxT) break; }
@@ -1681,7 +1709,7 @@ window.__G = {
   setSpeed(s) { ui.speed = s; }, BAL, encodeSave, decodeSave, normalizeSave, freePts, spentPts, SKILL,
   setP(p) { P = p; }, showTitle, showVictory, showMenu, spawnEnemy, itemCard, compareHtml, itemURL, heroLook, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
   botTurn() {
-    P.auto = true; P.autoSell = 0; autoEquipBest();
+    P.auto = true; P.autoSell = 0; autoEquipBest(); P.sm = P.sm || {}; for (const id of ['sp', 'sc', 'cr', 'bh', 'ch', 'sw', 'br', 'cl', 'bg']) while (smFree() > 0 && sm(id) < 3) P.sm[id] = sm(id) + 1;
     const pr = ['str', 'skin', 'vital', 'aim', 'fury', 'haste', 'recover', 'iron', 'blood', 'thorns', 'gold', 'wrath', 'phoenix', 'learn', 'lucky'];
     for (let g2 = 0; g2 < 60 && freePts() > 0; g2++) { let did = false; for (const id of pr) { const s = SKILL[id], b = SKILL_TREE.find(x => x.id === s.branch); if (skillRank(id) < s.max && branchPts(b) >= s.tier * TIER_PTS) { P.skills[id] = skillRank(id) + 1; did = true; break; } } if (!did) break; }
     { const cfg = bestConfig(), keep = new Set(SLOTS.map(s => cfg[s] && cfg[s].uid)); P.bag = P.bag.filter(it => { if (!keep.has(it.uid)) { P.gold += sellPrice(it); return false; } return true; }); }
