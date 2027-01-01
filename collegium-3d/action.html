@@ -2076,7 +2076,7 @@ const lessons=[
  ['Стрільбище Яреми','Влуч у мішень','Ярема позичить арбалет. Стій за 5–13 метрів від мішені. Стріляй кнопкою «Постріл» або J. Після першого влучання мішень поїде вбік. Дочекайся підказки «Стріляй!» біля розвороту. Потрібно п’ять влучань, спроби необмежені.',5]
 ];
 function jumpCard(){
- modal('Стежка над двором','Лука розставив чотири ящики. Стрибай на них за порядком золотих кілець. Спрямовуй рух до наступного ящика та відпусти його над ціллю.<br><br>Без таймера. Падіння не скидає пройдені точки. Мета · чотири стрибки.'+(p.jumpBest?'<br>Рекорд · '+p.jumpBest:'<br>Перше проходження · 20 монет.'),[['Почати стрибки',startJumps],['До гри',resume]])
+ modal('Стежка над двором','Лука розставив чотири ящики. Стрибай на них за порядком золотих кілець. У польоті маленьке коло показує місце приземлення. Коли в ньому з’являється бірюзова крапка, тримай той самий напрямок.<br><br>Без таймера. Падіння не скидає пройдені точки. Мета · чотири стрибки.'+(p.jumpBest?'<br>Рекорд · '+p.jumpBest:'<br>Перше проходження · 20 монет.'),[['Почати стрибки',startJumps],['До гри',resume]])
 }
 function startJumps(){
  if(training||room||p.below||memoryTrip)return;
@@ -4395,9 +4395,32 @@ const crateTop=1.39;
 function heroCover(target){
  return cover(p,target,altitude>=crateTop?support():null)
 }
-function support(){
+function support(x=p.x,z=p.z){
  if(room||p.below)return null;
- return crates.find(c=>!c.hidden&&Math.abs(c.x-p.x)<.78&&Math.abs(c.z-p.z)<.78)
+ return crates.find(c=>!c.hidden&&Math.abs(c.x-x)<.78&&Math.abs(c.z-z)<.78)
+}
+function airDrag(moving,onBox){return moving?5:onBox?7.8:1.4}
+function sprinting(){return held.ShiftLeft||held.ShiftRight||runHeld||stickRun||controller.run}
+// A short, read-only forecast. Joystick input is held constant until the next frame.
+function forecastJump(){
+ if(!training?.course||!airborne)return null;
+ const [vx,vz]=movementInput(),rate=sprinting()?6.55:4.55,dt=1/90;
+ let x=p.x,z=p.z,y=altitude,u=speedX,v=speedZ,dy=rise;
+ for(let frame=0;frame<112;frame++){
+  const k=1-Math.exp(-airDrag(vx||vz,y>=crateTop&&support(x,z))*dt);
+  u+=(vx*rate-u)*k;v+=(vz*rate-v)*k;
+  x+=u*dt;z+=v*dt;
+  if(y<crateTop)for(const c of crates){
+   if(c.hidden||Math.abs(x-c.x)>=.96||Math.abs(z-c.z)>=.96)continue;
+   if(Math.abs(x-c.x)>Math.abs(z-c.z)){x=c.x+(Math.sign(x-c.x)||1)*.96;u=0}
+   else{z=c.z+(Math.sign(z-c.z)||1)*.96;v=0}
+  }
+  if(Math.abs(x)>4.97||z>4.7||z< -10)return null;
+  const box=y>=crateTop&&support(x,z);
+  y+=dy*dt-10*dt*dt;dy-=20*dt;
+  if(y<=(box?crateTop:0))return {x,z,h:box?crateTop:0,onTarget:box===crates[training.hits]}
+ }
+ return null
 }
 function wardJump(){return ward&&!ward.passed&&ward.age>=1.43}
 function leap(){
@@ -4681,7 +4704,7 @@ function slideContact(x,z){
  impulseX-=knock*x;impulseZ-=knock*z
 }
 function steer(vx,vz,dt){
- const sprint=held.ShiftLeft||held.ShiftRight||runHeld||stickRun||controller.run;
+ const sprint=sprinting();
  if(sprint&&settings.hurdle)clearObstacle(vx,vz);
  let rate=room?3.65:guard>0?2.4:sprint?6.55:4.55;
  if(dash>.45){speedX=dx*15;speedZ=dz*15}
@@ -4689,7 +4712,7 @@ function steer(vx,vz,dt){
   // End burst speed even if the dash carried us off a ledge.
   const momentum=Math.hypot(speedX,speedZ);
   if(airborne&&momentum>6.55){speedX*=6.55/momentum;speedZ*=6.55/momentum}
-  const k=1-Math.exp(-(airborne?(vx||vz?5:altitude>=crateTop&&support()?7.8:1.4):vx||vz?17:23)*dt);
+  const k=1-Math.exp(-(airborne?airDrag(vx||vz,altitude>=crateTop&&support()):vx||vz?17:23)*dt);
   speedX+=(vx*rate-speedX)*k;speedZ+=(vz*rate-speedZ)*k
  }
  const ox=p.x,oz=p.z;
@@ -5715,6 +5738,12 @@ function paint(){
   }
   let [x,y,d]=proj(b.x,b.ally?1.2+(b.height?b.height*clamp(dist(b,b.to)/(b.range||1),0,1):0):.87,b.z);if(d>.25){ctx.shadowBlur=16;ctx.fillStyle=ctx.shadowColor=b.ally?'#8effff':'#ff5821';ctx.beginPath();ctx.arc(x,y,clamp(h*.15/d,5,24),0,7);ctx.fill();ctx.shadowBlur=0}}
  if(airborne){
+  const estimate=forecastJump();
+  if(estimate){
+   const tint=estimate.onTarget?'#6effd8':'#ff9b70';
+   ring(estimate,.24,tint,0,Math.PI*2,estimate.h+.085);
+   if(estimate.onTarget)ring(estimate,.09,tint,0,Math.PI*2,estimate.h+.09)
+  }
   const onBox=altitude>=crateTop&&support();
   if(onBox)ring(p,.36,plunge?'#ffbd76':'#92ffca',0,2*Math.PI,crateTop+.04);
   if(!onBox||plunge)ring(p,plunge?2.65:.49,plunge?'#88eeff':'#0c182699')
