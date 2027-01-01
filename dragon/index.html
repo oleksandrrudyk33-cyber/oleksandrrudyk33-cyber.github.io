@@ -656,7 +656,7 @@ function modal({title,body,chips,buttons,img}){
   document.body.appendChild(v);
   const f=box.querySelector('button');f&&f.focus();
 }
-const dmodal=(stage)=>`<div class="dscene">${dragonSVG(stage,S.look,HATCH)}</div>`;
+const dmodal=(stage)=>`<div class="dscene">${dragonSVG(stage,S.look,stage?HATCH:0)}</div>`;
 
 /* ---------- sound ---------- */
 const Snd={ctx:null,on:true,running:false,timer:null,step:0,next:0,
@@ -758,6 +758,7 @@ function hatch(){
   return new Promise(res=>{
     S.stage=1;S.lvl=1;S.xp=0;S.heat=HATCH;save();
     Snd.sfx('roar');updateTop();renderAll();
+    setTimeout(()=>toast('Відкрий «Гніздо»: там можна нагодувати малюка.'),1500);
     modal({title:'Яйце тріснуло!',img:dmodal(1),body:'З шкаралупи вилупився маленький дракошка. Він голодний, і тепер від тебе залежить, ким він виросте. Годуй його, вчи нових вмінь і не лякайся гадів.',buttons:[{label:'Привіт, малюк!',fn:res}]});
   });
 }
@@ -1353,6 +1354,10 @@ window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.
 
 function start(snap){
   load(snap);buildRes();renderAll();updateTop();newLevel();
+  if(S.stage===0&&!S.seen.includes('intro')){
+    S.seen.push('intro');G.active=false;
+    modal({title:'Це драконяче яйце',img:dmodal(0),body:'Грай у три в ряд і збирай жар (полум’я), щоб його зігріти. Коли дракончик вилупиться, йди в «Гніздо»: там його годують, наймають працівників, будують гніздо й вдягають. Удачі!',buttons:[{label:'Зрозуміло',fn:()=>{G.active=true;}}]});
+  }
 }
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data?hot.data:{});
