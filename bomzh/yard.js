@@ -67,7 +67,7 @@ const LOOKS={
  hat:[
   {id:'cap',n:'Кепка задом наперед',s:6},{id:'vush',n:'Шапка-вушанка',s:15},{id:'pot',n:'Каструля',s:30},{id:'chef',n:'Ковпак кухаря',s:48},{id:'cow',n:'Ковбойський капелюх',s:70},
   {id:'wrap',n:'Капелюх-шаурма',s:95},{id:'pigeon',n:'Ручний голуб',s:130},{id:'crown',n:'Корона',s:190},{id:'santa',n:'Святковий ковпак',w:7},{id:'tree',n:'Капелюх-ялинка',f:'xtree',t:22}],
- eyes:[{id:'round',n:'Розумні окуляри',s:10},{id:'dark',n:'Темні окуляри',s:36},{id:'star',n:'Зіркові окуляри',s:80},{id:'mask',n:'Маска супергероя',s:150},{id:'d3',n:'Окуляри 3D',w:14}],
+ eyes:[{id:'round',n:'Розумні окуляри',s:10},{id:'dark',n:'Темні окуляри',s:36},{id:'star',n:'Зіркові окуляри',s:80},{id:'mask',n:'Маска супергероя',s:150},{id:'d3',n:'Окуляри 3D',w:14},{id:'gold',n:'Золоті окуляри',f:'album',t:0}],
  coat:[{id:'sport',n:'Спортивка',s:20},{id:'vysh',n:'Вишиванка',s:42},{id:'hawaii',n:'Гавайка',s:60},{id:'leo',n:'Леопардова шуба',s:110},{id:'gold',n:'Золотий костюм',s:220},{id:'robe',n:'Махровий халат',w:21},{id:'deer',n:'Светр з оленем',f:'xdeer',t:50}]
 };
 const lookOpen=(S,x)=>x.f?!!S.flags[x.f]:x.w?(S.week||0)>=x.w:Object.values(S.stars).reduce((a,b)=>a+b,0)>=x.s;
@@ -93,6 +93,7 @@ const HATS=(()=>{const o=st(5),o3=st(3);return {
  santa:`<path d="M66 54 Q70 10 116 12 Q150 16 152 50 Q136 34 126 36 Q134 46 134 54Z" fill="#e0263f" ${o}/><circle cx="152" cy="54" r="9" fill="#fff" ${o}/><rect x="60" y="48" width="80" height="16" rx="8" fill="#fff" ${o}/>`
 };})();
 const EYES=(()=>{const o3=st(3);return {
+ gold:`<path d="M70 62 H98 L95 82 Q84 87 74 81Z M102 62 H130 L126 81 Q116 87 105 82Z" fill="#5a3a00" stroke="#ffc21a" stroke-width="5" stroke-linejoin="round"/><path d="M97 66 H103 M70 64 L60 68 M130 64 L140 68" stroke="#ffc21a" stroke-width="5" stroke-linecap="round"/><path d="M78 68 L86 76 M110 68 L118 76" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M134 50 l2.500 6 l6 2.500 l-6 2.500 l-2.500 6 l-2.500 -6 l-6 -2.500 l6 -2.500Z" fill="#fff6b0" ${st(2)}/>`,
  round:`<circle cx="87" cy="72" r="12" fill="#fff" fill-opacity=".3" ${st(3.5)}/><circle cx="113" cy="72" r="12" fill="#fff" fill-opacity=".3" ${st(3.5)}/><path d="M99 71 H101" ${st(3.5)}/>`,
  dark:`<path d="M72 63 H128 L124 80 Q114 84 104 80 L101 70 H99 L96 80 Q86 84 76 80Z" fill="#111" ${o3}/><path d="M80 68 H88 M106 68 H114" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
  star:[87,113].map(x=>`<polygon points="${[0,1,2,3,4,5,6,7,8,9].map(i=>{const r=i%2?7:15,a=-1.571+i*.6283;return (x+Math.cos(a)*r).toFixed(1)+','+(72+Math.sin(a)*r).toFixed(1);}).join(' ')}" fill="#ff4a80" ${o3}/>`).join('')+`<path d="M98 70 H102" ${o3}/>`,
