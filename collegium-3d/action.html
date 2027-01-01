@@ -274,6 +274,11 @@ function pavingMap(){
  }
  return pavement=tile
 }
+// Stable directions on the celestial sphere. Project before rasterizing scenery.
+const skyLights=Array.from({length:540},(_,i)=>{
+ const a=i*2.39996323,h=.045+((i*163)%541)/541*.75;
+ return [Math.sin(a),Math.cos(a),h,95+(i*67)%124]
+});
 function courtyard(canvas,objects,inspect=false){
 const ctx=canvas.getContext('2d',{alpha:false});
 const {cos,sin,abs,min,max,ceil,floor,PI}=Math;
@@ -367,6 +372,33 @@ for(let index=inspect?1:0;index<objects.length;index++){
  parts.push({ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky,shade;
+function softwareSky(slot,yaw){
+ const shift=Math.round(Y-.39*H)*W,n=sky.length;
+ if(Math.abs(shift)>=n){pixels.fill(shift>0?sky[0]:sky[n-1]);return}
+ if(shift>0){pixels.fill(sky[0],0,shift);pixels.set(sky.subarray(0,n-shift),shift)}
+ else if(shift<0){pixels.set(sky.subarray(-shift));pixels.fill(sky[n-1],n+shift)}
+ else pixels.set(sky);
+ if(Y<1)return;
+ const s=sin(yaw),c=cos(yaw),night=slot===2;
+ if(night&&settings.quality)for(const [u,v,h,b] of skyLights){
+  const d=u*s+v*c;if(d<=.1)continue;
+  const x=Math.round(W*.5+(v*s-u*c)*F/d),y=Math.round(Y-h*F/d);
+  if(x<0||x>=W||y<0||y>=H)continue;
+  pixels[y*W+x]=pack(b,b+13,b+34)
+ }
+ const a=night?-.32:.601,d=c-a*s;
+ if(d<.18)return;
+ const x=W*.5+(a*c+s)*F/d,y=Y-(night?.36:.398)*F/d;
+ const r=Math.max(2,F*.032/d),halo=r*3.6;
+ for(let j=Math.max(0,Math.ceil(y-halo));j<=Math.min(H-1,y+halo);j++){
+  for(let i=Math.max(0,Math.ceil(x-halo));i<=Math.min(W-1,x+halo);i++){
+   const t=((i-x)**2+(j-y)**2)/(r*r);if(t>12.96)continue;
+   const index=j*W+i,col=pixels[index],light=92/(1+t)-6;
+   if(t<=1)pixels[index]=night?pack(199,230,254):pack(255,250,213);
+   else pixels[index]=pack((col&255)+light*(night?.5:1),(col>>8&255)+light*.85,(col>>16&255)+light*(night?1:.36))
+  }
+ }
+}
 function tri(q,a,b,c,col,mask=null){
  const x=q[a],y=q[a+1],z=q[a+2],xx=q[b],yy=q[b+1],zz=q[b+2],xxx=q[c],yyy=q[c+1],zzz=q[c+2];
  if(z<=0||zz<=0||zzz<=0)return;
@@ -411,7 +443,7 @@ return function draw(state,width,height){
  F=min(.82*H,1.28*W)*min(1,dist/3.85);
  // Keep the player's feet in frame at the wall, even with camera shake.
  const raised=!inspect&&training?.course?1.65:0;
- Y=min((.39+look)*H,H*.932-2.76*F/dist)-raised*F/dist;if(inspect){F=H*(p.weapon==='staff'?1.38:1.55);Y=H*(p.weapon==='staff' ? .515:.465)}if(!inspect&&gpu)gpu.begin();else{pixels.set(sky);depth.fill(0)}
+ Y=min((.39+look)*H,H*.932-2.76*F/dist)-raised*F/dist;if(inspect){F=H*(p.weapon==='staff'?1.38:1.55);Y=H*(p.weapon==='staff' ? .515:.465)}if(!inspect&&gpu)gpu.begin();else{if(inspect||space)pixels.set(sky);else softwareSky(slot,yaw);depth.fill(0)}
  if(inspect==='speaker'){F=H*2.6;Y=H*.42}
  if(inspect==='hero'){F=H*1.81;Y=H*.405}
  const su=sin(yaw),cu=cos(yaw),sx=sin(rot),cx=cos(rot),camX=px+su*dist+cu*(inspect?0:shoulder),camZ=pz+cu*dist-su*(inspect?0:shoulder),camY=inspect==='hero'?1.399:inspect==='speaker'?1.57:inspect?1.2:2.76+raised+.29*altitude+(settings.motion?0:Math.max(0,recoil)*.33*sin(87*ticks)+.032*walkWeight*sin(2*walk));
