@@ -21,6 +21,62 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+help(){
+const {run,click,buttons}=createGame()
+click('Керування')
+const sections=buttons.slice(0,-1).map(b=>b.textContent)
+require('assert').equal(sections.length,8)
+for(const section of sections){click(section);run('assert(paused)');click('Назад')}
+click('Назад');click('Керування');click('Телефон')
+run('assert($("panel").html.includes("ліворуч для руху"));settings.hand=1;help(true,1);assert($("panel").html.includes("праворуч для руху"))')
+click('До початку');run('fresh(true);menu()');click('Керування');click('Геймпад');click('До гри')
+run('assert(!paused)')
+console.log('PASS help navigation from title and pause, mirrored touch guidance')
+
+},
+tempo(){
+const {run,sandbox,click}=createGame()
+let clock=0;sandbox.performance={now:()=>clock}
+run(`fresh(true);rhythmMenu()`)
+click('5 секунд')
+clock+=60000
+run(`const firstBeat=rhythm
+function correct(){strikeDrum(rhythm.seq[rhythm.index],rhythm)}
+correct();assert(firstBeat.index===1&&firstBeat.retries===0&&!firstBeat.waiting)
+freezeBeat(true)`)
+clock+=8000
+run('correct();assert(firstBeat.index===1);freezeBeat(false);tickBeat(firstBeat);assert(!firstBeat.waiting)')
+clock+=5050
+run('correct();assert(firstBeat.retries===1&&firstBeat.index===2)')
+click('Далі без таймера')
+run(`assert(!firstBeat.timed&&firstBeat.index===2&&$('beatMeter').hidden)
+while(rhythm)correct();assert(p.coins===18&&p.drums[0]===1)
+playDrums(true,3000);correct()`)
+clock+=3100
+run(`tickBeat(rhythm);assert(rhythm.waiting);while(rhythm)correct();assert(p.coins===22&&p.drums[0]===3)
+playDrums(false);while(rhythm)correct();assert(p.coins===22)`)
+console.log('PASS first input, hidden tab, late frame, untimed switch and one-time bonuses')
+
+},
+portraits(){
+for(const female of [true,false]){
+ const h=createGame(),{run,click}=h
+ run(`const buildNode=document.createElement
+ document.createElement=(tag)=>{const b=buildNode(tag);b.prepend=c=>b.portrait=c;return b}`)
+ click('Нова подорож')
+ const cards=h.buttons.slice(0,2).map(b=>b.portrait)
+ const a=require('assert')
+ a(cards.every(c=>c&&c.width>220&&c.height>300))
+ a(!cards[0].toBuffer('image/png').equals(cards[1].toBuffer('image/png')))
+ click(female?'Учениця':'Учень')
+ run('assert(p.f==='+female+');paint();assert(save())')
+ const h2=createGame(h.storage)
+ h2.click('Продовжити')
+ h2.run('assert(p.f==='+female+');equipment()')
+}
+console.log('PASS distinct 3D portraits, both character choices, reload and wardrobe')
+
+},
 bossrun(){
 const {run,click}=createGame()
 run(`fresh(true);p.talk=true;p.watchWon=p.duelWon=p.thunderWon=p.stormWon=p.mirrorWon=p.vault.prize=true;p.vault.lit=[0,1];relayCard()
