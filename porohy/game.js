@@ -164,7 +164,7 @@ function build(seed) {
 }
 
 /* ---------- збереження, верф і накази ---------- */
-const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], hel: 0, hels: [0], finds: [], seas: 0, gfx: 0, lv: -1, day: '', dayBest: 0, runs: 0, wins: 0, hint: 0 };
+const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], hel: 0, hels: [0], finds: [], rec: [], seas: 0, gfx: 0, lv: -1, day: '', dayBest: 0, runs: 0, wins: 0, hint: 0 };
 try { const o = JSON.parse(localStorage.getItem('porohy-save') || 'null'); if (o && o.v === 1) { const up = Object.assign({}, save.up, o.up); Object.assign(save, o); save.up = up; while (save.stars.length < 10) save.stars.push(0); } } catch (e) { }
 const persist = () => { try { localStorage.setItem('porohy-save', JSON.stringify(save)); } catch (e) { } };
 const UP = [
@@ -217,9 +217,10 @@ const QUESTS = [
   { t: 'Знайдіть скарб порога', k: 'find', n: 1, r: 80 },
   { t: 'Ухиліться від сома-велетня 3 рази', k: 'som', n: 3, r: 120 },
   { t: 'Підніміть 5 скарбів за похід', k: 'find', n: 5, r: 260, one: 1 },
-  { t: 'Пройдіть самим краєм Пекла', k: 'hell', n: 1, r: 180 }
+  { t: 'Пройдіть самим краєм Пекла', k: 'hell', n: 1, r: 180 },
+  { t: 'Побийте власний рекорд порога 3 рази', k: 'rec', n: 3, r: 160 }
 ];
-const QORD = [0, 1, 2, 33, 3, 25, 4, 5, 6, 7, 8, 26, 9, 10, 11, 12, 34, 27, 36, 13, 35, 14, 28, 15, 16, 17, 18, 19, 20, 31, 29, 21, 22, 30, 32, 23, 24];
+const QORD = [0, 1, 2, 33, 3, 25, 4, 5, 6, 7, 8, 26, 9, 10, 11, 12, 34, 27, 36, 13, 37, 35, 14, 28, 15, 16, 17, 18, 19, 20, 31, 29, 21, 22, 30, 32, 23, 24];
 const starSum = () => save.stars.reduce((a, b) => a + b, 0);
 let run = {};
 const qVal = i => { const q = QUESTS[i]; return Math.min(q.n, save.qp[i] === -1 ? q.n : q.k === 'stars' ? starSum() : q.one ? run[q.k] || 0 : save.qp[i] || 0); };
@@ -232,7 +233,7 @@ function nextQuests() { const tk = []; save.q = save.q.map(i => { if (save.qp[i]
 /* ---------- рушій ---------- */
 const canvas = $('view');
 let ren;
-try { ren = new T.WebGLRenderer(Object.assign({ canvas, antialias: true, powerPreference: 'high-performance' }, window.__glx || {})); }
+try { ren = new T.WebGLRenderer(Object.assign({ canvas, antialias: !(save.gfx === 1 || (save.gfx === 0 && save.lv > 2)), powerPreference: 'high-performance' }, window.__glx || {})); }
 catch (e) { $('fatal').hidden = false; return; }
 ren.outputEncoding = T.LinearEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.autoClear = false;
 const touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
@@ -716,7 +717,9 @@ function card(n, d, ms = 3600) { ui.cn.textContent = n; ui.cd.textContent = d; u
 function show(m) { G.mode = m; if (m !== 'play' && !save.gfx) shade(LV[save.lv][1]); if (m === 'pause') $('fps').textContent = smooth(); if (wakeOk) keepAwake(m === 'play'); document.body.dataset.mode = m; ui.title.hidden = m !== 'title'; ui.over.hidden = m !== 'over' && m !== 'win'; ui.pause.hidden = m !== 'pause'; ui.hud.hidden = m !== 'play' && m !== 'pause'; }
 function setSeason(k) { k = Math.min(k, 2); const c = [[1, 1, 1], [2.05, 1.08, .55], [1.9, 1.5, 2.3]][k], r = [[1, 1, 1], [1.04, .98, .92], [1.3, 1.36, 1.45]][k]; U.uLeaf.value.set(...c); U.uSnow.value = k === 2 ? 1 : 0; MR.color.setRGB(...r); if (k !== season) { season = k; for (const l of landGeo) l.c = null; } }
 let stageCoins = [];
+const sec = t => String(t.toFixed(1)).replace('.', ',') + ' с';
 function passStage(i) { // зірки: пройдено, без ударів, 70% дукатів
+  const tm = Math.round((G.t - G.ts) * 10) / 10, old = save.rec[i]; if (tm > 3 && G.ts >= 0 && (!old || tm < old)) { save.rec[i] = tm; if (old) { track('rec'); setTimeout(() => G.mode === 'play' && pop('Рекорд порога: ' + sec(tm), 1), 900); } }
   const clean = G.sh === 0, n = 1 + (clean ? 1 : 0) + (G.sc >= stageCoins[i] * .7 ? 1 : 0); G.sh = G.sc = 0; if (clean) { track('clean'); if (i === 4) track('did'); }
   if (n > save.stars[i]) { save.stars[i] = n; track('stars', 0); } save.max = Math.max(save.max, Math.min(i + 1, 8)); persist(); pop('★'.repeat(n) + '☆'.repeat(3 - n) + ' ' + STAGES[i].n, 1);
 }
@@ -726,7 +729,7 @@ function start(stage = 0, keep = false, day = false) {
   if (!keep) lap = day ? [...today()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 3 & 1 : Math.min(save.seas, 2); setSeason(lap); build(20 + lap * 7 + (keep ? 0 : day ? 9000 + ([...today()].reduce((a, c) => a * 33 + c.charCodeAt(0) | 0, 5) >>> 1) % 90000 : Math.floor(Math.random() * 5000)));
   const gs = stage === 9; if (gs) stage = 8; B = null; gal.visible = false; shots.length = 0; G.ks = gs; const s = gs ? END - 12 : stage ? STAGES[stage].s0 - 6 : 8;
   if (!keep) run = {}; save.runs++; stageCoins = STAGES.map(g => ents.filter(e => e.k === 'coin' && e.s >= g.s0 && e.s < g.s2).length); G.max = 4 + save.up.hull;
-  som = null; gshots.length = 0; Object.assign(G, { hw: 0, hh: 0, saved: 0, gt: 2, ch: 0, kb: 0, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
+  som = null; gshots.length = 0; Object.assign(G, { ts: -1, hw: 0, hh: 0, saved: 0, gt: 2, ch: 0, kb: 0, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
   if (!keep) Object.assign(G, { score: 0, coins: 0, near: 0, hits: 0 });
   inp.ax = 0; inp.pid = null; trail.length = 0; camI = 0; for (const l of landGeo) l.c = null; warm = true; updLand(s); warm = false; fortC = null; for (const p of parts) p.l = 0; show('play');
 }
@@ -846,7 +849,7 @@ function step(dt) {
   if (G.kb > 0) { G.kb = Math.max(0, G.kb - dt); for (const e of ents) { if (e.s > G.s + 20) break; if (e.k !== 'coin' || e.dead || e.s < G.s - 3) continue; const k = 1 - Math.exp(-dt * 7); e.o += (G.o - e.o) * k; e.s += (G.s + 1 - e.s) * k * .5; } }
   if (play) {
     G.score += G.v * dt * (dashK ? 1.5 : 1) * .6; if (dashK) track('dash', G.v * dt);
-    if (stg !== G.stage && i >= 0 && G.s >= STAGES[i].s0) { if (G.stage >= G.from && G.stage < stg && G.s > STAGES[stg].s0) { G.score += 100; passStage(G.stage); } G.stage = stg; track('stage', stg, 1); if (stg > save.max) { save.max = stg; } card(STAGES[stg].n, STAGES[stg].d); snd.card(); }
+    if (stg !== G.stage && i >= 0 && G.s >= STAGES[i].s0) { if (G.stage >= G.from && G.stage < stg && G.s > STAGES[stg].s0) { G.score += 100; passStage(G.stage); } G.stage = stg; G.ts = G.s < STAGES[stg].s0 + 3 ? G.t : -1; track('stage', stg, 1); if (stg > save.max) { save.max = stg; } card(STAGES[stg].n, STAGES[stg].d); snd.card(); }
     if (G.s > END && !B) { if (G.stage === 8 && !G.ks) { passStage(8); save.wins++; track('win'); G.score += 500 + G.hull * 100; } boss(); }
   }
   if (play && save.hint < 4) hints(dt);
@@ -945,7 +948,7 @@ function bankUi() {
   $('day').classList.toggle('new', save.day !== today()); $('day').hidden = save.max < 1; $('pick').hidden = save.max < 1; document.body.classList.toggle('more', save.max > 0); $('keys').hidden = save.runs > 1 && save.max >= 1; const nS = save.gal ? 10 : 9; if (from !== 9 || !save.gal) from = Math.min(from, save.max);
   $('pickRow').innerHTML = [...STAGES, { n: 'Турецька галера' }].slice(0, nS).map((g, i) => `<button type="button" data-i="${i}" ${i < 9 && i > save.max ? 'disabled' : ''} class="${i === from ? 'on' : ''}" aria-label="${g.n}, зірок: ${save.stars[i]}"><b>${i < 9 ? i + 1 : 'Бій'}</b><span>${i < 9 && i > save.max ? '' : '★'.repeat(save.stars[i]) + '☆'.repeat(3 - save.stars[i])}</span></button>`).join('');
   const sm = save.seaMax || 0; $('seas').hidden = !sm; $('seas').innerHTML = SEAS.map((n, i) => `<button type="button" data-s="${i}" ${i > sm ? 'disabled' : ''} class="${i === save.seas ? 'on' : ''}">${n}${i ? `<small>дукати ×${i === 1 ? '1,5' : '2'}</small>` : '<small>спокійніше</small>'}</button>`).join('');
-  $('pickName').textContent = from === 9 ? 'Бій із галерою' : `${STAGES[from].n} поріг`; $('pickStars').textContent = `★ ${starSum()} з ${nS * 3}`;
+  $('pickName').textContent = from === 9 ? 'Бій із галерою' : `${STAGES[from].n} поріг`; $('pickBest').textContent = from < 9 && save.rec[from] ? `Найшвидше: ${sec(save.rec[from])}` : ''; $('pickStars').textContent = `★ ${starSum()} з ${nS * 3}`;
 }
 function yardUi() {
   $('ups').innerHTML = UP.map((u, j) => { const l = save.up[u.k], full = l >= u.c.length, c = u.c[l]; return `<li><div><b>${u.n}</b><span>${u.d(l)}</span><i>${u.c.map((_, i) => `<u class="${i < l ? 'on' : ''}"></u>`).join('')}</i></div><button type="button" data-u="${j}" ${full || c > save.bank ? 'disabled' : ''} class="${full ? 'full' : ''}">${full ? 'Готово' : `<em>${fmt(c)}</em>`}</button></li>`; }).join('');
