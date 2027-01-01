@@ -872,7 +872,11 @@ function guildRoute(bracer=false){
  if((bracer||!p.packed)&&(p.wood<w||p.herbs<t)){
   const timber=p.wood<w;
   const source=timber?crates.find(c=>!c.hidden):targets().find(e=>!e.boss);
-  if(room==='store')return [station,'Купи '+(timber?'дошку':'траву')];
+  if(room==='store'){
+   const price=timber?(p.settlement==='gift'?5:7):(p.settlement==='gift'?7:10);
+   if(p.coins<price)return [exitDoor,'Вийди по матеріали'];
+   return [station,'Купи '+(timber?'дошку':'траву')]
+  }
   if(room)return [exitDoor,'Вийди по матеріали'];
   const mat=closestMaterial(timber?'wood':'herbs');
   if(mat)return [mat,mat.name+' · '+(timber?p.wood+'/'+w:p.herbs+'/'+t)];
@@ -886,7 +890,7 @@ function guildRoute(bracer=false){
  return [room?station:p.packed?shop:bench,action]
 }
 function followJob(){
- p.track='guild';lock=null;save();resume();
+ p.track='guild';lock=null;if(!save())return menuAfterError();resume();
  const [a,txt]=guildRoute();look=0;angle=Math.atan2(p.x-a.x,p.z-a.z);tell(txt);paint()
 }
 function guildBook(){
@@ -921,7 +925,7 @@ function workStep(j,k,note=''){
   if(n!==k)return workStep(j,k,'Спробуй іншу дію. Матеріали збережено.');
   if(k<2)return workStep(j,k+1);
   if(p.wood<a[1]||p.herbs<a[2])return orderCard(j);
-  p.wood-=a[1];p.herbs-=a[2];p.packed=true;save();delivery()
+  p.wood-=a[1];p.herbs-=a[2];p.packed=true;if(!save())return menuAfterError();delivery()
  }
  const keys=[0,1,2].map(n=>(n+j%2+1)%3).filter(n=>n>=k);
  modal(a[0],'Крок '+(k+1)+' з 3 · '+trades[j]+'<br>'+a.slice(4,4+k).map(v=>'✓ '+v+'<br>').join('')+note,
@@ -1041,12 +1045,32 @@ function ledgerEnding(){
 }
 function materials(){
  const wood=p.settlement==='gift'?5:7,herb=p.settlement==='gift'?7:10;
+ const j=p.job,order=!p.packed&&openJob(j)?guild[j]:null;
+ const orders=[];
+ let details='';
+ if(order){
+  const boards=Math.max(0,order[1]-p.wood),plants=Math.max(0,order[2]-p.herbs);
+  const cost=boards*wood+plants*herb,net=commission(j)-cost;
+  details='<br><br>'+order[0]+' · винагорода '+commission(j)+' мон.'+
+   (cost?'<br>Бракує дощок · '+boards+'　трав · '+plants+'<br>Після закупівлі й здачі отримаєш на '+net+' мон. більше, ніж зараз.':'<br>Усе зібрано. Можна до ковадла.');
+  if(cost&&p.coins>=cost)orders.push(['Докупити для замовлення · '+cost+' мон.',()=>{
+   if(!paused||room!=='store'||p.job!==j||p.packed||!openJob(j)||p.coins<cost||
+    boards!==Math.max(0,order[1]-p.wood)||plants!==Math.max(0,order[2]-p.herbs))return;
+   p.coins-=cost;p.wood+=boards;p.herbs+=plants;p.track='guild';
+   if(!save())return menuAfterError();
+   resume();tell('Матеріали зібрано · до майстерні')
+  }]);
+  if(cost&&p.coins<cost)orders.push(['Зібрати матеріали у дворі',()=>{
+   if(room!=='store'||!paused||p.job!==j)return;
+   resume();leave();followJob()
+  }])
+ }
  function buy(key,cost){
   if(!paused||room!=='store')return;
   if(p.coins<cost){resume();tell('Бракує монет · зіграй на бубнах');return}
-  p.coins-=cost;p[key]++;save();resume();tell('Матеріали придбано')
+  p.coins-=cost;p[key]++;if(!save())return menuAfterError();resume();tell('Матеріали придбано')
  }
- modal('Матеріали','У тебе '+p.coins+' монет · дошки '+p.wood+' · трави '+p.herbs,[['Дошка · '+wood+' мон.',()=>buy('wood',wood)],['Трава · '+herb+' мон.',()=>buy('herbs',herb)],['До товарів',supplies]])
+ modal('Матеріали','У тебе '+p.coins+' монет · дошки '+p.wood+' · трави '+p.herbs+details,[...orders,['Дошка · '+wood+' мон.',()=>buy('wood',wood)],['Трава · '+herb+' мон.',()=>buy('herbs',herb)],['До товарів',supplies]])
 }
 function supplies(){
  const items=Object.entries(gear).filter(([id,v])=>v[2]&&!p.items.includes(id)).map(([id,[name,info,price]])=>[name+' · '+price+' мон. ('+info+')',()=>purchase(id)]);
@@ -1058,7 +1082,7 @@ function purchase(id){
  if(gear[id]&&p.items.includes(id))return;
  p.coins-=price;
  if(id==='pot')p.pots++;else if(id==='upgrade')p.atk+=3;else{p.items.push(id);p[gear[id][3]]=id}
- save();resume();tell(gear[id]?.[0]||'Покупку здійснено')
+ if(!save())return menuAfterError();resume();tell(gear[id]?.[0]||'Покупку здійснено')
 }
 function advanceBell(from){
  if(p.errand!==from)return;
@@ -2462,7 +2486,7 @@ function sellAt(a){
  let choices=[];
  function sell(n){
   if(!paused||!traders.includes(a)||room||p.below||dist(p,a)>=2.15||p[key]<n||n<1)return;
-  p[key]-=n;p.coins+=n*price;save();resume();tell('Продано · +'+n*price+' мон.')
+  p[key]-=n;p.coins+=n*price;if(!save())return menuAfterError();resume();tell('Продано · +'+n*price+' мон.')
  }
  if(qty>0)choices.push(['Продати 1 · +'+price+' мон.',()=>sell(1)]);
  if(qty>1)choices.push(['Продати все · +'+qty*price+' мон.',()=>sell(qty)]);
@@ -4495,7 +4519,7 @@ function splinter(c,n=1){
 }
 function carpentry(){
  resume();if(p.wood<2)return tell('Розбий дерев’яні ящики у дворі. Потрібні дві дошки.');
- p.wood-=2;p.crafted++;p.coins+=12;save();tell('Скриньку для Луки зроблено · +12 монет')
+ p.wood-=2;p.crafted++;p.coins+=12;if(!save())return menuAfterError();tell('Скриньку для Луки зроблено · +12 монет')
 }
 function solid(a){
  const rad=a.boss?.52:.31;
@@ -5038,7 +5062,7 @@ function finishSite(a,defended){
   a.hidden=true;p.done.push(a.n);p.coins+=defended?8:3;p.mp=p.i===10?p.mp-30:100;if(p.house==='Верба')p.hp=Math.min(maxHealth(),p.hp+22);if(!save())return menuAfterError();
   tell(p.track==='rescue'?'Учні йдуть за тобою · назад до Мокрини':defended?'Знак захищено · +8 монет':'Знак пробуджено · +3 монети')
 }
-function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;save();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
+function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;if(!save())return menuAfterError();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
 function clear(){return p.talk&&sites.every(a=>a.hidden)&&!targets().length}
 function menu(){
  if(memoryTrip)return memoryMenu();
@@ -5404,21 +5428,14 @@ function paint(){
    occupied.push([0,h-157,left,h],[w-right,h-157,w,h]);
    if(!room)occupied.push([settings.hand?0:w-107,h-208,settings.hand?107:w,h-157])
   }
-  const overlapsMap=(x,y,r)=>{
-   if(!radarArea)return false;
-   const m=radarArea;
-   const dx=Math.max(0,Math.abs(m.x-x)-r),dy=m.y-clamp(m.y,y-15,y+7);
-   return Math.hypot(dx,dy)<m.r+4
-  };
   tags.sort((a,b)=>a.priority-b.priority||a.d-b.d);
   for(let {x,b,txt,color,priority} of tags){
    let r=Math.ceil(ctx.measureText(txt).width/2)+5,px=clamp(x,r,w-r);
    if(Math.abs(px-x)>r*.75||b<top-22)continue;
-   const shift=overlapsMap(px,b,r)?Math.ceil(radarArea.y+radarArea.r+20-b):0;
-   for(let off of [0,-23,23,-46,46,...(shift>0&&shift<=61?[shift]:[])]){
+   for(let off of [0,-23,23,-46,46]){
     let py=Math.round(b+off);
     if(py<top||py>h-12||occupied.some(([l,t,u,v])=>px+r>l&&px-r<u&&py+7>t&&py-15<v))continue;
-    if(overlapsMap(px,py,r)||Math.abs(off)>22&&priority>2&&off!==shift)continue;
+    if(Math.abs(off)>22&&priority>2)continue;
     ctx.strokeText(txt,px,py);ctx.fillStyle=color;ctx.fillText(txt,px,py);
     occupied.push([px-r,py-15,px+r,py+7]);break
    }
@@ -5848,10 +5865,10 @@ function paint(){
  if(lock&&!lock.hidden)ring(lock,.69,cover(p,lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
+ drawTags();
  $("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
  let [goal,pinned]=route();
  drawRadar(w,h,viewYaw,goal);
- drawTags();
  let bearing=Math.atan2(p.x-goal.x,p.z-goal.z)-viewYaw;
  let arrow=['↑','↖','←','↙','↓','↘','→','↗'][((Math.round(bearing*4/Math.PI)%8)+8)%8];
  let task=p.below?(objective()?'Запали чаші · '+p.vault.lit.length+'/2':clear()?'Відкрий скриню':'Здолай охорону · '+targets().length):room?goal.name:!p.talk?'Розмова · '+c[1]:clear()?'До брами':sites.some(a=>!a.hidden)?'Знайди '+c[3]+' · '+p.done.length+'/'+sites.length:'Розвій тіні · '+targets().length;
