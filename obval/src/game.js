@@ -7,27 +7,28 @@ import { World, LOOK, LZ } from './world.js';
 import { ITEMS, model, payload } from './arsenal.js';
 import { Stage3D, Puffs, Aim } from './fx.js';
 import * as S from './audio.js';
+import { TRAILS, PAINTS, paint, burst } from './wear.js';
 import { daily, key, before, STARS, starsOf } from './daily.js';
 const $ = id => document.getElementById(id), KEY = 'obval.save.v1', clamp = (v, a, b) => v < a ? a : v > b ? b : v, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), rnd = (a, b) => a + Math.random() * (b - a);
 const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="m12 2.500 2.900 6.100 6.700.800-4.900 4.600 1.300 6.600L12 17.300l-6 3.300 1.300-6.600-4.900-4.600 6.700-.8z"/></svg>'.replace(/00\b/g, '');
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m > 1 && m < 5 && (h < 12 || h > 14) ? b : c; };
 
 /* ---------- збереження ---------- */
-const st = { coins: 0, buy: {}, model: 0, loc: 0, open: 0, best: [], sound: true, seen: 0, board: null, goals: [], day: null, streak: null, boom: 0 };
+const st = { coins: 0, buy: {}, model: 0, loc: 0, open: 0, best: [], sound: true, seen: 0, board: null, goals: [], day: null, streak: null, boom: 0, music: true, trail: 0, paint: 0, own: [1, 1] };
 function load() {
   let d; try { d = JSON.parse(localStorage.getItem(KEY)); } catch {} if (!d || typeof d !== 'object') return;
   const int = (v, a, b) => clamp(Math.floor(+v) || 0, a, b);
   st.coins = int(d.coins, 0, 1e7); if (d.buy && typeof d.buy === 'object') for (let t = 1; t <= R.LAST; t++) if (Array.isArray(d.buy[t]) && d.buy[t].length === 3) st.buy[t] = d.buy[t].map(v => int(v, 0, R.LIMIT));
   st.open = int(Math.max(+d.open || 0, Array.isArray(d.best) ? d.best.reduce((a, b, i) => b ? i + 1 : a, 0) : 0), 0, NAMES.length - 1); st.loc = int(d.loc, 0, st.open); st.model = int(d.model, 0, 29); if (R.track(st.model) > R.nextTier(st.buy)) st.model = 0;
   st.best = Array.isArray(d.best) ? NAMES.map((_, i) => d.best[i] && typeof d.best[i] === 'object' ? { s: int(d.best[i].s, 0, 3), f: int(d.best[i].f, 0, 100) } : null) : []; st.sound = d.sound !== false; st.seen = int(d.seen, 0, 9); st.board = d.board && d.board.loc === st.loc && Array.isArray(d.board.hp) ? d.board : null;
-  st.goals = NAMES.map((_, i) => int(d.goals && d.goals[i], 0, 7)); st.boom = int(d.boom, 0, 1); const K = /^\d{4}-\d\d-\d\d$/; if (d.day && K.test(d.day.k)) st.day = { k: d.day.k, f: int(d.day.f, 0, 100), s: int(d.day.s, 0, 3) }; if (d.streak && K.test(d.streak.last)) st.streak = { n: int(d.streak.n, 0, 9999), last: d.streak.last };
+  st.goals = NAMES.map((_, i) => int(d.goals && d.goals[i], 0, 7)); st.boom = int(d.boom, 0, 1); st.music = d.music !== false; st.own = [0, 1].map(k => int(d.own && d.own[k], 0, 255) | 1); st.trail = int(d.trail, 0, 7); st.paint = int(d.paint, 0, 7); if (!(st.own[0] >> st.trail & 1)) st.trail = 0; if (!(st.own[1] >> st.paint & 1)) st.paint = 0; const K = /^\d{4}-\d\d-\d\d$/; if (d.day && K.test(d.day.k)) st.day = { k: d.day.k, f: int(d.day.f, 0, 100), s: int(d.day.s, 0, 3) }; if (d.streak && K.test(d.streak.last)) st.streak = { n: int(d.streak.n, 0, 9999), last: d.streak.last };
 }
 function save() { if (B && !day) st.board = B.left ? { loc: st.loc, hp: B.hp.slice(), shots: B.shots, fell: B.fell, broke: B.broke, chain: B.chain, booms: B.booms, top: B.top } : null; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
 
 /* ---------- рендер ---------- */
 let ren; try { ren = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('msg').textContent = 'Цей браузер не зміг увімкнути 3D. Оновіть сторінку або відкрийте гру в Chrome.'; throw e; }
 ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.02; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.shadowMap.autoUpdate = false;
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, .5, .3, 320), world = new World(scene), stage = new Stage3D(scene), puffs = new Puffs(scene), aim = new Aim(scene), mmat = modelMaterial(false);
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, .5, .3, 320), world = new World(scene), stage = new Stage3D(scene), puffs = new Puffs(scene), aim = new Aim(scene), mmat = modelMaterial(false, true);
 const flashL = new T.PointLight(0xffb060, 0, 7, 1.6); scene.add(flashL);
 // щаблі якості: щільність точок, тінь
 const Q = [[2, 2048], [1.6, 1024], [1.3, 1024], [1, 512], [.8, 0]]; let q = 0, qLock = false, qT = 0, qN = 0, qPrev = 0;
@@ -40,11 +41,12 @@ const view = { yaw: 0, pitch: 0, zoom: 1, ty: 0, tp: 0, tz: 1, shop: 0, punch: 0
 const gm = () => day ? day.item : st.model, tier = () => R.track(gm()), ranks = () => day ? day.ranks : R.ranks(st.buy, tier());
 // відкладені події ланцюга: барила спрацьовують одне за одним
 const later = (t, fn) => t > 0 ? queue.push({ t, fn }) : fn();
-function setGun(i) { if (gun) { scene.remove(gun.group); gun.dispose(); } gun = model(i, mmat); gun.id = i; gun.group.position.set(0, world.ground(0, LZ) - .01, LZ); gun.group.scale.setScalar(i === 9 ? .9 : 1.12); gun.group.rotation.y = -.08; scene.add(gun.group); if (ammo) { scene.remove(ammo); ammo.geometry.dispose(); } loadShow = payload(i, mmat); loadShow.scale.setScalar(.92); gun.socket.add(loadShow); ammo = payload(i, mmat); ammo.visible = false; ammo.scale.setScalar(1.2); if (fly) { fly = null; } scene.add(ammo); gun.ammo = ammo; gun.t = 9; ren.shadowMap.needsUpdate = true; }
+let try_ = []; // приміряні, але ще не куплені слід і фарба
+function setGun(i) { if (gun) { scene.remove(gun.group); gun.dispose(); } gun = model(i, mmat); gun.id = i; gun.group.position.set(0, world.ground(0, LZ) - .01, LZ); gun.group.scale.setScalar(i === 9 ? .9 : 1.12); gun.group.rotation.y = -.08; scene.add(gun.group); paint(try_[1] ?? st.paint, i < 5); if (ammo) { scene.remove(ammo); ammo.geometry.dispose(); } loadShow = payload(i, mmat); loadShow.scale.setScalar(.92); gun.socket.add(loadShow); ammo = payload(i, mmat); ammo.visible = false; ammo.scale.setScalar(1.2); if (fly) { fly = null; } scene.add(ammo); gun.ammo = ammo; gun.t = 9; ren.shadowMap.needsUpdate = true; }
 
 function setup(parts, look, scale) {
   done = false; fly = null; target = -1; hotList = []; held = false; slow = 0; queue = []; world.build(look); setQ(q); B = R.newBoard(parts, day ? 0 : st.loc, scale); stage.load(parts, world); puffs.clear(); $('pops').textContent = '';
-  if (gun) gun.group.position.y = world.ground(0, LZ) - .01; S.ambience(LOOK[look].fly === 'rain' ? 'rain' : LOOK[look].sea ? 'sea' : LOOK[look].fall ? 'fall' : 'wind');
+  if (gun) gun.group.position.y = world.ground(0, LZ) - .01; S.ambience(LOOK[look].fly === 'rain' ? 'rain' : LOOK[look].sea ? 'sea' : LOOK[look].fall ? 'fall' : 'wind'); S.tune(look);
 }
 function front() { const P = B.parts, f = P.map((p, j) => j).filter(j => B.hp[j] > 0 && P[j].p[1] < 1.4 && !P[j].boom).sort((a, c) => (P[c].p[2] - Math.abs(P[c].p[0]) * .4) - (P[a].p[2] - Math.abs(P[a].p[0]) * .4)); aimPart(f[0] ?? nearest(at)); ren.shadowMap.needsUpdate = true; hud(); save(); }
 function openDay() { day = daily(key()); setup(day.parts, day.look, day.scale); setGun(day.item); front(); }
@@ -68,7 +70,7 @@ function tip(t) {
 function hud() {
   const sh = day ? 1 - B.left / B.parts.length : R.share(B), lim = day ? STARS : [0, ...R.STAR[st.loc]], top = day ? 1 : 1.12 * lim[2]; $('num').textContent = day ? 'Споруда дня' : `Локація ${st.loc + 1} з ${NAMES.length}`; $('name').textContent = day ? dateOf(day.key) : NAMES[st.loc]; $('bar').firstElementChild.style.transform = `scaleX(${Math.min(1, sh / top)})`;
   ['s1', 's2', 's3'].forEach((id, k) => { const e = $(id); e.innerHTML ||= STAR; e.hidden = !lim[k]; e.style.left = lim[k] / top * 100 + '%'; e.className = sh >= lim[k] - 1e-6 ? 'on' : ''; });
-  $('cnt').textContent = day ? `Зруйновано ${Math.floor(sh * 100)}%` : `Обвалом ${Math.round(sh * 100)}% · лишилось ${B.left}`; $('shopB').hidden = !!day; $('left').hidden = !day; if (day) $('leftN').textContent = `${day.shots - B.shots} з ${day.shots}`; $('coins').textContent = '◈ ' + st.coins; $('shopB').classList.toggle('can', canBuy()); $('fire').textContent = 'Запустити'; $('snd').classList.toggle('off', !st.sound);
+  $('cnt').textContent = day ? `Зруйновано ${Math.floor(sh * 100)}%` : `Обвалом ${Math.round(sh * 100)}% · лишилось ${B.left}`; $('shopB').hidden = !!day; $('left').hidden = !day; if (day) $('leftN').textContent = `${day.shots - B.shots} з ${day.shots}`; $('coins').textContent = '◈ ' + st.coins; $('shopB').classList.toggle('can', canBuy()); $('fire').textContent = 'Запустити'; $('snd').className = 'ico' + (st.sound ? st.music ? ' mus' : '' : ' off');
 }
 const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }); };
 const streak = () => st.streak && (st.streak.last === key() || st.streak.last === before(key())) ? st.streak.n : 0;
@@ -78,13 +80,21 @@ let toastT; function toast(t) { const e = $('toast'); e.textContent = t; e.class
 function go(m) {
   if (m !== 'play') $('pops').textContent = '';
   mode = m; for (const k of ['play', 'title', 'shop', 'maps', 'win']) $(k).hidden = k !== m; $('ui').hidden = false; held = false;
-  if (m === 'shop') { cand = st.model; shop(true); } else if (gun && gun.id !== gm()) setGun(gm()); if (m === 'maps') maps(); if (m === 'title') dayBtn(); if (m === 'play') { hud(); forecast(); } if (m !== 'play' && m !== 'title') S.init(); free();
+  try_ = []; if (gun) paint(st.paint, gm() < 5); if (m === 'shop') { cand = st.model; setTab(0); } else if (gun && gun.id !== gm()) setGun(gm()); if (m === 'maps') maps(); if (m === 'title') dayBtn(); if (m === 'play') { hud(); forecast(); } if (m !== 'play' && m !== 'title') S.init(); free();
 }
 // вільна від панелі частина екрана: туди зсувається картинка
 const off = { x: 0, y: 0, f: 1, tx: 0, ty: 0, tf: 1 };
 function free() { const e = ['shop', 'maps', 'win'].includes(mode) ? $(mode) : null; off.tx = off.ty = 0; off.tf = 1; if (!e) return; const w = innerWidth, h = innerHeight, r = e.getBoundingClientRect(), t = h - e.offsetHeight; if (r.width > w * .8) { off.ty = (h - t) / 2; off.tf = Math.max(.16, t / h); } else if (r.left > w * .3) off.tx = (w - r.left) / 2; }
-let from = 'play'; const sheet = m => { from = mode === 'title' ? 'title' : 'play'; go(m); };
+let tab = 0, tT = 0, from = 'play'; const sheet = m => { from = mode === 'title' ? 'title' : 'play'; go(m); };
+function wear() {
+  [['trails', TRAILS, 0], ['paints', PAINTS, 1]].forEach(([id, L, k]) => { const cur = k ? st.paint : st.trail, sel = try_[k] ?? cur; if (!$(id).children.length) L.forEach((x, i) => { const b = document.createElement('button'); b.onclick = () => { const own = st.own[k] >> i & 1; try_ = []; if (own) { st[k ? 'paint' : 'trail'] = i; save(); } else try_[k] = i; if (k) paint(try_[1] ?? st.paint, gun.id < 5); shop(); }; $(id).append(b); }); [...$(id).children].forEach((b, i) => { const own = st.own[k] >> i & 1; b.className = (i === sel ? 'sel ' : '') + (i === cur ? 'use' : ''); b.innerHTML = `${L[i].n}<small>${own ? i === cur ? 'у грі' : 'ваш' : '◈ ' + L[i].p}</small>`; }); });
+  const k = try_[1] !== undefined ? 1 : 0, i = try_[k], x = i === undefined ? null : (k ? PAINTS : TRAILS)[i], b = $('buyW'); b.hidden = !x; if (x) { b.disabled = x.p > st.coins; b.textContent = x.p > st.coins ? `Бракує ◈ ${x.p - st.coins}` : `Купити за ◈ ${x.p}`; } $('wearP').textContent = gun.id < 5 ? 'Фарба діє на метальники від шостого: людей не фарбуємо.' : 'Вигляд не змінює сили удару.';
+}
+$('buyW').onclick = () => { const k = try_[1] !== undefined ? 1 : 0, i = try_[k], x = (k ? PAINTS : TRAILS)[i]; if (!x || x.p > st.coins) return; st.coins -= x.p; st.own[k] |= 1 << i; st[k ? 'paint' : 'trail'] = i; try_ = []; S.unlock(); save(); shop(); };
+function setTab(v) { tab = v; try_ = []; if (gun) paint(st.paint, gun.id < 5); $('tabA').className = v ? '' : 'sel'; $('tabB').className = v ? 'sel' : ''; $('guns').hidden = !!v; $('wear').hidden = !v; shop(true); }
+$('tabA').onclick = () => setTab(0); $('tabB').onclick = () => setTab(1);
 function shop(scroll) {
+  $('sc').textContent = '◈ ' + st.coins; if (tab) { wear(); free(); return; }
   const un = R.nextTier(st.buy), t = R.track(cand), it = ITEMS[cand], ok = t <= un; $('sc').textContent = '◈ ' + st.coins;
   if (!$('strip').children.length) ITEMS.forEach((_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.setAttribute('aria-label', ITEMS[i].name); b.onclick = () => { cand = i; setGun(i); shop(); }; $('strip').append(b); });
   [...$('strip').children].forEach((b, i) => { b.className = (i === cand ? 'sel ' : '') + (R.track(i) > un ? 'lock ' : '') + (i === st.model ? 'use' : ''); }); if (scroll) $('strip').children[cand].scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -158,7 +168,7 @@ function boom(x) {
 }
 function land() {
   const f = fly, p = f.b.clone(), dir = p.clone().sub(new T.Vector3(...f.a)).setY(0).normalize(); fly = null; ammo.visible = false; reload = .26; const live0 = B.left; let wait = 0; const r = R.shoot(B, f.i, [p.x, p.y, p.z], f.tier, f.r);
-  if (f.i < 0) { S.play('soil', .7); dustAt(p, 'clay', 4, .7); shake = Math.max(shake, .04); } else {
+  burst(puffs, p, st.trail); if (f.i < 0) { S.play('soil', .7); dustAt(p, 'clay', 4, .7); shake = Math.max(shake, .04); } else {
     const mat = B.parts[f.i].m; S.hit(mat, r.broken.length > 0, .75); dustAt(p, mat, r.broken.length ? 6 : 3, r.broken.length ? 1.1 : .6); if (mat === 'metal') sparks(p, 0xffd060, 12); if (mat === 'crystal') sparks(p, 0xc8f4ff, 14); if (mat === 'lamp') sparks(p, 0xffa030, 14);
     const pw = 1.2 + f.tier * .16; r.broken.forEach(([i, style], j) => { const o = stage.P[i]; if (B.parts[i].boom) { o.live = false; return; } const v = o.p.clone().sub(p).setLength(.8).addScaledVector(dir, pw); if (style === 'зсув' || (o.mat === 'wood' && Math.random() < .5) || o.mat === 'cloth') { v.y += rnd(1, 2.4); v.x += rnd(-.8, .8); stage.drop(i, v, new T.Vector3(rnd(-6, 2), rnd(-4, 4), rnd(-5, 5))); } else { o.live = false; stage.shatter(o, dir, pw); } if (j && j < 4) S.hit(o.mat, true, .4); });
     r.hurt.forEach(([i]) => { stage.damage(i, clamp(1 - B.hp[i] / B.max[i], .18, .95)); stage.jolt(i); });
@@ -183,8 +193,8 @@ function frame(dt) {
   // метальник: замах, відскок
   gun.t += dt; const d = gun.d, g = gun.t; let moving = g < 1.2; if (d.to) { const k = g < .13 ? Math.pow(g / .13, 1.6) : g < .4 ? 1 : 1 - clamp((g - .4) / .55, 0, 1); gun.arm.rotation.x = d.from + (d.to - d.from) * k * k * (3 - 2 * k); } else { const k = g < .05 ? g / .05 : Math.exp(-(g - .05) * 7), z = (d.kick || d.recoil || .1) * k; if (d.pivot) gun.arm.position.z = d.pivot[2] + z; else gun.body.position.z = z; gun.body.rotation.x = k * .03; if (d.spin) gun.arm.rotation.z = time * .5; }
   if (!fly && !loadShow.visible && g > .42) { loadShow.visible = true; }
-  if (mode === 'shop') { gun.group.rotation.y += dt * .5; moving = moving || q < 2; } else { const want = -Math.atan2(at.x, LZ - at.z) - .05; gun.group.rotation.y = damp(((gun.group.rotation.y + Math.PI) % TAU + TAU) % TAU - Math.PI, want, 7, dt); if (Math.abs(gun.group.rotation.y - want) > .004) moving = true; }
-  if (fly) { fly.t += dt; if (!fly.a && fly.t >= 0) { gun.group.updateMatrixWorld(true); release(); } if (fly.a) { let k = Math.min(1, fly.t / fly.T); if (fly.tier === 5) k = k * k * (3 - 2 * k); if (fly.tier === 6) k = k * k; const b = [fly.b.x, fly.b.y, fly.b.z]; R.arc(fly.a, b, k, fly.tier, fly.r[1], tmp); wp.set(...tmp); R.arc(fly.a, b, Math.min(1, k + .02), fly.tier, fly.r[1], tmp); ammo.position.copy(wp); const mi = gm(), s = Math.floor(mi / 5); if ((mi > 3 && mi < 8) || s > 2) { if (k < .98) ammo.lookAt(wp.x * 2 - tmp[0], wp.y * 2 - tmp[1], wp.z * 2 - tmp[2]); if (s > 2) ammo.rotateZ(time * 6); } else ammo.rotation.set(fly.t * 7, fly.t * 4, fly.t * 3); if (s > 1 && q < 4) puffs.add(wp, new T.Vector3(0, .1, 0), .06, .14, .5, s === 5 ? 0xa8eef4 : 0xe8e2d8, .28); moving = true; if (k >= 1) land(); } }
+  if (mode === 'shop') { if (tab && time - tT > .02) { tT = time; const a = time * 2.6, k = try_[0] ?? st.trail; wp.set(Math.cos(a) * .95, 1.25 + Math.sin(a * 1.5) * .45, LZ + Math.sin(a) * .95); TRAILS[k].f(puffs, wp, time, 3); } gun.group.rotation.y += dt * .5; moving = moving || q < 2; } else { const want = -Math.atan2(at.x, LZ - at.z) - .05; gun.group.rotation.y = damp(((gun.group.rotation.y + Math.PI) % TAU + TAU) % TAU - Math.PI, want, 7, dt); if (Math.abs(gun.group.rotation.y - want) > .004) moving = true; }
+  if (fly) { fly.t += dt; if (!fly.a && fly.t >= 0) { gun.group.updateMatrixWorld(true); release(); } if (fly.a) { let k = Math.min(1, fly.t / fly.T); if (fly.tier === 5) k = k * k * (3 - 2 * k); if (fly.tier === 6) k = k * k; const b = [fly.b.x, fly.b.y, fly.b.z]; R.arc(fly.a, b, k, fly.tier, fly.r[1], tmp); wp.set(...tmp); R.arc(fly.a, b, Math.min(1, k + .02), fly.tier, fly.r[1], tmp); ammo.position.copy(wp); const mi = gm(), s = Math.floor(mi / 5); if ((mi > 3 && mi < 8) || s > 2) { if (k < .98) ammo.lookAt(wp.x * 2 - tmp[0], wp.y * 2 - tmp[1], wp.z * 2 - tmp[2]); if (s > 2) ammo.rotateZ(time * 6); } else ammo.rotation.set(fly.t * 7, fly.t * 4, fly.t * 3); if (q < 4 || st.trail) TRAILS[st.trail].f(puffs, wp, time, s); moving = true; if (k >= 1) land(); } }
   else if (held && mode === 'play' && reload <= 0) fire();
   if (queue.length) { const due = []; queue = queue.filter(e => (e.t -= sdt) > 0 || (due.push(e), false)); due.forEach(e => e.fn()); moving = true; }
   const sub = Math.min(3, Math.ceil(sdt / .017)); if (stage.active || stage.jolts) for (let i = 0; i < sub; i++) stage.step(sdt / sub, on); if (stage.active || moving) ren.shadowMap.needsUpdate = true;
@@ -217,7 +227,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener
 const F = $('fire'); F.addEventListener('pointerdown', e => { e.preventDefault(); F.setPointerCapture && F.setPointerCapture(e.pointerId); held = true; fire(); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) F.addEventListener(n, () => { held = false; }); F.addEventListener('click', e => { if (e.detail === 0) fire(); });
 let cycle = -1; $('find').onclick = () => { if (fly || done) return; const n = B.parts.length; for (let j = 1; j <= n; j++) { const i = (cycle + j + n) % n; if (B.hp[i] > 0) { cycle = i; aimPart(i); return; } } };
 let camI = 0; $('cam').onclick = () => { camI = (camI + 1) % 4; [view.ty, view.tp, view.tz] = [[0, 0, 1], [.75, .12, .92], [-.75, .12, .92], [0, .62, .9]][camI]; };
-$('shopB').onclick = () => { if (!fly) sheet('shop'); }; $('mapB').onclick = () => { if (!fly) sheet('maps'); }; $('snd').onclick = () => { st.sound = !st.sound; S.init(); S.mute(!st.sound); hud(); save(); };
+$('shopB').onclick = () => { if (!fly) sheet('shop'); }; $('mapB').onclick = () => { if (!fly) sheet('maps'); }; $('snd').onclick = () => { if (!st.sound) { st.sound = st.music = true; toast('Звук і музика'); } else if (st.music) { st.music = false; toast('Без музики'); } else { st.sound = false; toast('Тиша'); } S.init(); S.mute(!st.sound); S.musicOn(st.music); hud(); save(); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => go(from)); $('take').onclick = () => { st.model = cand; save(); go('play'); };
 $('go').onclick = () => { S.init(); go('play'); }; $('go2').onclick = () => { S.init(); sheet('maps'); }; $('again').onclick = () => { day ? openDay() : openLoc(st.loc, true); go('play'); }; for (const id of ['goDay', 'dayM']) $(id).onclick = () => { S.init(); if (!day || done || day.key !== key()) openDay(); go('play'); };
 $('share').onclick = async () => { const t = `Лінія обвалу, споруда дня ${dateOf(day.key)}: ${st.day.f}% ${'★'.repeat(st.day.s)}`, url = location.origin + location.pathname; try { if (navigator.share) await navigator.share({ text: t, url }); else { await navigator.clipboard.writeText(`${t} ${url}`); toast('Скопійовано'); } } catch {} }; $('wAgain').onclick = () => { day ? openDay() : openLoc(st.loc, true); go('play'); }; $('wNext').onclick = () => { if (day) { openLoc(st.loc); go('play'); return; } if (st.loc + 1 < NAMES.length) { openLoc(st.loc + 1, true); go('play'); } else { from = 'play'; openLoc(st.loc, true); go('maps'); } };
@@ -226,6 +236,6 @@ addEventListener('resize', () => { size(); free(); }); document.addEventListener
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('msg').textContent = 'Екран перезапустився. Оновіть сторінку, поступ збережено.'; document.body.classList.remove('ready'); $('ui').hidden = true; });
 
 /* ---------- старт ---------- */
-load(); S.mute(!st.sound); const qs = new URLSearchParams(location.search); q = +(qs.get('q') ?? localStorage.getItem('obval.q') ?? (matchMedia('(pointer:coarse)').matches ? 1 : 0)) || 0; if (qs.has('q')) qLock = true;
+load(); S.mute(!st.sound); S.musicOn(st.music); const qs = new URLSearchParams(location.search); q = +(qs.get('q') ?? localStorage.getItem('obval.q') ?? (matchMedia('(pointer:coarse)').matches ? 1 : 0)) || 0; if (qs.has('q')) qLock = true;
 openLoc(st.loc); setGun(st.model); $('go').textContent = st.best.some(b => b) || B.shots ? 'Продовжити' : 'Грати'; go('title'); size(); frame(.016); document.body.classList.add('ready'); requestAnimationFrame(t => { prev = t; loop(t); });
 window.OBVAL = { st, openDay, get day() { return day; }, R, frame, openLoc, setGun, go, fire, aimPart, view, stage, setQ, ren, scene, cam, world, get B() { return B; }, get fly() { return fly; }, get done() { return done; }, get mode() { return mode; }, get target() { return target; }, get q() { return q; } };

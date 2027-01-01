@@ -93,7 +93,7 @@ export class Stage3D {
 
 /* ---------- пил, дим, іскри, бризки ---------- */
 export class Puffs {
-  constructor(scene, cap = 110) {
+  constructor(scene, cap = 180) {
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.p = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.c = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.p.setUsage(T.DynamicDrawUsage); this.c.setUsage(T.DynamicDrawUsage); g.setAttribute('ip', this.p); g.setAttribute('ic', this.c); g.instanceCount = cap;
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { s: U.uSunC }, vertexShader: 'attribute vec4 ip, ic; varying vec2 u; varying vec4 c; void main(){ u = position.xy; c = ic; vec4 v = viewMatrix * vec4(ip.xyz, 1.); v.xy += position.xy * ip.w; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying vec2 u; varying vec4 c; uniform vec3 s; void main(){ float d = length(u), hard = step(1.5, c.a), a = hard > .5 ? smoothstep(1., .3, d) * (c.a - 2.) : smoothstep(1., .1, d) * c.a; if (a < .004) discard; vec3 k = hard > .5 ? c.rgb * 1.6 : c.rgb * (.7 + .3 * smoothstep(-.7, .7, u.y + u.x * .4)); gl_FragColor = vec4(k, a);\n#include <colorspace_fragment>\n}' });

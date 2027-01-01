@@ -7,7 +7,7 @@ export function init() {
   try { ac = new A(); } catch { return; }
   const c = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = on ? 1 : 0; out.connect(c); c.connect(ac.destination);
   for (const f of F) fetch('sfx/' + f + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { buf[f] = b; }).catch(() => {});
-  const n = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; buf.noise = n; if (amb) ambience(amb.kind);
+  const n = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; buf.noise = n; if (amb) ambience(amb.kind); startMusic();
 }
 export function mute(v) { on = !v; if (out) out.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .05); }
 export const pause = v => { if (ac) v ? ac.suspend() : ac.resume(); };
@@ -41,3 +41,34 @@ export function ambience(kind) {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); s.buffer = buf.noise; s.loop = true; f.type = kind === 'rain' ? 'highpass' : 'lowpass';
   const p = { rain: [1400, .035, .1], sea: [480, .06, .12], fall: [900, .055, .3], wind: [320, .05, .16] }[kind] || [320, .05, .16]; f.frequency.value = p[0]; g.gain.value = p[1]; l.frequency.value = p[2]; lg.gain.value = p[1] * .55; l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(out); s.start(); l.start(); amb.s = s; amb.l = l;
 }
+
+/* ---------- музика: тихі мелодії, які гра складає сама; у кожної локації свій лад, темп і мотив ---------- */
+const SC = { dor: [0, 2, 3, 6, 7, 9, 10], min: [0, 3, 5, 7, 10], maj: [0, 2, 4, 7, 9], phr: [0, 1, 4, 5, 7, 8, 10], lyd: [0, 2, 4, 6, 7, 9, 11], hir: [0, 2, 3, 7, 8], aeo: [0, 2, 3, 5, 7, 8, 10] };
+// [тон, лад, темп, тембр, ударні]
+const TUNE = [[50, 'dor', 84, 0, 1], [53, 'maj', 92, 0, 1], [48, 'aeo', 72, 1, 0], [52, 'min', 70, 2, 0], [50, 'phr', 88, 0, 1], [55, 'maj', 76, 2, 0], [45, 'aeo', 66, 1, 1], [52, 'lyd', 72, 2, 0], [50, 'min', 86, 0, 1], [53, 'lyd', 74, 2, 0], [55, 'dor', 96, 0, 1], [47, 'min', 74, 1, 0], [45, 'phr', 80, 1, 1], [57, 'hir', 78, 0, 0], [48, 'dor', 80, 2, 1]];
+let mus = null, musOn = true, mg = null, wet = null, pad = null;
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+export function tune(loc) { const q = TUNE[loc % TUNE.length]; if (mus && mus.loc === loc) return; let a = loc * 977 + 13; const r = () => (a = a * 16807 % 2147483647) / 2147483647, n = SC[q[1]].length;
+  const walk = () => { let p = n + (r() * 3 | 0); return Array.from({ length: 16 }, (_, i) => { p += [-2, -1, -1, 0, 1, 1, 2, 3][r() * 8 | 0]; p = Math.max(n - 2, Math.min(n * 2 + 3, p)); return i % 4 === 0 || r() < .46 ? p : null; }); };
+  const A = walk(), B = walk(), C = A.slice(0, 10).concat(walk().slice(0, 6)); C[15] = null;
+  mus = { loc, q, s: SC[q[1]], bars: [A, C, B, C], ch: [[0, 0, 3, 4], [0, 4, 3, 0], [0, 2, 3, 4]][r() * 3 | 0], step: 0, t: 0, rest: 0 }; if (mg) { mg.gain.cancelScheduledValues(ac.currentTime); mg.gain.setTargetAtTime(0, ac.currentTime, .25); mus.t = ac.currentTime + 1.4; mg.gain.setTargetAtTime(musOn ? .5 : 0, ac.currentTime + 1.3, .6); } }
+export function musicOn(v) { musOn = v; if (mg) mg.gain.setTargetAtTime(v ? .5 : 0, ac.currentTime, .2); }
+const deg = d => { const s = mus.s, n = s.length; return mus.q[0] + 12 * Math.floor(d / n) + s[((d % n) + n) % n]; };
+function note(f, t, len, vol, type, to, det = 0, att = .006) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; o.detune.value = det; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(1e-4, t + len); o.connect(g); g.connect(to); o.start(t); o.stop(t + len + .02); }
+function startMusic() {
+  if (mg) return; mg = ac.createGain(); mg.gain.value = 0; mg.connect(out); wet = ac.createDelay(1); wet.delayTime.value = .36; const fb = ac.createGain(), wl = ac.createBiquadFilter(), wg = ac.createGain(); fb.gain.value = .34; wg.gain.value = .42; wl.type = 'lowpass'; wl.frequency.value = 2200; wet.connect(wl); wl.connect(fb); fb.connect(wet); wl.connect(wg); wg.connect(mg); pad = ac.createBiquadFilter(); pad.type = 'lowpass'; pad.frequency.value = 620; pad.connect(mg); pad.connect(wet);
+  mg.gain.setTargetAtTime(musOn ? .5 : 0, ac.currentTime + .3, 1.2); if (mus) mus.t = ac.currentTime + .4; setInterval(music, 220);
+}
+function music() {
+  if (!mus || !musOn || !on || ac.state !== 'running') { if (mus && ac) mus.t = Math.max(mus.t, ac.currentTime + .1); return; }
+  const m = mus, [, , bpm, tone, dr] = m.q, e = 30 / bpm; if (m.t < ac.currentTime - .3) m.t = ac.currentTime + .05;
+  while (m.t < ac.currentTime + .7) {
+    const i = m.step % 16, bar = (m.step >> 4) % 4, long = (m.step >> 6) % 4, t = m.t, root = m.ch[bar] ?? 0;
+    if (i % 8 === 0) { const d = i ? root + 2 : root; note(hz(deg(root) - 12), t, e * 7, .16, 'sine', mg, 0, .02); for (const [k, x] of [[0, -5], [2, 5], [4, 0]]) note(hz(deg(d + k)), t, e * 10, .035, 'sawtooth', pad, x, e * 2.2); }
+    const p = long === 3 && bar < 2 ? null : m.bars[bar][i]; // інколи мелодія мовчить
+    if (p !== null && p !== undefined) { const f = hz(deg(p)), v = i % 4 ? .085 : .12; for (const to of [mg, wet]) { const w = to === wet ? .5 : 1; if (tone === 0) { note(f, t, 1.1, v * w, 'triangle', to); note(f * 2, t, .35, v * .35 * w, 'sine', to); } else if (tone === 1) note(f / 2, t, 1.5, v * 1.1 * w, 'triangle', to, 0, .05); else { note(f, t, 1.9, v * .8 * w, 'sine', to); note(f * 3, t, .5, v * .16 * w, 'sine', to); } } }
+    if (dr && i % 4 === 2) hush(t, .05, .035); if (dr && i % 16 === 10) hush(t, .09, .05); if (dr && i % 8 === 0) note(70, t, .2, .2, 'sine', mg);
+    m.step++; m.t += e * (i % 2 ? .97 : 1.03);
+  }
+}
+function hush(t, len, vol) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf.noise; f.type = 'highpass'; f.frequency.value = 5200; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(1e-4, t + len); s.connect(f); f.connect(g); g.connect(mg); s.start(t, Math.random()); s.stop(t + len); }
