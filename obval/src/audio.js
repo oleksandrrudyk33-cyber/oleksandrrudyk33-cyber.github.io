@@ -30,6 +30,7 @@ export function launch(era) { // своє «пух» для кожної доб�
   else { noise(.5, era === 2 ? .8 : .55, 900, 90, .6, 0, 'lowpass'); tone(era === 2 ? 62 : 84, .38, .55, 'sine', [1, 1.5]); if (era > 2) noise(.5, .16, 1500, 3200, 2, .04); if (era === 5) tone(660, .5, .05, 'sine', [1, 1.5]); }
 }
 export const thunder = () => { noise(2.6, .55, 340, 46, .5, .5, 'lowpass'); noise(1.2, .3, 900, 80, .6, .35, 'lowpass'); };
+export const boom = () => { noise(.75, .75, 1500, 55, .5, 0, 'lowpass'); noise(.35, .3, 3200, 500, .8); tone(74, .5, .6, 'sine', [1, 1.5]); play('collapse', .45, 1.35, .03); };
 export const splash = () => noise(.4, .22, 1800, 500, .8);
 export const buy = () => tone(520, .16, .12, 'triangle', [1, 1.5]);
 export const unlock = () => [523, 659, 784].forEach((f, i) => tone(f, .5, .13, 'triangle', [1, 2], i * .09));

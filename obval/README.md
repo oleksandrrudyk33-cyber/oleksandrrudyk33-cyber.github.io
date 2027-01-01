@@ -3,7 +3,7 @@
 Перероблена на three.js гра «Лінія обвалу» (Godot, версія 0.11). Адреса: /obval/.
 
 - `index.html`, `game.js` (зібраний), `fonts/`, `sfx/`: те, що відкриває браузер.
-- `src/rules.js`: правила (сила, міцність, ціни, опори, зірки); `src/levels.js`: десять споруд; `src/world.js`: краєвиди;
+- `src/rules.js`: правила (сила, міцність, ціни, опори, зірки); `src/levels.js`: споруди й іскристі барила; `src/daily.js`: споруда дня з дати; `src/world.js`: краєвиди;
   `src/arsenal.js`: 30 вигаданих моделей; `src/geo.js`: форми й матеріали; `src/fx.js`: уламки, пил, приціл; `src/audio.js`: звук; `src/game.js`: решта.
 - Збірка: `npm i three esbuild`, далі `esbuild src/game.js --bundle --minify --format=iife --target=es2020 --outfile=game.js`. Після змін збільшуйте `?v=` біля game.js в index.html.
 - `?q=0…4` в адресі закріплює щабель графіки; без нього гра сама спрощує графіку, коли кадри повільні.
