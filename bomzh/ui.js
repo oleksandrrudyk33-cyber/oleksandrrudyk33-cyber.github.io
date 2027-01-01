@@ -77,6 +77,12 @@ let mapKey='';const scUrl={};
 /* краєвид малюємо один раз у canvas: так прокрутка й анімації не перемальовують SVG */
 const sceneImg=ch=>scUrl[ch]||(scUrl[ch]=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(scenery(ch).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="860" '));}));
 async function paint(c,ch,dim){const im=await sceneImg(ch);if(!im)return;const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);if(dim){g.fillStyle='rgba(44,22,82,.68)';g.fillRect(0,0,c.width,c.height);}}
+/* малюємо лише розділи поруч з екраном, і кожен один раз: готове полотно переходить у нову мапу */
+const scnDone={};let scnIo=null;
+function lazyScenes(){
+  if(!scnIo&&window.IntersectionObserver)scnIo=new IntersectionObserver(l=>l.forEach(e=>{if(!e.isIntersecting)return;scnIo.unobserve(e.target);const k=+e.target.dataset.sc;scnDone[k]=e.target;paint(e.target,k);}),{root:$('#s-map'),rootMargin:'420px 0px'});
+  $$('.scn').forEach(c=>{const k=+c.dataset.sc;if(scnDone[k])c.replaceWith(scnDone[k]);else if(scnIo)scnIo.observe(c);else paint(c,k);});
+}
 function drawMap(){
   const cur=Math.min(S.level,LAST),key=S.level+':'+JSON.stringify(S.stars)+JSON.stringify(S.chest)+heroKey();
   playbar();seasonUi();if(key===mapKey)return;mapKey=key;
@@ -92,7 +98,7 @@ function drawMap(){
     if(!off){const i=chestReady(S,ch),got=CHESTS.filter((_,k)=>S.chest[ch+'-'+k]).length,n=chStars(S,ch);if(got<3)h+=`<button class="chest ${i>=0?'ready':''}" data-chest="${ch}" aria-label="Скриня розділу">${ico(CHEST)}<span>${ico(SPR.star)}<b>${n}/${CHESTS[i>=0?i:got]}</b></span></button>`;}
     h+='</div>';
   }
-  $('#road').innerHTML=h;$$('.scn').forEach(c=>paint(c,+c.dataset.sc));const p=nodeAt(cur),me=document.createElement('div');me.className='me';me.id='me';me.innerHTML=`<i>${heroSvg()}</i>`;me.style.left=p.x+'%';me.style.top=p.y+'px';
+  $('#road').innerHTML=h;lazyScenes();const p=nodeAt(cur),me=document.createElement('div');me.className='me';me.id='me';me.innerHTML=`<i>${heroSvg()}</i>`;me.style.left=p.x+'%';me.style.top=p.y+'px';
   if(S.level<=LAST||true)$(`.chap[data-ch="${p.ch}"]`).appendChild(me);
   scrollMap(cur);
 }
