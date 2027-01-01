@@ -195,7 +195,7 @@ const branchPts = b => b.skills.reduce((a, s) => a + skillRank(s.id), 0);
 function migrateUp(p) { if (p && !p.slotUp) { p.slotUp = {}; for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it && it.up) p.slotUp[sl] = Math.min(MAXUP, it.up | 0); } } if (p) { for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it) delete it.up; } (p.bag || []).forEach(i => delete i.up); } return p; }
 function hardenSave(p) {
   if (!p || typeof p !== 'object') return p;
-  p.q3 = Math.max(0, Math.min(3, Math.round(+p.q3) || 0));
+  p.q3 = Math.max(0, Math.min(3, Math.round(+p.q3) || 0)); p.q3s = p.q3s ? 1 : 0;
   if (p.g3v !== 2) { p.g3 = 1; p.g3v = 2; }   // збереження до v102 не мали g3, тож 3D у давніх гравців не вмикалося
   p.rk = Math.max(0, Math.min(RANKS.length - 1, Math.round(+p.rk) || 0)); if (p.maxStage != null && !(p.rk > 0) && +p.maxStage > 1) p.rk = Math.max(p.rk, Math.min(rankReq(Math.max(1, +p.maxStage | 0)), RANKS.length - 1));
   p.sm = cleanSm(p.sm);
@@ -1714,6 +1714,7 @@ function curMood() {
   for (const e of R.en) { if (e.hp <= 0) continue; if (e.boss) return 'boss'; if (Math.abs(e.x - h.x) < 130) near = true; }
   return near ? 'battle' : 'travel';
 }
+let lastDraw = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   /* автоналаштування: якщо на пристрої вже перші секунди гри важко (<~22 кадр/с), знижуємо якість графіки */
@@ -1726,7 +1727,7 @@ function frame(now) {
   moodT -= dt; if (moodT <= 0) { moodT = .5; try { SND.mood(curMood()); } catch (e) {} }
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
   achT += dt; if (achT > 1.5) { achT = 0; checkAch(); EXT.compNews(); }
-  tickGold(dt); idleN = ui.modal ? (idleN + 1) % 5 : 0; if (!idleN && !ui.hunt) render(); updateHud();
+  tickGold(dt); idleN = ui.modal ? (idleN + 1) % 5 : 0; if (!idleN && !ui.hunt && now - lastDraw > 10.5) { lastDraw = now; render(); } updateHud();   // на екранах 120 Гц малюємо 60 разів: телефон менше гріється
   requestAnimationFrame(frame);
 }
 

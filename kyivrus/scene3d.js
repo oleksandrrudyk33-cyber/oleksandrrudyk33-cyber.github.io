@@ -485,11 +485,11 @@ uniform float uIce; void main(){ vec3 V=uCam-vW; float D=length(V); V/=D; vec2 p
 
   /* ---------- камера й кадр ---------- */
   let W = 0, H = 0, DPR = 1, cX = 0, cZ = 0, orb = 0, zoom = 1, shX = 0, lastNow = 0, quality = 0, fpsN = 0, fpsS = 0, on = false, g2d = null; const camP = V3(), camL = V3(), prj = V3();
-  let good = 0, tried = 0, qInit = false; const DENS = [1, .7, .45, .3];
+  let good = 0, tried = 0, qInit = false, shN = 0, shW = null; const DENS = [1, .7, .45, .3];
   function thin() { if (world) for (const m of world.grass) m.geometry.setDrawRange(0, Math.floor(m.userData.n * Math.min(1, DENS[quality] / world.dens) / 3) * 3); }
-  function setQ(q, p) { const sh = q < 3; quality = q; if (p) p.q3 = q; if (ren.shadowMap.enabled !== sh) { ren.shadowMap.enabled = sh; sun.castShadow = sh; scene.traverse(o => { if (o.material && o.material.needsUpdate !== undefined) o.material.needsUpdate = true; }); } thin(); }
+  function setQ(q, p) { const sh = q < 3; quality = q; if (p) { p.q3 = q; p.q3s = 1; } if (ren.shadowMap.enabled !== sh) { ren.shadowMap.enabled = sh; sun.castShadow = sh; scene.traverse(o => { if (o.material && o.material.needsUpdate !== undefined) o.material.needsUpdate = true; }); } thin(); }
   const maxDpr = () => Math.min(devicePixelRatio || 1, [coarse ? 1.75 : 2, 1.25, 1][Math.min(2, quality)]);
-  function size() { const rc = cv2.parentNode.getBoundingClientRect(); const d = maxDpr(); if (!rc.width || (rc.width === W && rc.height === H && d === DPR)) return; W = rc.width; H = rc.height; DPR = d; ren.setPixelRatio(d); ren.setSize(W, H, false); cam.aspect = W / H; U.uPx.value = H * d / (2 * Math.tan(cam.fov * PI / 360)); cam.updateProjectionMatrix(); const o = Math.min(devicePixelRatio || 1, 2); cv2.width = Math.round(W * o); cv2.height = Math.round(H * o); }
+  function size() { const rc = cv2.parentNode.getBoundingClientRect(); const d = maxDpr(); if (!rc.width || (rc.width === W && rc.height === H && d === DPR)) return; W = rc.width; H = rc.height; DPR = d; ren.setPixelRatio(d); ren.setSize(W, H, false); cam.aspect = W / H; U.uPx.value = H * d / (2 * Math.tan(cam.fov * PI / 360)); cam.updateProjectionMatrix(); const o = Math.min(devicePixelRatio || 1, quality ? 1.5 : 2); cv2.width = Math.round(W * o); cv2.height = Math.round(H * o); }
   const supports = r => !!(r && r.def && BIO.TH[r.def.biome]);
   function toggle(v) { if (v === on) return; on = v; cv3.style.display = v ? 'block' : 'none'; document.documentElement.classList.toggle('g3', v); W = 0; if (!v) { cv2.width = 1; view = { w: 0 }; resizeView(); } }
   const lerpX = o => (o._x == null ? o.x : o._x + (o.x - o._x) * cl(typeof acc === 'number' ? acc / TICK : 1));
@@ -499,7 +499,8 @@ uniform float uIce; void main(){ vec3 V=uCam-vW; float D=length(V); V/=D; vec2 p
 
   function frame(r, p, now) {
     if (lost || !p.g3 || !supports(r)) { toggle(false); return false; }
-    if (!qInit) { qInit = true; const q0 = Math.max(p.q3 | 0, p.gfx === 0 ? 2 : 0); if (q0) setQ(Math.min(3, q0), null); }
+    if (!qInit) { qInit = true; const q0 = Math.max(p.q3 | 0, p.gfx === 0 ? 2 : 0, coarse && !p.q3s ? 1 : 0);   // телефон починає з легшої картинки; якщо тягне, якість зросте сама
+      if (q0) setQ(Math.min(3, q0), null); }
     toggle(true); size(); const dt = Math.min(.05, Math.max(.001, (now - lastNow) / 1000)); lastNow = now;
     if (!world || world.r !== r) { for (const [e, f] of foes) dropFoe(e, f); for (const k in spare) { for (const f of spare[k]) { scene.remove(f.root); f.dispose(); } delete spare[k]; } dropWorld(world); world = mkWorld(r); scene.add(world.g); theme(); orb = 0; camP.set(0, 0, 0); shX = r.hero.x; }
     use(r.def.biome);
@@ -557,6 +558,7 @@ uniform float uIce; void main(){ vec3 V=uCam-vW; float D=length(V); V/=D; vec2 p
     if (camP.lengthSq() === 0) { camP.copy(v1); camL.copy(v2); } else { const dx = HX - (frame.ox == null ? HX : frame.ox); if (Math.abs(dx) < 3) { camP.x += dx; camL.x += dx; } camP.lerp(v1, 1 - Math.exp(-3 * dt)); camL.lerp(v2, 1 - Math.exp(-3.5 * dt)); } frame.ox = HX;
     const sk = calm ? 0 : (r.shake || 0) * .035; cam.position.set(camP.x + rn(-sk, sk), camP.y + rn(-sk, sk), camP.z + rn(-sk, sk)); cam.lookAt(camL); U.uCam.value.copy(cam.position); farG.position.x = HX; cam.updateMatrixWorld();
     sun.position.set(HX + 2, HY, HZ).addScaledVector(U.uSun.value, 42); sun.target.position.set(HX + 2, HY, HZ); sun.target.updateMatrixWorld();
+    if (coarse || quality > 0) { ren.shadowMap.autoUpdate = false; ren.shadowMap.needsUpdate = ++shN % 2 === 0 || shW !== world; shW = world; } else ren.shadowMap.autoUpdate = true;   // тіні через кадр: удвічі менше роботи, різниці не видно
     ren.render(scene, cam); overlay(r, bars, txt, t);
     /* автопідбір якості: рівень запам'ятовується, тож наступного разу гра одразу йде плавно */
     if (!paused && !document.hidden && dt < .049 || !paused && fpsN > 30) { fpsN++; if (fpsN > 30) fpsS += dt; if (fpsN >= 110) { const a = fpsS / 80; fpsN = 0; fpsS = 0;

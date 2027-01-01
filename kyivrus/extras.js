@@ -531,12 +531,14 @@ const EXT = (() => {
     P.gold -= c; x.tries.hunt++; qEv('hunt'); save();
     const h = hunt = { full, T: full ? 40 : 30, left: full ? 40 : 30, ar: full ? 18 : 12, list: [], shots: [], got: {}, score: 0, next: .5, cd: 0, pops: [], bio: HBIO[dnum() % HBIO.length], over: 0, hits: 0, shot: 0 };
     frame('Полювання', '<div class="huntw"><canvas id="huntCv"></canvas><div class="hunth"><span id="hT"></span><span id="hA"></span><span id="hS"></span></div></div><p class="hint" id="hMsg">Торкнися місця, куди стріляти.</p>'); ui.hunt = 1;
-    const cv = $('huntCv'), rc = cv.getBoundingClientRect(), low = typeof G3 !== 'undefined' && G3 && P.q3 >= 2, q = low ? 1 : Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(200, Math.min(900, Math.round((rc.width || 420) * q))); cv.height = Math.round(cv.width * 1.02);
+    const cv = $('huntCv'), rc = cv.getBoundingClientRect(), coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, q = P.q3 >= 2 ? .9 : Math.min(coarse ? 1.4 : 2, window.devicePixelRatio || 1); cv.width = Math.max(200, Math.min(900, Math.round((rc.width || 420) * q))); cv.height = Math.round(cv.width * 1.02);
     cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); huntShoot((e.clientX - r.left) / (r.width || 1), (e.clientY - r.top) / (r.height || 1)); });
-    let last = performance.now(), bad = 0;
+    let last = performance.now(), bad = 0, fn = 0, fs = 0;
     const loop = now => {
       if (h.over || hunt !== h) return; if (!document.body.contains(cv)) { endHunt(); return; }
+      if (now - last < 10.5) { requestAnimationFrame(loop); return; }
       const dt = Math.min(.06, Math.max(.001, (now - last) / 1000)); last = now;
+      if (++fn > 12) fs += dt; if (fn === 52) { if (fs / 40 > .03 && cv.width > 260) { cv.width = Math.round(cv.width * .74); cv.height = Math.round(cv.width * 1.02); } fn = fs = 0; }   // важко телефону: зменшуємо картинку
       if (!document.hidden) { huntStep(h, dt); if (h.over) return; try { if (!bad && use3d() && G3.hunt) G3.hunt(cv, h.bio, h, dt); else huntDraw(cv, h); } catch (e) { bad = 1; console.warn(e); } }
       requestAnimationFrame(loop);
     };
