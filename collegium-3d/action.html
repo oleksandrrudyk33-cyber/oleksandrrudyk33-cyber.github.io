@@ -3949,9 +3949,9 @@ function candidates(){
  return room||!p.talk?[]:targets().filter(e=>dist(p,e)<=14)
 }
 function preferred(){
- const active=combatWarnings().find(a=>a.enemy&&!a.enemy.hidden&&dist(p,a.enemy)<=14&&!cover(p,a.enemy));
+ const active=combatWarnings().find(a=>a.enemy&&!a.enemy.hidden&&dist(p,a.enemy)<=14&&!heroCover(a.enemy));
  if(active)return active.enemy;
- return candidates().sort((a,b)=>Number(!!cover(p,a))-Number(!!cover(p,b))||dist(p,a)-dist(p,b))[0]||null
+ return candidates().sort((a,b)=>Number(!!heroCover(a))-Number(!!heroCover(b))||dist(p,a)-dist(p,b))[0]||null
 }
 function selectEnemy(e){
  lock=e;look=0;
@@ -4361,6 +4361,9 @@ function scatter(a,color,n=12,y=1.2){
 let blockHeldPlunge=false,altitude=0,rise=0,landing=0,plunge=false,wave=null,airborne=false;
 let jumpBuffer=0,edgeGrace=0,pendingDodge=null;
 const crateTop=1.39;
+function heroCover(target){
+ return cover(p,target,altitude>=crateTop?support():null)
+}
 function support(){
  if(room||p.below)return null;
  return crates.find(c=>!c.hidden&&Math.abs(c.x-p.x)<.78&&Math.abs(c.z-p.z)<.78)
@@ -5133,7 +5136,7 @@ function move(dt){
   strike=false;
   releaseEcho();
   let boost=bonus>0?1.5:1;
-  for(let b of targets())if(dist(p,b)<2.6&&!cover(p,b)&&((p.x-b.x)*sin(p.rot)+(p.z-b.z)*cos(p.rot)>-.15||combo===2)){bonus=0;hurt(b,Math.round(boost*((combo===2?32:20)+p.level*3+p.atk+3*p.talents[1]+(p.weapon==="blade"?5:0)+(p.house==='Вовк'?5:0))))}
+  for(let b of targets())if(Math.hypot(dist(p,b),altitude)<2.6&&!heroCover(b)&&((p.x-b.x)*sin(p.rot)+(p.z-b.z)*cos(p.rot)>-.15||combo===2)){bonus=0;hurt(b,Math.round(boost*((combo===2?32:20)+p.level*3+p.atk+3*p.talents[1]+(p.weapon==="blade"?5:0)+(p.house==='Вовк'?5:0))))}
   for(let c of crates)if(!c.hidden&&!(altitude&&support()===c)&&dist(p,c)<2.35&&(combo===2||(p.x-c.x)*sin(p.rot)+(p.z-c.z)*cos(p.rot)>.3))splinter(c,combo===2?2:1);
  }
  if(!held.KeyJ&&!pressHit&&!controller.hit)blockHeldPlunge=false;
@@ -5409,6 +5412,8 @@ function paint(){
  pBlade.x=p.x+.31*cos(p.rot)-reach*sin(p.rot);pBlade.z=p.z-.31*sin(p.rot)-reach*cos(p.rot);
  pBlade.dir=p.rot+(guard>0?1.15:swing>0?arc:p.weapon==='staff'?-.87:-.72);
  pBlade.y=altitude+bodyDip()+ (guard>0?1.26:swing>0?1.16:.955);pBlade.tilt=plunge?-1.16:guard>0?.5:swing>0?-.15+1.6*swing:p.weapon==='staff'?1.16:-.32;
+ const highCut=swing>0&&guard<=0&&p.weapon!=='crossbow'&&!airborne&&altitude>=crateTop;
+ if(highCut)pBlade.tilt-=.86*sin(cut*Math.PI);
  if(p.weapon==='crossbow'&&!plunge&&guard<=0){
   pBlade.dir=p.rot;pBlade.tilt=swing>0?.045:-.22;
   pBlade.y=altitude+bodyDip()+(swing>0?1.25:1.05);
@@ -5606,7 +5611,7 @@ function paint(){
   if(!w.passed)ring(w.site,.08+2.74*w.age/1.96,'#ff7751',0,Math.PI*2,.26);
   label(w.site,'Оборона · '+Math.floor(100*w.age/3)+'%',2.87)
  }
- for(let a of sites)if(!a.hidden&&!cover(p,a))ring(a,.7,'#82e9ed');
+ for(let a of sites)if(!a.hidden&&!heroCover(a))ring(a,.7,'#82e9ed');
  for(let e of targets()){
   if(training?.mirror&&training.glass)for(let k=0;k<training.glass;k++)ring(e,1.31,'#83ecff',ticks*1.7+k*2.094,1.82,1.32+.23*k);
   if(training?.thunder&&training.runes)for(let j=0;j<training.runes;j++)ring(e,1.13,'#bb91ff',ticks*1.45+j*2.094,1.73,1.22);
@@ -5619,7 +5624,7 @@ function paint(){
    let foot=proj(e.x,.15,e.z)[1],r=clamp((foot-y)*.27,21,52);
    hitAreas.push({e,x,y,foot,r,d});
    if(e===lock){
-    const behind=cover(p,e,altitude?support():null),col=behind?'#ffc076':'#87faff';
+    const behind=heroCover(e),col=behind?'#ffc076':'#87faff';
     ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;
     ctx.shadowColor='#021523';ctx.shadowBlur=5;
     ctx.strokeRect(x-29,y-2,58,9);
@@ -5727,9 +5732,10 @@ function paint(){
   for(let j=0;j<14;j++){
    let t=cut-j*.024;if(t<=0)continue;
    let dir=p.rot+(combo===1?-1:1)*(1.5-3*t*t*(3-2*t));
-   let ax=pBlade.x-sin(dir)*1.27,az=pBlade.z-cos(dir)*1.27;
-   let [x,y,d]=proj(ax,pBlade.y+.42-.54*t,az);
-   let [u,v,q]=proj(ax+sin(dir)*.43,pBlade.y+.31-.4*t,az+cos(dir)*.43);
+   const slope=highCut?.86*sin(t*Math.PI):0,scale=cos(slope);
+   let ax=pBlade.x-sin(dir)*1.27*scale,az=pBlade.z-cos(dir)*1.27*scale;
+   let [x,y,d]=proj(ax,pBlade.y+.42-.54*t-1.27*sin(slope),az);
+   let [u,v,q]=proj(ax+sin(dir)*.43*scale,pBlade.y+.31-.4*t-.84*sin(slope),az+cos(dir)*.43*scale);
    if(Math.min(d,q)<.33)continue;
    ctx.globalAlpha=(1-j/14)*.64;ctx.strokeStyle=combo===2?'#ffbd50':'#adf8ff';
    ctx.lineWidth=clamp(h*.12/d,2,19);ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(x,y);ctx.stroke()
@@ -5862,7 +5868,7 @@ function paint(){
   if(p.bracer)for(let k=0;k<6;k++)ring(p,.93,'#ffd783',k*Math.PI/3+(settings.motion?0:ticks*2),.68,1.1);
   for(let y of [.14,.82,1.38])ring(p,.88,'#aafaff',0,Math.PI*2,y)}
  for(let a of effects)label(a,a.text,1.8+a.age*1.6,a.color);
- if(lock&&!lock.hidden)ring(lock,.69,cover(p,lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
+ if(lock&&!lock.hidden)ring(lock,.69,heroCover(lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
  drawTags();
