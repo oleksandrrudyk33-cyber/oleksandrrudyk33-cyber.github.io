@@ -1536,6 +1536,7 @@ function journal(){
  if(!room&&!p.below&&p.stormWon&&p.duelWon)entries.push([(p.thunderWon?'✓ ':'')+'Громовий лицар',thunderCard]);
  if(!room&&!p.below&&p.watchWon)entries.push([(p.stormWon?'✓ ':'')+'Грозова варта',stormCard]);
  if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
+ if(canRelay(p)&&!room&&!p.below&&!memoryTrip)entries.push([(p.relayWon?'✓ ':'')+'Три випробування Гордія',relayCard]);
  if(p.vault.prize&&!room&&!p.below)entries.push([(p.mirrorWon?'✓ ':'')+'Скляний князь · зала дзеркал',mirrorCard]);
  const endCombat=entries.length;
  if(!p.below&&!room&&p.i>=1)entries.push([(solvedSky()?'✓ ':'')+'Обсерваторія · Зоряне коло',skyMenu]);
@@ -1819,6 +1820,7 @@ function validState(raw){
   if(a.windBest!=null&&(![5,6,7,8].includes(a.windBest)||!a.lessons?.includes(8)))return null;
   if(a.ironBow!=null&&(typeof a.ironBow!=='boolean'||a.ironBow&&(!a.items.includes('crossbow')||a.seals.length<2)))return null;
   if(a.thunderWon!=null&&(typeof a.thunderWon!=='boolean'||a.thunderWon&&(!a.stormWon||!a.duelWon)))return null;
+  if(a.relayWon!=null&&(typeof a.relayWon!=='boolean'||a.relayWon&&!canRelay(a)))return null;
   if(a.duelWon!=null&&typeof a.duelWon!=='boolean')return null;
   if(a.watchWon!=null&&typeof a.watchWon!=='boolean')return null;
   if(a.stormWon!=null&&(typeof a.stormWon!=='boolean'||a.stormWon&&!a.watchWon))return null;
@@ -1868,7 +1870,7 @@ function unpack(text){
   if(!['story','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='relayWon jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -1979,16 +1981,24 @@ function mirrorCue(){
  if(bolts.some(b=>b.salvo&&!b.ally&&b.t>0&&dist(b,p)<7.6&&(p.x-b.x)*b.vx+(p.z-b.z)*b.vz>0)&&gustCooldown<=0&&p.mp>=gustCost)return 'Вітер зараз!';
  return 'Дзеркала · '+training.glass+'/3 · залп за '+Math.ceil(training.volleyIn)+' с'
 }
-function beginWatch(storm=false,duel=false,mirror=false){
+function canRelay(a){return !!(a.duelWon&&a.mirrorWon&&a.thunderWon&&a.vault?.prize)}
+const relayNames=['Дзвінкий лицар','Скляний князь','Громовий лицар'];
+function relayCard(){
+ if(!canRelay(p))return;
+ modal('Три випробування Гордія','«У першому бою бережи подих, у другому поверни вітер, а в третьому поклич грім».<br><br>'+relayNames.join(' → ')+'<br><br>На всю серію маєш два зілля. Між боями відновлюється 20 здоров’я й уся сила. Поразка або вихід завершують серію. Спорядження й припаси подорожі залишаться при тобі.'+(p.relayWon?'<br>Нагороду вже отримано.':'<br>За першу серію перемог · 90 монет.'),[['Розпочати серію',()=>beginWatch(false,true,false,{stage:0,hp:maxHealth(),pots:2})],['До гри',resume]])
+}
+function beginWatch(storm=false,duel=false,mirror=false,relay=null){
+ if(relay&&(!canRelay(p)||!duel||storm!==(relay.stage===2)||mirror!==(relay.stage===1)))return;
  if(mirror&&!p.vault.prize)return;
  const thunder=storm&&duel;
  if(thunder&&(!p.stormWon||!p.duelWon||mirror))return;
  if(storm&&!p.watchWon)return;
  if(training||memoryTrip||room||p.below)return;
  if(!save())return menuAfterError();
- training={origin:p,yaw:angle,j:6,thunder,runes:thunder?3:0,mirror,glass:3,salvo:0,volleyIn:1.65,lastBreak:0,storm,duel,marks:[],siege:true,seals:3,wave:0,count:0};
+ training={origin:p,yaw:angle,j:6,relay,thunder,runes:thunder?3:0,mirror,glass:3,salvo:0,volleyIn:1.65,lastBreak:0,storm,duel,marks:[],siege:true,seals:3,wave:0,count:0};
  p=JSON.parse(JSON.stringify(p));
  Object.assign(p,{i:duel?6:1,below:false,track:'story',done:[0,1,2],dead:[],talk:true,trail:3,restFox:true,hp:maxHealth(),mp:100,pots:2,crateChapter:duel?6:1,crateLife:[0,0,0,0],echoes:0,plus:false});
+ if(relay){p.hp=relay.hp;p.pots=relay.pots}
  if(mirror){p.below=true;p.vault.lit=[0,1];p.vault.dead=[]}
  enter();startWave()
 }
@@ -2012,8 +2022,19 @@ function startWave(){
 }
 function leaveWatch(won=false){
  if(!training?.siege)return;
- const {origin,seals,storm,duel,mirror,yaw,thunder}=training;
+ const {origin,seals,storm,duel,mirror,yaw,thunder,relay}=training;
+ const remaining=p.hp,potions=p.pots;
  training=null;p=origin;
+ if(relay){
+  const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
+  const first=won&&relay.stage===2&&!p.relayWon;
+  if(first){p.relayWon=true;p.coins+=90}
+  if(!save())return menuAfterError();
+  if(!won)return resume();
+  if(relay.stage===2)return modal('Три перемоги','Гордій торкається дзвона. На мить його голос лунає з трьох боків двору.'+(first?'<br>Нагорода · 90 монет.':'<br>Серію пройдено повторно.'),[['До гри',resume],['Ще одна серія',relayCard]]);
+  const stage=relay.stage+1;
+  return modal('Перемога · '+stage+'/3','Далі · '+relayNames[stage]+'<br>Здоров’я після відпочинку · '+Math.ceil(Math.min(maxHealth(),remaining+20))+'/'+maxHealth()+'　Зілля · '+potions+'<br><br>'+(stage===1?'Зруйнуй три дзеркала «Вітром», коли залп наблизиться.':'Спрямуй три блискавки в лицаря, щоб зняти печатки.'),[['Наступний бій',()=>beginWatch(stage===2,true,stage===1,{stage,hp:remaining,pots:potions})],['Завершити серію',resume]])
+ }
  const flag=thunder?'thunderWon':mirror?'mirrorWon':duel?'duelWon':storm?'stormWon':'watchWon',reward=won&&!p[flag];
  if(reward){p[flag]=true;p.coins+=thunder?55:mirror?40:duel?35:storm?45:30;if(duel&&!mirror&&!thunder)p.atk++}
  const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
@@ -2028,6 +2049,7 @@ function leaveWatch(won=false){
 function watchMenu(reason){
  if(!training?.siege)return;
  const t=training;
+ if(t.relay)return modal(reason||relayNames[t.relay.stage],'Бій '+(t.relay.stage+1)+'/3 · Зілля '+p.pots+(reason?'<br>Серію перервано.':'<br>Якщо вийдеш, наступна серія почнеться з першого бою.'),[...(reason?[]:[['Продовжити',resume]]),['Повернутися в історію',()=>leaveWatch()]]);
  if(t.mirror)return modal(reason||'Скляний князь','Цілих дзеркал · '+t.glass+'/3. Повертай снаряди «Вітром» або V, коли вони на відстані кількох кроків.',
  [...(reason?[]:[['Продовжити',resume]]),['Повторити бій',()=>{angle=t.yaw;p=t.origin;training=null;beginWatch(false,true,true)}],['Повернутися в історію',()=>leaveWatch()]]);
  if(t.thunder)return modal(reason||'Громовий лицар','Печатки · '+t.runes+'/3. Підведи лицаря під удар грози або зроби ривок перед розрядом.',
@@ -5999,7 +6021,7 @@ function paint(){
   }
  }
  const gamepad=controller.id!==null;
- const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(training?.thunder?'Громовий лицар':training?.mirror?'Князь':training?.duel?'Двобій':training?.storm?'Гроза':training?.siege?'Брама':training?.course?'Стежка':training?'Двір двобоїв':memoryTrip?'Спогад':p.below?'Дві чаші':room?(room==='stars'?'Обсерваторія':room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+(training?.duel?(training.mirror?(training.glass?'I':'II'):enemies[1].enraged?'II':'I'):training?.siege?'Хвиля '+(training.wave+1)+'/3':training?.course?'Стрибків '+training.jumps:training?'Вправа '+(training.j+1):memoryTrip?.field==='lights'?wispCount()+'/5':memoryTrip?p[memoryTrip.field]+'/3':p.sy+'/7')+'<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
+ const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(training?.thunder?'Громовий лицар':training?.mirror?'Князь':training?.duel?'Двобій':training?.storm?'Гроза':training?.siege?'Брама':training?.course?'Стежка':training?'Двір двобоїв':memoryTrip?'Спогад':p.below?'Дві чаші':room?(room==='stars'?'Обсерваторія':room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+(training?.relay?(training.relay.stage+1)+'/3':training?.duel?(training.mirror?(training.glass?'I':'II'):enemies[1].enraged?'II':'I'):training?.siege?'Хвиля '+(training.wave+1)+'/3':training?.course?'Стрибків '+training.jumps:training?'Вправа '+(training.j+1):memoryTrip?.field==='lights'?wispCount()+'/5':memoryTrip?p[memoryTrip.field]+'/3':p.sy+'/7')+'<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
  if(goalHtml!==previousGoal){$('goal').innerHTML=goalHtml;previousGoal=goalHtml}
  const remaining=pointsLeft(p.talents);
  $('top').classList.toggle('points',remaining>0);
