@@ -58,6 +58,7 @@ function yardSvg(S,zones){
   const t=Math.max(1,Math.min(zones,tier(S)||1)),hx=(t-1)*YW+[120,212,308,186,250,186,172][t-1];
   const team=Object.keys(YARD.FIG).filter(h=>S.helpers[h]);team.forEach((h,k)=>{s+=YARD.FIG[h](hx+(k%2?-1:1)*(54+(k>>1)*42)+(h==='dog'?8:0));});
   s+=`<svg x="${hx-44}" y="${GY-70}" width="88" height="101" viewBox="0 0 200 230">${char(tier(S),{bare:1})}</svg>`;
+  if(typeof xmasState==='function'&&xmasState()){const X=[372,232,30,372,376,40,352][t-1]+(t-1)*YW;s+=`<path d="M0 ${GY+1} H${zones*YW} V${GY+9} ${Array.from({length:zones*10},(_,i)=>`q-20 ${i%2?9:4} -40 0`).join(' ')}Z" fill="#fff" opacity=".92"/><g data-tree="1"><svg x="${X-42}" y="${GY-72}" width="84" height="102" viewBox="0 4 200 244">${treeSvg(S.xm.n,S.xm.got,true)}</svg></g>`;}
   return s+'</svg>';
 }
 
@@ -65,12 +66,13 @@ function yardSvg(S,zones){
 const LOOKS={
  hat:[
   {id:'cap',n:'Кепка задом наперед',s:6},{id:'vush',n:'Шапка-вушанка',s:15},{id:'pot',n:'Каструля',s:30},{id:'chef',n:'Ковпак кухаря',s:48},{id:'cow',n:'Ковбойський капелюх',s:70},
-  {id:'wrap',n:'Капелюх-шаурма',s:95},{id:'pigeon',n:'Ручний голуб',s:130},{id:'crown',n:'Корона',s:190},{id:'santa',n:'Святковий ковпак',w:7}],
+  {id:'wrap',n:'Капелюх-шаурма',s:95},{id:'pigeon',n:'Ручний голуб',s:130},{id:'crown',n:'Корона',s:190},{id:'santa',n:'Святковий ковпак',w:7},{id:'tree',n:'Капелюх-ялинка',f:'xtree',t:22}],
  eyes:[{id:'round',n:'Розумні окуляри',s:10},{id:'dark',n:'Темні окуляри',s:36},{id:'star',n:'Зіркові окуляри',s:80},{id:'mask',n:'Маска супергероя',s:150},{id:'d3',n:'Окуляри 3D',w:14}],
- coat:[{id:'sport',n:'Спортивка',s:20},{id:'vysh',n:'Вишиванка',s:42},{id:'hawaii',n:'Гавайка',s:60},{id:'leo',n:'Леопардова шуба',s:110},{id:'gold',n:'Золотий костюм',s:220},{id:'robe',n:'Махровий халат',w:21}]
+ coat:[{id:'sport',n:'Спортивка',s:20},{id:'vysh',n:'Вишиванка',s:42},{id:'hawaii',n:'Гавайка',s:60},{id:'leo',n:'Леопардова шуба',s:110},{id:'gold',n:'Золотий костюм',s:220},{id:'robe',n:'Махровий халат',w:21},{id:'deer',n:'Светр з оленем',f:'xdeer',t:50}]
 };
-const lookOpen=(S,x)=>x.w?(S.week||0)>=x.w:Object.values(S.stars).reduce((a,b)=>a+b,0)>=x.s;
+const lookOpen=(S,x)=>x.f?!!S.flags[x.f]:x.w?(S.week||0)>=x.w:Object.values(S.stars).reduce((a,b)=>a+b,0)>=x.s;
 const COATS={
+ deer:['#c81e3c',`<path d="M52 128 l7 -7 l7 7 l7 -7 l7 7 l7 -7 l7 7 l6 -7 l6 7 l7 -7 l7 7 l7 -7 l7 7 l7 -7 l7 7" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M50 182 H150" stroke="#fff" stroke-width="5" stroke-dasharray="5 5"/><path d="M88 142 V134 M88 138 L82 133 M88 138 L92 132 M112 142 V134 M112 138 L118 133 M112 138 L108 132" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M84 146 Q84 140 100 140 Q116 140 116 146 L109 168 Q100 176 91 168Z" fill="#b9743a" stroke="${INK}" stroke-width="3"/><circle cx="93" cy="151" r="2.500" fill="${INK}"/><circle cx="107" cy="151" r="2.500" fill="${INK}"/><circle cx="100" cy="164" r="5.500" fill="#ff4a4a" stroke="${INK}" stroke-width="2.500"/>`],
  sport:['#2b3f8f',`<path d="M70 114 L64 188 M76 113 L71 188 M130 114 L136 188 M124 113 L129 188" stroke="#fff" stroke-width="3"/><path d="M100 110 V188" stroke="${INK}" stroke-width="3"/>`],
  vysh:['#fffdf4',`<path d="M88 112 V160 M112 112 V160" stroke="#d6213f" stroke-width="9" stroke-dasharray="5 3"/><path d="M88 112 V160 M112 112 V160" stroke="#24153a" stroke-width="3" stroke-dasharray="3 5"/><path d="M54 178 H146" stroke="#d6213f" stroke-width="9" stroke-dasharray="5 3"/><path d="M54 178 H146" stroke="#24153a" stroke-width="3" stroke-dasharray="3 5"/><path d="M100 112 V148" stroke="#24153a" stroke-width="2.500"/>`],
  hawaii:['#14b8a6',[[72,134],[98,152],[126,132],[66,168],[92,178],[122,172],[140,154],[100,122]].map(([x,y],i)=>`<g fill="${i%2?'#ffc21a':'#ff4a80'}"><circle cx="${x-4}" cy="${y}" r="4"/><circle cx="${x+4}" cy="${y}" r="4"/><circle cx="${x}" cy="${y-4}" r="4"/><circle cx="${x}" cy="${y+4}" r="4"/></g><circle cx="${x}" cy="${y}" r="2.500" fill="#fff"/>`).join('')+`<path d="M100 112 V188" stroke="${INK}" stroke-width="2.500"/>`],
@@ -79,6 +81,7 @@ const COATS={
  robe:['#ff9ec7',`<path d="M82 112 L104 158 L118 112" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M54 156 H146" stroke="${INK}" stroke-width="15"/><path d="M54 156 H146" stroke="#ff4a80" stroke-width="9"/><path d="M104 158 L96 186 M108 158 L116 184" stroke="#ff4a80" stroke-width="6" stroke-linecap="round"/>`]
 };
 const HATS=(()=>{const o=st(5),o3=st(3);return {
+ tree:`<path d="M58 62 L82 38 H72 L90 16 H84 L100 -2 L116 16 H110 L128 38 H118 L142 62 Q100 50 58 62Z" fill="#2f9e44" ${o}/><circle cx="84" cy="48" r="4.500" fill="#e8336d" ${st(2.5)}/><circle cx="104" cy="42" r="4.500" fill="#ffc21a" ${st(2.5)}/><circle cx="122" cy="52" r="4.500" fill="#3cc8ff" ${st(2.5)}/><circle cx="96" cy="24" r="4" fill="#ff7a3d" ${st(2.5)}/><polygon points="100,-14 103,-5 112,-5 105,1 108,10 100,4 92,10 95,1 88,-5 97,-5" fill="#ffc21a" ${o3}/>`,
  cap:`<path d="M66 62 Q66 28 100 28 Q134 28 134 62Z" fill="#e8336d" ${o}/><path d="M70 58 L30 66 Q32 54 68 46Z" fill="#b3204f" ${o}/><path d="M100 28 V60" stroke="#fff" stroke-width="3" opacity=".6"/><circle cx="100" cy="28" r="4" fill="#fff" ${o3}/>`,
  vush:`<path d="M62 60 Q60 102 74 104 Q84 102 78 62Z M138 60 Q140 102 126 104 Q116 102 122 62Z" fill="#6b4a32" ${o}/><path d="M66 50 Q66 20 100 20 Q134 20 134 50Z" fill="#8a6242" ${o}/><path d="M60 64 Q58 44 70 42 Q100 36 130 42 Q142 44 140 64 Q100 52 60 64Z" fill="#c9a27c" ${o}/>`,
  pot:`<path d="M66 56 V24 Q66 18 72 18 H128 Q134 18 134 24 V56Z" fill="#9aa5b1" ${o}/><rect x="60" y="52" width="80" height="11" rx="5" fill="#cfd6e4" ${o}/><path d="M66 32 H46 M134 32 H154" ${st(9)}/><path d="M76 26 V48" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>`,

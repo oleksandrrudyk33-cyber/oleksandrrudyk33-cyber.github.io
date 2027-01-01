@@ -79,7 +79,7 @@ const sceneImg=ch=>scUrl[ch]||(scUrl[ch]=new Promise(r=>{const im=new Image();im
 async function paint(c,ch,dim){const im=await sceneImg(ch);if(!im)return;const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);if(dim){g.fillStyle='rgba(44,22,82,.68)';g.fillRect(0,0,c.width,c.height);}}
 function drawMap(){
   const cur=Math.min(S.level,LAST),key=S.level+':'+JSON.stringify(S.stars)+JSON.stringify(S.chest)+heroKey();
-  playbar();if(key===mapKey)return;mapKey=key;
+  playbar();seasonUi();if(key===mapKey)return;mapKey=key;
   let h='';
   for(let ch=1;ch<=NCH;ch++){
     const off=ch>chapterOf(cur);
@@ -232,10 +232,10 @@ async function win(){
   else await View.wait(500);
   if(G.raid){const cash=Math.round(reward(L)*1.5);S.cash+=cash;S.stat.defended++;count(S,'raid');count(S,'raidwin');save();checkAch();await ask({title:'Точка твоя!',body:'Конкурент пішов торгувати на інший ринок.',chips:chip(SPR.cash,'+'+uah(cash)),buttons:[{label:'Далі'}]});await toMap();return openLevel(S.level,true);}
   if(G.day)return wonDay();
-  const r=winLevel(S,L,left,G.max,{boss,boosted:G.boosted});S.tut['l'+L]=1;syncQuests(S);save();checkAch();
+  const r=winLevel(S,L,left,G.max,{boss,boosted:G.boosted}),toys=xmasAdd(r.first?r.st:1);S.tut['l'+L]=1;syncQuests(S);save();checkAch();
   [0,1,2].forEach(i=>{if(i<r.st)setTimeout(()=>{Snd.sfx('star',i);const e=$$('.stars .on')[i];if(e)View.burstAt(e,'#ffc21a',16);},430+i*350);});
   let chips=chip(SPR.cash,'+'+uah(r.cash+G.earned[0]))+chip(SPR.t1,'+'+fmt(r.res+G.earned[1]))+chip(SPR.t2,'+'+fmt(r.res+G.earned[2]))+chip(SPR.t3,'+'+fmt(r.res+G.earned[3]));
-  const cnt={};r.gift.forEach(b=>cnt[b]=(cnt[b]||0)+1);for(const b in cnt)chips+=chip(BOOST_ICO[b],'+'+cnt[b]);
+  const cnt={};r.gift.forEach(b=>cnt[b]=(cnt[b]||0)+1);for(const b in cnt)chips+=chip(BOOST_ICO[b],'+'+cnt[b]);if(toys)chips+=chip(TREE_ICO(),'+'+toys);
   await ask({top:`<div class="stars">${[1,2,3].map(i=>`<span class="ico ${i<=r.st?'on':''}">${i<=r.st?SPR.star:SPR.staroff}</span>`).join('')}</div>`,title:boss?'Боса переможено!':'Рівень '+L+' пройдено!',chips,buttons:[{label:'Далі',cls:'pink'}]});
   await toMap();if(!r.first)return;
   if(L===BILL)await finale();if(L===LAST)await finale2();
@@ -255,8 +255,8 @@ async function lose(){
   await toMap();
 }
 async function wonDay(){
-  const r=winDay(S);syncQuests(S);save();checkAch();Snd.sfx('star',2);
-  await ask({top:weekHtml(r.i),title:r.i===6?'Сім із семи!':'Рівень дня пройдено!',body:r.i===6?'Уся доріжка пройдена. Тримай велику скриню, завтра почнеться нова.':'',chips:chip(SPR.cash,'+'+uah(r.cash+G.earned[0]))+Object.entries(r.b.reduce((a,b)=>(a[b]=(a[b]||0)+1,a),{})).map(([b,n])=>chip(BOOST_ICO[b],'+'+n)).join(''),buttons:[{label:'Далі',cls:'pink'}]});
+  const r=winDay(S),toys=xmasAdd(3);syncQuests(S);save();checkAch();Snd.sfx('star',2);
+  await ask({top:weekHtml(r.i),title:r.i===6?'Сім із семи!':'Рівень дня пройдено!',body:r.i===6?'Уся доріжка пройдена. Тримай велику скриню, завтра почнеться нова.':'',chips:chip(SPR.cash,'+'+uah(r.cash+G.earned[0]))+Object.entries(r.b.reduce((a,b)=>(a[b]=(a[b]||0)+1,a),{})).map(([b,n])=>chip(BOOST_ICO[b],'+'+n)).join('')+(toys?chip(TREE_ICO(),'+'+toys):''),buttons:[{label:'Далі',cls:'pink'}]});
   await toMap();
 }
 const weekHtml=done=>`<div class="week">${WEEK.map((b,i)=>`<div class="${i<done?'on':i===done?'on now':''} ${i===6?'big':''}">${ico(i===6?CHEST:BOOST_ICO[b[0]])}<b>${i<=done?'✓':i+1}</b></div>`).join('')}</div>`;
@@ -357,11 +357,11 @@ const EVENTS=[
  {id:'friend',title:'Однокласник-бізнесмен',art:'friend',text:'Зустрів у кафе Колю з паралельного класу. Тепер він «в бізнесі» і шукає компаньйона.',req:()=>S.level>=4,choices:[
   {label:'Взяти в долю (20% грошей)',run:()=>{const a=pct(.2);if(a<30)return 'Грошей замало для долі. Обмінялись візитками.';if(Math.random()<.7){S.cash+=a*1.9;return 'Бізнес пішов! +₴'+fmt(a*.9)+' чистими.';}S.cash-=a;return 'Коля зник разом із касою. −₴'+fmt(a);}},
   {label:'Просто поспілкуватись',run:()=>{const k=Math.round(9*scale());S.net+=k;return 'Приємна розмова й новий номер. +'+k+' зв’язків.';}}]}
-];
+].concat(EVENTS2);
 function pickEvent(){
-  const seen=S.seen||[],ok=EVENTS.filter(e=>(!e.req||e.req())&&!(e.once&&seen.includes(e.id))),chain=ok.filter(e=>e.once);
+  const seen=S.seen||[],ok=EVENTS.filter(e=>(!e.req||e.req())&&!(e.once&&seen.includes(e.id))),chain=ok.filter(e=>e.chain||['sergey','dachfollow','director'].includes(e.id));
   if(chain.length&&Math.random()<.8)return chain[rnd(chain.length)];
-  const rec=seen.slice(-4),base=ok.filter(e=>!e.once),pool=base.filter(e=>!rec.includes(e.id)),l=pool.length?pool:base;return l[rnd(l.length)];
+  const rec=seen.slice(-4),base=ok.filter(e=>!chain.includes(e)),pool=base.filter(e=>!rec.includes(e.id)),l=pool.length?pool:base;return l[rnd(l.length)];
 }
 async function event(){
   const ev=pickEvent();S.seen.push(ev.id);let msg='';
@@ -420,11 +420,11 @@ const newLooks=()=>allLooks().filter(([,x])=>lookOpen(S,x)&&!(S.tut.looks||[]).i
 function wardrobe(){
   Snd.sfx('tap');const fresh_=newLooks().map(([,x])=>x.id);S.tut.looks=allLooks().filter(([,x])=>lookOpen(S,x)).map(([,x])=>x.id);save();
   const T=Math.max(1,tier(S)),thumb=(k,x)=>`<svg viewBox="${k==='coat'?'42 92 116 104':'40 -8 120 120'}">${char(T===7&&k!=='coat'?6:T,{bare:1,look:x?{[k]:x.id}:{}})}</svg>`;
-  const wp=()=>`<svg viewBox="0 -6 200 230">${char(tier(S),{bare:1})}</svg>`;
-  const rows=()=>Object.entries({hat:'Шапки',eyes:'Окуляри',coat:'Одяг'}).map(([k,n])=>`<b>${n}</b><div class="wrow">${[null].concat(LOOKS[k]).map(x=>{const o=!x||lookOpen(S,x),on=(S.look[k]||'')===(x?x.id:'');return `<button data-k="${k}" data-l="${x?x.id:''}" class="${on?'on':''} ${o?'':'no'}" aria-label="${x?x.n:'Звичайне'}">${thumb(k,x)}${o?(x&&fresh_.includes(x.id)?'<i class="dot">!</i>':''):`<span>${x.w?ico(DAY_ICO)+x.w:ico(SPR.star)+x.s}</span>`}</button>`;}).join('')}</div>`).join('');
+  const wp=()=>`<svg viewBox="0 -18 200 242">${char(tier(S),{bare:1})}</svg>`;
+  const rows=()=>Object.entries({hat:'Шапки',eyes:'Окуляри',coat:'Одяг'}).map(([k,n])=>`<b>${n}</b><div class="wrow">${[null].concat(LOOKS[k].filter(x=>!x.f||S.flags[x.f]||xmasYear())).map(x=>{const o=!x||lookOpen(S,x),on=(S.look[k]||'')===(x?x.id:'');return `<button data-k="${k}" data-l="${x?x.id:''}" class="${on?'on':''} ${o?'':'no'}" aria-label="${x?x.n:'Звичайне'}">${thumb(k,x)}${o?(x&&fresh_.includes(x.id)?'<i class="dot">!</i>':''):`<span>${x.f?ico(TREE_ICO())+x.t:x.w?ico(DAY_ICO)+x.w:ico(SPR.star)+x.s}</span>`}</button>`;}).join('')}</div>`).join('');
   modal({title:'Гардероб',html:`<div class="wprev eart">${wp()}</div><p id="wn">Нові речі відкриваються за зірки й рівні дня.</p><div class="wrows">${rows()}</div>`,buttons:[{label:'Готово',cls:'pink',fn:()=>{if(document.body.dataset.screen==='life')drawLife();drawNav();checkAch();}}],
     ready:v=>{v.querySelector('.wrows').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,x=LOOKS[k].find(y=>y.id===b.dataset.l),n=v.querySelector('#wn');
-      if(x&&!lookOpen(S,x)){Snd.sfx('bad');n.textContent=x.n+(x.w?`: пройди рівнів дня ${Math.min(S.week||0,x.w)} з ${x.w}`:`: зірок ${allStars()} з ${x.s}`);return;}
+      if(x&&!lookOpen(S,x)){Snd.sfx('bad');n.textContent=x.n+(x.f?`: іграшок на ялинці ${Math.min((S.xm||{n:0}).n,x.t)} з ${x.t}`:x.w?`: пройди рівнів дня ${Math.min(S.week||0,x.w)} з ${x.w}`:`: зірок ${allStars()} з ${x.s}`);return;}
       S.look[k]=x?x.id:'';Snd.sfx('goal');save();n.textContent=x?x.n:'Як завжди';v.querySelector('.wprev').innerHTML=wp();b.parentNode.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===b));tickTop();};}});
 }
 const costs=c=>Object.entries(c).map(([k,v])=>`<span class="cost ${S[k]<v?'no':''}">${k==='cash'?ico(SPR.cash):rico(k)}${fmt(v)}</span>`).join('');
@@ -440,6 +440,7 @@ function drawLife(){
   $('#bubs').onclick=e=>{const b=e.target.closest('[data-till]');if(b)takeTill([b.dataset.till]);};$('#take').onclick=()=>takeTill(tills().map(x=>x[0].id));$('#ward').onclick=wardrobe;drawTills();
 }
 $('#s-life').addEventListener('click',async e=>{
+  if(e.target.closest('[data-tree]'))return openTree();
   const y_=e.target.closest('[data-y]');if(y_){const i=ITEMS.find(x=>x.id===y_.dataset.y);if(S.owned[i.id]){hitEl2(y_,'jig');Snd.sfx('tap');toast(i.name+': +'+fmt(i.inc)+' ₴/с');}else{const c=$(`[data-card="${i.id}"]`);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});hitEl2(c,'jig');}}return;}
   const b=e.target.closest('[data-item]');if(!b)return;const i=ITEMS.find(x=>x.id===b.dataset.item);if(!i||S.owned[i.id]||!afford(S,i.cost))return;const t0=tier(S),r=b.getBoundingClientRect();
   for(const[k,v]of Object.entries(i.cost))S[k]-=v;S.owned[i.id]=1;S.till[i.id]=Date.now();count(S,'buy');if(i.id==='partner'){S.helpers.wife=Math.max(1,S.helpers.wife||0);if(!S.helper)S.helper='wife';}
@@ -481,6 +482,7 @@ const ACH=[
  A('mix','Гримуча суміш','25 поєднань спецфішок','БУМ','#ff7a3d',()=>(S.cnt.mix||0)>=25),A('bst','Майстер бустерів','Використай 10 бустерів','10х','#14b8a6',()=>S.stat.boostUsed>=10),A('def','Дах працює','Відбийся від конкурента','ДАХ','#8fb7ff',()=>S.stat.defended>=1),
  A('mmm','Вижив після МММ','Втрать гроші в піраміді','МММ','#e08a14',()=>!!S.flags.mmmLost),A('hon','Чесна людина','Віддай знайдений гаманець','★','#ffc21a',()=>!!S.flags.walletHonest),A('inc','Тисяча на секунду','Дохід ₴1000 за секунду','1т/с','#7fe0d3',()=>incomeBase(S)>=1000),
  A('hot5','На куражі','5 нових рівнів поспіль без поразки','5','#ff7a3d',()=>(S.stat.hot||0)>=5),A('hot12','Не зупинити','12 нових рівнів поспіль','12','#ff7a3d',()=>(S.stat.hot||0)>=12),A('day7','Людина звички','Пройди 7 рівнів дня','7д','#4fd1ff',()=>(S.cnt.day||0)>=7),
+ A('xmas','Дух свята','Забери всі подарунки під ялинкою','СВЯТО','#43bb5a',()=>!!S.flags.xdeer),
  A('look','Модник','Вдягни шапку, окуляри й обновку','ШИК','#ff8fb0',()=>!!(S.look.hat&&S.look.eyes&&S.look.coat)),A('till','Касир','Забери виручку 30 разів','₴','#4cc36b',()=>(S.cnt.till||0)>=30),
  A('q14','Своя людина','Виконай 14 справ','14','#b8e986',()=>Object.values(S.q).filter(q=>q.s).length>=14),A('q28','Легенда району','Виконай усі справи','40','#b8e986',()=>QUESTS.every(q=>S.q[q.id]&&S.q[q.id].s)),A('all','Усе куплено','Купи все в «Житті»','ВСЕ','#ffc21a',()=>ITEMS.every(i=>S.owned[i.id]))
 ];
