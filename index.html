@@ -81,6 +81,7 @@ main a{position:relative}
 u{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);padding:5px 9px 4px;border-radius:7px;background:#ffd257;color:var(--ink);font-size:13px;line-height:1.15;text-decoration:none;box-shadow:0 1px 4px rgba(5,25,80,.4)}
 u.day{background:var(--paper);color:#1149b8}
 .wide u{max-width:calc(46% - 16px)}
+#bomzh u{top:0;margin-top:calc(62.5% - 34px)} /* унизу, щоб не закривати обличчя */
 /* остання гра */
 #go{max-width:1240px;margin:0 auto 14px}
 #go a{flex-direction:row;align-items:center;gap:14px;border:0;border-image:none;border-radius:14px;padding:8px 16px 8px 8px;background:#ffd257}
@@ -93,6 +94,7 @@ button{display:block;margin:0 0 14px;padding:13px 18px;border:2px solid #fffdf6;
 button:focus-visible{outline:3px solid #ffd257;outline-offset:3px}
 [hidden]{display:none!important}
 details{margin:0 0 14px;max-width:520px}
+#say,#ask{scroll-margin:24px}
 summary{padding:10px 0;font-size:16px;cursor:pointer}
 summary:focus-visible{outline:3px solid #ffd257;outline-offset:3px}
 details p{margin:4px 0 12px;font-size:15px;line-height:1.4}
@@ -134,6 +136,6 @@ footer a{display:inline;border:0;background:none;filter:none;color:inherit;text-
 <footer><button id="inst" hidden>Поставити GidraLab Games на телефон</button>
 <details id="keep"><summary>Зберегти прогрес</summary><p>Прогрес ігор живе лише в цьому браузері. Збережіть його у файл, щоб перенести на інший телефон або не втратити.</p><button id="out">Зберегти у файл</button><button id="in">Відновити з файлу</button><input id="file" type="file" accept=".json,application/json" hidden><p id="say" role="status"></p><div id="ask" hidden><button id="yes">Замінити прогрес</button><button id="no">Скасувати</button></div></details>
 Карта Вінниці на обкладинці: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
-<script src="menu/menu.js?v=2" defer></script>
+<script src="menu/menu.js?v=3" defer></script>
 </body>
 </html>

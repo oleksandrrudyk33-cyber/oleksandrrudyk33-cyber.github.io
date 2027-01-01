@@ -127,7 +127,7 @@
 
   /* резервна копія прогресу: лише ключі ігор, жодних інших даних сайту */
   var $ = function (i) { return document.getElementById(i); }, OWN = /^(porohy-|vyshche3d|obval\.|collegium\.|sapphire_|zolotyi_stil|vin3d-|vin-|tankmarch|defendus_|dragon_|bomzh_|gidralab\.)/, wait = null;
-  var say = function (t) { $("say").textContent = t; };
+  var say = function (t) { $("say").textContent = t; setTimeout(function () { var e = $("ask").hidden ? $("say") : $("ask"); if (e.scrollIntoView) e.scrollIntoView({ block: "nearest" }); }, 0); };
   function pack() { var o = {}, i, k; for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (OWN.test(k)) o[k] = localStorage.getItem(k); } return o; }
   $("out").addEventListener("click", function () {
     try {
