@@ -1871,7 +1871,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=151;
+const gameVersion=152;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -1967,7 +1967,7 @@ function help(fromTitle,section=-1){
  ['Клавіатура й миша','<b>WASD або стрілки</b> · рух. Shift · біг. Тягни мишею для огляду, крути колесо для масштабу.<br><b>C</b> · стрибок. L або пробіл · ривок. E · взаємодія. R · вийти з кімнати.<br><br><b>J або клік</b> · удар. K · «Світи». F або права кнопка · захист. H · зілля. V · «Подих вітру».<br><b>Q</b> · приціл. T · наступна ціль. X · зміна зброї. Додай Shift до T або X для зворотного напрямку.<br><br><b>M</b> · журнал. P · таланти. I · речі. Esc · пауза або назад.'],
  ['Геймпад','Лівий стік · рух, натисни для бігу. Правий · огляд, натисни для прицілу.<br><br>A · взаємодія або стрибок. B · ривок. X · удар. Y · зілля. LB · захист. RB · «Світи». LT · вітер. RT · зміна зброї.<br><br>Хрестовина ліворуч і праворуч змінює ціль, вгору відкриває речі, вниз — таланти. View · журнал. Start · пауза. У меню обирай рядок хрестовиною, натисни A для вибору або B для повернення.'],
  ['Бій · зброя та захист','Утримуй удар для серії. Третім ударом або вітром відкинь тінь на ящик, щоб оглушити її. «Подих вітру» відкривається в підземеллі.<br><br>Золота дуга захищає щитоносця. Зайди збоку, відбий атаку, удар тричі або атакуй згори. Якщо маєш наруч, після парирування натисни удар для «Луни».<br><br>Арбалет стріляє до 13 м. Після посилення на ковадлі дві золоті поділки готують «Пробій». Третій болт пробиває один ящик.'],
- ['Стрибки й ривки','Стрибни на ящик, щоб бити згори. У повітрі натисни удар для стрімкого приземлення. Зелене коло над ящиком означає, що ти над опорою.<br><br>На «Стежці» мале коло прогнозує посадку. Бірюзова крапка означає, що за такого руху ти потрапиш у ціль.<br><br>Натисни ривок перед приземленням. Золота рамка підтвердить, що герой зробить ривок після посадки. З «Полярною зорею» блакитна смуга показує готовність пастки.'],
+ ['Стрибки й ривки','Стрибни на ящик, щоб бити згори. У повітрі натисни удар для стрімкого приземлення. Стрибни з ящика й атакуй у найвищій точці. Золоте коло показує ширшу зону удару, а шкода зростає до 30%. Зелене коло над ящиком означає, що ти над опорою.<br><br>На «Стежці» мале коло прогнозує посадку. Бірюзова крапка означає, що за такого руху ти потрапиш у ціль.<br><br>Натисни ривок перед приземленням. Золота рамка підтвердить, що герой зробить ривок після посадки. З «Полярною зорею» блакитна смуга показує готовність пастки.'],
  ['Карта й небезпека','Утримуй назву завдання пів секунди й відпусти або натисни G. Камера повернеться до маршруту, а на землі з’являться стрілки на 16 секунд.<br><br>Мінікарта повертається разом із камерою. Золотий ромб позначає ціль, червоні точки — ворогів. Змінити розмір можна в налаштуваннях.<br><br>Сіра стрілка показує ворога за спиною. Помаранчева попереджає про атаку, крапка під нею — про постріл. Блакитна рамка підказує, яку кнопку натиснути.'],
  ['Заробіток і бубни','У журналі відкрий «Дохід». Збирай трави й деревину у дворі, обери замовлення в Книзі ремесел, працюй на ковадлі й віднеси виріб до лавки Корнія.<br><br>На бубнах натискай 1, 2, 3 або J, K, L. На геймпаді — X, A, Y. Таймер чекає першого влучання. Перейти на вільний темп можна кнопкою під бубнами, клавішею P або Start.']
  ];
@@ -4856,6 +4856,11 @@ function leap(){
  if(training?.course)training.jumps++;
  airborne=true;rise=altitude===0&&crates.some(c=>!c.hidden&&dist(p,c)<4.4)?8.45:7.45;queued=jumpBuffer=0;
 }
+// A jump from level ground peaks at 1.79. Keep the normal plunge intact.
+let plungePower=0;
+function diveBoost(){return clamp((altitude-1.8)/.94,0,1)}
+function plungeRadius(power=plungePower){return 2.65+.70*power}
+function canDiveHigh(){return airborne&&!plunge&&!training?.bells&&!training?.course&&p.talk&&p.mp>=16&&cd<=0&&diveBoost()>.2}
 function gravity(dt){
  edgeGrace=Math.max(0,edgeGrace-dt);
  landing=Math.max(0,landing-dt);
@@ -4877,14 +4882,15 @@ function gravity(dt){
   else tell('Пройдено · '+training.hits+'/4')
  }
  if(plunge){
-  plunge=false;wave={x:p.x,z:p.z,age:0};recoil=.15;cd=.43;combo=0;
+  const radius=plungeRadius(),power=plungePower;
+  plungePower=0;plunge=false;wave={x:p.x,z:p.z,age:0,radius,power};recoil=.15;cd=.43;combo=0;
   let dealt=false;
-  for(const e of targets())if(dist(p,e)<=2.65&&!(e.boss&&objective())){
-   hurt(e,Math.round((32+p.level*3+p.atk+3*p.talents[1]+(p.weapon==='blade'?5:0)+(p.house==='Вовк'?5:0))*(bonus>0?1.5:1)),2);
+  for(const e of targets())if(dist(p,e)<=radius&&!(e.boss&&objective())){
+   hurt(e,Math.round((1+.30*power)*(32+p.level*3+p.atk+3*p.talents[1]+(p.weapon==='blade'?5:0)+(p.house==='Вовк'?5:0))*(bonus>0?1.5:1)),2);
    dealt=true;
-   if(!e.hidden&&!e.boss){e.freeze=.54;e.wind=0;impulse(e,p,6)}
+   if(!e.hidden&&!e.boss){e.freeze=.54;e.wind=0;impulse(e,p,6+2*power)}
   }
-  for(let c of crates)if(dist(p,c)<=2.65)splinter(c,3);
+  for(let c of crates)if(dist(p,c)<=radius)splinter(c,3);
   if(dealt)bonus=0;
  }
 }
@@ -4933,7 +4939,7 @@ function halt(){
  mapPin=null;
  echoPulse=null;echoCharge=0;
  combatView=shoulder=0;followDistance=zoom;hitAreas=[];
- edgeGrace=altitude=rise=landing=0;airborne=plunge=false;wave=null;
+ edgeGrace=altitude=rise=landing=0;airborne=plunge=false;plungePower=0;wave=null;
  windGuide=null;snowSteps.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
  lock=null;releaseInputs()
@@ -5421,7 +5427,8 @@ function combat(k,direction){if(room||training?.course||training?.bells)return;
  if(airborne){
   if(k==='hit'&&!plunge&&altitude>.2&&cd<=0&&p.talk){
    if(p.mp<16)return tell('Удар у стрибку потребує 16 сили');
-   pendingDodge=null;edgeGrace=0;plunge=true;p.mp-=16;rise=-8.4;
+   pendingDodge=null;edgeGrace=0;plungePower=diveBoost();
+   plunge=true;p.mp-=16;rise=-8.4;
   }
   return
  }
@@ -6261,9 +6268,10 @@ function paint(){
    ring(estimate,.24,tint,0,Math.PI*2,estimate.h+.085);
    if(estimate.onTarget)ring(estimate,.09,tint,0,Math.PI*2,estimate.h+.09)
   }
+  if(canDiveHigh())ring(p,plungeRadius(diveBoost()),'#ffc95c9c');
   const onBox=altitude>=crateTop&&support();
   if(onBox)ring(p,.36,plunge?'#ffbd76':'#92ffca',0,2*Math.PI,crateTop+.04);
-  if(!onBox||plunge)ring(p,plunge?2.65:.49,plunge?'#88eeff':'#0c182699')
+  if(!onBox||plunge)ring(p,plunge?plungeRadius():.49,plunge?plungePower>.2?'#ffc95c':'#88eeff':'#0c182699')
  }
  if(echoCharge>0&&!airborne){
   if(training?.echoTrial){
@@ -6295,7 +6303,7 @@ function paint(){
  }
  if(wave){
   ctx.save();ctx.globalAlpha=1-wave.age/.36;
-  for(let j=0;j<3;j++)ring(wave,.24+2.41*Math.min(1,wave.age/.24)-.1*j,j?'#67c9fa':'#fffddd',0,Math.PI*2,.12+j*.065);
+  for(let j=0;j<3;j++)ring(wave,.24+(wave.radius-.24)*Math.min(1,wave.age/.24)-.1*j,j?wave.power>.2?'#ffc95c':'#67c9fa':'#fffddd',0,Math.PI*2,.12+j*.065);
   ctx.restore()
  }
  if(gust){
@@ -6505,7 +6513,7 @@ function paint(){
  if(near)$('use').textContent=(gamepad?'A · ':touchUI?'':'E · ')+(room==='stars'&&dials.includes(near)?'Повернути · '+near.name:lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
  $('jump').disabled=(airborne&&(edgeGrace<=0||plunge))||landing>.16||dash>.61||guard>.16||(swing>.14&&!wardJump()&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
- const hit=$('hit'),caption=(airborne?'Згори':echoCharge>0?'Луна':crossbowReady()?ironReady()?'Пробій':'Постріл':'Удар')+(gamepad?' · X':touchUI?'':' · J');
+ const hit=$('hit'),caption=(canDiveHigh()?'Згори +':airborne?'Згори':echoCharge>0?'Луна':crossbowReady()?ironReady()?'Пробій':'Постріл':'Удар')+(gamepad?' · X':touchUI?'':' · J');
  const healLabel=gamepad?'Зілля · Y':touchUI?'Зілля '+p.pots:'Зілля · H';
  if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
  hit.style.setProperty('--wait',clamp(cd/(crossbowReady()?.78:.36)*100,0,100)+'%');
