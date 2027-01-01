@@ -1,6 +1,8 @@
 <!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Лисогірська Колегія 3D · GidraLab Games</title>
-<script>const openActionRpg=!location.search&&!location.hash;
-if(openActionRpg)location.replace('./action.html');</script>
+<script>const launchOptions=new URLSearchParams(location.search);
+const openActionRpg=!location.hash&&!launchOptions.has('classic')&&
+ [...launchOptions.keys()].every(k=>k==='v'||k==='lite'||k.startsWith('utm_'));
+if(openActionRpg)location.replace('./action.html'+location.search);</script>
 <style>*{box-sizing:border-box}body{margin:0;background:#101b27;color:#eedbb1;font:17px/1.55 system-ui}canvas{display:block;width:100vw;height:100dvh;outline:none;touch-action:none}main{position:fixed;inset:0;display:grid;place-content:center;padding:24px;background:radial-gradient(ellipse at top,#284560,#0d1824 75%);text-align:center}section{max-width:560px}h1{font:clamp(32px,6vw,61px) Georgia;margin:.4em 0}small{letter-spacing:3px}p{color:#d3e0e8}a{color:#f1d296}progress{width:85%;accent-color:#e9c787}</style>
 <canvas id="canvas" tabindex="0"></canvas><main><section><small>GIDRALAB GAMES · RPG</small><h1>Лисогірська Колегія</h1><p id="state">Завантажуємо Колегію…</p><progress></progress><p>Обери «Нова історія» або продовж подорож. Потім натисни «Вийти у 3D-двір».</p><a href="./action.html">Перейти до Action RPG</a> · <a href="/">Усі ігри</a></section></main>
 <script>
