@@ -36,7 +36,7 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
 #col span{background:var(--pan);border-radius:5px;padding:5px 9px 8px;font:600 14px/1.1 "Oswald",sans-serif;position:relative;overflow:hidden}#col span::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--ok);transform:scaleX(var(--k,1));transform-origin:0 0}#col span.mid::after{background:var(--gold)}#col span.low::after{background:var(--bad)}
 #goal{position:absolute;left:50%;top:12px;width:350px;margin-left:-175px;text-align:center}
 #goalTop{font-weight:600;font-size:19px;line-height:1.15;white-space:nowrap}
-#way{height:7px;border-radius:4px;background:rgba(18,20,12,.62);margin:7px 0 6px;position:relative}#way b{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:4px;background:var(--ink);transform:scaleX(0);transform-origin:0 0}#way i{position:absolute;left:89%;top:-3px;width:4px;height:13px;background:var(--fire);border-radius:2px}
+#way{height:7px;border-radius:4px;background:rgba(18,20,12,.62);margin:7px 0 6px;position:relative}#way b{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:4px;background:var(--ink);transform:scaleX(0);transform-origin:0 0}#way i{position:absolute;left:91.7%;top:-3px;width:4px;height:13px;background:var(--fire);border-radius:2px}
 #goalTxt{font-weight:700;font-size:14px;color:var(--ink)}#goalTxt b{color:var(--gold)}
 #topr{position:absolute;right:12px;top:12px;display:flex;gap:7px}
 #topr button{width:46px;height:46px;min-height:46px;padding:0;background:var(--pan);box-shadow:none;border-radius:50%}svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
@@ -53,7 +53,7 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
 /* мапи */
 #mini{position:absolute;right:12px;top:72px;width:176px;height:176px;border-radius:50%;border:2px solid rgba(255,246,224,.75);box-shadow:0 4px 18px rgba(10,12,6,.5);pointer-events:auto;cursor:pointer}
 #mapBox{display:none;position:absolute;inset:0;z-index:6;pointer-events:auto;background:rgba(23,26,17,.9);flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:16px 5vw}.mapon #mapBox{display:flex}
-#mapBox h2{font-size:34px}#mapBox p{font-size:16px;font-weight:700}#mapBox p b{color:var(--gold)}#bigMap{width:100%;aspect-ratio:6500/1500;max-height:44vh;border-radius:6px;border:2px solid rgba(255,246,224,.5)}
+#mapBox h2{font-size:34px}#mapBox p{font-size:16px;font-weight:700}#mapBox p b{color:var(--gold)}#bigMap{width:100%;aspect-ratio:8500/1500;max-height:44vh;border-radius:6px;border:2px solid rgba(255,246,224,.5)}
 #legend{color:var(--dim)}#mapBox #legend{font-size:14px}#legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 5px 0 12px;vertical-align:-1px}#legend i:first-child{margin-left:0}#legend i.d{background:var(--gold);border-radius:2px;transform:rotate(45deg) scale(.85)}
 #route{list-style:none;display:flex;width:100%;margin:6px 0;padding:0}#route li{flex:1;text-align:center;position:relative;font-size:14px;font-weight:700;color:var(--dim)}#route li::before{content:"";position:absolute;left:-50%;right:50%;top:7px;height:4px;background:rgba(255,246,224,.25)}#route li:first-child::before{display:none}#route i{display:block;width:18px;height:18px;border-radius:50%;background:#5b5f4c;margin:0 auto 6px;position:relative}#route .done i,#route .done::before,#route .now::before{background:var(--ok)}#route .now i{background:var(--fire);box-shadow:0 0 0 4px rgba(255,138,43,.35)}#route .now{color:var(--ink)}
 /* розріз на весь екран */
@@ -143,15 +143,15 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
 <div id="ov"></div>
 <div id="stop" hidden><div><h2>Пауза</h2><div class="row" style="justify-content:center"><button id="resume" class="go" type="button">Далі</button><button id="relvl" class="alt" type="button">Почати рівень знову</button><button id="gfxB" class="alt" type="button"></button></div><div id="stopT" class="tasks"></div><p id="fpsT"></p></div></div>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
-<script src="three.min.js?v=4"></script>
-<script src="sound.js?v=4"></script>
-<script src="sim.js?v=4"></script>
-<script src="gfx.js?v=4"></script>
-<script src="models.js?v=4"></script>
-<script src="world.js?v=4"></script>
-<script src="cut.js?v=4"></script>
-<script src="view.js?v=4"></script>
-<script src="map.js?v=4"></script>
-<script src="ui.js?v=4"></script>
+<script src="three.min.js?v=5"></script>
+<script src="sound.js?v=5"></script>
+<script src="sim.js?v=5"></script>
+<script src="gfx.js?v=5"></script>
+<script src="models.js?v=5"></script>
+<script src="world.js?v=5"></script>
+<script src="cut.js?v=5"></script>
+<script src="view.js?v=5"></script>
+<script src="map.js?v=5"></script>
+<script src="ui.js?v=5"></script>
 </body>
 </html>

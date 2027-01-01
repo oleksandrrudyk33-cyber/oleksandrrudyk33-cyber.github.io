@@ -133,7 +133,7 @@ function buildDecor(L) {
   if (Q.belt) for (let j = j0 + 6; j < j1 - 4; j += 5) { const z = (j + hs(j, 3, 7)) * CM, sd = hs(j, 1, 9) < .5 ? -1 : 1; for (let x = Q.rw + 6.3; x < 72; x += 3.6) { if (hs(j, Math.round(x * 5), 8) < .3) continue; const X = sd * x + roadW(z); if (Math.abs(X) < 74) item(hs(j, Math.round(x * 5), 6) < .75 ? Q.belt : 'burnt', X, z + (hs(j, Math.round(x), 4) - .5) * 2, x, .75 + hs(j, Math.round(x * 3), 2) * .5); } }
   { const [k, d, off] = Q.side; let n = 0; for (let z = j1 * CM; z > (j0 - 2) * CM; z -= d) { item(k, roadW(z) + off, z, k === 'lampost' ? 0 : (h2(z, 3) - .5) * .3, 1); if (Q.city) item(k, roadW(z - d / 2) - off, z - d / 2, PI, 1); if (Q.city && ++n % 2) for (const q of [0, 4.2]) item('barrier', roadW(z - q) + (n % 4 === 1 ? 1 : -1) * (Q.rw + 3.6), z - q, 0, 1); } }
   for (const [k, x, d, r, s] of Q.marks) item(k, x, z0L() - d, r, s).y -= RAD[k] > 5 ? .8 : .2;
-  if (Q.pylons) for (let d = -20; d < 900; d += Q.pylons) item('pylon', 47 + Math.sin(d) * 2, z0L() - d, 0, 1);
+  if (Q.pylons) for (let d = -20; d < 1150; d += Q.pylons) item('pylon', 47 + Math.sin(d) * 2, z0L() - d, 0, 1);
   if (L === 0) { // розбиті квартали Вовчанська
     for (const [x, z, r] of [[34, -26, -1.45], [-36, -44, 1.6], [52, -78, -1.7], [-48, -96, 1.4], [30, -122, -1.5], [-31, -4, 1.62], [58, -8, -1.6]]) item('block', x, z, r, 1);
     for (const [x, z, r] of [[17, 2, -1.5], [-18, -22, 1.6], [16, -58, -1.6], [-17, -72, 1.5], [18, -92, -1.4], [-19, -120, 1.7], [-17, 14, 1.5]]) { item(h2(z, x) < .7 ? 'ruin' : 'hut', x + roadW(z), z, r); for (let q = 0; q < 2; q++) item('fence', x * .66 + roadW(z), z - 1.8 + q * 3.7, PI / 2); }

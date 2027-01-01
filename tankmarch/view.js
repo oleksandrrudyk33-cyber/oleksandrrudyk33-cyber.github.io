@@ -43,7 +43,7 @@ function boom(x, y, z, R, c = FIRE, dirt = true) {
   if (dirt) for (let i = 0; i < Math.min(14, 3 + R * 2); i++) chunk(x, y + .3, z, DIRT, 4 + R * 1.2); flash(x, y + 1, z, R * 5, c, .16); lampAt(x, y + 2.5, z, Math.min(3.4, .8 + R * .45)); }
 let flashes = []; function flash(x, y, z, s, c, l) { flashes.push({ x, y, z, s, c, l, a: l }); }
 function dust(x, z, R, n = 14) { for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-.2, .2); soft.add({ x: x + Math.cos(a) * R * .5, y: H(x, z) + .4, z: z + Math.sin(a) * R * .5, vx: Math.cos(a) * R * 1.7, vy: rnd(.2, .8), vz: Math.sin(a) * R * 1.7, dr: 2.6, r: rnd(.7, 1.2), l: rnd(.6, 1.2), c: [.74, .64, .48], a: .42 }); } }
-const altOf = (x, y) => { for (const e of G.enemies) if (e.type === 'drone' && !e.dead && dist(e.x, e.y, x, y) < 16) return e._h || 4; return 1.1; };
+const altOf = (x, y) => { for (const e of G.enemies) if ((e.type === 'drone' || e.type === 'heli') && !e.dead && dist(e.x, e.y, x, y) < 16) return e._h || 4; return 1.1; };
 function fxNew(f) {
   const x = X(f.x), z = X(f.y); let y;
   if (f.t === 'exp') {
@@ -61,10 +61,10 @@ function scar(x, z, r, a = .55) { gradH(x, z, gr); scars.ring(x, H(x, z), z, rnd
 
 /* ---------- синхронізація сцени ---------- */
 let hero = null, heroSig = '', rigs = new Map(), foes = new Map(), lastG = null, lastObjs = null, lastDecal = new Set(), wrecks = [], fallen = [], clock = 0, broke = false, camI = false, prevInf = new Map();
-const bunk = new Map();
+const bunk = new Map(), helis = new Map();
 const wreckG = () => { const o = heroModel('t64', {}); const black = g => { const c = g.attributes.color.array; for (let i = 0; i < c.length; i += 3) { const l = (c[i] + c[i + 1] + c[i + 2]) / 3; c[i] = .1 + l * .16; c[i + 1] = .085 + l * .12; c[i + 2] = .075 + l * .09; } return g; }; black(o.hull); black(o.tur); black(o.gun); return o; };
 function resetView() {
-  for (const r of rigs.values()) r.drop(); rigs.clear(); for (const r of foes.values()) r.drop(); foes.clear(); for (const o of bunk.values()) scene.remove(o.g); bunk.clear(); for (const w of wrecks) scene.remove(w); wrecks = []; fallen = []; prevInf.clear(); flashes = [];
+  for (const r of rigs.values()) r.drop(); rigs.clear(); for (const r of foes.values()) r.drop(); foes.clear(); for (const o of bunk.values()) scene.remove(o.g); bunk.clear(); for (const o of helis.values()) scene.remove(o.g); helis.clear(); for (const w of wrecks) scene.remove(w); wrecks = []; fallen = []; prevInf.clear(); flashes = [];
   hard.clear(); soft.clear(); ruts.clear(); scars.clear(); lastDecal.clear(); buildWorld(G.loc); syncLine(); broke = false; camI = false; heroSig = '';
 }
 function syncHero(dt) {
@@ -82,13 +82,21 @@ let salT = 0; function salute(dt) { if ((salT -= dt) > 0) return; salT = rnd(.25
 const flag = (() => { const g = new T3.PlaneGeometry(1.15, .72, 10, 4), n = g.attributes.position.count, c = []; for (let i = 0; i < n; i++) { const q = g.attributes.position.getY(i) > -.01 ? [.16, .43, .82] : [1, .82, .2]; c.push(...q); } g.setAttribute('color', new T3.Float32BufferAttribute(c, 3)); g.translate(.58, 0, 0); const m = new T3.Mesh(g, wmat({ side: T3.DoubleSide, flatShading: false, emissive: 0x1a1a1a }, 'transformed.z+=sin(position.x*5.-uT*9.)*.13*position.x; transformed.y-=position.x*.06;', '', 'flag')); m.position.set(1, 3.65, 1.65); m.rotation.y = -1; m.castShadow = true; return m; })();
 const mBob = (e, sp) => Math.abs(Math.sin(clock * 9 + e.id)) * (sp > 4 ? .16 : .02);
 function syncFoes(dt) {
-  for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP]) p.count = 0;
+  for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP, truckP, depotP]) p.count = 0;
   const T = G.T, now = new Map(), live = new Set();
   for (const e of G.enemies) {
     if (e.dead) continue; const x = X(e.x), z = X(e.y); if (z < X(T.y) - 175) continue; const y = H(x, z);
     if (e.type === 'inf') { const sp = Math.hypot(e.vx, e.vy); now.set(e.id, { x, y: y + (e.hold ? -.1 : 0), z, a: phi(e.tur) }); put(infP, m4.compose(v1.set(x, y + mBob(e, sp) + (e.hold ? -.1 : 0), z), qt.setFromEuler(eu.set(sp > 4 ? -.14 : 0, phi(e.tur), Math.sin(clock * 9 + e.id) * (sp > 4 ? .08 : 0))), v2.setScalar(1.3))); }
     else if (e.type === 'atgm') { put(atgmP, m4.compose(v1.set(x, y, z), qt.setFromEuler(eu.set(0, phi(e.tur), 0)), v2.setScalar(1.35))); if (e.state === 1) { const p = .5 + .5 * Math.sin(clock * 22); seg(v3.set(x, y + 1.6, z), S2W(T.x, T.y, 1.7, v4), .05, [1 * (.5 + p * .5), .12, .08]); glow(x, y + 1.6, z, 2.2, [1, .15, .1], .7 + p * .3); } }
     else if (e.type === 'drone') { const d = dist(e.x, e.y, T.x, T.y) * K, h = e._h = damp(e._h === undefined ? 8 : e._h, d < 13 ? 2.2 : 6.5, 2.4, dt), bk = Math.sin(e.ph) * .3; put(droneP, m4.compose(v1.set(x, y + h, z), qt.setFromEuler(eu.set(-.42, phi(e.tur), bk, 'YXZ')), v2.setScalar(1.35))); eu.order = 'XYZ'; glow(x, y + h - .1, z, .9 + .5 * Math.sin(clock * 20 + e.id), [1, .2, .12]); }
+    else if (e.type === 'truck') { gradH(x, z, gr, 3); const p = Math.atan(gr[0] * Math.cos(e.hull) + gr[1] * Math.sin(e.hull)); put(truckP, m4.compose(v1.set(x, y + Math.sin(clock * 23 + e.id) * .03, z), qt.setFromEuler(eu.set(p, phi(e.hull), 0, 'YXZ')), v2.setScalar(1))); eu.order = 'XYZ'; }
+    else if (e.type === 'depot') { put(depotP, m4.compose(v1.set(x, y, z), qt.identity(), v2.setScalar(1))); if (!e._n) { e._n = 1; near(x, z, 6, it => { it.st = 9; it.gone = 0; it.s = .001; decKey = null; }); } }
+    else if (e.type === 'heli') {
+      live.add(e.id); let o = helis.get(e.id); if (!o) { const g = new T3.Group(); g.add(new T3.Mesh(heliG, M)); const r1 = new T3.Mesh(rotorG, M), r2 = new T3.Mesh(rotorG, M); r1.position.y = 2; r2.position.y = 2.5; r1.position.z = r2.position.z = .4; g.add(r1, r2); shadowOn(g); scene.add(g); o = { g, r1, r2, p: 0, r: 0 }; helis.set(e.id, o); }
+      const co = Math.cos(e.hull), si = Math.sin(e.hull), vf = (e.vx * co + e.vy * si) * K, vs = (-e.vx * si + e.vy * co) * K; o.p = damp(o.p, clamp(-vf * .012, -.34, .3), 2.5, dt); o.r = damp(o.r, clamp(-vs * .016, -.4, .4), 2.5, dt);
+      const h = e._h = damp(e._h === undefined ? 22 : e._h, 7.6 + Math.sin(clock * 1.3 + e.id) * .6, 1.2, dt); o.g.position.set(x, y + h, z); o.g.rotation.set(o.p, phi(e.hull), o.r, 'YXZ'); o.r1.rotation.y += dt * 31; o.r2.rotation.y -= dt * 31; o.x = e.vx * K; o.z = e.vy * K;
+      if (dt > 0 && Math.random() < dt * 14) { const a = rnd(0, TAU); soft.add({ x: x + Math.cos(a) * 3, y: y + .4, z: z + Math.sin(a) * 3, vx: Math.cos(a) * 7, vy: .4, vz: Math.sin(a) * 7, dr: 1.8, r: 1.3, l: 1, c: [.74, .66, .52], a: .24 }); } if (e.hp < e.mhp * .55 && Math.random() < dt * 9) soft.add({ x, y: y + h, z, vy: 1, r: 1.1, l: 1.8, c: [.2, .19, .19], a: .5 }); glow(x, y + h - .6, z, 1.2 + Math.sin(clock * 9) * .5, [1, .2, .12]);
+    }
     else if (e.type === 'hog') put(hogP, m4.compose(v1.set(x, y, z), qt.setFromEuler(eu.set(0, e.id, 0)), v2.setScalar(1.12)));
     else if (e.type === 'bunker' || e.type === 'cp') {
       live.add(e.id); let o = bunk.get(e.id); if (!o) { const g = new T3.Group(); g.add(new T3.Mesh(e.type === 'cp' ? cpG : bunkerBase, M)); const t = e.type === 'bunker' ? new T3.Mesh(bunkerTur, M) : null; if (t) g.add(t); shadowOn(g); g.position.set(x, y, z); g.rotation.y = e.type === 'cp' ? 0 : 0; scene.add(g); o = { g, t }; bunk.set(e.id, o); near(x, z, 5, it => { it.st = 9; it.gone = 0; it.s = .001; decKey = null; }); }
@@ -97,6 +105,11 @@ function syncFoes(dt) {
     else if (e.type === 'tank' || e.type === 'boss') { live.add(e.id); let r = foes.get(e.id); if (!r) { r = new Rig(e.type === 'boss' ? bossModel() : { hull: hullTank(VCOL.foe, 'round', { era: { f: 4, s: 3 } }), ...turTank(VCOL.foe, 'round', { era: { f: 4, s: 0 } }), run: RUN.t64 }, e.type === 'boss' ? 1.35 : 1); foes.set(e.id, r); } r.update(e.x, e.y, e.hull, e.tur, Math.hypot(e.vx, e.vy), dt, 0); }
   }
   for (const [id, r] of foes) if (!live.has(id)) { r.drop(); foes.delete(id); } for (const [id, o] of bunk) if (!live.has(id)) { scene.remove(o.g); bunk.delete(id); const p = o.g.position; for (let i = 0; i < 20; i++) chunk(p.x + rnd(-2, 2), p.y + 1.5, p.z + rnd(-2, 2), [.55, .53, .47], 9); item('rubble', p.x, p.z, rnd(0, 6), 1); decKey = null; }
+  for (const [id, o] of helis) if (!live.has(id)) { // збитий падає, крутиться й вибухає; той, що відлетів, просто зникає
+    const g = o.g, gy = H(g.position.x, g.position.z); if (o.f === undefined) { o.f = Math.hypot(g.position.x - X(T.x), g.position.z - X(T.y)) > 115 ? 9 : 0; o.v = 2; }
+    o.f += dt; o.v -= 15 * dt; g.position.x += o.x * dt; g.position.z += o.z * dt; g.position.y += o.v * dt; g.rotation.y += dt * 5.5; g.rotation.x = Math.max(-.7, g.rotation.x - dt * .5); o.r1.rotation.y += dt * 14; if (Math.random() < dt * 40) soft.add({ x: g.position.x, y: g.position.y, z: g.position.z, vy: 1, r: 1.6, l: 2.2, c: [.15, .14, .14], a: .65 }); glow(g.position.x, g.position.y, g.position.z, 5, [1, .5, .15]);
+    if (g.position.y < gy + .6 || o.f > 8) { if (o.f < 8) { boom(g.position.x, gy + .6, g.position.z, 5.5); scar(g.position.x, g.position.z, 4); G.shake = Math.max(G.shake, 7); SFX.boom(); } scene.remove(g); helis.delete(id); }
+  }
   // піхотинець, якого не стало, падає
   for (const [id, q] of prevInf) if (!now.has(id) && Math.abs(q.z - X(T.y)) < 110) fallen.push({ ...q, t: 0 }); prevInf = now; if (fallen.length > 24) fallen.shift();
   for (const q of fallen) { q.t += dt; const k = Math.min(1, q.t * 2.6); put(deadP, m4.compose(v1.set(q.x, q.y + .12 - sst(4, 6, q.t) * .6, q.z), qt.setFromEuler(eu.set(k * k * 1.5, q.a, 0, 'YXZ')), v2.setScalar(1.3))); eu.order = 'XYZ'; } fallen = fallen.filter(q => q.t < 6);
@@ -105,13 +118,13 @@ function syncFoes(dt) {
   for (const d of G.drones) { const x = X(d.x), z = X(d.y), tg = d.tgt, dd = tg ? dist(d.x, d.y, tg.x, tg.y) * K : 99, h = d._h = damp(d._h === undefined ? 2.5 : d._h, dd < 12 ? 1.6 : 7, 2.2, dt), y = H(x, z) + h; put(ownP, m4.compose(v1.set(x, y, z), qt.setFromEuler(eu.set(-.45, phi(d.ang), 0, 'YXZ')), v2.setScalar(1.3))); eu.order = 'XYZ'; glow(x, y, z, 1.6, [.35, .7, 1]); }
   // снаряди
   for (const p of G.proj) {
-    const x = X(p.x), z = X(p.y); if (p._l === undefined) { p._l = p.life; p._x = x; p._z = z; } const k = 1 - p.life / p._l, sp = Math.hypot(p.vx, p.vy) || 1, dx = p.vx / sp, dz = p.vy / sp; let y = H(x, z) + lerp(2.15, 1.5, Math.min(1, k * 2)); if (p.k === 'he') y += 4 * k * (1 - k) * p._l * 3.2;
+    const x = X(p.x), z = X(p.y); if (p._l === undefined) { p._l = p.life; p._x = x; p._z = z; } const k = 1 - p.life / p._l, sp = Math.hypot(p.vx, p.vy) || 1, dx = p.vx / sp, dz = p.vy / sp; let y = H(x, z) + lerp(2.15, 1.5, Math.min(1, k * 2)); if (p.k === 'he') y += 4 * k * (1 - k) * p._l * 3.2; if (p.air) y += 10 * Math.max(0, 1 - k * 1.9);
     if (p.k === 'bps' || p.k === 'ap' || p.k === 'he') { const c = p.own ? (p.k === 'he' ? [1, .66, .25] : [1, .9, .5]) : [1, .42, .22], L = p.k === 'he' ? 2 : 4.5; seg(v3.set(x, y, z), v4.set(x - dx * L, y, z - dz * L), .16, c, 0); glow(x, y, z, 1.7, c); }
     else { const w = Math.sin(clock * 14 + p.x * .01) * .12; y += w; put(shellP, m4.compose(v1.set(x, y, z), qt.setFromEuler(eu.set(0, Math.atan2(-dx, -dz), clock * 8)), v2.setScalar(p.k === 'rpg' ? 1.1 : 1.6))); if (!p.blind) glow(x - dx * .8, y, z - dz * .8, p.k === 'rpg' ? 1.8 : 2.8, p.own ? [.6, .8, 1] : [1, .5, .2]); const n = dt * (p.k === 'rpg' ? 26 : 42); for (let i = Math.floor(n + Math.random()); i > 0; i--) soft.add({ x: x - dx * rnd(.5, 3), y, z: z - dz * rnd(.5, 3), vy: .5, r: p.k === 'rpg' ? .5 : .75, l: rnd(.7, 1.3), c: [.86, .84, .8], a: .45 }); }
   }
   // те, що падає з неба
   for (const [L, c] of [[G.arty, [1, .35, .15]], [G.fires, [.55, .8, 1]]]) for (const a of L) { if (a.dead || a.t > .75) continue; const x = X(a.x), z = X(a.y), h = a.t * 105, s = L === G.fires ? .55 : -.5, y = H(x, z) + h; seg(v3.set(x, y, z), v4.set(x - s * 5, y + 11, z + 3), .18, c, 0); glow(x, y, z, 2.6, c); }
-  for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP]) p.instanceMatrix.needsUpdate = true;
+  for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP, truckP, depotP]) p.instanceMatrix.needsUpdate = true;
 }
 function syncAllies(dt) {
   const live = new Set(); for (const a of G.allies) { if (a.dead) continue; live.add(a.id); let r = rigs.get(a.id); if (!r) { r = new Rig(ALLY_MODEL[a.type]()); rigs.set(a.id, r); } const rc = r.cd !== undefined && a.cd > r.cd + 1 ? 1 : Math.max(0, (r.rc || 0) - dt * 4); r.cd = a.cd; r.rc = rc; r.update(a.x, a.y, a.hull, a.tur, a.v, dt, a.type === 'aa' || a.type === 'ifv' ? 0 : rc); if (a.hp < a.mhp * .5 && Math.random() < dt * 5) soft.add({ x: r.g.position.x, y: r.g.position.y + 2.4, z: r.g.position.z, vy: 2, r: 1, l: 1.7, c: [.25, .23, .22], a: .45 }); if (a.type === 'aa') r.t.children[0].rotation.y = 0; }
@@ -161,9 +174,9 @@ function marks() {
   hx.setTransform(hd, 0, 0, hd, 0, 0); hx.clearRect(0, 0, W, Hh); if (G.state !== 'play' && G.state !== 'over') return; const T = G.T, S = G.S; hx.lineJoin = 'round';
   let nb = null, nd = 1e9;
   for (const e of G.enemies) { if (e.dead) continue; const x = X(e.x), z = X(e.y);
-    if (e.type === 'bunker' || e.type === 'cp' || e.type === 'tank' || e.type === 'boss') { proj(x, H(x, z) + (e.type === 'cp' ? 5.2 : 4), z, p1); if (!p1.off) { const big = e.obj; if (e.hp < e.mhp || big) bar(p1.x, p1.y, 44, e.hp / e.mhp, '#ff9a3c'); } }
+    if (e.type === 'bunker' || e.type === 'cp' || e.type === 'tank' || e.type === 'boss' || e.type === 'heli' || e.type === 'depot') { proj(x, H(x, z) + (e.type === 'heli' ? (e._h || 8) + 4 : e.type === 'cp' ? 5.2 : 4), z, p1); if (!p1.off) { const big = e.obj || e.type === 'heli'; if (e.hp < e.mhp || big) bar(p1.x, p1.y, 44, e.hp / e.mhp, '#ff9a3c'); } }
     if (e.obj) { const d = dist(e.x, e.y, T.x, T.y); if (d < nd) { nd = d; nb = e; } proj(x, H(x, z) + (e.type === 'cp' ? 5.2 : e.type === 'atgm' ? 3.6 : 4), z, p1); if (!p1.off) { const y = p1.y - 13 + Math.sin(clock * 4) * 2; hx.beginPath(); hx.moveTo(p1.x, y - 8); hx.lineTo(p1.x + 7, y); hx.lineTo(p1.x, y + 8); hx.lineTo(p1.x - 7, y); hx.closePath(); hx.fillStyle = '#ffd23f'; hx.strokeStyle = 'rgba(12,14,9,.85)'; hx.lineWidth = 3; hx.stroke(); hx.fill(); } }
-    if (e.type === 'drone' || (e.type === 'atgm' && e.state === 1)) { proj(x, H(x, z) + 2, z, p1); if (p1.off) arrow(p1, e.type === 'drone' ? '#ff9a40' : '#ff3b2f', e.type === 'drone' ? .85 : 1.15); }
+    if (e.type === 'drone' || e.type === 'heli' || (e.type === 'atgm' && e.state === 1)) { proj(x, H(x, z) + 2, z, p1); if (p1.off) arrow(p1, e.type === 'drone' ? '#ff9a40' : '#ff3b2f', e.type === 'drone' ? .85 : 1.15); }
   }
   if (nb && !G.lineBroken) { const x = X(nb.x), z = X(nb.y); proj(x, H(x, z) + 2, z, p1); if (p1.off) arrow(p1, '#ffd23f'); }
   for (const a of G.allies) if (!a.dead && a.hp < a.mhp) { const x = X(a.x), z = X(a.y); proj(x, H(x, z) + 4.2, z, p1); if (!p1.off) bar(p1.x, p1.y, 36, a.hp / a.mhp, a.hp / a.mhp > .5 ? '#8fdc62' : a.hp / a.mhp > .25 ? '#ffb83d' : '#ff5a3a'); }
