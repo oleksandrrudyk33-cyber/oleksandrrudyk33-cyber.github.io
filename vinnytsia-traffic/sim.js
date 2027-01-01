@@ -6,8 +6,12 @@ const TYPES = { // len, швидкість, терпіння, очки, част
   car: { len: 6.4, v: 1, pat: 13, pts: 25 }, taxi: { len: 6.4, v: 1.12, pat: 11, pts: 30 },
   van: { len: 8.1, v: .92, pat: 14, pts: 35 }, bus: { len: 9, v: .9, pat: 14, pts: 45 },
   trolley: { len: 12.9, v: .82, pat: 17, pts: 70 }, tram: { len: 22, v: .8, pat: 19, pts: 150 },
-  amb: { len: 7.8, v: 1.3, pat: 99, pts: 400 }
+  amb: { len: 7.8, v: 1.3, pat: 99, pts: 400 }, fire: { len: 9.2, v: 1.2, pat: 99, pts: 400 },
+  wed: { len: 6.4, v: 1, pat: 16, pts: 60 }, plow: { len: 8.6, v: .55, pat: 99, pts: 200 }
 };
+const SOS = c => c.type === 'amb' || c.type === 'fire';
+/* покращення з депо: чотири рівні, нульовий без покращення */
+const UP = { tow: [22, 14, 9, 5], towT: [.9, .7, .55, .4], wave: [6.5, 7.5, 8.5, 10], pow: [1, 1.15, 1.3, 1.5], pat: [1, 1.1, 1.2, 1.32], cop: [0, 1, 2, 3] };
 /* фази: найпряміша пара вулиць їде разом, решта окремо */
 function phases(j, dir) {
   const A = j.arms, ax = {}, st = (a, b) => dir[a][0] * dir[b][0] + dir[a][1] * dir[b][1]; let best = null, bv = 9;
@@ -55,7 +59,8 @@ function network(city) {
   return { J, lanes, byKey, ports };
 }
 class Sim {
-  constructor(city, shift, seed) {
+  constructor(city, shift, seed, up) {
+    const u = up || {}; this.towAt = UP.tow[u.tow || 0]; this.towT = UP.towT[u.tow || 0]; this.wl = UP.wave[u.wave || 0]; this.pk = UP.pow[u.pow || 0]; this.pt = UP.pat[u.pat || 0] * (shift.pat || 1); this.cops = UP.cop[u.cop || 0]; this.cop = null; this.copD = 0; this.ducks = []; this.grip = 0; this.surge = null; this.lvl = 1; this.nextE = 9; this.weds = 0; this.ducksOk = 0; this.li = 0;
     Object.assign(this, network(city)); this.city = city; this.cfg = shift; this.wt = shift.ports || Object.fromEntries(this.ports.map(p => [p, 1])); this.R = rng(seed || 1); this.t = 0; this.cars = []; this.ev = []; this.nid = 1; this.jam = 0; this.score = 0; this.streak = 0; this.best = 0; this.idle = 0;
     this.power = 0; this.wave = 0; this.out = 0; this.clean = 0; this.passes = 0; this.over = 0; this.q = {}; this.acc = 0; this.angry = 0; this.saved = 0; this.towed = 0;
     for (const p of this.ports) this.q[p] = []; this.list = shift.events.map(e => ({ ...e })); this.warm = 0;
@@ -71,12 +76,19 @@ class Sim {
   spawn(type, r) {
     const T = TYPES[type], path = []; for (let i = 0; i < r.length - 1; i++) { path.push(this.byKey[r[i] + '>' + r[i + 1]]); if (i < r.length - 2) path.push(this.J[r[i + 1]].conn[r[i] + '>' + r[i + 2]]); }
     if (path.some(p => !p)) return null;
-    const c = { id: this.nid++, type, len: T.len, vf: T.v * (type === 'car' ? .93 + this.R() * .16 : 1), pat: T.pat, path, i: 0, s: 0, v: V0 * .7, wait: 0, slow: 0, col: this.R(), born: this.t, go: null, angry: 0 };
+    const c = { id: this.nid++, type, len: T.len, vf: T.v * (type === 'car' ? .93 + this.R() * .16 : 1), pat: T.pat, path, i: 0, s: 0, v: V0 * .7, wait: 0, slow: 0, col: this.R(), born: this.t, go: null, angry: 0 }; c.pat *= this.pt;
     this.q[r[0]].push(c); return c;
   }
   tap(id) { const j = this.J[id]; if (!j || this.over) return; j.phase ^= 1; j.clear = CLEAR; j.since = 0; j.burst = 0; this.ev.push({ k: 'switch', j }); }
   tow(c) { if (!c.broken || c.tow) return; c.tow = .001; this.ev.push({ k: 'tow', c }); }
-  useWave() { if (this.power < 1 || this.over || this.wave > 0) return false; this.power = 0; this.wave = 6.5; for (const c of this.cars) { c.wait = 0; c.angry = 0; } this.ev.push({ k: 'wave' }); return true; }
+  useWave() { if (this.power < 1 || this.over || this.wave > 0) return false; this.power = 0; this.wave = this.wl; for (const c of this.cars) { c.wait = 0; c.angry = 0; } this.ev.push({ k: 'wave' }); return true; }
+  /* регулювальник стає на найважче перехрестя й сам веде його 14 секунд */
+  useCop() {
+    if (this.cops < 1 || this.over || this.cop) return null; let b = null, v = -1; for (const k in this.J) { const q = this.load(this.J[k]), s = q[0] + q[1]; if (s > v) { v = s; b = this.J[k]; } }
+    this.cops--; this.cop = { j: b, t: 14 }; this.copD = 0; this.ev.push({ k: 'cop', j: b }); return b;
+  }
+  load(j) { const q = [0, 0]; for (const a of j.arms) { const L = this.byKey[a + '>' + j.id]; for (const c of L.cars) if (L.len - c.s < 34 || c.v < 2) q[j.axis[a]] += (SOS(c) ? 12 : c.type === 'tram' ? 3 : 1) + c.wait * .25; } return q; }
+  shoo(d) { if (!d.fast) { d.fast = true; this.ev.push({ k: 'quack', d }); } }
   green(j, a) { return this.wave > 0 || (j.clear <= 0 && j.axis[a] === j.phase); }
   add(p, c) { this.score += p; this.ev.push({ k: 'pts', p, c }); }
   grant(c, L, j) {
@@ -90,18 +102,27 @@ class Sim {
     if (this.over) return; this.t += dt; const cfg = this.cfg, k = this.t / cfg.dur; if (this.wave > 0) this.wave -= dt;
     for (const id in this.J) { const j = this.J[id]; if (j.clear > 0) j.clear -= dt; j.since += dt; }
     /* потік машин */
-    const rate = cfg.rate[0] + (cfg.rate[1] - cfg.rate[0]) * Math.min(1, k * 1.15) + cfg.rate[2] * Math.max(0, Math.sin(this.t * .42)); this.acc += dt * rate * (this.t < 3 ? 1.6 : 1);
-    while (this.acc > 1 && this.t < cfg.dur - 3) { this.acc--; if (this.cars.length > 120) continue; const P = this.wt, pick = x => { let s = 0; for (const a in P) if (a !== x) s += P[a]; s *= this.R(); for (const a in P) if (a !== x && (s -= P[a]) <= 0) return a; return this.ports[0]; }; const a = pick(), b = pick(a), r = this.route(a, b), u = this.R(); if (r) this.spawn(u < .1 ? 'taxi' : u < .2 ? 'van' : u < .27 ? 'bus' : 'car', r); }
+    if (this.cop) { const o = this.cop; o.t -= dt; this.copD -= dt; if (this.copD <= 0 && this.wave <= 0) { this.copD = .5; const q = this.load(o.j), p = o.j.phase; if (q[1 - p] > q[p] * 1.3 + .6 && o.j.since > 1.5) this.tap(o.j.id); } if (o.t <= 0) { this.cop = null; this.ev.push({ k: 'copout', j: o.j }); } }
+    if (this.grip > 0) this.grip -= dt;
+    for (const d of this.ducks) { d.t += dt * (d.fast ? 3 : 1); if (d.t >= d.dur) { for (const L of d.L) L.duck = null; d.gone = true; if (!d.fast) { this.ducksOk++; this.add(150 * this.mult, d); this.ev.push({ k: 'duckok', d }); } } } if (this.ducks.length) this.ducks = this.ducks.filter(d => !d.gone);
+    if (cfg.endless) { const q = Math.floor(this.t / 80) % 3; if (q !== this.li) { this.li = q; this.ev.push({ k: 'look', i: q }); } const l = 1 + Math.floor(this.t / 40); if (l > this.lvl) { this.lvl = l; this.ev.push({ k: 'lvl', n: l }); } if (this.t > this.nextE) { this.nextE = this.t + Math.max(6, 13 - this.lvl * .6) * (.7 + this.R() * .6); const P = ['tram', 'trolley', 'break', 'break', 'amb', 'fire', 'ducks', 'wed', 'surge', this.li === 2 ? 'plow' : 'tram']; this.list.push({ t: this.t, k: P[Math.floor(this.R() * P.length)], r: this.R() < .5 ? 1 : 0 }); } }
+    const rate = cfg.endless ? (cfg.rate[0] + (cfg.rate[1] - cfg.rate[0]) * Math.min(2.2, this.t / 170)) + cfg.rate[2] * Math.max(0, Math.sin(this.t * .42)) : cfg.rate[0] + (cfg.rate[1] - cfg.rate[0]) * Math.min(1, k * 1.15) + cfg.rate[2] * Math.max(0, Math.sin(this.t * .42));
+    if (this.surge) { const S = this.surge; S.t -= dt; S.a += dt * 1.5; while (S.a > 1) { S.a--; const o = this.ports.filter(x => x !== S.p), r = this.route(S.p, o[Math.floor(this.R() * o.length)]); if (r && this.cars.length < 110) this.spawn('car', r); } if (S.t <= 0) this.surge = null; } this.acc += dt * rate * (this.t < 3 ? 1.6 : 1);
+    while (this.acc > 1 && this.t < cfg.dur - 3) { this.acc--; if (this.cars.length > 120) continue; const P = this.wt, pick = x => { let s = 0; for (const a in P) if (a !== x) s += P[a]; s *= this.R(); for (const a in P) if (a !== x && (s -= P[a]) <= 0) return a; return this.ports[0]; }; const a = pick(), b = pick(a), r = this.route(a, b), u = this.R(); if (r) this.spawn(u < (cfg.taxi || .1) ? 'taxi' : cfg.taxi ? 'car' : u < .2 ? 'van' : u < .27 ? cfg.trol ? 'trolley' : 'bus' : 'car', r); }
     while (this.list.length && this.list[0].t <= this.t) { const e = this.list.shift(); if (e.k === 'tram' || e.k === 'trolley') { const L = e.k === 'tram' ? this.city.tram : this.city.trol, r = L && L.length ? L[(e.n || this.nid) % L.length].slice() : this.far(); if (r) this.spawn(L && L.length ? e.k : 'trolley', e.r ? r.reverse() : r); }
-      else if (e.k === 'amb') { const r = e.a ? this.route(e.a, e.b) : this.far(), c = r && this.spawn('amb', r); if (c) { this.q[r[0]].unshift(this.q[r[0]].pop()); c.left = e.s || Math.max(20, 7 + c.path.reduce((s, p) => s + p.len, 0) / 13); this.ev.push({ k: 'amb', c }); } }
+      else if (e.k === 'wed') { const r = this.far(); if (r) { const g = { left: 4, ok: true }; for (let i = 0; i < 4; i++) { const c = this.spawn('wed', r); if (c) { c.grp = g; c.lead = i === 0; } else g.left--; } this.ev.push({ k: 'wed' }); } }
+      else if (e.k === 'plow') { const r = this.far(); if (r) { this.spawn('plow', r); this.ev.push({ k: 'plow' }); } }
+      else if (e.k === 'surge') { const p = this.ports[Math.floor(this.R() * this.ports.length)], l = this.city.links.find(l => l.a === p || l.b === p); this.surge = { p, t: 7, a: 0 }; this.ev.push({ k: 'surge', n: l && l.n }); }
+      else if (e.k === 'ducks') { const Ls = this.lanes.filter(L => L.len > 44 && !L.duck && (this.J[L.a] || this.J[L.b])); let d = null; for (let i = 0; i < 6 && !d && Ls.length; i++) { const L = Ls[Math.floor(this.R() * Ls.length)], M = this.byKey[L.b + '>' + L.a], s = L.len * (.4 + this.R() * .2), z = M ? M.len * (1 - s / L.len) : 0, free = (Q, x) => Q.cars.every(c => c.s < x - 9 - c.v * .7 || c.s - c.len > x + 2); if (free(L, s) && (!M || free(M, z))) { d = { L: M ? [L, M] : [L], s, t: 0, dur: 9 }; L.duck = { s }; if (M) M.duck = { s: z }; this.ducks.push(d); this.ev.push({ k: 'ducks', d }); } } if (!d && !(e.n > 12)) { this.list.unshift({ ...e, n: (e.n || 0) + 1, t: this.t + .5 }); break; } }
+      else if (e.k === 'amb' || e.k === 'fire') { const r = e.a ? this.route(e.a, e.b) : this.far(), c = r && this.spawn(e.k, r); if (c) { this.q[r[0]].unshift(this.q[r[0]].pop()); c.left = e.s || Math.max(20, 7 + c.path.reduce((s, p) => s + p.len, 0) / 13); this.ev.push({ k: 'amb', c }); } }
       else if (e.k === 'break') { const cs = this.cars.filter(c => (c.type === 'car' || c.type === 'taxi') && !c.path[c.i].conn && c.v > 5 && c.i > 0 && c.s > 10 && c.path[c.i].len - c.s > 14); if (cs.length) { const c = cs[Math.floor(this.R() * cs.length)]; c.broken = 1; this.ev.push({ k: 'break', c }); } else this.list.unshift({ ...e, t: this.t + 1 }); } }
     let pend = 0;
     for (const p in this.q) { const q = this.q[p]; if (!q.length) continue; const c = q[0], L = c.path[0], z = L.cars[L.cars.length - 1]; if (!z || z.s - z.len > 1.5) { q.shift(); c.s = 0; if (z) c.v = Math.min(c.v, z.v + 2); L.cars.push(c); this.cars.push(c); } for (const c of q) { c.wait += dt; if (c.wait > 5) pend++; } }
     /* машини */
     let angry = 0; for (const L of this.lanes) { let h = 0; for (const c of L.cars) if (c.v < 2) h++; L.heat += (Math.min(1, h * 7 / L.len) - L.heat) * Math.min(1, dt * 2.5); }
     for (const c of this.cars) {
-      let P = c.path[c.i], v0 = V0 * c.vf * cfg.v * (this.wave > 0 ? 1.45 : 1), gap = 1e3, lv = 0; const rest = P.len - c.s;
-      if (c.broken) { c.v = Math.max(0, c.v - 26 * dt); c.bt = (c.bt || 0) + dt; if (c.bt > 22) this.tow(c); if (c.tow) { c.tow += dt; if (c.tow > .9) { this.leave(c); this.towed++; this.add(60 * this.mult, c); } } }
+      let P = c.path[c.i], v0 = V0 * c.vf * cfg.v * (this.wave > 0 ? 1.45 : this.grip > 0 ? 1.1 : 1), gap = 1e3, lv = 0; const rest = P.len - c.s;
+      if (c.broken) { c.v = Math.max(0, c.v - 26 * dt); c.bt = (c.bt || 0) + dt; if (c.bt > this.towAt) this.tow(c); if (c.tow) { c.tow += dt * .9 / this.towT; if (c.tow > .9) { this.leave(c); this.towed++; this.add((cfg.towX || 60) * this.mult, c); } } }
       if (P.conn) { // у перехресті
         const o = c.path[c.i + 1]; for (const r of P.j.res) if (r.c !== c && r.con.b === P.b && r.c.path[r.c.i] === P && r.c.s > c.s) { const g = r.c.s - r.c.len - c.s; if (g < gap) { gap = g; lv = r.c.v; } else if (r.con !== P) { const g2 = (P.len - c.s) - (r.con.len - r.c.s) - r.c.len; if (g2 > -2 && g2 < gap) { gap = g2; lv = r.c.v; } } }
         const z = o.cars[o.cars.length - 1]; if (z) { const g = rest + z.s - z.len; if (g < gap) { gap = g; lv = z.v; } }
@@ -113,14 +134,15 @@ class Sim {
           if (c.go !== j) { gap = rest + GAP * .4; lv = 0; } else { const con = c.path[c.i + 1], o = c.path[c.i + 2]; let q = null, qs = 1e3; for (const r of j.res) if (r.c !== c && r.con === con && r.c.path[r.c.i] === con) { const g = rest + r.c.s - r.c.len; if (g < qs) { qs = g; q = r.c; } } if (q) { gap = qs; lv = q.v; } const z = o.cars[o.cars.length - 1]; if (z) { const g = rest + con.len + z.s - z.len; if (g < gap) { gap = g; lv = z.v; } } }
         }
       }
+      const K = P.duck; if (K && c.s < K.s - 1.2) { const g = K.s - 2.2 - c.s; if (g < gap) { gap = Math.max(.1, g); lv = 0; } }
       if (!c.broken) {
         const dv = c.v - lv, ss = GAP + Math.max(0, c.v * .22 + c.v * dv / (2 * Math.sqrt(ACC * BRK))); let a = ACC * cfg.a * (1 - Math.pow(c.v / v0, 4) - Math.pow(ss / Math.max(.15, gap), 2)); a = Math.max(-40, a); c.v = Math.max(0, c.v + a * dt); if (gap < .25) c.v = 0; c.brk = a < -3 || c.v < .5;
       }
       c.s += c.v * dt;
       if (c.v < 1.2) { c.wait += dt; c.slow += dt; } else c.wait = Math.max(0, c.wait - dt * (c.v / V0) * 3.2);
-      if (c.type === 'amb') { c.left -= dt; if (c.left <= 0 && !c.late) { c.late = 1; this.jam += 12; this.streak = 0; this.ev.push({ k: 'late', c }); } }
-      else if (!c.broken) { const was = c.angry; c.angry = c.wait > c.pat ? 1 : c.angry && c.wait > c.pat * .6 ? 1 : 0; if (c.angry && !was) { this.streak = Math.max(0, this.streak - 12); this.ev.push({ k: 'angry', c }); } angry += c.angry; }
-      if (c.s >= P.len) this.next(c, P);
+      if (SOS(c)) { c.left -= dt; if (c.left <= 0 && !c.late) { c.late = 1; this.jam += 12; this.streak = 0; this.ev.push({ k: 'late', c }); } }
+      else if (!c.broken && c.type !== 'plow') { const was = c.angry; c.angry = c.wait > c.pat ? 1 : c.angry && c.wait > c.pat * .6 ? 1 : 0; if (c.angry && !was) { if (c.grp) c.grp.ok = false; this.streak = Math.max(0, this.streak - 12); this.ev.push({ k: 'angry', c }); } angry += c.angry; }
+      if (c.s >= P.len) this.next(c, P, cfg);
     }
     if (this.dead) { this.cars = this.cars.filter(c => !c.gone); this.dead = false; }
     for (const id in this.J) { const j = this.J[id]; if (j.res.length) j.res = j.res.filter(r => { if (r.c.gone) return false; const P = r.c.path[r.c.i]; return P !== r.con ? (P.conn ? false : P === r.c.path[r.c.path.indexOf(r.con) + 1] ? r.c.s < Math.min(r.c.len, 5) * .75 : true) : true; }); }
@@ -129,12 +151,12 @@ class Sim {
     if (this.jam >= 100) { this.jam = 100; this.over = -1; this.ev.push({ k: 'lose' }); }
     else if (this.t >= cfg.dur) { this.over = 1; const b = Math.round((100 - this.jam) * 10); this.score += b; this.calm = b; this.stars = this.score >= cfg.star[1] ? 3 : this.score >= cfg.star[0] ? 2 : 1; this.ev.push({ k: 'win' }); }
   }
-  next(c, P) {
+  next(c, P, cfg) {
     const s = c.s - P.len; if (P.conn) { const o = c.path[c.i + 1]; c.i++; c.s = s; o.cars.push(c); c.go = null; o.cars.sort((a, b) => b.s - a.s); return; }
     P.cars.splice(P.cars.indexOf(c), 1);
-    if (c.i === c.path.length - 1) { this.out++; const T = TYPES[c.type]; if (c.type === 'amb') { if (!c.late) { this.saved++; this.add(T.pts * this.mult, c); this.jam = Math.max(0, this.jam - 10); this.ev.push({ k: 'saved', c }); } } else this.add(T.pts * this.mult, c); this.leave(c); return; }
+    if (c.i === c.path.length - 1) { this.out++; const T = TYPES[c.type]; if (SOS(c)) { if (!c.late) { this.saved++; this.add(T.pts * this.mult, c); this.jam = Math.max(0, this.jam - 10); this.ev.push({ k: 'saved', c }); } } else this.add(T.pts * this.mult * (cfg.trol && c.type === 'trolley' || cfg.taxi && c.type === 'taxi' ? 2 : 1), c); if (c.type === 'plow') { this.grip = 20; this.ev.push({ k: 'plowok', c }); } if (c.grp && --c.grp.left === 0) { if (c.grp.ok) { this.weds++; this.add(800 * this.mult, c); } this.ev.push({ k: c.grp.ok ? 'wedok' : 'wedbad', c }); } this.leave(c); return; }
     c.i++; c.s = s; const j = this.J[P.b]; this.passes++; const ok = c.slow < .7 || this.wave > 0; c.slow = 0; j.burst++;
-    if (ok) { this.clean++; const m = this.mult; this.streak++; this.best = Math.max(this.best, this.streak); this.idle = 0; this.power = Math.min(1, this.power + (this.wave > 0 ? 0 : .017)); this.score += 10 * this.mult; if (this.mult > m) this.ev.push({ k: 'mult', m: this.mult, c }); this.ev.push({ k: 'clean', c, j }); } else { this.score += 5; this.streak = Math.max(0, this.streak - 2); this.power = Math.min(1, this.power + .007); this.ev.push({ k: 'pass', c, j }); }
+    if (ok) { this.clean++; const m = this.mult; this.streak++; this.best = Math.max(this.best, this.streak); this.idle = 0; this.power = Math.min(1, this.power + (this.wave > 0 || cfg.nowave ? 0 : .017 * this.pk)); this.score += (cfg.nowave ? 30 : 10) * this.mult; if (this.mult > m) this.ev.push({ k: 'mult', m: this.mult, c }); this.ev.push({ k: 'clean', c, j }); } else { this.score += 5; this.streak = Math.max(0, this.streak - 2); if (!cfg.nowave) this.power = Math.min(1, this.power + .007 * this.pk); this.ev.push({ k: 'pass', c, j }); }
     const B = { 6: 60, 10: 150, 15: 300, 20: 500 }[j.burst]; if (B && this.wave <= 0) { this.score += B; this.ev.push({ k: 'burst', n: j.burst, p: B, j }); }
   }
   leave(c) { c.gone = true; this.dead = true; for (const P of c.path) if (P.cars) { const i = P.cars.indexOf(c); if (i >= 0) P.cars.splice(i, 1); } }
@@ -144,24 +166,42 @@ function rng(a) { a >>>= 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.
 const E = (t, k, x) => Object.assign({ t, k }, x || {});
 const SHIFTS = [
   { id: 'ranok', n: 'Ранковий пік', d: 'Місто їде на роботу. Сонце, сухо, перші трамваї.', clock: [7, 9.5], dur: 95, rate: [.95, 1.7, .25], v: 1, a: 1, jam: 1, star: [16000, 26000],
-    ports: { W1: 1.2, W2: 1.2, S1: .8, S2: .9, S3: .9, N1: .4, E1: 1.3 }, events: [E(5, 'tram'), E(20, 'trolley'), E(32, 'tram', { r: 1 }), E(44, 'amb', { a: 'S3', b: 'W1', s: 27 }), E(58, 'tram'), E(66, 'break'), E(74, 'trolley', { r: 1 })] },
-  { id: 'doshch', n: 'Вечір під дощем', d: 'Усі додому одразу. Мокро, гальма довші, поломки частіші.', clock: [17, 20], dur: 105, rate: [1.5, 2.3, .4], v: .97, a: .9, jam: 1.1, star: [25000, 38000],
-    ports: { W1: 1, W2: 1, S1: 1.1, S2: 1, S3: 1, N1: .7, E1: 1.5 }, events: [E(4, 'tram', { r: 1 }), E(14, 'trolley'), E(24, 'break'), E(31, 'tram'), E(40, 'amb', { a: 'E1', b: 'S1', s: 27 }), E(52, 'trolley', { r: 1, n: 1 }), E(58, 'break'), E(64, 'tram', { r: 1 }), E(75, 'amb', { a: 'W2', b: 'S3', s: 27 }), E(84, 'break'), E(88, 'tram')] },
-  { id: 'snih', n: 'Різдвяна ніч', d: 'Сніг, гірлянди й найбільший затор року.', clock: [20, 24], dur: 115, rate: [1.45, 2.15, .4], v: .94, a: .82, jam: 1.15, star: [34000, 50000],
-    ports: { W1: 1.1, W2: 1.1, S1: 1.1, S2: 1.1, S3: 1.1, N1: .8, E1: 1.5 }, events: [E(3, 'tram'), E(12, 'break'), E(20, 'tram', { r: 1 }), E(27, 'trolley'), E(33, 'amb', { a: 'S1', b: 'E1', s: 28 }), E(45, 'break'), E(50, 'tram'), E(57, 'trolley', { r: 1 }), E(63, 'amb', { a: 'S3', b: 'W2', s: 28 }), E(72, 'break'), E(78, 'tram', { r: 1 }), E(88, 'amb', { a: 'E1', b: 'S2', s: 24 }), E(96, 'break'), E(100, 'tram')] }
+    ports: { W1: 1.2, W2: 1.2, S1: .8, S2: .9, S3: .9, N1: .4, E1: 1.3 }, events: [E(5, 'tram'), E(20, 'trolley'), E(32, 'tram', { r: 1 }), E(44, 'amb', { a: 'S3', b: 'W1', s: 27 }), E(52, 'ducks'), E(58, 'tram'), E(66, 'break'), E(74, 'trolley', { r: 1 })] },
+  { id: 'doshch', n: 'Вечір під дощем', d: 'Усі додому одразу. Мокро, гальма довші, поломки частіші.', clock: [17, 20], dur: 105, rate: [1.37, 2.06, .4], v: .97, a: .9, jam: 1.1, star: [25000, 38000],
+    ports: { W1: 1, W2: 1, S1: 1.1, S2: 1, S3: 1, N1: .7, E1: 1.5 }, events: [E(4, 'tram', { r: 1 }), E(14, 'trolley'), E(24, 'break'), E(31, 'tram'), E(40, 'amb', { a: 'E1', b: 'S1', s: 27 }), E(46, 'wed'), E(52, 'trolley', { r: 1, n: 1 }), E(58, 'break'), E(64, 'tram', { r: 1 }), E(75, 'amb', { a: 'W2', b: 'S3', s: 27 }), E(84, 'break'), E(88, 'tram')] },
+  { id: 'snih', n: 'Різдвяна ніч', d: 'Сніг, гірлянди й найбільший затор року.', clock: [20, 24], dur: 115, rate: [1.4, 2.03, .4], v: .94, a: .82, jam: 1.15, star: [34000, 50000],
+    ports: { W1: 1.1, W2: 1.1, S1: 1.1, S2: 1.1, S3: 1.1, N1: .8, E1: 1.5 }, events: [E(3, 'tram'), E(12, 'break'), E(20, 'tram', { r: 1 }), E(24, 'plow'), E(27, 'trolley'), E(33, 'amb', { a: 'S1', b: 'E1', s: 28 }), E(45, 'break'), E(50, 'tram'), E(57, 'trolley', { r: 1 }), E(63, 'amb', { a: 'S3', b: 'W2', s: 28 }), E(72, 'break'), E(78, 'tram', { r: 1 }), E(82, 'wed'), E(88, 'amb', { a: 'E1', b: 'S2', s: 24 }), E(96, 'break'), E(100, 'tram')] }
 ];
 /* складність району: множник потоку на кожну зміну й пороги зірок, підібрано пробними іграми (tools/tune.js) */
 const TUNE = {
-  kyivska: [[1.07,10000,21000],[0.83,20500,28000],[0.79,19500,28000]],
-  tiazhyliv: [[1.11,9500,14500],[1.02,37500,47000],[0.98,32500,45500]],
-  stare: [[1.04,11000,20000],[0.67,14500,26000],[0.74,17500,29000]],
-  zamostia: [[1.07,14500,21500],[0.76,21500,29500],[0.74,17000,23500]],
-  vyshenka: [[1.11,14500,20500],[1.1,41500,49000],[1.09,40500,57000]],
-  podillia: [[1.11,16000,23000],[0.86,20500,29500],[0.84,25000,33000]]
+  kyivska: [[1.07,10000,21000],[0.79,20500,28000],[0.79,19500,28000]],
+  tiazhyliv: [[1.11,9500,14500],[1.09,37500,47000],[0.95,32500,45500]],
+  stare: [[1.04,11000,20000],[0.72,14500,26000],[0.78,17500,29000]],
+  zamostia: [[1.07,14500,21500],[0.8,21500,31500],[0.78,18500,27500]],
+  vyshenka: [[1.11,14500,20500],[1.18,41500,54000],[1.12,40500,57000]],
+  podillia: [[1.11,16000,23000],[0.92,25000,36000],[0.86,24000,34000]]
 };
 function shiftOf(id, i) {
   const s = SHIFTS[i]; if (id === 'centr') return s; const t = (TUNE[id] || [])[i] || [1, s.star[0], s.star[1]];
   return Object.assign({}, s, { ports: null, rate: s.rate.map(v => v * t[0]), star: [t[1], t[2]], events: s.events.map(e => ({ t: e.t, k: e.k, r: e.r })) });
 }
-root.TJ = { shiftOf, TUNE, Sim, SHIFTS, TYPES, LANE, V0, at, curve, chaikin, offset, network, rng };
+/* нескінченна зміна: потік росте, події приходять самі */
+function endlessOf(id) { const s = shiftOf(id, 0); return Object.assign({}, s, { endless: true, dur: 1e9, events: [], rate: [s.rate[0] * .85, s.rate[1] * .95, s.rate[2]] }); }
+/* зміна дня: район, погода й особлива умова однакові для всіх цього дня */
+const MODS = [
+  { id: 'trol', n: 'Тролейбусний день', d: 'Замість автобусів їдуть тролейбуси й платять удвічі більше.', trol: 1 },
+  { id: 'nowave', n: 'Без зеленої хвилі', d: 'Хвиля не заряджається, зате кожен чистий проїзд дає втричі більше.', nowave: 1 },
+  { id: 'break', n: 'День поломок', d: 'Машини глухнуть одна за одною. За кожну евакуйовану потрійні очки.', towX: 180, add: ['break', 8] },
+  { id: 'sos', n: 'Усі служби на виклику', d: 'Швидкі й пожежні їдуть одна за одною.', add: ['sos', 15] },
+  { id: 'fast', n: 'Швидке місто', d: 'Машини їдуть на чверть швидше, але водії нетерплячі.', fast: 1.25, pat: .8 },
+  { id: 'ducks', n: 'Качиний день', d: 'Качки раз у раз переходять дорогу. Дайте їм пройти.', add: ['ducks', 9] },
+  { id: 'taxi', n: 'Місто таксі', d: 'Половина машин це таксі. Вони поспішають і платять удвічі більше.', taxi: .5 },
+  { id: 'wed', n: 'Весільний сезон', d: 'Кортежі йдуть один за одним. Не дайте нікому розсердитися.', add: ['wed', 17] }
+];
+function dailyOf(key, ids) {
+  let h = 7; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const R = rng(h), id = ids[Math.floor(R() * ids.length)], i = Math.floor(R() * 3), m = MODS[Math.floor(R() * MODS.length)], s = shiftOf(id, i);
+  const ev = s.events.slice(); if (m.add) for (let t = 6, n = 0; t < s.dur - 12; t += m.add[1], n++) ev.push({ t, k: m.add[0] === 'sos' ? n % 2 ? 'fire' : 'amb' : m.add[0] }); ev.sort((a, b) => a.t - b.t);
+  return { id, i, m, seed: h & 0xffff, cfg: Object.assign({}, s, { events: ev, rate: s.rate.map(v => v * (m.nowave ? .7 : m.id === 'wed' || m.taxi ? .84 : .94)), v: s.v * (m.fast || 1), pat: m.pat || 1, trol: m.trol, nowave: m.nowave, towX: m.towX, taxi: m.taxi, daily: key }) };
+}
+root.TJ = { endlessOf, dailyOf, MODS, UP, shiftOf, TUNE, Sim, SHIFTS, TYPES, LANE, V0, at, curve, chaikin, offset, network, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
