@@ -1302,6 +1302,7 @@ function route(){
   const urgent=targets().find(e=>e.breach&&e.wind>0);
   return [urgent||find()||watchGate,'Печатки '+training.seals+'/3 · Тіні '+targets().length]
  }
+ if(training?.bells)return [training.bells[training.hits],'Пройди коло · '+training.hits+'/3'];
  if(training?.course)return [crates[Math.min(3,training.hits)],'Стрибни в коло · '+training.hits+'/4'];
  if(training?.windTrial)return [enemies[0],rangeCue(enemies[0])+' · '+training.hits+'/5'];
  if(training)return [targets()[0]||enemies[0],lessonCue()+' · '+training.hits+'/'+lessons[training.j][3]];
@@ -1644,6 +1645,7 @@ function journal(){
  if(!room&&!p.below)entries.push([(p.watchWon?'✓ ':'')+'Варта брами · 3 хвилі',watchCard]);
  if(!room&&!p.below&&p.stormWon&&p.duelWon)entries.push([(p.thunderWon?'✓ ':'')+'Громовий лицар',thunderCard]);
  if(!room&&!p.below&&p.watchWon)entries.push([(p.stormWon?'✓ ':'')+'Грозова варта',stormCard]);
+ if(!room&&!p.below&&p.vault.prize)entries.push([(p.bellBest!=null?'✓ ':'')+'Хід маятників',bellTrialCard]);
  if(!room&&!p.below)entries.push(['Двір двобоїв · '+p.lessons.length+'/'+lessons.length,trainingBook]);
  if(canRelay(p)&&!room&&!p.below&&!memoryTrip)entries.push([(p.relayWon?'✓ ':'')+'Три випробування Гордія',relayCard]);
  if(p.vault.prize&&!room&&!p.below)entries.push([(p.mirrorWon?'✓ ':'')+'Скляний князь · зала дзеркал',mirrorCard]);
@@ -1822,7 +1824,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=144;
+const gameVersion=145;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -1952,6 +1954,7 @@ function validState(raw){
   if(a.mirrorWon!=null&&(typeof a.mirrorWon!=='boolean'||a.mirrorWon&&!a.vault.prize))return null;
   if(a.orbit!=null&&(!Array.isArray(a.orbit)||a.orbit.length!==3||a.orbit.some(n=>![0,1,2].includes(n))))return null;
   if(a.jumpBest!=null&&(!Number.isSafeInteger(a.jumpBest)||a.jumpBest<4))return null;
+  if(a.bellBest!=null&&(!Number.isSafeInteger(a.bellBest)||a.bellBest<0||!a.vault?.prize))return null;
   if(a.windBest!=null&&(![5,6,7,8].includes(a.windBest)||!a.lessons?.includes(8)))return null;
   if(a.ironBow!=null&&(typeof a.ironBow!=='boolean'||a.ironBow&&(!a.items.includes('crossbow')||a.seals.length<2)))return null;
   if(a.thunderWon!=null&&(typeof a.thunderWon!=='boolean'||a.thunderWon&&(!a.stormWon||!a.duelWon)))return null;
@@ -2006,7 +2009,7 @@ function unpack(text){
   if(!['story','post','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='post relayWon jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='bellBest post relayWon jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -2268,6 +2271,60 @@ const lessons=[
 function jumpCard(){
  modal('Стежка над двором','Лука розставив чотири ящики. Стрибай на них за порядком золотих кілець. У польоті маленьке коло показує місце приземлення. Коли в ньому з’являється бірюзова крапка, тримай той самий напрямок.<br><br>Без таймера. Падіння не скидає пройдені точки. Мета · чотири стрибки.'+(p.jumpBest?'<br>Рекорд · '+p.jumpBest:'<br>Перше проходження · 20 монет.'),[['Почати стрибки',startJumps],['До гри',resume]])
 }
+function bellTrialCard(){
+ const prize=p.bellBest==null?'24 монети за перший прохід і ще 12 за чистий.':p.bellBest?'Залишилось 12 монет за прохід без ударів.':'Обидві нагороди здобуто.';
+ modal('Хід маятників','Під склепінням висять три дзвони. Пройди крізь золоті кола по черзі, коли дзвін відхилиться вбік. Удар повертає на початок поточної ділянки. Час не обмежено.<br><br>'+prize,[['Увійти під склепіння',startBells],['До гри',resume]])
+}
+function startBells(){
+ if(training||memoryTrip||room||p.below||!p.vault.prize)return;
+ if(!save())return menuAfterError();
+ const bells=[1,-3,-7].map((z,n)=>({
+  z,x:0,n,angle:[.65,-.75,.86][n],omega:0,length:[4.85,4.3,3.85][n],links:[],bob:{x:0,y:1,z},coin:{x:0,z,hidden:false}
+ }));
+ training={origin:p,yaw:angle,j:0,hits:0,misses:0,bells};
+ p=JSON.parse(JSON.stringify(p));
+ Object.assign(p,{i:1,talk:true,track:'story',below:true,trail:3,restFox:true,weapon:''});
+ p.vault={lit:[0,1],dead:[0,1,2],prize:false};
+ enter();p.x=0;p.z=4.1;look=.04;resume();paint();tell('Пройди перше коло')
+}
+function syncBell(b){
+ const x=b.length*sin(b.angle),drop=b.length*cos(b.angle)-(b.lift||0);
+ b.bob.x=x;b.bob.y=1.05+b.length-drop;
+ b.links.forEach((link,i)=>{
+  const t=(i+1)/(b.links.length+1);
+  link.x=x*t;link.y=1.05+b.length-drop*t
+ })
+}
+function stepBells(t,dt){
+ for(const b of t.bells){
+  if(b.n<t.hits)b.lift=Math.min(2.15,(b.lift||0)+dt*5);
+  const k=9.81/b.length;
+  b.omega-=.5*dt*k*sin(b.angle);
+  b.angle+=dt*b.omega;
+  b.omega-=.5*dt*k*sin(b.angle);syncBell(b)
+ }
+ const b=t.bells[t.hits];
+ const dy=b.bob.y-clamp(b.bob.y,altitude+.28,altitude+1.56);
+ if(Math.hypot(p.x-b.bob.x,p.z-b.z,dy)<.88){
+  t.misses++;halt();p.x=0;p.z=b.z+2.34;p.rot=angle=0;
+  tell('Дзвін зачепив тебе · дочекайся розмаху');return
+ }
+ if(dist(p,b)<.65&&!airborne){
+  b.coin.hidden=true;t.hits++;scatter(b,'#f9d474',14);
+  if(t.hits===3)return finishBells(true);
+  tell('Коло пройдено · '+t.hits+'/3')
+ }
+}
+function finishBells(won=false){
+ if(!training?.bells)return;
+ const {origin,yaw,misses}=training;
+ training=null;p=origin;
+ const reward=won?((p.bellBest==null?24:0)+(misses===0&&p.bellBest!==0?12:0)):0;
+ if(won){p.coins+=reward;p.bellBest=Math.min(p.bellBest??misses,misses)}
+ const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
+ if(!save())return menuAfterError();
+ modal(won?'Третій дзвін':'Повернення до двору',won?'Ударів · '+misses+'　Найкраще · '+p.bellBest+(reward?'<br>Нагорода · '+reward+' монет.':''):'Спробу завершено.',[['До гри',resume],['Повторити',startBells]])
+}
 function startJumps(){
  if(training||room||p.below||memoryTrip)return;
  if(!save())return menuAfterError();
@@ -2416,6 +2473,7 @@ function trainingMenu(){
  if(training?.siege){if(!paused)watchMenu();return}
  if(!training)return;
  const {j}=training;
+ if(training.bells)return modal('Хід маятників','Пройдено · '+training.hits+'/3　Ударів · '+training.misses,[['Продовжити',resume],['Вийти з випробування',()=>finishBells()]]);
  if(training.course)return modal('Стежка над двором','Пройдено · '+training.hits+'/4　Стрибків · '+training.jumps,[['Продовжити',resume],['Завершити спробу',()=>endJumps()]]);
  if(training.windTrial)return modal('Поперечний вітер','Влучань · '+training.hits+'/5 · залишилось болтів · '+(8-training.shots),[['Продовжити',resume],['Завершити спробу',()=>leaveLesson()]]);
  modal(lessons[j][0],lessons[j][2],[['Продовжити',resume],['Почати вправу заново',()=>{angle=training.yaw;p=training.origin;training=null;beginLesson(j)}],['Вийти з тренування',()=>leaveLesson()]])
@@ -3629,7 +3687,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   }
   for(let j=start;j<list.length;j++)list[j][13]=true
  }
- if(training){
+ if(training&&!training.bells){
   for(let z=-10;z<=5;z++)for(let side of [-1,1]){
    cyl('533121',side*5.52,.62,z,[.092,.083,1.24]);
    for(let y of [.36,.92])box('995f37',side*5.52,y,z,[.069,.136,1.01])
@@ -3771,7 +3829,23 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   }
  }
  if(p.below){
-  list.length=beforeTown;gate={x:0,z:-15.4,name:'Скриня вітру'};
+  list.length=beforeTown;
+  if(training?.bells)for(const b of training.bells){
+   const y=1.05+b.length;
+   box('885f38',0,y+.14,b.z,[11.94,.26,.23]);
+   for(const side of [-1,1])box('a3814c',side*4.7,(y+6.87)*.5,b.z,[.14,6.87-y,.21]);
+   for(let i=0;i<13;i++){
+    const link={x:0,y:0,z:b.z};b.links.push(link);
+    oval(i%2?'9b835c':'695743',0,0,0,.145,.145,.145,link)
+   }
+   cyl('9c6736',0,.05,0,[.56,.31,.72],b.bob);
+   cyl('e2aa5b',0,-.33,0,[.62,.58,.14],b.bob);
+   oval('c78d43',0,.39,0,.62,.39,.62,b.bob);
+   oval('ffdf7e',0,-.49,0,.23,.25,.23,b.bob);
+   cyl('ffc475',0,.1,0,[.47,.47,.044],b.coin);
+   syncBell(b)
+  }
+  gate={x:0,z:-15.4,name:'Скриня вітру'};
   box('713b21',0,.55,-15.4,[1.9,.98,1.12]);box('b48443',0,1.06,-15.4,[1.98,.14,1.2]);
   for(let x of [-.72,.72])box('d9ae56',x,.62,-15.4,[.13,1.1,1.2]);
   box('70dbe6',0,.85,-14.81,[.28,.28,.09]);
@@ -5220,7 +5294,7 @@ function stepQuarrel(b,dt){
   if(enemy){hurt(enemy,b.power+(b.iron?12:0),0);if(training?.range){scoreLesson(8,enemy);training.rail=0;enemy.x=0;enemy.z=training.hits<3?-5:-7}b.t=0;return}
  }
 }
-function combat(k,direction){if(room||training?.course)return;
+function combat(k,direction){if(room||training?.course||training?.bells)return;
  if(paused)return;
  if(!p.talk&&['hit','cast'].includes(k)){
   if(near===npc)return quickGuide();
@@ -5549,6 +5623,7 @@ function move(dt){
  }
  bolts=bolts.filter(b=>b.t>0);
  if(training?.windTrial&&training.shots>=8&&!training.finished&&!bolts.some(b=>b.quarrel))return leaveLesson(false);
+ if(training?.bells){near=null;stepBells(training,dt);return}
  if(training){near=null;stepStorm(training,dt);watchProgress();return}
  if(memoryTrip){
   const options=!p.talk?[npc]:memoryTrip.field==='rescued'?sites.filter(a=>!a.hidden):memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
@@ -5951,6 +6026,13 @@ function paint(){
   if(dist(p,stairs)>1.9)label(stairs,stairs.name,1.04,'#9cefff');
   if(cos(angle)*(p.z-stairs.z)+sin(angle)*(p.x-stairs.x)>-1.25)ring(stairs,.93,'#6accdd',0,Math.PI*2,.24)
  }
+ if(training?.bells){
+  for(const b of training.bells){
+   ring(b,.68,b.n===training.hits?'#ffcd60':b.n<training.hits?'#64f6e0':'#b8bfc7');
+   if(b.n>=training.hits)ring(b.bob,.58,'#471e2590');
+   if(b.n===training.hits)label(b,Math.abs(b.bob.x)>1.35&&(b.omega*b.bob.x>=0||Math.abs(b.angle)>.62)?'Проходь':'Зачекай',2.55)
+  }
+ }
  if(training?.course){
   for(const a of crates){
    const active=a.n===training.hits,color=active?'#ffd468':a.n<training.hits?'#78fff0':'#b8c6dc';
@@ -6273,7 +6355,7 @@ function paint(){
  if(lock&&!lock.hidden)ring(lock,.69,heroCover(lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
- $("ui").classList.toggle("course",!!training?.course);$("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
+ $("ui").classList.toggle("course",!!(training?.course||training?.bells));$("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
  let [goal,pinned]=route();
  drawRadar(w,h,viewYaw,goal);
  drawTags();
@@ -6290,7 +6372,7 @@ function paint(){
   }
  }
  const gamepad=controller.id!==null;
- const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(training?.thunder?'Громовий лицар':training?.mirror?'Князь':training?.duel?'Двобій':training?.storm?'Гроза':training?.siege?'Брама':training?.course?'Стежка':training?'Двір двобоїв':memoryTrip?'Спогад':p.below?'Дві чаші':room?(room==='stars'?'Обсерваторія':room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+(training?.relay?(training.relay.stage+1)+'/3':training?.duel?(training.mirror?(training.glass?'I':'II'):enemies[1].enraged?'II':'I'):training?.siege?'Хвиля '+(training.wave+1)+'/3':training?.course?'Стрибків '+training.jumps:training?'Вправа '+(training.j+1):memoryTrip?.field==='lights'?wispCount()+'/5':memoryTrip?p[memoryTrip.field]+'/3':p.sy+'/7')+'<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
+ const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(training?.thunder?'Громовий лицар':training?.mirror?'Князь':training?.duel?'Двобій':training?.storm?'Гроза':training?.siege?'Брама':training?.bells?'Маятники':training?.course?'Стежка':training?'Двір двобоїв':memoryTrip?'Спогад':p.below?'Дві чаші':room?(room==='stars'?'Обсерваторія':room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+(training?.relay?(training.relay.stage+1)+'/3':training?.duel?(training.mirror?(training.glass?'I':'II'):enemies[1].enraged?'II':'I'):training?.siege?'Хвиля '+(training.wave+1)+'/3':training?.bells?'Ударів '+training.misses:training?.course?'Стрибків '+training.jumps:training?'Вправа '+(training.j+1):memoryTrip?.field==='lights'?wispCount()+'/5':memoryTrip?p[memoryTrip.field]+'/3':p.sy+'/7')+'<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
  if(goalHtml!==previousGoal){$('goal').innerHTML=goalHtml;previousGoal=goalHtml}
  const remaining=pointsLeft(p.talents);
  $('top').classList.toggle('points',remaining>0);
