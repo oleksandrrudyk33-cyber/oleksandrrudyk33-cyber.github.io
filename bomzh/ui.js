@@ -52,7 +52,7 @@ function tickTop(){
   shownCash+=(S.cash-shownCash)*.35;if(Math.abs(S.cash-shownCash)<Math.max(1,S.cash*.002))shownCash=S.cash;
   if(topKey!==tier(S)+':'+!!S.owned.partner)drawTop();
   if(document.body.dataset.screen==='game'){const g=$('#gcash');const t=uah(shownCash);if(g._t!==t){g._t=t;g.innerHTML=ico(SPR.t0)+t;}return;}
-  $('#cash').textContent=uah(shownCash);const b=incomeBase(S),i=$('#inc');i.textContent=b?'+'+fmt(income(S))+'/с':'';i.className=S.weakFor>0?'bad':'';
+  $('#cash').textContent=uah(shownCash);const b=incomeBase(S),i=$('#inc');i.textContent=b?'+'+fmt(income(S))+'/с':'';i.className=S.weakFor>0?'bad':'';$('.cash').classList.toggle('long',$('#cash').textContent.length+i.textContent.length>18);
   for(const k of['str','know','net'])$('#r-'+k).textContent=fmt(S[k]);
 }
 
@@ -107,10 +107,10 @@ async function hop(from,to){
   if(a.ch===b.ch){me.style.left=b.x+'%';me.style.top=b.y+'px';[0,170,340,510].forEach((t,i)=>setTimeout(()=>Snd.sfx('step',i),t));scrollMap(to,true);await sleep(760);}
   mapKey='';drawMap();if(a.ch!==b.ch){scrollMap(from);await sleep(60);scrollMap(to,true);await sleep(700);await ask({top:`<div class="eart" style="height:150px;overflow:hidden">${scenery(b.ch)}</div>`,title:CHAPTERS[b.ch-1].n,body:'Новий розділ: '+CHAPTERS[b.ch-1].sub.toLowerCase()+'. '+NEWS[b.ch-1],buttons:[{label:'Уперед!'}]});}
 }
-const NEWS=['','Відкрились нові покупки, а на полі чекають міцні ящики й товстий лід.','Картаті сумки треба спустити донизу, а ланцюги збити матчем.','Борги на полі ростуть щоходу, якщо їх не чіпати.','З’явились сейфи: щоб відкрити, треба три удари.','Тут усе й одразу. Зате й гроші серйозні.','Останній розділ. Попереду аудитор, острів і мільярд.'];
+const NEWS=['','Відкрились нові покупки, а на полі чекають міцні ящики й товстий лід.','Картаті сумки треба спустити донизу, а ланцюги збити матчем.','Борги на полі ростуть щоходу, якщо їх не чіпати.','З’явились сейфи: щоб відкрити, треба три удари.','Тут усе й одразу. Зате й гроші серйозні.','Попереду аудитор, острів і мільярд.','Кольорові контейнери відкриває лише фішка такого самого кольору поруч. Або добрий вибух.','Стрічка щоходу зсуває фішки на клітинку. Інколи це навіть на користь.','Місцеві коти стрибають щоходу. Лови їх матчем поруч.'];
 
 /* ---------- перед рівнем ---------- */
-const goalChips=c=>c.goals.map(g=>{const n=g.need||c.map.join('').split('').filter(x=>({box:'bBS',ice:'iIj',chain:'cj',debt:'d'}[g.k]||'').includes(x)).length;return chip(GICO[g.k],n);}).join('');
+const goalChips=c=>c.goals.map(g=>{const n=g.need||c.map.join('').split('').filter(x=>({box:'bBS',ice:'iIj',chain:'cj',debt:'d',cont:'01234',cat:'kK'}[g.k]||'').includes(x)).length;return chip(GICO[g.k],n);}).join('');
 async function openLevel(L,again){
   if(L>S.level)return toast('Спочатку пройди рівень '+S.level);
   const need=isBoss(L)?bossNeeds(S,L):0;
@@ -135,7 +135,8 @@ function raidOffer(){
 const TUT={ // перше знайомство: показуємо рукою, а не текстом
  1:{t:'Склади три однакові в ряд'},2:{sp:['h','v'],t:'Чотири в ряд роблять ракету',then:'Торкнись ракети!'},3:{t:'Збирай поруч, і коробки зламаються'},
  4:{sp:['bird'],t:'Квадрат 2×2 кличе голуба',then:'Торкнись голуба!'},5:{t:'Збирай фішки просто на льоду'},6:{sp:['bomb'],t:'Кут або літера Т роблять петарду',then:'Торкнись петарди!'},
- 7:{boost:'hammer',t:'Молоток розбиває все. Спробуй!'},8:{pair:1,t:'Поєднай дві спецфішки!'},9:{boost:'rocket',t:'Запусти ракету навхрест'},12:{sp:['disco'],t:'П’ять у ряд дають диско',then:'Поміняй кулю з фішкою'}};
+ 7:{boost:'hammer',t:'Молоток розбиває все. Спробуй!'},8:{pair:1,t:'Поєднай дві спецфішки!'},9:{boost:'rocket',t:'Запусти ракету навхрест'},12:{sp:['disco'],t:'П’ять у ряд дають диско',then:'Поміняй кулю з фішкою'},
+ 71:{t:'Контейнер відкриє шаурма чи монета поруч, як на значку'},81:{t:'Після ходу стрічка їде на одну клітинку'},91:{t:'Кіт стрибає щоходу. Лови матчем поруч!'},95:{t:'Кіт у шоломі: спершу розбий шолом'}};
 function buildBoard(cfg,L){
   const t=!G.raid&&!G.day&&!S.tut['l'+L]&&L===S.level?TUT[L]:null;G.tut=null;
   let B=new Board(cfg,G.day?rngFrom(S.daily.lv.seed):null);if(!t)return B;
@@ -196,7 +197,7 @@ View.hooks={
   boss(d,big){bossHit(d,big);},bossEl:()=>$('#bossfig'),powerEl:()=>$('#help')||$('#tools'),
   cheer(n){mood('happy');if(n>=3)say(['Та ну!','Ого, пішло!','Не зупиняйся!'][rnd(3)]);View.buzz(20);},
   shuffle(){bubble('Перемішуємо!',1100);},debt(){if(!S.tut.debt){S.tut.debt=1;bubble('Борги ростуть! Збирай поруч, щоб порвати');}},
-  async attack(e){const f=$('#bossfig');if(!f)return;f.classList.remove('atk');void f.offsetWidth;f.classList.add('atk');Snd.sfx('boss');bubble({box:'Бос ставить коробки!',chain:'Арешт! Збий ланцюги матчем',lure:'Переманює твої монети!',throw:'Кидок! Усе перемішалось',debt:'Нові борги!',safe:'Сховався за сейф і лікується',audit:'Колір під забороною!'}[e.atk],1500);G.B.boss&&hud();if(e.heal){G.hp+=e.heal;hud();}await View.wait(330);},
+  async attack(e){const f=$('#bossfig');if(!f)return;f.classList.remove('atk');void f.offsetWidth;f.classList.add('atk');Snd.sfx('boss');bubble({box:'Бос ставить коробки!',chain:'Арешт! Збий ланцюги матчем',lure:'Переманює твої монети!',throw:'Кидок! Усе перемішалось',debt:'Нові борги!',safe:'Сховався за сейф і лікується',audit:'Колір під забороною!',cont:'Нові контейнери!',press:'Штампує ящики!',cats:'Кличе підмогу й лікується'}[e.atk],1500);G.B.boss&&hud();if(e.heal){G.hp+=e.heal;hud();}await View.wait(330);},
   async power(e){const el=$('#help');G.ch=0;charge();el&&el.classList.remove('full');if(el)View.burstAt(el,'#ffc21a',20);Snd.sfx(e.kind==='dog'?'bark':'born');View.big({dog:'ГАВ!',baba:'Ану геть!',wife:'Ти зможеш!',vasya:'Свіжий товар!',tolik:'Є питання?',hacker:'Зламав!'}[e.kind],'#fff');if(e.moves)hud();await View.wait(420);},
   finale(n){$('#moves').textContent=Math.max(0,G.left-n-1);},slow(){}
 };
@@ -236,7 +237,7 @@ async function win(){
   const cnt={};r.gift.forEach(b=>cnt[b]=(cnt[b]||0)+1);for(const b in cnt)chips+=chip(BOOST_ICO[b],'+'+cnt[b]);
   await ask({top:`<div class="stars">${[1,2,3].map(i=>`<span class="ico ${i<=r.st?'on':''}">${i<=r.st?SPR.star:SPR.staroff}</span>`).join('')}</div>`,title:boss?'Боса переможено!':'Рівень '+L+' пройдено!',chips,buttons:[{label:'Далі',cls:'pink'}]});
   await toMap();if(!r.first)return;
-  if(L===LAST)await finale();
+  if(L===BILL)await finale();if(L===LAST)await finale2();
   if(S.wins%4===0&&L>3&&!boss)await event();
   if(S.level<=LAST)await hop(L,S.level);else{mapKey='';drawMap();}
   drawNav();if(await newQuests())return;
@@ -297,7 +298,7 @@ $('#tools').addEventListener('click',e=>{
 });
 function spend(id){S.boost[id]--;S.stat.boostUsed++;G.boosted=true;save();}
 function bestCell(id){let b=0,bv=-1;for(let i=0;i<W*H;i++){if(G.B.hole[i])continue;const v=id==='hammer'?G.B.worth(i):G.B.areaWorth('h',i)+G.B.areaWorth('v',i);if(v>bv){bv=v;b=i;}}return b;}
-async function useAt(i){const id=View.armed,B=G.B;if(id==='hammer'&&!B.box[i]&&!B.debt[i]&&!B.chain[i]&&!(B.t[i]&&B.t[i].t!==BAG))return Snd.sfx('bad');
+async function useAt(i){const id=View.armed,B=G.B;if(id==='hammer'&&!B.box[i]&&!B.debt[i]&&!B.cont[i]&&!B.cat[i]&&!B.chain[i]&&!(B.t[i]&&B.t[i].t!==BAG))return Snd.sfx('bad');
   View.armed=null;spend(id);if(G.tut&&G.tut.boost)G.tut=null;View.showHand(null);tools();Snd.sfx(id==='hammer'?'punch':'rocket');await run(id==='hammer'?B.hammer(i):B.cross(i));tools();}
 /* навчання */
 function tutStep(after){
@@ -313,7 +314,10 @@ setInterval(()=>{ // підказка, коли гравець думає дов
 /* ---------- фінал і події ---------- */
 async function finale(){
   S.won=true;save();checkAch();View.confetti(260);Snd.sfx('win');
-  await ask({top:`<div class="eart" style="height:230px;overflow:hidden">${char(6)}</div>`,title:'Ти мільярдер!',body:'Від лавки біля вокзалу до власного острова. Бублик спить на палубі, баба Галя замітає пляж, а на рахунку мільярд. Далі відкрито вільні рівні, а на мапі можна добрати всі зірки.',buttons:[{label:'Заслужив!',cls:'pink'}]});
+  await ask({top:`<div class="eart" style="height:230px;overflow:hidden">${char(6)}</div>`,title:'Ти мільярдер!',body:'Від лавки біля вокзалу до власного острова. Бублик спить на палубі, баба Галя замітає пляж, а на рахунку мільярд. А за островом видно порт, за портом ракету. Схоже, дорога не закінчилась.',buttons:[{label:'А що далі?',cls:'pink'}]});
+}
+async function finale2(){
+  View.confetti(260);Snd.sfx('win');await ask({top:`<div class="eart" style="height:230px;overflow:hidden">${char(7)}</div>`,title:'Місяць твій!',body:'Та сама лавка, тільки тепер унизу світиться Земля. Бублик ганяє котів, баба Галя мете кратер. Далі відкрито вільні рівні, а на мапі можна добрати всі зірки.',buttons:[{label:'Оце я дав!',cls:'pink'}]});
 }
 const pct=p=>Math.floor(S.cash*p),scale=()=>(1+S.level*.35)*fat(S)*1.4,need=()=>20+S.level*3;
 const EVENTS=[
@@ -371,8 +375,8 @@ async function newQuests(){ // нові справи показуємо одни
   for(const q of fresh_)S.q[q.id].n=1;save();const q=fresh_[0];
   const v=await ask({top:talk(q.who,WHON[q.who],q.text),chips:chip(qIco(q),q.n)+rewardChips(q),buttons:[{label:'Домовились',v:0},{label:'Усі справи',cls:'ghost',v:1}]});if(v)go('quests');return !!v;
 }
-const qIco=q=>({win:SPR.star,win3:SPR.star,boom:SPR.bomb,rocket:SPR.v,bomb:SPR.bomb,bird:SPR.bird,disco:SPR.disco,mix:UP_ICO.combo,casc4:UP_ICO.combo,clean:SPR.fist,boss7:SPR.b3,power:q.who&&S.helper?WHO[S.helper]:SPR.heart}[q.k]||GICO[q.k]||SPR.star);
-const qText=q=>({t0:'Збери монет',t1:'Збери шаурми',t2:'Збери книжок',t4:'Збери діамантів',box:'Розбий перешкод: коробок, ящиків, сейфів',rocket:'Зроби ракет',bomb:'Зроби петард',bird:'Поклич голубів',disco:'Зроби диско-куль',mix:'Поєднай дві спецфішки',win:'Пройди рівнів',win3:'Пройди рівнів на 3 зірки',casc4:'Каскадів із 4 вибухів',ice:'Розбий лід',bag:'Спусти сумок',chain:'Збий ланцюгів',debt:'Порви розписок',power:'Поклич помічника',clean:'Пройди рівнів без бустерів',boom:'Підірви спецфішок',boss7:'Переможи аудитора'}[q.k]);
+const qIco=q=>({win:SPR.star,win3:SPR.star,boom:SPR.bomb,rocket:SPR.v,bomb:SPR.bomb,bird:SPR.bird,disco:SPR.disco,mix:UP_ICO.combo,casc4:UP_ICO.combo,clean:SPR.fist,boss7:SPR.b3,boss10:SPR.catK,power:q.who&&S.helper?WHO[S.helper]:SPR.heart}[q.k]||GICO[q.k]||SPR.star);
+const qText=q=>({t0:'Збери монет',t1:'Збери шаурми',t2:'Збери книжок',t4:'Збери діамантів',box:'Розбий перешкод: коробок, ящиків, сейфів',rocket:'Зроби ракет',bomb:'Зроби петард',bird:'Поклич голубів',disco:'Зроби диско-куль',mix:'Поєднай дві спецфішки',win:'Пройди рівнів',win3:'Пройди рівнів на 3 зірки',casc4:'Каскадів із 4 вибухів',ice:'Розбий лід',bag:'Спусти сумок',chain:'Збий ланцюгів',debt:'Порви розписок',cont:'Відкрий контейнерів',cat:'Упіймай котів',boss10:'Переможи кота-імператора',power:'Поклич помічника',clean:'Пройди рівнів без бустерів',boom:'Підірви спецфішок',boss7:'Переможи аудитора'}[q.k]);
 const rewardChips=q=>(q.rw.h?chip(WHO[q.rw.h],'у команду'):'')+(q.rw.up?chip(WHO[q.rw.up],S.helpers[q.rw.up]?'сильніше':'у команду'):'')+(q.rw.c?chip(SPR.cash,uah(reward(Math.min(S.level,LAST))*q.rw.c*.4)):'')+(q.rw.b||[]).map(b=>chip(BOOST_ICO[b],'+1')).join('');
 function drawQuests(){
   syncQuests(S);syncDaily(S,new Date());const el=$('#s-quests');
@@ -395,10 +399,10 @@ $('#s-quests').addEventListener('click',async e=>{
 /* ---------- життя ---------- */
 const costs=c=>Object.entries(c).map(([k,v])=>`<span class="cost ${S[k]<v?'no':''}">${k==='cash'?ico(SPR.cash):rico(k)}${fmt(v)}</span>`).join('');
 function drawLife(){
-  const n=ITEMS.filter(i=>S.owned[i.id]).length,cur=Math.min(6,Math.max(1,...ITEMS.filter(i=>tierOpen(S,i.tier)).map(i=>i.tier)));
+  const n=ITEMS.filter(i=>S.owned[i.id]).length,cur=Math.min(7,Math.max(1,...ITEMS.filter(i=>tierOpen(S,i.tier)).map(i=>i.tier)));
   let h=`<div class="hd"><h2>Життя</h2><span>Куплено ${n} з ${ITEMS.length}</span></div>`;
-  const order=[];for(let t=cur;t>=1;t--)order.push(t);for(let t=cur+1;t<=6;t++)order.push(t);
-  for(const t of order){const open=tierOpen(S,t);h+=`<div class="hd"><h2 style="font-size:18px">Етап ${t}: ${TIERS[t]}</h2><span>${open?'':'Переможи боса розділу '+(t-1)}</span></div>`;
+  const order=[];for(let t=cur;t>=1;t--)order.push(t);for(let t=cur+1;t<=7;t++)order.push(t);
+  for(const t of order){const open=tierOpen(S,t);h+=`<div class="hd"><h2 style="font-size:18px">Етап ${t}: ${TIERS[t]}</h2><span>${open?'':(t>6?'Спершу стань мільярдером':'Переможи боса розділу '+(t-1))}</span></div>`;
     if(!open&&t>cur+1)continue;
     for(const i of ITEMS.filter(x=>x.tier===t)){const has=S.owned[i.id];h+=`<div class="card row ${has?'owned':open?'':'locked'}"><div class="pic">${ITEM_ICO[i.id]}</div><div><div class="r2"><h3>${i.name}</h3><span class="tag">+${fmt(i.inc)} ₴/с</span></div><p>${i.desc}</p></div>${has?'':`<div class="act">${costs(i.cost)}${open?`<button class="btn sm" data-item="${i.id}" ${afford(S,i.cost)?'':'disabled'}>Купити</button>`:''}</div>`}</div>`;}}
   $('#s-life').innerHTML=h;
@@ -435,7 +439,8 @@ const ACH=[
  A('k1','Перша тисяча','₴1000 на рахунку','1т','#ffc21a',()=>S.cash>=1e3),A('m1','Мільйонер','₴1 млн на рахунку','1М','#ffc21a',()=>S.cash>=1e6),A('b1','Мільярдер','Пройди весь шлях','1Б','#ffc21a',()=>S.won),
  A('t3','Підприємець','Дійди до 3 етапу життя','III','#14b8a6',()=>tier(S)>=3),A('t4','Малиновий піджак','Дійди до 4 етапу','IV','#e8336d',()=>tier(S)>=4),A('t5','Магнат','Дійди до 5 етапу','V','#6b4de0',()=>tier(S)>=5),
  A('c4','Каскад ×4','Чотири вибухи за хід','×4','#4fd1ff',()=>S.stat.maxCombo>=4),A('c7','Каскад ×7','Сім вибухів за хід','×7','#4fd1ff',()=>S.stat.maxCombo>=7),
- A('w10','Десять рівнів','Пройди 10 рівнів','10','#7acb3f',()=>S.wins>=10),A('w30','Тридцять рівнів','Пройди 30 рівнів','30','#7acb3f',()=>S.wins>=30),A('w70','Увесь шлях','Пройди 70 рівнів','70','#7acb3f',()=>S.level>LAST),
+ A('w10','Десять рівнів','Пройди 10 рівнів','10','#7acb3f',()=>S.wins>=10),A('w30','Тридцять рівнів','Пройди 30 рівнів','30','#7acb3f',()=>S.wins>=30),A('w70','Увесь шлях','Пройди 70 рівнів','70','#7acb3f',()=>S.level>BILL),A('w100','До Місяця й далі','Пройди 100 рівнів','100','#9be7ff',()=>S.level>LAST),
+ A('cont','Докер','Відкрий 60 контейнерів','60','#ff7a3d',()=>(S.cnt.cont||0)>=60),A('cats','Котолов','Упіймай 25 місячних котів','МЯУ','#a9b6d3',()=>(S.cnt.cat||0)>=25),
  A('bo1','Перший бос','Переможи боса','БОС','#e8336d',()=>S.stat.bosses>=1),A('bo3','Три боси','Переможи трьох','×3','#e8336d',()=>S.stat.bosses>=3),
  A('s60','Шістдесят зірок','Збери 60 зірок','60','#ffc21a',()=>allStars()>=60),A('s150','Зоряна людина','Збери 150 зірок','150','#ffc21a',()=>allStars()>=150),
  A('dog','Друг людини','Нагодуй пса','ГАВ','#d9924f',()=>!!S.helpers.dog&&(S.cnt.t1||0)>0),A('team','Уся команда','Збери 6 помічників','6','#ff8fb0',()=>Object.keys(HELPERS).every(h=>S.helpers[h])),A('par','Не самотній','Знайди кохану дружину','♥','#ff8fb0',()=>!!S.owned.partner),
@@ -443,7 +448,7 @@ const ACH=[
  A('mix','Гримуча суміш','25 поєднань спецфішок','БУМ','#ff7a3d',()=>(S.cnt.mix||0)>=25),A('bst','Майстер бустерів','Використай 10 бустерів','10х','#14b8a6',()=>S.stat.boostUsed>=10),A('def','Дах працює','Відбийся від конкурента','ДАХ','#8fb7ff',()=>S.stat.defended>=1),
  A('mmm','Вижив після МММ','Втрать гроші в піраміді','МММ','#e08a14',()=>!!S.flags.mmmLost),A('hon','Чесна людина','Віддай знайдений гаманець','★','#ffc21a',()=>!!S.flags.walletHonest),A('inc','Тисяча на секунду','Дохід ₴1000 за секунду','1т/с','#7fe0d3',()=>incomeBase(S)>=1000),
  A('hot5','На куражі','5 нових рівнів поспіль без поразки','5','#ff7a3d',()=>(S.stat.hot||0)>=5),A('hot12','Не зупинити','12 нових рівнів поспіль','12','#ff7a3d',()=>(S.stat.hot||0)>=12),A('day7','Людина звички','Пройди 7 рівнів дня','7д','#4fd1ff',()=>(S.cnt.day||0)>=7),
- A('q14','Своя людина','Виконай 14 справ','14','#b8e986',()=>Object.values(S.q).filter(q=>q.s).length>=14),A('q28','Легенда району','Виконай усі справи','28','#b8e986',()=>QUESTS.every(q=>S.q[q.id]&&S.q[q.id].s)),A('all','Усе куплено','Купи все в «Житті»','ВСЕ','#ffc21a',()=>ITEMS.every(i=>S.owned[i.id]))
+ A('q14','Своя людина','Виконай 14 справ','14','#b8e986',()=>Object.values(S.q).filter(q=>q.s).length>=14),A('q28','Легенда району','Виконай усі справи','40','#b8e986',()=>QUESTS.every(q=>S.q[q.id]&&S.q[q.id].s)),A('all','Усе куплено','Купи все в «Житті»','ВСЕ','#ffc21a',()=>ITEMS.every(i=>S.owned[i.id]))
 ];
 function checkAch(){for(const a of ACH){if(S.ach[a.id]||!a.test())continue;S.ach[a.id]=1;const c=Math.round(reward(Math.min(S.level,LAST))*.3);S.cash+=c;toast('Трофей: '+a.name+' (+'+uah(c)+')');Snd.sfx('goal');save();}}
 function drawAch(){const n=ACH.filter(a=>S.ach[a.id]).length;$('#s-ach').innerHTML=`<div class="hd"><h2>Трофеї</h2><span>${n} з ${ACH.length}</span></div><div class="ach">`+ACH.map(a=>`<div class="card ${S.ach[a.id]?'ready':'no'}">${S.ach[a.id]?a.badge:medal('?','#d8d2e2')}<b>${a.name}</b><small>${a.desc}</small></div>`).join('')+'</div>';}
@@ -470,6 +475,7 @@ async function start(snap){
   try{if(old)S.opt.music=localStorage.getItem('bomzh_snd')!=='0';}catch(e){}
   applyOpt();shownCash=S.cash;syncQuests(S);syncDaily(S,new Date());drawTop();document.body.dataset.screen='map';drawMap();drawNav();tickTop();
   if(old){save();await ask({top:`<div class="eart" style="height:190px;overflow:hidden">${char(tier(S))}</div>`,title:'Гра оновилась!',body:`Гроші, покупки й трофеї на місці, ти на рівні ${S.level}. Тепер є мапа, справи, помічники й справжні боси. Можна йти далі або пройти новий шлях від лавки.`,buttons:[{label:'Продовжити',cls:'pink'},{label:'Почати з лавки',cls:'ghost',fn:()=>{const o=S.opt;S=fresh();S.opt=o;save();shownCash=0;mapKey='';drawTop();go('map');}}]});}
+  else if(S.level>BILL&&!S.tut.sky){S.tut.sky=1;save();modal({top:`<div class="eart" style="height:170px;overflow:hidden">${scenery(8)}</div>`,title:'Дорога йде далі!',body:'Три нові розділи: порт, завод ракет і Місяць. Тридцять рівнів, три боси, кольорові контейнери, стрічки й місячні коти.',buttons:[{label:'Поїхали!',cls:'pink'}]});}
   else if(!S.wins&&S.level===1)modal({top:`<div class="eart" style="height:220px;overflow:hidden">${char(0)}</div>`,title:'Лавка. Зима. Нуль гривень',body:'Далі тільки вгору. До мільярда лишилось якихось 70 рівнів.',buttons:[{label:'Встати з лавки',cls:'pink',fn:()=>openLevel(1)}]});
 }
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>JSON.parse(JSON.stringify(S)));

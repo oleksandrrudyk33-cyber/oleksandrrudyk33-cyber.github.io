@@ -49,6 +49,8 @@ const Snd={ctx:null,music:true,fxOn:true,running:false,timer:null,step:0,next:0,
     else if(n==='broom')[0,.13,.26].forEach(b=>N(b,.13,.24,1600,'bandpass',3400));
     else if(n==='punch'){T(110,0,.2,'sine',.8,40);N(0,.09,.5,1200,'lowpass');}
     else if(n==='bark'){T(320,0,.09,'sawtooth',.25,190);N(0,.07,.2,900,'bandpass');T(350,.16,.1,'sawtooth',.25,190);N(.16,.07,.2,900,'bandpass');}
+    else if(n==='meow'){T(620,0,.12,'sawtooth',.1,980);T(980,.12,.22,'sawtooth',.1,520);}
+    else if(n==='belt'){N(0,.26,.16,380,'bandpass',520);[0,.09,.18].forEach(b=>T(150,b,.05,'square',.05,120));}
     else if(n==='coin')T(1319+Math.random()*180,0,.09,'square',.05);
     else if(n==='goal'){T(880,0,.08,'triangle',.22);T(1175,.06,.14,'triangle',.22);}
     else if(n==='word'){[0,4,7].forEach((q,i)=>T(392*Math.pow(2,(q+x*2)/12),i*.05,.2,'square',.09));}
