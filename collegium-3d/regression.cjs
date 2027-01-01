@@ -21,6 +21,21 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+workshop(){
+const game=createGame,h=game(),{run,click}=h
+run(`fresh(true);p.talk=true;p.wood=3;p.herbs=3;go('work');p.x=station.x;p.z=station.z+1.35;orderCard(3)`)
+click('Почати роботу');click('Розім’яти глину');click('Подивитися рецепт');click('Продовжити роботу · крок 2')
+click('Випалити кухоль');run('assert(workDone(3)===1)')
+click('Витягнути стінки');click('Відійти')
+run('assert(p.wood===3);orderCard(1)');click('Почати роботу');click('Подрібнити трави')
+const b=game(h.storage);b.click('Продовжити')
+b.run(`assert(workDone(1)===1&&workDone(3)===2);assert(!unpack(bundle({...p,workSteps:[7]})))
+if(!room)go('work');p.x=station.x;p.z=station.z+1.35;orderCard(3)`)
+b.click('Продовжити роботу · крок 3');b.click('Випалити кухоль')
+b.run('assert(p.wood===2&&p.packed&&workDone(3)===0&&workDone(1)===1);assert(unpack(bundle(p)).workSteps[1]===1)')
+console.log('PASS recipe review, wrong step, parallel orders, resume after reload and single debit')
+
+},
 crests(){
 const h=createGame(),{run,click}=h
 run(`fresh(false);p.talk=true;p.vault.prize=true;p.bellBest=1;p.windBest=6;p.lessons=[8];assert(!validDye(14)&&!validDye(15))
