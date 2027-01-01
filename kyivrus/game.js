@@ -176,6 +176,7 @@ const branchPts = b => b.skills.reduce((a, s) => a + skillRank(s.id), 0);
 function migrateUp(p) { if (p && !p.slotUp) { p.slotUp = {}; for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it && it.up) p.slotUp[sl] = Math.min(MAXUP, it.up | 0); } } if (p) { for (const sl of SLOTS) { const it = p.equip && p.equip[sl]; if (it) delete it.up; } (p.bag || []).forEach(i => delete i.up); } return p; }
 function hardenSave(p) {
   if (!p || typeof p !== 'object') return p;
+  p.q3 = Math.max(0, Math.min(3, Math.round(+p.q3) || 0));
   if (p.g3v !== 2) { p.g3 = 1; p.g3v = 2; }   // збереження до v102 не мали g3, тож 3D у давніх гравців не вмикалося
   p.rk = Math.max(0, Math.min(RANKS.length - 1, Math.round(+p.rk) || 0)); if (p.maxStage != null && !(p.rk > 0) && +p.maxStage > 1) p.rk = Math.max(p.rk, Math.min(rankReq(Math.max(1, +p.maxStage | 0)), RANKS.length - 1));
   p.ng = Math.max(0, Math.min(99, Math.round(+p.ng) || 0)); p.df = Math.max(-1, Math.min(1, Math.round(+p.df) || 0)); p.ask = p.ask ? 1 : 0;
@@ -236,6 +237,8 @@ const ACH = [];
   A('rk1', 'Ратник', 'Досягни чину Ратника', 2, () => P.rk | 0, 1); A('rk2', 'Дружинник', 'Досягни чину Дружинника', 5, () => P.rk | 0, 2);
   A('rk3', 'Боярин', 'Досягни чину Боярина', 7, () => P.rk | 0, 3); A('rk4', 'Князь Київський', 'Досягни чину Князя', 9, () => P.rk | 0, 4);
   A('tr1', 'Випробувач', 'Пройди 5 Випробувань', 5, () => P.st.trials | 0, 1); A('tr2', 'Загартований', 'Пройди 20 Випробувань', 20, () => P.st.trials | 0, 3); A('tr3', 'Незборимий', 'Пройди 40 Випробувань', 40, () => P.st.trials | 0, 4);
+  A('pr1', 'Міцний щит', 'Відбий щитом 10 важких ударів', 10, () => P.st.parry | 0, 1); A('pr2', 'Стіна', 'Відбий щитом 60 важких ударів', 60, () => P.st.parry | 0, 2); A('pr3', 'Незрушний', 'Відбий щитом 250 важких ударів', 250, () => P.st.parry | 0, 4);
+  A('ac1', 'Гаряча кров', 'Застосуй 100 вмінь у бою', 100, () => P.st.sk | 0, 1); A('ac2', 'Майстер бою', 'Застосуй 1 000 вмінь у бою', 1000, () => P.st.sk | 0, 3);
   A('ev1', 'Людина дороги', 'Розв\'яжи 15 подій у дорозі', 15, () => P.st.events | 0, 1); A('ev2', 'Мудрий мандрівник', 'Розв\'яжи 80 подій', 80, () => P.st.events | 0, 2);
   A('ev3', 'Літописець подій', 'Розв\'яжи 300 подій', 300, () => P.st.events | 0, 3);
 })();
@@ -701,7 +704,7 @@ function useSkill(k) {
   P.st.sk = (P.st.sk | 0) + 1; skHud(); return true;
 }
 function powerHit(t) {
-  const r = R; if (!t || t.hp <= 0) return;
+  const r = R; if (!t || t.hp <= 0) return; EXT.qEv('power');
   ringFx(t.x, GY - 22 * t.sc, '#ffb04a', 22); slashFx(t.x - 4, GY - 26 * t.sc, '#ffd84a', true, r.stats.wtype); smokeFx(t.x, GY - 4, 4); shake(1.8); r.hs = Math.max(r.hs || 0, .09);
   if (t.mech === 'shell' && t.mW > 0) { t.mW = 0; fx(t.x, GY - 44 * t.sc, 'text', 'Щит розбито!', '#ffb04a'); }
   const near = r.en.filter(e => e !== t && e.hp > 0 && e.x > t.x - 6 && e.x - t.x < 46).slice(0, 2);
@@ -711,7 +714,7 @@ function powerHit(t) {
 function parry(e, hv) {
   const r = R, h = r.hero; h.blockT = .35; snd('block'); ringFx(h.x + 8, GY - 26, '#ffe27a', hv ? 30 : 12); EXT.qEv('dodge');
   fx(h.x, GY - 34, 'text', hv ? 'Ідеальний блок!' : 'Відбив!', '#ffe27a'); addRage(hv ? 30 : 8);
-  if (hv) { shake(2); r.hs = Math.max(r.hs || 0, .14); P.st.parry = (P.st.parry | 0) + 1; e.cdT = Math.max(e.cdT || 0, 2); e.atkT = -1; heroHit(e, 2); }
+  if (hv) { shake(2); r.hs = Math.max(r.hs || 0, .14); P.st.parry = (P.st.parry | 0) + 1; EXT.qEv('parry'); e.cdT = Math.max(e.cdT || 0, 2); e.atkT = -1; heroHit(e, 2); }
 }
 function skillTick(r, dt, target) {
   const s = r.sk, h = r.hero; if (s.s > 0) s.s -= dt; if (s.b > 0) s.b -= dt; if (s.cry > 0) s.cry -= dt;
@@ -1536,7 +1539,7 @@ const actions = {
   reset() { if (confirm('Видалити весь прогрес і почати спочатку?')) { localStorage.removeItem(SAVE_KEY); P = newGame(); EXT.ensure(); closeModal(); R = null; looks = null; gv = null; $('goldTxt').textContent = '0'; ui.sel = null; applySnd(); updateSp(); showTitle(); } }
 };
 $('modalBox').addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || el.tagName === 'SELECT' || el.tagName === 'INPUT') return; const a = actions[el.dataset.a]; if (a) { if (!['sell', 'upg', 'equip', 'perk', 'fork', 'reroll'].includes(el.dataset.a)) snd('click'); a(el.dataset); } });
-$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'ask') { P.ask = el.checked ? 1 : 0; save(); } else if (el.dataset.a === 'df') { P.df = +el.value; save(); toast('Складність «' + DIFF[P.df].n + '» почне діяти з наступного рівня', 'big'); } else if (el.dataset.a === 'gfxQ') { P.gfx = +el.value; save(); } else if (el.dataset.a === 'g3') { P.g3 = el.checked ? 1 : 0; save(); if (P.g3) load3d().then(() => { if (ui.modal) lookPreview(); }); else { pvT++; lookPreview(); } } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'vol') { P.snd.vol = +el.value / 100; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
+$('modalBox').addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'autoSell') { P.autoSell = +el.value; save(); } else if (el.dataset.a === 'ask') { P.ask = el.checked ? 1 : 0; save(); } else if (el.dataset.a === 'df') { P.df = +el.value; save(); toast('Складність «' + DIFF[P.df].n + '» почне діяти з наступного рівня', 'big'); } else if (el.dataset.a === 'gfxQ') { P.gfx = +el.value; P.q3 = 0; save(); if (use3d() && G3.setQuality) G3.setQuality(P.gfx === 0 ? 2 : 0, P); } else if (el.dataset.a === 'g3') { P.g3 = el.checked ? 1 : 0; save(); if (P.g3) load3d().then(() => { if (ui.modal) lookPreview(); }); else { pvT++; lookPreview(); } } else if (el.dataset.a === 'toggleAuto') { P.auto = el.checked; save(); } else if (el.dataset.a === 'importFile') { const f = el.files && el.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { $('impBox').value = String(rd.result); applyImport(String(rd.result)); }; rd.readAsText(f); } } else if (el.dataset.a === 'toggleSfx') { P.snd.sfx = el.checked; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'vol') { P.snd.vol = +el.value / 100; applySnd(); save(); snd('click'); } else if (el.dataset.a === 'toggleMusic') { P.snd.music = el.checked; applySnd(); save(); } });
 if (HAS_ICO) { document.querySelectorAll('[data-ic]').forEach(b => b.insertAdjacentHTML('afterbegin', icT(b.dataset.ic))); const rs = document.documentElement.style; rs.setProperty('--coin', 'url(' + ICO.ui.coin + ')'); rs.setProperty('--star', 'url(' + ICO.ui.star + ')'); rs.setProperty('--skull', 'url(' + ICO.ui.skull + ')'); }
 $('btnInv').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'inv' ? closeModal() : renderInv(); };
 $('btnSkills').onclick = () => { snd('click'); if (ui.modal && !ui.inv) return; ui.inv && ui.panel === 'skills' ? closeModal() : showSkills(); };

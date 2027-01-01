@@ -70,7 +70,9 @@ const EXT = (() => {
     event: { n: n => 'Зустрінь подій у дорозі: ' + n, base: 3, sc: 0 },
     boss: { n: n => 'Переможи босів: ' + n, base: 2, sc: 0 },
     dodge: { n: n => 'Ухились або відбий удари: ' + n, base: 8, sc: .3 },
-    hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 }
+    hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 },
+    parry: { n: n => 'Відбий щитом важкі удари босів: ' + n, base: 3, sc: 0 },
+    power: { n: n => 'Завдай могутніх ударів: ' + n, base: 15, sc: 0 }
   };
   function genQuests(weekly) {
     const keys = Object.keys(QT).filter(k => weekly || (k !== 'boss')); const out = [], cnt = weekly ? 3 : 3, ms = pdn();
