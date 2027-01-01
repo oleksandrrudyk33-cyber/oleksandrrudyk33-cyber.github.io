@@ -33,14 +33,20 @@ export function modules(K, [S, W, T, D, F, G], int, chance) {
   const logs = (x, z, n, L = 1.24, t) => { K.sec(1); for (let r = 0; r < n; r++) { const y = .11 + r * .22; for (const j of [-1, 1]) { K.logX(T, x, y, z + j * .42, L, .22); K.logZ(T, x + j * .44, y + .11, z, 1.1, .22); } } for (const j of [-1, 1]) K.logX(T, x, .11 + n * .22, z + j * .42, L, .22); cap(x, z, .215 + n * .22, .95 * L / 1.24, t); return n * .22 + .22; };
   const column = (x, z, n, t) => { K.sec(1); for (let i = 0; i < n; i++) K.add('hex', 'stone', i % 2 ? W : S, 4, x, .16 + i * .32, z, .8 - i * .03, .32, .8 - i * .03); cap(x, z, n * .32, .66, t); return n * .32; };
   const frame = (x, z, n, t) => { K.sec(1); for (let f = 0; f < n; f++) { const y = f * .78; for (const i of [-1, 1]) for (const j of [-1, 1]) K.post(D, x + i * .42, y, z + j * .36, .6, .13); for (const j of [-1, 1]) K.logX(D, x, y + .66, z + j * .36, 1.1, .12); for (let i = 0; i < 3; i++) K.box('wood', T, 1, x + (i - 1) * .36, y + .75, z, .34, .06, 1); if (f < n - 1 && chance(.6)) K.jar(G, x + .18, y + .78, z, .13); } cap(x, z, n * .78, .82, t); return n * .78; };
-  return { keg, cap, square, round, logs, column, frame };
+  // кран: щогла на рамах, стріла на reach у бік (dx, dz), на кінці важок над тим, що там стоїть
+  const crane = (x, z, h, dx, dz, reach) => {
+    const bx = x + dx * reach, bz = z + dz * reach, top = Math.max(0, ...K.list.map(aabb).filter(b => b.min[0] < bx + .3 && b.max[0] > bx - .3 && b.min[2] < bz + .3 && b.max[2] > bz - .3).map(b => b.max[1])), H = Math.min(5.3, Math.max(h, top + .72)), n = Math.round(H / .85), s = H / n;
+    K.sec(1); for (let f = 0; f < n; f++) { for (const i of [-1, 1]) for (const j of [-1, 1]) K.post(D, x + i * .17, f * s, z + j * .17, s - .07, .1, 2, 'metal'); K.box('metal', G, 3, x, (f + 1) * s - .035, z, .5, .07, .5); }
+    K.sec(0); const L = reach + .6, o = reach / 2 - .18; K.box('metal', G, 3, x + dx * o, H + .07, z + dz * o, dx ? L : .2, .14, dz ? L : .2); K.block(S, x - dx * .32, H + .27, z - dz * .32, .3, .26, .3); K.weight(bx, H, bz, 1, .5); return H;
+  };
+  return { keg, cap, square, round, logs, column, frame, crane };
 }
 export function daily(k) {
   let h = 2166136261; for (const c of k + 'обвал') h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   const K = kit(h), R = K.R, pick = a => a[R() * a.length | 0], chance = p => R() < p, int = (a, b) => a + (R() * (b - a + 1) | 0);
   for (let i = 0; i < 5; i++) R();
   const look = R() * (k < '2027-01-02' ? 10 : k < '2027-01-03' ? 15 : 20) | 0, item = R() * 30 | 0, [S, W, T, D, F, G] = pick(PAL);
-  const { keg, square, round, logs, column, frame } = modules(K, [S, W, T, D, F, G], int, chance);
+  const { keg, square, round, logs, column, frame, crane } = modules(K, [S, W, T, D, F, G], int, chance);
   const kinds = [square, round, logs, column, frame], tall = { 0: [5, 7], 1: [4, 7], 2: [5, 8], 3: [5, 7], 4: [2, 3] };
   const put = (x, z, big) => { const t = int(0, 4), [a, b] = tall[t]; return kinds[t](x, z, Math.max(2, big ? b : int(a, b - 1))); };
   const plan = int(0, 3), same = chance(.6) ? int(0, 4) : -1; let hs = [];
@@ -54,6 +60,7 @@ export function daily(k) {
     for (let i = 0; i < 5; i++) K.block(W, (i - 2) * .6, 2.44, -1.62, .59, .24, .9); for (let i = 0; i < 5; i += 2) K.block(S, (i - 2) * .6, 2.69, -1.62, .4, .26, .4); keg(.6, 2.56, -1.62); keg(.58, 0, -1.6, .15);
     side(-2.35, -1.5); side(2.35, -1.5);
   }
+  if (k >= '2027-01-03' && plan < 2 && chance(.75)) { const s = chance(.5) ? 1 : -1; if (plan) crane(0, -1.9, 2.4, s, 0, 1.3); else crane(s * 1.03, -1.75, 2.4, -s, 0, 1.03); }
   K.sec(0);
   // передній ряд
   const yard = int(0, 2), z = -.35;
