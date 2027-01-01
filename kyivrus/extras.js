@@ -42,7 +42,7 @@ const EXT = (() => {
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
-      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.cw = COMPS.some(c => c.id === s.cw) ? s.cw : ''; o.rr = Math.max(0, Math.min(1e6, Math.round(+s.rr || 0))); o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena', 'race']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.cw = COMPS.some(c => c.id === s.cw) ? s.cw : ''; o.sg = Math.max(0, Math.min(999, Math.round(+s.sg || 0))); o.rr = Math.max(0, Math.min(1e6, Math.round(+s.rr || 0))); o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena', 'race', 'siege']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.cm = Math.max(0, Math.min(10, Math.round(+s.cm || 0)));
@@ -467,6 +467,7 @@ const EXT = (() => {
       '<button class="btn ib" data-a="fanvil">' + icT('anvil') + 'Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
       '<button class="btn ib" data-a="fcm">' + icT('paw') + 'Супутники <small>(' + (compOf() ? compOf().n : 'після 5 рівня') + ')</small></button>' +
       '<button class="btn ib" data-a="frace">' + icT('boot') + 'Княжий гонець <small>(рекорд ' + fmt(x.rr | 0) + ' м)</small></button>' +
+      '<button class="btn ib" data-a="fsiege">' + icT('shield') + 'Облога <small>' + (P.maxStage > 5 ? '(рекорд ' + (x.sg | 0) + ' хв., повна нагорода ' + triesLeft('siege', 3) + '/3)' : '(після 5 рівня)') + '</small></button>' +
       '<button class="btn ib" data-a="fhunt">' + icT('bow') + 'Полювання <small>(рекорд ' + (x.hb | 0) + ', ' + triesLeft('hunt', 3) + '/3)</small></button>' +
       '<button class="btn ib" data-a="ffort">' + icT('rune') + 'Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
   }
@@ -671,6 +672,91 @@ const EXT = (() => {
     snd(d >= 500 ? 'perk' : 'coin'); save(); checkAch(); if (ui.panel === 'fun' && $('huntCv')) showRace(tx); return d;
   }
 
+  /* --- облога: оборона стіни, хвилі степовиків і вибір підсилень --- */
+  const SGK = {   // v: швидкість, hp: витривалість, dmg: шкода стіні за удар, per: пауза між ударами, p: очки
+    foot: { v: 2.7, hp: 1, dmg: 3, per: 1.25, p: 1 }, shld: { v: 2.2, hp: 2.2, dmg: 4, per: 1.3, p: 2 }, rider: { v: 5.6, hp: 1.7, dmg: 4, per: 1.1, p: 2 },
+    torch: { v: 3.5, hp: 1, dmg: 15, per: .9, p: 2 }, ram: { v: 1.35, hp: 13, dmg: 15, per: 2.2, p: 8 }, khan: { v: 2.3, hp: 15, dmg: 11, per: 1.3, p: 15 }
+  };
+  const SGU = [
+    { id: 'dmg', n: 'Гартовані вістря', d: 'Твої стріли б\'ють на 50% сильніше', max: 9 }, { id: 'rate', n: 'Швидка рука', d: 'Стріляєш на 20% швидше', max: 5 }, { id: 'fire', n: 'Вогняні стріли', d: 'Підпалюють ворога на 3 секунди', max: 4 },
+    { id: 'split', n: 'Подвійна стріла', d: 'Ще одна стріла летить у сусіда', max: 3 }, { id: 'arch', n: 'Ще один лучник', d: 'Стає поруч і стріляє сам', max: 4 }, { id: 'stake', n: 'Гострі палі', d: 'Під стіною вороги повільніші на 25%', max: 3 },
+    { id: 'vol', n: 'Дружний залп', d: 'Залп сильніший і готовий швидше', max: 4 }, { id: 'oil', n: 'Великий казан', d: 'Смола палить дужче й готова швидше', max: 4 }, { id: 'wall', n: 'Товсті мури', d: 'Міцність +25, шкода стіні −10%', max: 4 }, { id: 'mend', n: 'Каменярі', d: 'Лагодять 30 зараз і по 6 щохвилі', max: 4 }
+  ];
+  const SIEGE_TRIES = 3; let sgS = null; const siegeOpen = () => P.maxStage > 5;
+  function showSiege(res) {
+    endSiege(); const x = ensure(), left = Math.max(0, SIEGE_TRIES - (x.tries.siege | 0)), can = siegeOpen() && use3d() && G3.siege;
+    frame('Облога', (res || '<p class="flavor">Степовики йдуть на місто. Ставай на стіну з луком і не дай їм зламати мур.</p>') +
+      (can ? '<div class="btns"><button class="btn big" data-a="siege">' + (res ? 'Ще раз' : 'На стіну!') + '</button><button class="btn" data-a="camp">До табору</button></div>' : '<p class="gold">' + (siegeOpen() ? 'Облога працює лише з 3D-графікою. Увімкни її в меню.' : 'Степовики прийдуть після 5 рівня.') + '</p>') +
+      '<p class="hint">Торкнися ворога, щоб вистрілити, або тримай палець: стрілятимеш без упину. Влучання в голову вдвічі сильніше. Щит приймає на себе половину удару, тож щитникам ціль у голову.</p><p class="hint">Після кожної хвилі обирай підсилення. Повна нагорода ще ' + left + ' з ' + SIEGE_TRIES + ' разів сьогодні, далі третина. Рекорд: ' + (x.sg | 0) + ' хвиль. За 6 хвиль дають річ, за 12 рідкісну.</p>');
+  }
+  function endSiege() { if (sgS) { sgS.over = 1; sgS = null; } ui.hunt = 0; }
+  function siegeNew() { const S = { wv: 0, hp: 100, max: 100, es: [], q: [], shots: [], rain: [], fx: [], at: [9, 9, 9, 9], acd: [1, 1.4, .7, 1.1], up: {}, arch: 0, stake: 0, cd: 0, shotT: 9, vcd: 0, ocd: 0, oilT: 0, shake: 0, kills: 0, pts: 0, t: 0, heads: 0, over: 0, phase: 'fight', aim: null, buf: null, pops: [], msg: 0 }; siegeWave(S); return S; }
+  function siegeWave(S) {
+    const w = ++S.wv, n = Math.round(5 + w * 1.6), ks = [['foot', 50], ['shld', w > 2 ? 14 + w * 2 : 0], ['rider', w > 1 ? 16 + w * 2 : 0], ['torch', w > 3 ? 12 + w : 0]], tw = ks.reduce((a, k) => a + k[1], 0), gap = Math.max(.34, 1.85 - w * .11); S.q = []; let t = .8;
+    for (let i = 0; i < n; i++) { let r = Math.random() * tw, k = 'foot'; for (const q of ks) { r -= q[1]; if (r <= 0) { k = q[0]; break; } } S.q.push({ t, k }); t += gap * rnd(.5, 1.5) * (i % 6 === 5 ? 2 : 1); }
+    if (w % 5 === 0) S.q.push({ t: t * .5, k: 'khan' }); else if (w > 3 && w % 2 === 0) for (let i = 0; i < 1 + Math.floor(w / 10); i++) S.q.push({ t: t * (.3 + .3 * i), k: 'ram' }); S.q.sort((a, b) => a.t - b.t); S.phase = 'fight'; S.wt = 0; S.msg = 2; S.msgT = w % 5 === 0 ? 'Хвиля ' + w + ': хан!' : 'Хвиля ' + w; snd('event');
+  }
+  const sgU = (S, k) => S.up[k] | 0, sgDmg = S => 1 * (1 + .5 * sgU(S, 'dmg')), sgHpK = w => 1 + .1 * (w - 1) + .028 * (w - 1) * (w - 1) + .0006 * (w - 1) ** 3;
+  function siegeHurt(S, e, d, o = {}) {
+    if (e.fall != null) return; if (e.k === 'shld' && !o.head && !o.raw) d *= .5; e.hp -= d; e.hurt = .12; if (o.fire && e.fall == null) { e.burn = 3; e.bd = Math.max(e.bd || 0, o.fire); }
+    if (e.hp <= 0) { e.fall = 0; e.burn = 0; S.kills++; S.pts += SGK[e.k].p; S.fx.push({ l: e.l, d: e.d, t: 0, T: .5, n: e.k === 'ram' ? 12 : 5, s: e.k === 'ram' ? 1.4 : .6, c: [.86, .74, .55] }); snd(e.k === 'khan' || e.k === 'ram' ? 'crit' : 'kill'); if (SGK[e.k].p > 5) S.pops.push({ u: e.u || .5, v: e.v || .4, t: 0, s: e.k === 'khan' ? 'Хана здолано!' : 'Таран розбито!' }); } else if (!o.dot) snd('hit');
+  }
+  const sgNear = (S, from, skip) => { let b = null, bd = 1e9; for (const e of S.es) if (e.fall == null && !skip.includes(e) && e.d < 40) { const q = Math.hypot((e.l - from.l) * 10, e.d - from.d); if (q < bd) { bd = q; b = e; } } return bd < 9 ? b : null; };
+  function siegeFire(S, u, v, tgt, head) {   // tgt: ціль напряму (для перевірок), інакше шукаємо під пальцем
+    let e = tgt || null; if (!e) { let bd = 1; for (const a of S.es) { if (a.fall != null || a.u == null) continue; const R = Math.max(.034, a.r), q = Math.hypot((a.u - u) / (R * 1.35), (a.v - v) / (R * 1.9)) + a.d * .002; if (q < bd) { bd = q; e = a; } } if (e) head = e.k !== 'ram' && v < e.v - e.r * .55 && Math.abs(u - e.u) < Math.max(.02, e.r * .7); }
+    S.cd = .36 * Math.pow(.8, sgU(S, 'rate')); S.shotT = 0; snd('swing'); const mk = (q, hd, k) => S.shots.push({ u, v, e: q, head: hd, t: -k * .05, T: .24 + (q ? q.d : 20) * .011, a: 0, dmg: sgDmg(S), fire: sgU(S, 'fire') }); mk(e, head, 0);
+    if (e) { const used = [e]; for (let i = 0; i < sgU(S, 'split'); i++) { const q = sgNear(S, e, used); if (!q) break; used.push(q); mk(q, false, i + 1); } }
+  }
+  function siegeVolley(S) { if (S.vcd > 0 || S.phase !== 'fight' || S.over) return; const k = sgU(S, 'vol'); S.vmax = S.vcd = 16 * Math.pow(.85, k); S.vol = .75; for (let i = 0; i < 26; i++) S.rain.push({ l: rnd(-1, 1), d: rnd(4, 38), t: -rnd(0, .3), T: .7 }); snd('event'); }
+  function siegeOil(S) { if (S.ocd > 0 || S.phase !== 'fight' || S.over) return; const k = sgU(S, 'oil'); S.omax = S.ocd = 22 * Math.pow(.85, k); S.oilT = 2.6; snd('warn'); }
+  function siegeStep(S, dt) {
+    if (S.phase !== 'fight' || S.over) return; S.t += dt; S.wt += dt; S.cd -= dt; S.shotT += dt; if (S.vcd > 0) S.vcd -= dt; if (S.ocd > 0) S.ocd -= dt; if (S.shake > 0) S.shake -= dt * 3; if (S.msg > 0) S.msg -= dt;
+    while (S.q.length && S.q[0].t < S.wt && S.es.length < 20) { const q = S.q.shift(), K = SGK[q.k], hp = K.hp * Math.pow(sgHpK(S.wv), K.p > 5 ? .78 : 1); S.es.push({ k: q.k, l: q.k === 'ram' ? rnd(-.35, .35) : rnd(-.95, .95), d: 42, sp: K.v * rnd(.9, 1.1) * (1 + Math.min(.45, S.wv * .03)), hp, max: hp, at: 0, per: K.per, stop: q.k === 'ram' ? 3.6 : q.k === 'rider' || q.k === 'khan' ? 3 : 2.5 + Math.random() * .8, hurt: 0, burn: 0 }); }
+    if (S.cd <= 0 && (S.aim || S.buf)) { const a = S.aim || S.buf; S.buf = null; siegeFire(S, a.u, a.v); }
+    const stk = Math.pow(.75, sgU(S, 'stake')), dk = Math.pow(.9, sgU(S, 'wall')) * (.75 + .06 * (S.wv - 1));
+    if (S.vol > 0) { S.vol -= dt; if (S.vol <= 0) { S.shake = Math.max(S.shake, .5); for (const e of S.es) if (e.d < 42) siegeHurt(S, e, (1.5 + .9 * sgU(S, 'vol')) * (1 + .35 * sgU(S, 'dmg')), { raw: 1 }); } }
+    if (S.oilT > 0) { S.oilT -= dt; for (const e of S.es) if (e.d < 9) siegeHurt(S, e, dt * (2.6 + 1.5 * sgU(S, 'oil')) * sgHpK(S.wv) ** .5, { raw: 1, dot: 1, fire: .4 + .25 * sgU(S, 'oil') }); }
+    for (const e of S.es) {
+      if (e.fall != null) { e.fall += dt; continue; } if (e.hurt > 0) e.hurt -= dt; if (e.burn > 0) { e.burn -= dt; siegeHurt(S, e, e.bd * dt, { raw: 1, dot: 1 }); if (e.fall != null) continue; }
+      if (e.d > e.stop) { e.d = Math.max(e.stop, e.d - e.sp * dt * (e.d < 12 ? stk : 1)); continue; }
+      e.at += dt; if (e.at >= e.per) { e.at = 0; S.hp -= SGK[e.k].dmg * dk; S.shake = Math.max(S.shake, SGK[e.k].dmg > 9 ? 1.4 : .5); snd(SGK[e.k].dmg > 9 ? 'hurt' : 'block'); if (e.k === 'torch') { e.fall = 0; S.fx.push({ l: e.l, d: e.d, t: 0, T: .7, n: 12, s: 1.5, c: [1, .55, .15] }); } if (S.hp <= 0) { S.hp = 0; S.over = 2; return; } }
+    }
+    for (let i = 0; i < (S.arch | 0); i++) { S.at[i] += dt; S.acd[i] -= dt; if (S.acd[i] > 0) continue; let b = null; for (const e of S.es) if (e.fall == null && e.d < 32 && (!b || e.d < b.d)) b = e; if (!b) continue; S.acd[i] = 1.25 * rnd(.9, 1.1); S.at[i] = 0; S.shots.push({ e: b, t: 0, T: .24 + b.d * .012, a: i + 1, dmg: .55 * (1 + .35 * sgU(S, 'dmg')) }); }
+    for (const s of S.shots) { s.t += dt; if (s.t < s.T || s.done) continue; s.done = 1; const e = s.e; if (e && e.fall == null) { if (s.head) { S.heads++; S.pops.push({ u: e.u || .5, v: (e.v || .4) - .04, t: 0, s: 'У голову!' }); } siegeHurt(S, e, s.dmg * (s.head ? 2 : 1), { head: s.head, fire: s.fire ? .35 * s.fire * (1 + .25 * sgU(S, 'dmg')) : 0 }); } }
+    S.shots = S.shots.filter(s => !s.done); for (const r of S.rain) r.t += dt; S.rain = S.rain.filter(r => r.t < r.T); for (const f of S.fx) f.t += dt; S.fx = S.fx.filter(f => f.t < f.T); for (const p of S.pops) p.t += dt; S.pops = S.pops.filter(p => p.t < .9).slice(-6); S.es = S.es.filter(e => e.fall == null || e.fall < .9);
+    if (!S.q.length && !S.es.length) { S.phase = 'pick'; S.hp = Math.min(S.max, S.hp + 4 + 6 * sgU(S, 'mend')); S.done = S.wv; const pool = SGU.filter(u => sgU(S, u.id) < u.max && (u.id !== 'mend' || S.hp < S.max * .85 || sgU(S, 'mend'))); S.pick = []; while (S.pick.length < 3 && pool.length) S.pick.push(pool.splice(ri(0, pool.length - 1), 1)[0].id); S.aim = S.buf = null; snd('perk'); }
+  }
+  function siegePick(S, id) { if (!S || S.phase !== 'pick' || !S.pick.includes(id)) return; S.up[id] = sgU(S, id) + 1; if (id === 'wall') { S.max += 25; S.hp += 25; } if (id === 'mend') S.hp = Math.min(S.max, S.hp + 30); S.arch = sgU(S, 'arch'); S.stake = sgU(S, 'stake'); S.pick = null; siegeWave(S); }
+  function doSiege() {
+    const x = ensure(); if (!siegeOpen() || !use3d() || !G3.siege) { showSiege(); return; } const full = (x.tries.siege | 0) < SIEGE_TRIES; x.tries.siege = (x.tries.siege | 0) + 1; save(); const S = sgS = siegeNew(); S.full = full;
+    frame('Облога', '<div class="huntw"><canvas id="huntCv"></canvas><div class="hunth"><span id="hT"></span><span id="hA"></span><span id="hS"></span></div><b class="hpop" id="rMsg" style="left:50%;top:24%;display:none"></b><div class="sgp" id="sgP" hidden></div></div><div class="btns sgb"><button class="btn" id="sgV" data-a="sgv">Залп</button><button class="btn" id="sgO" data-a="sgo">Смола</button></div>'); ui.hunt = 1;
+    const cv = $('huntCv'), rc = cv.getBoundingClientRect(), coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, q = P.q3 >= 2 ? .9 : Math.min(coarse ? 1.35 : 2, window.devicePixelRatio || 1), asp = Math.max(.8, Math.min(1.28, ((window.innerHeight || 800) - 250) / (rc.width || 420))); const fit = w => { cv.width = w; cv.height = Math.round(w * asp); }; fit(Math.max(200, Math.min(900, Math.round((rc.width || 420) * q))));
+    const pt = e => { const b = cv.getBoundingClientRect(); return { u: (e.clientX - b.left) / (b.width || 1), v: (e.clientY - b.top) / (b.height || 1) }; }; let id0 = null;
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); id0 = e.pointerId; S.aim = S.buf = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (z) {} }); cv.addEventListener('pointermove', e => { if (S.aim && e.pointerId === id0) S.aim = pt(e); }); const up = e => { if (e.pointerId === id0) { S.aim = null; id0 = null; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    const look = heroLook(); let last = performance.now(), fn = 0, fs = 0, err = 0;
+    const loop = now => {
+      if (sgS !== S) return; if (!document.body.contains(cv)) { endSiege(); return; } if (now - last < 10.5) { requestAnimationFrame(loop); return; }
+      const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; if (++fn > 12) fs += dt; if (fn === 52) { if (fs / 40 > .03 && cv.width > 260) fit(Math.round(cv.width * .74)); fn = fs = 0; }
+      if (!document.hidden) { siegeStep(S, dt); if (S.over) { finishSiege(S); return; } try { G3.siege(cv, S, look, dt); } catch (e) { console.warn(e); if (++err > 3) { finishSiege(S); return; } } siegeHud(S); }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function siegeHud(S) {
+    const set = (i, v) => { const e = $(i); if (e && e.textContent !== v) e.textContent = v; }; set('hT', 'Стіна ' + Math.ceil(S.hp) + '/' + S.max); set('hA', 'Хвиля ' + S.wv); set('hS', 'Ворогів ' + (S.q.length + S.es.filter(e => e.fall == null).length));
+    const m = $('rMsg'); if (m) { const on = S.phase === 'fight' && S.msg > 0; m.style.display = on ? '' : 'none'; if (on && m.textContent !== S.msgT) m.textContent = S.msgT; }
+    for (const [i, n, c, mx] of [['sgV', 'Залп', S.vcd, S.vmax], ['sgO', 'Смола', S.ocd, S.omax]]) { const b = $(i); if (b) { const r = c > 0; b.disabled = r || S.phase !== 'fight'; set(i, r ? n + ' · ' + Math.ceil(c) : n); } }
+    const w = $('huntCv'), box = w && w.parentNode; if (box) { let e = box.querySelectorAll('.hpop:not(#rMsg)'); while (e.length < S.pops.length) { const n = document.createElement('b'); n.className = 'hpop'; box.appendChild(n); e = box.querySelectorAll('.hpop:not(#rMsg)'); } e.forEach((n, i) => { const p = S.pops[i]; n.style.display = p ? '' : 'none'; if (p) { n.textContent = p.s; n.style.left = p.u * 100 + '%'; n.style.top = (p.v * 100 - p.t * 10) + '%'; n.style.opacity = 1 - p.t / .9; n.style.color = '#ffe27a'; } }); }
+    const pk = $('sgP'); if (pk) { const on = S.phase === 'pick'; if (pk.hidden === on) { pk.hidden = !on; pk.innerHTML = on ? '<b>Хвилю ' + S.wv + ' відбито! Обери підсилення</b>' + S.pick.map(i => { const u = SGU.find(q => q.id === i), l = sgU(S, i); return '<button class="btn" data-a="sgpick" data-id="' + i + '">' + u.n + (l ? ' <small>(є ' + l + ')</small>' : '') + '<br><small>' + u.d + '</small></button>'; }).join('') : ''; } }
+  }
+  function finishSiege(S) {
+    S.over = 1; if (sgS === S) sgS = null; ui.hunt = 0; setTimeout(() => { if (!sgS && typeof G3 !== 'undefined' && G3 && G3.dropSiege) try { G3.dropSiege(); } catch (e) {} }, 30000);
+    const x = ensure(), w = S.done | 0, ms = pdn(), g = Math.round((S.pts * .3 + w * 3) * (1 + .3 * ms) * (S.full ? 1 : .33)); P.gold += g; P.st.gold = (P.st.gold || 0) + g; const rec = w > (x.sg | 0); if (rec) x.sg = w;
+    let tx = '<p class="gold">Стіна впала на хвилі ' + S.wv + '. Відбито хвиль: ' + w + ', здолано ворогів: ' + S.kills + ', у голову: ' + S.heads + '. Нагорода: +' + fmt(g) + ' з.' + (rec ? ' Новий рекорд!' : '') + '</p>';
+    if (w >= 6 && S.full) { const it = genItem(ms, { min: w >= 12 ? 2 : 1, boost: w >= 12 ? 1.2 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += '<p class="gold">Кияни дарують: ' + it.name + '</p>'; } else { P.gold += sellPrice(it); tx += '<p class="gold">Дарунок продано: торба повна.</p>'; } }
+    snd(w >= 6 ? 'perk' : 'coin'); save(); checkAch(); if (ui.panel === 'fun' && $('huntCv')) showSiege(tx); return w;
+  }
+
   const cmCost = lv => Math.round(250 * Math.pow(1.7, lv));
   const compOf = () => { const x = ensure(); return COMPS.find(c => c.id === x.cw && c.ok()) || COMPS.find(c => c.id === 'guard' && c.ok()) || COMPS.find(c => c.id === 'dog' && c.ok()) || null; };
   const compMul = c => { c = c || compOf(); return c ? c.m + c.l * (ensure().cm | 0) : 0; };
@@ -802,7 +888,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, frace() { showRace(); }, race() { doRace(); }, cpick(d) { pickComp(d.id); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, frace() { showRace(); }, race() { doRace(); }, fsiege() { showSiege(); }, siege() { doSiege(); }, sgv() { if (sgS) siegeVolley(sgS); }, sgo() { if (sgS) siegeOil(sgS); }, sgpick(d) { siegePick(sgS, d.id); }, cpick(d) { pickComp(d.id); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
@@ -821,5 +907,5 @@ const EXT = (() => {
       }
     });
   }
-  return { raceT: { get r() { return race; }, mk: raceNew, step: raceStep, act: raceAct, fin: finishRace, set(r) { race = r; } }, compOf, compNews, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
+  return { siegeT: { get s() { return sgS; }, mk: siegeNew, step: siegeStep, fire: siegeFire, pick: siegePick, vol: siegeVolley, oil: siegeOil, fin: finishSiege, hurt: siegeHurt, hud: siegeHud, U: SGU, set(s) { sgS = s; } }, raceT: { get r() { return race; }, mk: raceNew, step: raceStep, act: raceAct, fin: finishRace, set(r) { race = r; } }, compOf, compNews, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
 })();

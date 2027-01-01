@@ -261,6 +261,7 @@ const ACH = [];
   A('hu1', 'Мисливець за здобиччю', 'Набери 30 очок за одне полювання', 30, () => P.x && P.x.hb | 0, 1); A('hu2', 'Око сокола', 'Набери 60 очок за одне полювання', 60, () => P.x && P.x.hb | 0, 3);
   A('wd1', 'Будівничий Києва', 'Зведи першу славетну споруду', 1, () => wonders(), 2); A('wd2', 'Мати міст руських', 'Зведи всі славетні споруди Києва', WONDERS.length, () => wonders(), 4);
   A('gl1', 'Слава попереду', 'Пройди 10 нових рівнів поспіль без поразки', 10, () => P.st.ws | 0, 2); A('gl2', 'Непереможний', 'Пройди 20 нових рівнів поспіль без поразки', 20, () => P.st.ws | 0, 4);
+  A('sg1', 'Захисник стіни', 'Відбий 6 хвиль облоги за один раз', 6, () => P.x && P.x.sg | 0, 2); A('sg2', 'Щит Києва', 'Відбий 15 хвиль облоги за один раз', 15, () => P.x && P.x.sg | 0, 4);
   A('rc1', 'Швидкий гонець', 'Проскач 500 м за одні перегони', 500, () => P.x && P.x.rr | 0, 2); A('rc2', 'Вітер степу', 'Проскач 1 500 м за одні перегони', 1500, () => P.x && P.x.rr | 0, 4);
   A('pr1', 'Міцний щит', 'Відбий щитом 10 важких ударів', 10, () => P.st.parry | 0, 1); A('pr2', 'Стіна', 'Відбий щитом 60 важких ударів', 60, () => P.st.parry | 0, 2); A('pr3', 'Незрушний', 'Відбий щитом 250 важких ударів', 250, () => P.st.parry | 0, 4);
   A('ac1', 'Гаряча кров', 'Застосуй 100 вмінь у бою', 100, () => P.st.sk | 0, 1); A('ac2', 'Майстер бою', 'Застосуй 1 000 вмінь у бою', 1000, () => P.st.sk | 0, 3);
@@ -1682,6 +1683,7 @@ $('btnSpeed').onclick = () => { snd('click'); ui.speed = ui.speed % 3 + 1; P.spe
   /* дотик до поля бою: щит, якщо бос замахнувся, інакше удар */
   $('stage').addEventListener('pointerdown', ev => { if (ui.modal || !R || R.state !== 'run' || (ev.target.closest && ev.target.closest('button,.pk'))) return; if (winding(R) && skReady('b')) useSkill('b'); else useSkill('s'); }); }
 window.addEventListener('keydown', e => {
+  if (EXT.siegeT.s) { const S = EXT.siegeT.s; if (S.phase === 'pick' && '123'.includes(e.key)) { EXT.siegeT.pick(S, S.pick[e.key - 1]); return; } if (e.key === 'q' || e.key === 'й') { EXT.siegeT.vol(S); return; } if (e.key === 'e' || e.key === 'у') { EXT.siegeT.oil(S); return; } }
   if (EXT.raceT.r) { const k = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ' ': 'u' }[e.key]; if (k) { e.preventDefault(); EXT.raceT.act(k); return; } }
   if (!ui.modal && R && R.state === 'run' && !e.repeat) { const k = { ' ': 's', q: 's', 'й': 's', w: 'b', 'ц': 'b', e: 'c', 'у': 'c' }[e.key.toLowerCase()]; if (k) { e.preventDefault(); useSkill(k); return; } }
   if (e.key >= '1' && e.key <= '3' && R && R.state === 'event' && ui.modal) { const b = $('modalBox').querySelectorAll('.card')[+e.key - 1]; if (b) b.click(); }
