@@ -199,6 +199,13 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
 #ui #keys #dodge.buffered{box-shadow:inset 0 0 0 2px #ffd786;color:#ffe6a4}
 #ui #keys #hit.echoReady{color:#ffe9a5;box-shadow:inset 0 0 0 2px #ffc864;background-color:#663717}
 #ui #keys #hit.echoReady::after{content:"";position:absolute;bottom:4px;left:12%;height:3px;width:var(--echo);background:#ffe398;border-radius:3px}
+#keys #hit[data-charge]::before,#keys #dodge[data-star]::before{content:"";position:absolute;bottom:4px;left:18%;width:64%;height:3px;border-radius:2px;pointer-events:none;background:linear-gradient(90deg,var(--tint) var(--fill),#506173 0)}
+#keys #hit[data-charge]{--tint:#ffda8a;--fill:0%}
+#keys #hit[data-charge="1"]{--fill:50%}
+#keys #hit[data-charge="2"]{--fill:100%;color:#ffe5a0}
+#keys #hit[data-charge]::before{mask:linear-gradient(90deg,black 46%,transparent 46% 54%,black 54%)}
+#keys #dodge[data-star]{--tint:#86edff}
+#keys #dodge[data-star="0"]{color:#aaf8ff}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Захист · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -804,7 +811,7 @@ function equipment(){
  if(p.folio===3)lines.push('Рукопис тиші · +3 сили щосекунди');
  else if(p.folio||inArchive())lines.push('Рукопис тиші · '+p.folio+'/3<br>'+(inArchive()?folios[p.folio][1]:'Шукай наступний знак у книгозбірні.'));
  if(p.settlement)lines.push(p.settlement==='gift'?'Знак громади · дошка 5 мон., трава 7 мон.':'Корній сплатив винагороду · 28 монет');
- if(p.charm==='star')lines.push(starDelay>0?'Полярна зоря · '+Math.ceil(starDelay)+' с до пастки':'Полярна зоря готова · зроби ривок');
+ if(p.charm==='star')lines.push(starDelay>0?'Полярна зоря · '+Math.ceil(starDelay)+' с до пастки':'Полярна зоря готова · блакитна смуга на кнопці ривка повна');
  if(p.rescued===3)lines.push('Книга Устини · зілля відновлює на 12 здоров’я більше');
  if(p.vault.prize)lines.push('Подих вітру · V · 30 сили · '+windDelay()+' с<br>Хвиля у радіусі 6 м відкидає тіні й повертає постріли стрільцям. Ящики зупиняють вітер.');
  let items=p.items.map(id=>{
@@ -4362,8 +4369,11 @@ function stepMantle(dt){
  m.back+=m.vBack*dt;m.side+=m.vSide*dt;m.up+=m.vUp*dt
 }
 let starTrap=null,starDelay=0;
+function canPlantStar(){
+ return p.charm==='star'&&p.talk&&!room&&!memoryTrip&&(!training||training.siege)&&!altitude
+}
 function plantStar(){
- if(p.charm!=='star'||starDelay>0||!p.talk||room||memoryTrip||training&&!training.siege||altitude)return;
+ if(!canPlantStar()||starDelay>0)return;
  starTrap={x:p.x,z:p.z,age:0,burstAt:null};starDelay=6
 }
 function stepStar(dt){
@@ -4763,7 +4773,7 @@ function reinforce(){
   if(!paused||!allowed())return;
   p.wood-=2;p.herbs--;p.ironBow=true;boltCycle=0;
   if(!save()){p.wood+=2;p.herbs++;delete p.ironBow;return menuAfterError()}
-  modal('Арбалет посилено','Два постріли зводять пружину. Коли на кнопці з’явиться «Пробій», стріляй крізь ящик у ворога.',[['До гри',resume]])
+  modal('Арбалет посилено','Два постріли зводять пружину й заповнюють дві золоті поділки. Коли на кнопці з’явиться «Пробій», стріляй крізь ящик у ворога.',[['До гри',resume]])
  }
  modal('Пробій Яреми','Третій болт розбиває один ящик і летить далі. Без перешкод він завдає ще 12 шкоди. Зміна зброї не скидає серію.<br><br>Потрібен арбалет і дві печатки ремесел. Витрати · 2 дошки та 1 трава.<br>Печатки · '+p.seals.length+'/2 · дошки · '+p.wood+' · трави · '+p.herbs,[...(allowed()?[['Посилити арбалет',build]]:[]),['Книга ремесел',guildBook],['До гри',resume]])
 }
@@ -5818,6 +5828,7 @@ function paint(){
  if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
  hit.style.setProperty('--wait',clamp(cd/(crossbowReady()?.78:.36)*100,0,100)+'%');
  if(hit.textContent!==caption)hit.textContent=caption;
+ combatMeters(hit,$('dodge'));
  hit.classList.toggle('plunge',airborne);
  hit.classList.toggle('echoReady',echoCharge>0&&!airborne);
  if(echoCharge>0)hit.style.setProperty('--echo',(76*echoCharge/echoDuration)+'%');
@@ -5849,6 +5860,22 @@ function analog(x=0,y=0){
  if(m<=.18||!Number.isFinite(m))return [0,0];
  const f=Math.min(1,(m-.18)/.82)/m;
  return [x*f,y*f]
+}
+function combatMeters(hit,roll){
+ const charge=p.ironBow&&crossbowReady()&&!training?.range&&!airborne&&echoCharge<=0&&!room?boltCycle:-1;
+ const delay=canPlantStar()?Math.ceil(starDelay*10):-1;
+ if(hit._charge!==charge){
+  hit._charge=charge;
+  if(charge<0)hit.removeAttribute('data-charge');else hit.setAttribute('data-charge',charge)
+ }
+ if(roll._star!==delay){
+  roll._star=delay;
+  if(delay<0)roll.removeAttribute('data-star');
+  else{
+   roll.setAttribute('data-star',delay);
+   roll.style.setProperty('--fill',(100-delay*100/60)+'%')
+  }
+ }
 }
 function padLabels(connected){
  const labels={bag:['Речі','I','↑'],cast:['Світи','K','RB'],jump:['Стрибок','C','A'],guard:['Захист','F','LB'],dodge:['Ривок','L','B'],cycle:['↻','T','→'],out:['Вийти','R','B']};
