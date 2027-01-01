@@ -15,14 +15,14 @@ const STAR = '<svg class="star" viewBox="0 0 24 24"><path d="m12 2.500 2.900 6.1
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m > 1 && m < 5 && (h < 12 || h > 14) ? b : c; };
 
 /* ---------- збереження ---------- */
-const st = { coins: 0, buy: {}, model: 0, loc: 0, open: 0, best: [], sound: true, seen: 0, board: null, goals: [], day: null, streak: null, boom: 0, music: true, trail: 0, paint: 0, own: [1, 1], mine: '' };
+const st = { coins: 0, buy: {}, model: 0, loc: 0, open: 0, best: [], sound: true, seen: 0, board: null, goals: [], day: null, streak: null, boom: 0, music: true, megaSeen: 0, trail: 0, paint: 0, own: [1, 1], mine: '', charge: 0, arm: true };
 function load() {
   let d; try { d = JSON.parse(localStorage.getItem(KEY)); } catch {} if (!d || typeof d !== 'object') return;
   const int = (v, a, b) => clamp(Math.floor(+v) || 0, a, b);
   st.coins = int(d.coins, 0, 1e7); if (d.buy && typeof d.buy === 'object') for (let t = 1; t <= R.LAST; t++) if (Array.isArray(d.buy[t]) && d.buy[t].length === 3) st.buy[t] = d.buy[t].map(v => int(v, 0, R.LIMIT));
   st.open = int(Math.max(+d.open || 0, Array.isArray(d.best) ? d.best.reduce((a, b, i) => b ? i + 1 : a, 0) : 0), 0, NAMES.length - 1); st.loc = int(d.loc, 0, st.open); st.model = int(d.model, 0, 29); if (R.track(st.model) > R.nextTier(st.buy)) st.model = 0;
   st.best = Array.isArray(d.best) ? NAMES.map((_, i) => d.best[i] && typeof d.best[i] === 'object' ? { s: int(d.best[i].s, 0, 3), f: int(d.best[i].f, 0, 100) } : null) : []; st.sound = d.sound !== false; st.seen = int(d.seen, 0, 9); st.board = d.board && d.board.loc === st.loc && Array.isArray(d.board.hp) ? d.board : null;
-  st.goals = NAMES.map((_, i) => int(d.goals && d.goals[i], 0, 7)); st.boom = int(d.boom, 0, 1); st.music = d.music !== false; st.mine = C.decode(d.mine) ? d.mine : ''; st.own = [0, 1].map(k => int(d.own && d.own[k], 0, 255) | 1); st.trail = int(d.trail, 0, 7); st.paint = int(d.paint, 0, 7); if (!(st.own[0] >> st.trail & 1)) st.trail = 0; if (!(st.own[1] >> st.paint & 1)) st.paint = 0; const K = /^\d{4}-\d\d-\d\d$/; if (d.day && K.test(d.day.k)) st.day = { k: d.day.k, f: int(d.day.f, 0, 100), s: int(d.day.s, 0, 3) }; if (d.streak && K.test(d.streak.last)) st.streak = { n: int(d.streak.n, 0, 9999), last: d.streak.last };
+  st.goals = NAMES.map((_, i) => int(d.goals && d.goals[i], 0, 7)); st.boom = int(d.boom, 0, 1); st.music = d.music !== false; st.mine = C.decode(d.mine) ? d.mine : ''; st.charge = int(d.charge, 0, R.MEGA.need); st.megaSeen = int(d.megaSeen, 0, 1); st.own = [0, 1].map(k => int(d.own && d.own[k], 0, 255) | 1); st.trail = int(d.trail, 0, 7); st.paint = int(d.paint, 0, 7); if (!(st.own[0] >> st.trail & 1)) st.trail = 0; if (!(st.own[1] >> st.paint & 1)) st.paint = 0; const K = /^\d{4}-\d\d-\d\d$/; if (d.day && K.test(d.day.k)) st.day = { k: d.day.k, f: int(d.day.f, 0, 100), s: int(d.day.s, 0, 3) }; if (d.streak && K.test(d.streak.last)) st.streak = { n: int(d.streak.n, 0, 9999), last: d.streak.last };
 }
 function save() { if (B && !day) st.board = B.left ? { loc: st.loc, hp: B.hp.slice(), shots: B.shots, fell: B.fell, broke: B.broke, chain: B.chain, booms: B.booms, top: B.top } : null; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
 
@@ -39,6 +39,7 @@ function size() { const w = innerWidth, h = innerHeight; ren.setSize(w, h, false
 /* ---------- стан ---------- */
 let day = null, queue = [], B = null, gun = null, ammo = null, loadShow = null, mode = 'title', cand = 0, target = -1, at = new T.Vector3(), fly = null, reload = 0, held = false, slow = 0, shake = 0, time = 0, done = false, hotList = [], lastFell = 0;
 const view = { yaw: 0, pitch: 0, zoom: 1, ty: 0, tp: 0, tz: 1, shop: 0, punch: 0 }, pos = new T.Vector3(), look = new T.Vector3(), pA = new T.Vector3(), lA = new T.Vector3();
+const mega = () => !day && st.arm && st.charge >= R.MEGA.need; // могутній постріл готовий і ввімкнений
 const gm = () => day ? day.item : st.model, tier = () => R.track(gm()), ranks = () => day ? day.ranks : R.ranks(st.buy, tier());
 // відкладені події ланцюга: барила спрацьовують одне за одним
 const later = (t, fn) => t > 0 ? queue.push({ t, fn }) : fn();
@@ -64,16 +65,16 @@ function aimPart(i, p) { target = i; if (i >= 0) { const o = stage.P[i]; if (p) 
 function forecast() { for (const i of hotList) if (stage.P[i].live) stage.hot(i, 0); hotList = []; let n = 0; if (target >= 0 && B.hp[target] > 0) { const f = R.forecast(B, target); n = f.length; for (const i of f) stage.hot(i, .75); stage.hot(target, .45); hotList = f.concat(target); } B.next = n; tip(); }
 function tip(t) {
   const e = $('tip'); if (t) { e.className = ''; e.textContent = t; return; } if (!B || done) { e.textContent = ''; return; }
-  const n = B.next || 0; e.className = n ? 'hot' : ''; const h = target >= 0 ? Math.ceil(B.hp[target] / R.force(tier(), ranks()[0])) : 0;
+  const n = B.next || 0; e.className = n ? 'hot' : ''; const h = target >= 0 ? Math.ceil(B.hp[target] / (R.force(tier(), ranks()[0]) * (mega() ? R.MEGA.power : 1))) : 0;
   const lit = target >= 0 && B.parts[target].boom;
-  e.textContent = lit ? n ? `Іскристе барило забере ще ${n} ${plural(n, 'деталь', 'деталі', 'деталей')}` : 'Іскристе барило розкидає все поруч' : !st.boom && st.seen > 1 && B.parts.some((p, i) => p.boom && B.hp[i] > 0) && !n ? 'Влучте в жовтогаряче барило: воно розкидає все поруч' : n ? `Лінія обвалу: ${n} ${plural(n, 'деталь упаде', 'деталі впадуть', 'деталей упаде')} слідом` : target < 0 ? 'Тут порожньо. Наведіться на споруду.' : st.seen < 2 ? 'Наведіться пальцем на споруду й тисніть «Запустити»' : h > 1 ? `Міцність: ще ${h} ${plural(h, 'влучання', 'влучання', 'влучань')}` : '';
+  e.textContent = lit ? n ? `Іскристе барило забере ще ${n} ${plural(n, 'деталь', 'деталі', 'деталей')}` : 'Іскристе барило розкидає все поруч' : !st.boom && st.seen > 1 && B.parts.some((p, i) => p.boom && B.hp[i] > 0) && !n ? 'Влучте в жовтогаряче барило: воно іскристе' : n ? `Лінія обвалу: ${n} ${plural(n, 'деталь упаде', 'деталі впадуть', 'деталей упаде')} слідом` : target < 0 ? 'Тут порожньо. Наведіться на споруду.' : st.seen < 2 ? 'Наведіться пальцем на споруду й тисніть «Запустити»' : h > 1 ? `Міцність: ще ${h} ${plural(h, 'влучання', 'влучання', 'влучань')}` : '';
 }
 
 /* ---------- інтерфейс ---------- */
 function hud() {
   const sh = day ? 1 - B.left / B.parts.length : R.share(B), lim = day ? STARS : [0, ...R.STAR[st.loc]], top = day ? 1 : 1.12 * lim[2]; $('num').textContent = day ? day.custom ? 'Своя споруда' : 'Споруда дня' : `Локація ${st.loc + 1} з ${NAMES.length}`; $('name').textContent = day ? day.custom ? day.friend ? 'Від друга' : 'Моя споруда' : dateOf(day.key) : NAMES[st.loc]; $('bar').firstElementChild.style.transform = `scaleX(${Math.min(1, sh / top)})`;
   ['s1', 's2', 's3'].forEach((id, k) => { const e = $(id); e.innerHTML ||= STAR; e.hidden = !lim[k]; e.style.left = lim[k] / top * 100 + '%'; e.className = sh >= lim[k] - 1e-6 ? 'on' : ''; });
-  $('cnt').textContent = day ? `Зруйновано ${Math.floor(sh * 100)}%` : `Обвалом ${Math.round(sh * 100)}% · лишилось ${B.left}`; $('shopB').hidden = !!day; $('left').hidden = !day; if (day) $('leftN').textContent = `${day.shots - B.shots} з ${day.shots}`; $('coins').textContent = '◈ ' + st.coins; $('shopB').classList.toggle('can', canBuy()); $('fire').textContent = 'Запустити'; $('snd').className = 'ico' + (st.sound ? st.music ? ' mus' : '' : ' off');
+  $('cnt').textContent = day ? `Зруйновано ${Math.floor(sh * 100)}%` : `Обвалом ${Math.round(sh * 100)}% · лишилось ${B.left}`; $('shopB').hidden = !!day; $('left').hidden = !day; if (day) $('leftN').textContent = `${day.shots - B.shots} з ${day.shots}`; $('coins').textContent = '◈ ' + st.coins; $('shopB').classList.toggle('can', canBuy()); $('fire').textContent = mega() ? 'Могутній!' : 'Запустити'; const ch = Math.min(1, st.charge / R.MEGA.need), M = $('mega'); M.hidden = !!day; M.style.setProperty('--c', ch * 100 + '%'); M.className = 'ico' + (ch >= 1 ? st.arm ? ' rdy' : ' off' : ''); $('snd').className = 'ico' + (st.sound ? st.music ? ' mus' : '' : ' off');
 }
 const dateOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }); };
 const streak = () => st.streak && (st.streak.last === key() || st.streak.last === before(key())) ? st.streak.n : 0;
@@ -142,6 +143,7 @@ function builder() {
 function edit(f) { const c = structuredClone(cfg); f(c); if (C.parts(c).length > C.MAXP) { toast('Забагато деталей'); return; } cfg = c; S.hit('stone', false, .5); builder(); }
 function openBuilder(code) { S.init(); cfg = C.decode(code || st.mine) || structuredClone(C.SAMPLE); if (R.track(cfg.item) > R.nextTier(st.buy)) cfg.item = st.model; view.ty = 0; view.tp = .22; view.tz = 1; go('build'); }
 const nextOf = (n, v, ok = () => 1) => { do v = (v + 1) % n; while (!ok(v)); return v; };
+$('mega').onclick = () => { if (st.charge < R.MEGA.need) { toast(`Заряд ${Math.round(st.charge / R.MEGA.need * 100)}%: його дають обвали`); return; } st.arm = !st.arm; toast(st.arm ? 'Могутній постріл увімкнено' : 'Могутній постріл притримано'); hud(); tip(); save(); };
 $('bH').onclick = () => edit(c => { const q = c.cells[cell]; q[1] = (q[1] + 1) % 4; }); $('bT').onclick = () => edit(c => { const q = c.cells[cell]; q[2] = q[0] === 7 ? +!q[2] : (q[2] + 1) % 6; }); $('bX').onclick = () => edit(c => { c.cells[cell] = [0, 0, 0]; });
 $('bP').onclick = () => edit(c => { c.pal = (c.pal + 1) % C.COLORS.length; }); $('bL').onclick = () => edit(c => { c.look = (c.look + 1) % NAMES.length; }); $('bG').onclick = () => edit(c => { c.item = nextOf(30, c.item, v => R.track(v) <= R.nextTier(st.buy)); });
 $('bR').onclick = () => edit(c => { const r = C.random(); c.cells = r.cells; c.pal = r.pal; }); $('bC').onclick = () => edit(c => { c.cells = c.cells.map(() => [0, 0, 0]); });
@@ -166,7 +168,7 @@ function win() {
 /* ---------- постріл ---------- */
 function fire() {
   if (mode !== 'play' || fly || reload > 0 || done || !B.left || (day && B.shots >= day.shots)) return; S.init(); if (target >= 0 && B.hp[target] <= 0) aimPart(nearest(at)); if (st.seen < 2) st.seen++;
-  gun.t = 0; const d = gun.d, lead = d.from !== undefined && d.to ? .13 : 0; fly = { t: -lead, a: null, b: at.clone(), i: target, tier: tier(), r: ranks().slice(), T: R.flightTime(tier(), ranks()[2]), lead }; if (!lead) release(); aim.show(false);
+  gun.t = 0; const d = gun.d, lead = d.from !== undefined && d.to ? .13 : 0; fly = { t: -lead, a: null, b: at.clone(), i: target, tier: tier(), r: ranks().slice(), T: R.flightTime(tier(), ranks()[2]), lead, mega: mega() && target >= 0 }; if (fly.mega) { st.charge = 0; ammo.scale.setScalar(2.1); S.mega(); } else ammo.scale.setScalar(1.2); if (!lead) release(); aim.show(false);
 }
 const tmp = [0, 0, 0], wp = new T.Vector3();
 function release() {
@@ -194,14 +196,15 @@ function boom(x) {
   if (navigator.vibrate) try { navigator.vibrate(55); } catch {}
 }
 function land() {
-  const f = fly, p = f.b.clone(), dir = p.clone().sub(new T.Vector3(...f.a)).setY(0).normalize(); fly = null; ammo.visible = false; reload = .26; const live0 = B.left; let wait = 0; const r = R.shoot(B, f.i, [p.x, p.y, p.z], f.tier, f.r);
+  const f = fly, p = f.b.clone(), dir = p.clone().sub(new T.Vector3(...f.a)).setY(0).normalize(); fly = null; ammo.visible = false; reload = .26; const live0 = B.left; let wait = 0; const r = R.shoot(B, f.i, [p.x, p.y, p.z], f.tier, f.r, f.mega); if (!day && st.charge < R.MEGA.need) { st.charge = Math.min(R.MEGA.need, st.charge + r.fallen.length); if (st.charge >= R.MEGA.need) { S.ready(); if (!st.megaSeen) { st.megaSeen = 1; toast('Могутній постріл готовий: цільтеся в найміцніше'); } } } if (f.mega && f.i >= 0) { shake = Math.max(shake, .22); slow = Math.max(slow, .25); view.punch = 1; flashL.position.copy(p); flashL.color.set(0xffc060); flashL.intensity = 60; sparks(p, 0xffd060, 18); }
   burst(puffs, p, st.trail); if (f.i < 0) { S.play('soil', .7); dustAt(p, 'clay', 4, .7); shake = Math.max(shake, .04); } else {
     const mat = B.parts[f.i].m; S.hit(mat, r.broken.length > 0, .75); dustAt(p, mat, r.broken.length ? 6 : 3, r.broken.length ? 1.1 : .6); if (mat === 'metal') sparks(p, 0xffd060, 12); if (mat === 'crystal') sparks(p, 0xc8f4ff, 14); if (mat === 'lamp') sparks(p, 0xffa030, 14);
     const pw = 1.2 + f.tier * .16; r.broken.forEach(([i, style], j) => { const o = stage.P[i]; if (B.parts[i].boom) { o.live = false; return; } const v = o.p.clone().sub(p).setLength(.8).addScaledVector(dir, pw); if (style === 'зсув' || (o.mat === 'wood' && Math.random() < .5) || o.mat === 'cloth') { v.y += rnd(1, 2.4); v.x += rnd(-.8, .8); stage.drop(i, v, new T.Vector3(rnd(-6, 2), rnd(-4, 4), rnd(-5, 5))); } else { o.live = false; stage.shatter(o, dir, pw); } if (j && j < 4) S.hit(o.mat, true, .4); });
     r.hurt.forEach(([i]) => { stage.damage(i, clamp(1 - B.hp[i] / B.max[i], .18, .95)); stage.jolt(i); });
     for (const x of r.steps) for (const i of x.fall || x.broke) stage.P[i].live = false;
     const big = r.fallen.length; for (const x of r.steps) if (x.fall) { later(wait, () => collapse(x.fall, p, live0)); wait += .22; } else { later(wait, () => boom(x)); wait += .15; }
-    if (big > 2) later(Math.max(0, wait - .2), () => pop(`Обвал ×${big}`, new T.Vector3(p.x * .5, 2.6, p.z), 'big')); if (r.booms) st.boom = 1;
+    if (r.rest.length) { r.rest.forEach(i => { stage.P[i].live = false; }); wait += .3; later(wait, () => pop('Решта сиплеться', new T.Vector3(0, 1.6, p.z), 'big')); r.rest.forEach(i => { later(wait, () => { if (B.parts[i].boom) return boom({ boom: i, broke: [], hurt: [] }); const o = stage.P[i]; S.hit(o.mat, true, .6); dustAt(o.p, o.mat, 2, .9); stage.shatter(o, new T.Vector3(rnd(-.4, .4), 1, .3), 1.8); }); wait += .07; }); }
+    if (big > 2) later(Math.max(0, wait - (r.rest.length ? .5 : .2)), () => pop(`Обвал ×${big}`, new T.Vector3(p.x * .5, 2.6, p.z), 'big')); if (r.booms) st.boom = 1;
     st.coins += r.points; if (r.points) pop('+' + r.points, p); else pop('Тріщина', p, 'cr'); shake = Math.max(shake, r.broken.length ? .07 : .03);
   }
   if (!day) checkGoals(false);
@@ -221,7 +224,7 @@ function frame(dt) {
   gun.t += dt; const d = gun.d, g = gun.t; let moving = g < 1.2; if (d.to) { const k = g < .13 ? Math.pow(g / .13, 1.6) : g < .4 ? 1 : 1 - clamp((g - .4) / .55, 0, 1); gun.arm.rotation.x = d.from + (d.to - d.from) * k * k * (3 - 2 * k); } else { const k = g < .05 ? g / .05 : Math.exp(-(g - .05) * 7), z = (d.kick || d.recoil || .1) * k; if (d.pivot) gun.arm.position.z = d.pivot[2] + z; else gun.body.position.z = z; gun.body.rotation.x = k * .03; if (d.spin) gun.arm.rotation.z = time * .5; }
   if (!fly && !loadShow.visible && g > .42) { loadShow.visible = true; }
   if (mode === 'shop') { if (tab && time - tT > .02) { tT = time; const a = time * 2.6, k = try_[0] ?? st.trail; wp.set(Math.cos(a) * .95, 1.25 + Math.sin(a * 1.5) * .45, LZ + Math.sin(a) * .95); TRAILS[k].f(puffs, wp, time, 3); } gun.group.rotation.y += dt * .5; moving = moving || q < 2; } else { const want = -Math.atan2(at.x, LZ - at.z) - .05; gun.group.rotation.y = damp(((gun.group.rotation.y + Math.PI) % TAU + TAU) % TAU - Math.PI, want, 7, dt); if (Math.abs(gun.group.rotation.y - want) > .004) moving = true; }
-  if (fly) { fly.t += dt; if (!fly.a && fly.t >= 0) { gun.group.updateMatrixWorld(true); release(); } if (fly.a) { let k = Math.min(1, fly.t / fly.T); if (fly.tier === 5) k = k * k * (3 - 2 * k); if (fly.tier === 6) k = k * k; const b = [fly.b.x, fly.b.y, fly.b.z]; R.arc(fly.a, b, k, fly.tier, fly.r[1], tmp); wp.set(...tmp); R.arc(fly.a, b, Math.min(1, k + .02), fly.tier, fly.r[1], tmp); ammo.position.copy(wp); const mi = gm(), s = Math.floor(mi / 5); if ((mi > 3 && mi < 8) || s > 2) { if (k < .98) ammo.lookAt(wp.x * 2 - tmp[0], wp.y * 2 - tmp[1], wp.z * 2 - tmp[2]); if (s > 2) ammo.rotateZ(time * 6); } else ammo.rotation.set(fly.t * 7, fly.t * 4, fly.t * 3); if (q < 4 || st.trail) TRAILS[st.trail].f(puffs, wp, time, s); moving = true; if (k >= 1) land(); } }
+  if (fly) { fly.t += dt; if (!fly.a && fly.t >= 0) { gun.group.updateMatrixWorld(true); release(); } if (fly.a) { let k = Math.min(1, fly.t / fly.T); if (fly.tier === 5) k = k * k * (3 - 2 * k); if (fly.tier === 6) k = k * k; const b = [fly.b.x, fly.b.y, fly.b.z]; R.arc(fly.a, b, k, fly.tier, fly.r[1], tmp); wp.set(...tmp); R.arc(fly.a, b, Math.min(1, k + .02), fly.tier, fly.r[1], tmp); ammo.position.copy(wp); const mi = gm(), s = Math.floor(mi / 5); if ((mi > 3 && mi < 8) || s > 2) { if (k < .98) ammo.lookAt(wp.x * 2 - tmp[0], wp.y * 2 - tmp[1], wp.z * 2 - tmp[2]); if (s > 2) ammo.rotateZ(time * 6); } else ammo.rotation.set(fly.t * 7, fly.t * 4, fly.t * 3); if (fly.mega) for (let i = 0; i < 2; i++) puffs.add(wp, new T.Vector3(rnd(-.4, .4), rnd(-.3, .4), rnd(-.3, .4)), i ? .03 : .16, i ? 0 : -.1, rnd(.3, .55), i ? 0xfff0c0 : 0xffb040, .9, 1, 1); if (q < 4 || st.trail) TRAILS[st.trail].f(puffs, wp, time, s); moving = true; if (k >= 1) land(); } }
   else if (held && mode === 'play' && reload <= 0) fire();
   if (queue.length) { const due = []; queue = queue.filter(e => (e.t -= sdt) > 0 || (due.push(e), false)); due.forEach(e => e.fn()); moving = true; }
   const sub = Math.min(3, Math.ceil(sdt / .017)); if (stage.active || stage.jolts) for (let i = 0; i < sub; i++) stage.step(sdt / sub, on); if (stage.active || moving) ren.shadowMap.needsUpdate = true;

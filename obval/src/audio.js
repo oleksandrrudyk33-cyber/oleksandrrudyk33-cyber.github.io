@@ -31,6 +31,8 @@ export function launch(era) { // своє «пух» для кожної доб�
 }
 export const thunder = () => { noise(2.6, .55, 340, 46, .5, .5, 'lowpass'); noise(1.2, .3, 900, 80, .6, .35, 'lowpass'); };
 export const boom = () => { noise(.75, .75, 1500, 55, .5, 0, 'lowpass'); noise(.35, .3, 3200, 500, .8); tone(74, .5, .6, 'sine', [1, 1.5]); play('collapse', .45, 1.35, .03); };
+export const ready = () => [392, 523, 784].forEach((f, i) => tone(f, .7, .12, 'triangle', [1, 2, 3], i * .07));
+export const mega = () => { noise(.7, .6, 300, 2600, .9); tone(55, .6, .6, 'sine', [1, 1.5, 2]); };
 export const splash = () => noise(.4, .22, 1800, 500, .8);
 export const buy = () => tone(520, .16, .12, 'triangle', [1, 1.5]);
 export const unlock = () => [523, 659, 784].forEach((f, i) => tone(f, .5, .13, 'triangle', [1, 2], i * .09));

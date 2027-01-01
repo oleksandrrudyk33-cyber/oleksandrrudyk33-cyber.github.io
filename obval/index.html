@@ -46,6 +46,7 @@ button.main{font:400 19px/1 Dela,Golos,sans-serif;color:var(--dark);background:v
 #shopB.can::after{content:"";position:absolute;right:10px;top:10px;width:11px;height:11px;border-radius:50%;background:var(--hot)}
 #fire{font-size:21px;touch-action:none}
 #hint{position:absolute;left:12px;right:12px;bottom:calc(90px + var(--sb));display:flex;gap:8px;align-items:center;pointer-events:none}
+#mega{--c:0%;background:conic-gradient(var(--hot) var(--c),rgba(255,246,230,.18) 0);position:relative}#mega::before{content:"";position:absolute;inset:4px;border-radius:3px;background:#1e2632}#mega svg{position:relative}#mega.rdy{background:var(--ink);animation:rdy 1s ease-in-out infinite alternate}#mega.rdy::before{background:var(--hot)}#mega.rdy svg{fill:var(--dark);stroke:var(--dark)}@keyframes rdy{to{box-shadow:0 0 16px 3px var(--hot)}}
 #hint p{flex:1;font-size:15px;font-weight:600;line-height:1.25;text-shadow:0 1px 3px rgba(10,14,20,.9),0 0 14px rgba(10,14,20,.6)}#hint .hot{color:#ffc24a}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:#1e2632;border-radius:12px 12px 0 0;padding:16px 14px calc(16px + var(--sb));max-height:100%;overflow:auto;overscroll-behavior:contain;animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -92,7 +93,7 @@ h4{margin:14px 0 0;font-size:15.5px;font-weight:700}
       <button class="ico" id="mapB" aria-label="Локації"><svg viewBox="0 0 24 24"><path d="M9 4 3.5 6.5v13L9 17l6 3 5.5-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/></svg></button>
       <button class="ico" id="snd" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="w" d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path class="m" d="M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
     </div>
-    <div id="hint"><p id="tip" aria-live="polite"></p><button class="ico" id="find" aria-label="Наступна деталь"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg></button><button class="ico" id="cam" aria-label="Інший ракурс"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.800M20 3v4.5h-4.5"/></svg></button></div>
+    <div id="hint"><p id="tip" aria-live="polite"></p><button class="ico" id="mega" aria-label="Могутній постріл"><svg viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/></svg></button><button class="ico" id="find" aria-label="Наступна деталь"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg></button><button class="ico" id="cam" aria-label="Інший ракурс"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.800M20 3v4.5h-4.5"/></svg></button></div>
     <div id="bot"><button id="shopB">Майстерня<span id="coins"></span></button><div id="left" hidden>Пострілів<span id="leftN"></span></div><button id="fire" class="main">Запустити</button></div>
   </div>
   <div id="title">
@@ -119,7 +120,7 @@ h4{margin:14px 0 0;font-size:15.5px;font-weight:700}
   <div id="win" class="sheet" hidden><h3 id="winH"></h3><div class="stars" id="winS"></div><p id="winT"></p><ul class="goals" id="winG"></ul><div class="row"><button id="wAgain">Ще раз</button><button id="wNext" class="main">Далі</button></div><button id="share" hidden>Поділитися результатом</button></div>
   <div id="toast"></div><div id="pops"></div>
 </div>
-<script src="game.js?v=6"></script>
+<script src="game.js?v=7"></script>
 <script>if('serviceWorker' in navigator&&!window.__manual)addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})})</script>
 </body>
 </html>
