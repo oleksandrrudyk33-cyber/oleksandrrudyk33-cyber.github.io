@@ -328,7 +328,7 @@ function localLights(x,z,su,cu){
 }
 for(let index=inspect?1:0;index<objects.length;index++){
  let [kind,h,A,B,C,P,D]=objects[index],id=inspect==='speaker'?-1:index-objects.length+20;
- let V=[],T=[];
+ let V=[],T=[],smooth=inspect&&kind==='SphereMesh'?[]:null;
  function point(x,y,z){V.push(...P.map((p,k)=>p+A[k]*x+B[k]*y+C[k]*z));return V.length/3-1}
  function quad(a,b,c,d){T.push(a,b,c,a,c,d)}
  if(kind==='BoxMesh'){
@@ -355,6 +355,16 @@ for(let index=inspect?1:0;index<objects.length;index++){
    let r=ball?.5*sin(PI*j/M):D[j],y=ball?-.5*cos(PI*j/M):(j-.5)*D[2];
    for(let i=0;i<N;i++){
     let a=2*PI*i/N;
+    if(smooth){
+     const ax=r*cos(a)/(A.reduce((s,q)=>s+q*q,0)||1);
+     const ay=y/(B.reduce((s,q)=>s+q*q,0)||1);
+     const az=r*sin(a)/(C.reduce((s,q)=>s+q*q,0)||1);
+     const normal=k=>ax*A[k]+ay*B[k]+az*C[k];
+     const u=normal(0),v=normal(1),w=normal(2),len=Math.hypot(u,v,w)||1;
+     const keyLight=Math.max(0,(.52*u+.56*v-.64*w)/len);
+     const rim=Math.max(0,(-.65*u+.3*v+.64*w)/len);
+     smooth.push(.65+.56*keyLight+.4*rim**3)
+    }
     point(r*cos(a),y,r*sin(a));
     if(j){let k=(j-1)*N+i,l=(j-1)*N+(i+1)%N;quad(k,l,l+N,k+N)}
    }
@@ -369,7 +379,7 @@ for(let index=inspect?1:0;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({smooth,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky,shade;
 function softwareSky(slot,yaw){
@@ -399,13 +409,14 @@ function softwareSky(slot,yaw){
   }
  }
 }
-function tri(q,a,b,c,col,mask=null){
+function tri(q,a,b,c,col,mask=null,tones=null,base=0){
  const x=q[a],y=q[a+1],z=q[a+2],xx=q[b],yy=q[b+1],zz=q[b+2],xxx=q[c],yyy=q[c+1],zzz=q[c+2];
  if(z<=0||zz<=0||zzz<=0)return;
  const left=max(0,ceil(min(x,xx,xxx))),right=min(W-1,floor(max(x,xx,xxx))),top=max(0,ceil(min(y,yy,yyy))),bottom=min(H-1,floor(max(y,yy,yyy)));
  if(right<left||bottom<top)return;
  const u=xx-x,v=yy-y,l=xxx-x,m=yyy-y,k=u*m-v*l;
  if(abs(k)<.01)return;
+ const va=tones?tones[a/3]:0,vb=tones?tones[b/3]-va:0,vc=tones?tones[c/3]-va:0;
  const dx=m/k,dy=-l/k,ex=-v/k,ey=u/k;
  for(let j=top;j<=bottom;j++){
   let s=(left-x)*dx+(j-y)*dy,t=(left-x)*ex+(j-y)*ey,p=j*W+left;
@@ -413,7 +424,13 @@ function tri(q,a,b,c,col,mask=null){
    if(s<-.00001||t<-.00001||s+t>1.00001)continue;
    if(mask){mask[p]=1;continue}
    let d=z+s*(zz-z)+t*(zzz-z);
-   if(depth[p]<d){depth[p]=d;pixels[p]=col}
+   if(depth[p]<d){
+    depth[p]=d;
+    if(tones){
+     const f=va+vb*s+vc*t;
+     pixels[p]=pack((base>>16)*f,((base>>8)&255)*f,(base&255)*f)
+    }else pixels[p]=col
+   }
   }
  }
 }
@@ -612,7 +629,7 @@ return function draw(state,width,height){
    if(!settings.quality&&id<0&&!entity&&P[1]<.1&&!inGrove()){let distance=(P[0]-px)**2+(P[2]-pz)**2;f*=1-.46*Math.exp(-distance*1.7)}
    if(entity?.wind>0)f*=1.28;
    let col=part.h==='ffc475'?0xff86dfff:pack(red*f+fog*122,green*f+fog*145,blue*f+fog*172);
-   tri(Q,T[i]*3,T[i+1]*3,T[i+2]*3,col)
+   tri(Q,T[i]*3,T[i+1]*3,T[i+2]*3,col,null,part.smooth,rgb)
   }
  }
  if(!inspect&&!room&&!p.below&&p.i===5&&snowSteps.length){
@@ -3312,6 +3329,9 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    segment(4,'291f21',-.083,.19,.063,.354,.063)
   }
 
+  oval('c79345',0,1.412,-.255,.107,.122,.046,mainBody);
+  oval(female?'268989':'406eaa',0,1.412,-.278,.066,.079,.025,mainBody);
+  oval('ffe3ac',.012,1.431,-.291,.015,.016,.008,mainBody);
   oval('c48761',0,1.621,-.165,.052,.077,.061,mainBody);
   oval('8c4639',0,1.563,-.148,.081,.018,.021,mainBody);
   oval('d6c8aa',0,1.474,-.021,.359,.105,.33,mainBody);
@@ -3326,7 +3346,19 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   oval('40251b',s*.064,1.711,-.157,.085,.019,.023,mainBody);
   oval('39241c',s*.062,1.666,-.181,.016,.021,.009,mainBody);
   oval('f9eac2',s*.058,1.675,-.188,.009,.01,.007,mainBody);
-  for(let j=0;j<5;j++)box(j%2?'daaa5e':'762b31',s*.055,1.17+j*.054,-.195+j*.005,[.042,.029,.022],mainBody);
+  // Diamond stitching along the front opening, with a thin braid at each edge.
+  const stitches=[],inlays=[];
+  for(let j=0;j<6;j++){
+   const x=s*.055,y=1.127+j*.051,z=-.211+j*.005;
+   for(const [r,mesh] of [[.026,stitches],[.014,inlays]]){
+    const depth=z-(mesh===inlays?.002:0);
+    const a=[x-r,y,depth],b=[x,y+r,depth+.002],c=[x+r,y,depth],d=[x,y-r,depth-.002];
+    mesh.push(a,b,c,c,d,a)
+   }
+  }
+  shape('Cloth','e8ab55',0,0,0,stitches,mainBody);
+  shape('Cloth',female?'a72532':'77453c',0,0,0,inlays,mainBody);
+  box('c7894b',s*.093,1.255,-.194,[.012,.296,.012],mainBody);
   oval('c18b66',s*.157,1.647,.01,.049,.09,.056,mainBody)
  }
  if(female)for(let t of [-1,1]){
