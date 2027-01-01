@@ -961,7 +961,12 @@ function isMaster(){return p.seals.length===guild.length}
 function openJob(j){return !!guild[j]&&(isMaster()||!p.seals.includes(j))}
 function urgentOrder(){return isMaster()?((p.masterJobs||0)*3)%guild.length:-1}
 function commission(j){return guild[j][3]+(j===urgentOrder()?6:0)}
+function validWorkSteps(steps){
+ return Array.isArray(steps)&&steps.length===guild.length&&steps.every(n=>Number.isInteger(n)&&n>=0&&n<3)
+}
+function workDone(j){return p.workSteps?.[j]||0}
 function loadGuild(){
+ if(!validWorkSteps(p.workSteps))p.workSteps=guild.map(()=>0);
  p.seals=Array.isArray(p.seals)?guild.map((v,i)=>i).filter(i=>p.seals.includes(i)):[];
  if(!Number.isInteger(p.job)||!openJob(p.job))p.job=-1;
  p.packed=p.job>=0&&p.packed===true;
@@ -1025,7 +1030,7 @@ function guildBook(){
  let rows=[];
  if(p.job>=0)rows.push(['Вести до цілі · '+guild[p.job][0],followJob]);
  guild.forEach(([name],j)=>{
-  if(openJob(j))rows.push([(j===p.job?'◆ ':'')+(j===urgentOrder()?'★ ':'')+trades[j]+' · '+name+' · '+recipe(j),()=>orderCard(j)])
+  if(openJob(j))rows.push([(j===p.job?'◆ ':'')+(j===urgentOrder()?'★ ':'')+trades[j]+' · '+name+' · '+recipe(j)+(workDone(j)?' · '+workDone(j)+'/3':''),()=>orderCard(j)])
  });
  rows.push(['До гри',resume]);
  modal('Книга ремесел','Печатки '+p.seals.length+'/7 · дошки '+p.wood+' · трави '+p.herbs+
@@ -1038,21 +1043,26 @@ function orderCard(j){
  let can=room==='work'&&dist(p,station)<2.45&&p.wood>=a[1]&&p.herbs>=a[2];
  function take(){
   if(!paused||p.packed||!openJob(j))return false;
-  p.job=j;p.track='guild';save();return true
+  p.job=j;p.track='guild';if(!save()){menuAfterError();return false}return true
  }
- modal(a[0],trades[j]+' · '+recipe(j)+'<br>У тебе '+p.wood+' дощок і '+p.herbs+' трав.<br><br>Зроби виріб на ковадлі та занеси на прилавок Корнію. Порядок роботи<br>'+a.slice(4).join(' → '),
- [...(can?[['Почати роботу',()=>{if(take())workStep(j,0)}]]:[]),[p.job===j?'Вести до цілі':'Взяти замовлення',()=>{if(take())followJob()}],['Книга ремесел',guildBook]])
+ modal(a[0],trades[j]+' · '+recipe(j)+'<br>У тебе '+p.wood+' дощок і '+p.herbs+' трав.<br><br>Зроби виріб на ковадлі та занеси на прилавок Корнію. Матеріали витрачаються на останньому кроці.<br><br>'+a.slice(4).map((v,k)=>(k<workDone(j)?'✓ ':k+1+'. ')+v).join('<br>'),
+ [...(can?[[workDone(j)?'Продовжити роботу · крок '+(workDone(j)+1):'Почати роботу',()=>{if(take())workStep(j,workDone(j))}]]:[]),[p.job===j?'Вести до цілі':'Взяти замовлення',()=>{if(take())followJob()}],['Книга ремесел',guildBook]])
 }
 function workStep(j,k,note=''){
  const a=guild[j];
  let used=false;
  function act(n){
-  if(used||!paused||p.job!==j||p.packed||room!=='work'||dist(p,station)>=2.45)return;
+  if(used||!paused||p.job!==j||p.packed||workDone(j)!==k||room!=='work'||dist(p,station)>=2.45)return;
   used=true;
   if(n!==k)return workStep(j,k,'Спробуй іншу дію. Матеріали збережено.');
-  if(k<2)return workStep(j,k+1);
+  p.workSteps??=guild.map(()=>0);
+  if(k<2){
+   p.workSteps[j]=k+1;
+   if(!save())return menuAfterError();
+   return workStep(j,k+1)
+  }
   if(p.wood<a[1]||p.herbs<a[2])return orderCard(j);
-  p.wood-=a[1];p.herbs-=a[2];p.packed=true;if(!save())return menuAfterError();delivery()
+  p.workSteps[j]=0;p.wood-=a[1];p.herbs-=a[2];p.packed=true;if(!save())return menuAfterError();delivery()
  }
  const keys=[0,1,2].map(n=>(n+j%2+1)%3).filter(n=>n>=k);
  modal(a[0],'Крок '+(k+1)+' з 3 · '+trades[j]+'<br>'+a.slice(4,4+k).map(v=>'✓ '+v+'<br>').join('')+note,
@@ -1861,7 +1871,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=149;
+const gameVersion=150;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -1991,6 +2001,7 @@ function validState(raw){
   if(a.mirrorWon!=null&&(typeof a.mirrorWon!=='boolean'||a.mirrorWon&&!a.vault.prize))return null;
   if(a.orbit!=null&&(!Array.isArray(a.orbit)||a.orbit.length!==3||a.orbit.some(n=>![0,1,2].includes(n))))return null;
   if(a.jumpBest!=null&&(!Number.isSafeInteger(a.jumpBest)||a.jumpBest<4))return null;
+  if(a.workSteps!=null&&(!validWorkSteps(a.workSteps)||a.packed&&a.workSteps[a.job]))return null;
   if(a.bellBest!=null&&(!Number.isSafeInteger(a.bellBest)||a.bellBest<0||!a.vault?.prize))return null;
   if(a.windBest!=null&&(![5,6,7,8].includes(a.windBest)||!a.lessons?.includes(8)))return null;
   if(a.ironBow!=null&&(typeof a.ironBow!=='boolean'||a.ironBow&&(!a.items.includes('crossbow')||a.seals.length<2)))return null;
@@ -2046,7 +2057,7 @@ function unpack(text){
   if(!['story','post','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='bellBest post relayWon jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='workSteps bellBest post relayWon jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
