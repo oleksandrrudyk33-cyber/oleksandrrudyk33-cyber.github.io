@@ -162,6 +162,7 @@ function skillMods() {
   const m = {};
   for (const id in SKILL) { const r = skillRank(id), s = SKILL[id]; if (r && s.m) for (const k in s.m) m[k] = (m[k] || 0) + s.m[k] * r; }
   for (const b of BUILDINGS) { const r = campLv(b.id); if (r) for (const k in b.m) m[k] = (m[k] || 0) + b.m[k] * r; }
+  for (let i = 0; i < wonders(); i++) { m.atkPct = (m.atkPct || 0) + .02; m.hpPct = (m.hpPct || 0) + .02; const q = WONDERS[i].m; for (const k in q) m[k] = (m[k] || 0) + q[k]; }
   const na = achCount(); if (na) { m.atkPct = (m.atkPct || 0) + .005 * na; m.hpPct = (m.hpPct || 0) + .005 * na; }
   return m;
 }
@@ -177,6 +178,12 @@ let smSeen = -1;
 function smNote() {   // нове очко майстерності
   const n = smPts(); if (smSeen >= 0 && n > smSeen) { updateSp(); if (!(R && R.auto)) { toast('Майстерність бою росте: <b>+1 очко вмінь</b>', 'big'); EXT.hint('mastery'); } } smSeen = n;
 }
+const wonders = () => Math.max(0, Math.min(WONDERS.length, P.st.wd | 0));
+const wonderOpen = () => campTotal() >= 40;
+/* слава: що довше перемагаєш поспіль на нових рівнях, то сильніші вороги й більша нагорода */
+const gloryN = () => Math.min(20, P.st.ws | 0);
+function gloryDf(d) { const k = gloryN(); return k ? Object.assign({}, d, { hp: d.hp * (1 + .03 * k), atk: d.atk * (1 + .02 * k), pay: d.pay * (1 + .02 * k) }) : d; }
+function glory(r, won) { if (r.hard || r.arena || r.n < P.maxStage) return; P.st.ws = won ? Math.min(20, (P.st.ws | 0) + 1) : Math.floor((P.st.ws | 0) / 2); }
 const campLv = id => (P.camp && P.camp[id]) | 0;
 const achCount = () => P.ach ? Object.keys(P.ach).length : 0;
 const spentPts = () => Object.keys(P.skills || {}).reduce((a, k) => a + (SKILL[k] ? P.skills[k] : 0), 0);
@@ -252,6 +259,8 @@ const ACH = [];
   A('tr1', 'Випробувач', 'Пройди 5 Випробувань', 5, () => P.st.trials | 0, 1); A('tr2', 'Загартований', 'Пройди 20 Випробувань', 20, () => P.st.trials | 0, 3); A('tr3', 'Незборимий', 'Пройди 40 Випробувань', 40, () => P.st.trials | 0, 4);
   A('ar1', 'Полянин', 'Відбий 10 хвиль у герці', 10, () => P.x && P.x.ar | 0, 2); A('ar2', 'Оборонець степу', 'Відбий 16 хвиль у герці', 16, () => P.x && P.x.ar | 0, 3); A('ar3', 'Один у полі воїн', 'Відбий 25 хвиль у герці', 25, () => P.x && P.x.ar | 0, 4);
   A('hu1', 'Мисливець за здобиччю', 'Набери 30 очок за одне полювання', 30, () => P.x && P.x.hb | 0, 1); A('hu2', 'Око сокола', 'Набери 60 очок за одне полювання', 60, () => P.x && P.x.hb | 0, 3);
+  A('wd1', 'Будівничий Києва', 'Зведи першу славетну споруду', 1, () => wonders(), 2); A('wd2', 'Мати міст руських', 'Зведи всі славетні споруди Києва', WONDERS.length, () => wonders(), 4);
+  A('gl1', 'Слава попереду', 'Пройди 10 нових рівнів поспіль без поразки', 10, () => P.st.ws | 0, 2); A('gl2', 'Непереможний', 'Пройди 20 нових рівнів поспіль без поразки', 20, () => P.st.ws | 0, 4);
   A('pr1', 'Міцний щит', 'Відбий щитом 10 важких ударів', 10, () => P.st.parry | 0, 1); A('pr2', 'Стіна', 'Відбий щитом 60 важких ударів', 60, () => P.st.parry | 0, 2); A('pr3', 'Незрушний', 'Відбий щитом 250 важких ударів', 250, () => P.st.parry | 0, 4);
   A('ac1', 'Гаряча кров', 'Застосуй 100 вмінь у бою', 100, () => P.st.sk | 0, 1); A('ac2', 'Майстер бою', 'Застосуй 1 000 вмінь у бою', 1000, () => P.st.sk | 0, 3);
   A('ev1', 'Людина дороги', 'Розв\'яжи 15 подій у дорозі', 15, () => P.st.events | 0, 1); A('ev2', 'Мудрий мандрівник', 'Розв\'яжи 80 подій', 80, () => P.st.events | 0, 2);
@@ -426,7 +435,7 @@ function startRun(n, opts) {
     n, dn: dn(n) + ngAdd(), def: lvl.def, L: lvl.L, ev: lvl.ev, ei: 0,
     t: 0, state: 'run', hero: { x: 40, hp: 1, max: 1, cd: 0, atk: null, state: 'walk', open: 0, tx: 0 },
     en: [], drops: [], fx: [], perks: [], flagsOn: {}, mod: { enemy: 1, gold: 1, drop: 1, boost: 0 },
-    streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0, sk: { s: 0, b: 0, rage: 30, arm: 0, cry: 0 }, df: DIFF[P.df | 0] || DIFF[0]
+    streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!opts.auto, bossSpawned: false, bossDead: false, hpRegenT: 0, sk: { s: 0, b: 0, rage: 30, arm: 0, cry: 0 }, df: gloryDf(DIFF[P.df | 0] || DIFF[0])
   };
   if (opts.hard && n < P.maxStage) { R.hard = 1; R.omen = { id: 'trial', n: 'Випробування', d: 'вороги значно сильніші, нагорода більша' }; R.om = { ehp: 2.2, eatk: 1.6, enemy: 1.35, gold: 2.0, drop: 1.5, xp: 1.5, boost: 1 }; R.mod.enemy = 1.35; R.mod.gold = 2.0; R.mod.drop = 1.5; R.mod.boost = 1; }
   else if (n >= 3 && !opts.noOmen && Math.random() < .4) { R.omen = pick(OMENS); R.om = R.omen.m; R.mod.enemy = R.om.enemy || 1; R.mod.gold = R.om.gold || 1; R.mod.drop = R.om.drop || 1; R.mod.boost = R.om.boost || 0; }
@@ -690,7 +699,7 @@ function step(dt) {
     } else if (e.x - h.x <= e.rng + 2 && e.cdT <= 0) { e.cdT = e.cd; e.atkT = 0; e.hitDone = false; }
   }
   r.en = r.en.filter(e => e.hp > 0);
-  if (!r.arena && r.bossDead && !r.en.length && r.state === 'run') { r.state = 'victory'; r.endT = 0; }
+  if (!r.arena && r.bossDead && !r.en.length && r.state === 'run') { r.state = 'victory'; r.endT = 0; glory(r, 1); }
 }
 function heroHit(t, mult) {
   const r = R, S = r.stats;
@@ -846,7 +855,7 @@ function heroTake(dmg, quiet) {
   h.hp -= dmg; if (dmg > 0 && !quiet) { h.hurtT = .18; if (dmg > h.max * .06) ringFx(h.x, GY - 24, '#ff5a4a', 12); shake(Math.min(1.6, .3 + dmg / h.max * 6)); }
   if (h.hp <= 0 && r.state === 'run') {
     if (r.flagsOn.revive && !r.revived) { r.revived = true; snd('revive'); h.hp = h.max * .4; h.poison = null; fx(h.x, GY - 44, 'text', 'Друге дихання!', '#9ff5a0'); toast('Друге дихання: ти встав!', 'big'); }
-    else { h.hp = 0; r.state = 'dead'; r.endT = 0; P.deaths++; }
+    else { h.hp = 0; r.state = 'dead'; r.endT = 0; P.deaths++; glory(r, 0); }
   }
 }
 function enemyHit(e, hv) {
@@ -1218,6 +1227,7 @@ function showVictory() {
   let html = '<h2>Перемога!</h2><p class="flavor">«' + bd + '» переможено. Рівень «' + stageName(n) + '» пройдено.</p>' +
     '<div class="sum"><div><b>' + R.kills + '</b>ворогів</div><div><b>' + fmt(R.gold) + '</b>золота</div><div><b>' + fmt(R.xp) + '</b>досвіду</div><div><b>' + R.loot.length + '</b>предметів</div></div>' +
     (best ? '<div class="minis">' + best + '</div>' : '') + (R.lvUps ? '<p class="gold">Рівнів героя здобуто: +' + R.lvUps + ' (тепер ' + P.lv + ')</p>' : '') + trophy;
+  if (first && gloryN() > 1) html += '<p class="hint">Слава: ' + gloryN() + ' нових рівнів поспіль без поразки. Далі вороги міцніші на ' + gloryN() * 3 + '%, а нагорода більша на ' + gloryN() * 2 + '%.</p>';
   const endOfAct = n <= NS && n % PER_ACT === 0;
   if (n === NS && first && (P.ng | 0) > 0) { const ti = genItem(dn(NS) + ngAdd() + 2, { min: 3, boost: 1.6 }); if (P.bag.length < MAXBAG) { P.bag.push(ti); noteItem(ti); html += '<p class="gold" style="justify-content:center;width:100%">Нагорода за коло: ' + ti.name + '</p>'; } else P.gold += sellPrice(ti); }
   if (n === NS && first) html += '<p class="story">' + FINAL_TEXT + '</p>' + chronicleHtml() + '<div class="btns"><button class="btn ib" data-a="ngask">' + icT('phoenix') + 'Нова гра+</button></div>';
@@ -1271,6 +1281,8 @@ function showHowto() {
     li('Небезпеки', 'у болоті, горах, холоді, печерах та степу бувають негоди й обвали: на мить сповільнюють або б\'ють.') +
     li('Боси', 'мають прийоми: могутній удар, щитова стіна, землетрус, шипи, підмога, випивання життя. Уважно стеж за написами.') +
     li('Прикмети', 'на початку рівня випадає прикмета: вона змінює умови бою.') +
+    li('Слава', 'кожен новий рівень без поразки робить ворогів міцнішими, а нагороду більшою. Поразка зменшує славу вдвічі.') +
+    li('Розбудова Києва', 'коли табір розвинено до 40 рівнів, зводь у ньому славетні споруди міста: вони підсилюють героя назавжди.') +
     li('Супутники', 'пес, лучник, ведмідь, дружинник і волхв. Кожен має свій хист, обирай у таборі.') +
     li('Герць', 'у таборі або на карті: хвилі ворогів без упину, кожна п\'ята з босом. Що далі тримаєшся, то краща нагорода.') +
     li('Випробування', 'у «Карті шляху» увімкни режим і повтори пройдений рівень посиленим: сильніші вороги, краща нагорода, ★ за першу перемогу.') +
@@ -1351,7 +1363,7 @@ function showRank(note) {
 function gateOk(n) { return rankReq(n) <= (P.rk | 0); }
 function campNeed(id) { return id === 'terem' ? 4 * (campLv(id) + 1) : 0; }
 function campCanBuild(id) { return campLv(id) < CAMP_MAX && campOthers(id) >= campNeed(id); }
-function campAfford() { return BUILDINGS.some(b => campCanBuild(b.id) && P.gold >= campCost(b.id)); }
+function campAfford() { return wonderOpen() && wonders() < WONDERS.length && P.gold >= WONDERS[wonders()].c || BUILDINGS.some(b => campCanBuild(b.id) && P.gold >= campCost(b.id)); }
 function townName(T) { return T < 3 ? 'Хутір' : T < 10 ? 'Село' : T < 20 ? 'Городище' : T < 32 ? 'Град' : T < 48 ? 'Стольний град' : 'Золоті ворота'; }
 function modText(m, mul) { return Object.keys(m).map(k => '+' + (Math.round(m[k] * mul * 1000) / 10) + '% ' + MOD_LABEL[k]).join(', '); }
 let campTimer = 0;
@@ -1368,7 +1380,7 @@ function showCamp() {
       (max ? '<div class="bmax">Досконалість досягнуто</div>' : !can ? '<div class="need">Рівнів інших споруд треба: ' + campNeed(b.id) + ' (є ' + campOthers(b.id) + ')</div>' :
         '<button class="btn" data-a="build" data-id="' + b.id + '"' + (P.gold < cost ? ' disabled' : '') + '>' + (lv ? 'Покращити до ' + (lv + 1) : 'Збудувати') + ' · ' + fmt(cost) + ' з.</button>') + '</div>';
   }
-  html += '</div>';
+  html += '</div>' + wonderHtml();
   openModal(html, 'invbox'); ui.inv = true; ui.panel = 'camp'; sc.scrollTop = keep;
   const lvs = {}; for (const b of BUILDINGS) lvs[b.id] = campLv(b.id);
   if (use3d()) { clearInterval(campTimer); try { camp3d($('townCv'), lvs, T); return; } catch (e) { console.warn(e); } }
@@ -1406,6 +1418,17 @@ let pinch = null;
 document.addEventListener('touchstart', e => { const w = $('townWrap'); if (w && e.touches.length === 2 && w.contains(e.target)) pinch = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), z: tzv() }; }, { passive: true });
 document.addEventListener('touchmove', e => { if (pinch && e.touches.length === 2) { e.preventDefault(); const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); ui.tz = clamp(pinch.z * d / pinch.d, 1, 4.5); tzApply(); } }, { passive: false });
 document.addEventListener('touchend', () => { pinch = null; });
+function wonderHtml() {
+  const n = wonders(), w = WONDERS[n]; let h = '<h3>Розбудова Києва <small>(' + n + '/' + WONDERS.length + ')</small></h3>';
+  if (!wonderOpen() && !n) return h + '<p class="hint">Розвинь табір до 40 рівнів, і зможеш зводити славетні споруди Києва. Зараз: ' + campTotal() + '.</p>';
+  if (w) h += '<div class="bd2">' + icT('building_church', 'bic') + '<div class="bt"><b>' + w.n + '</b> <span class="dim">' + w.y + '</span></div><div class="bdesc">' + w.t + '</div><div class="bnow">Дасть: ' + modText(Object.assign({ atkPct: .02 }, w.m, { hpPct: .02 + (w.m.hpPct || 0) }), 1) + '</div><button class="btn" data-a="wonder"' + (P.gold < w.c ? ' disabled' : '') + '>Звести · ' + fmt(w.c) + ' з.</button></div>';
+  else h += '<p class="gold">Київ стоїть у всій красі. Слава тобі, княже!</p>';
+  return h + (n ? '<p class="hint">Зведено: ' + WONDERS.slice(0, n).map(q => q.n).join(', ') + '.</p>' : '');
+}
+function buildWonder() {
+  const w = WONDERS[wonders()]; if (!w || !wonderOpen() || P.gold < w.c) { snd('hurt'); return false; }
+  P.gold -= w.c; P.st.wd = wonders() + 1; snd('victory'); if (R) refreshStats(true); save(); checkAch(); toast('Зведено: <b>' + w.n + '</b>', 'big'); return true;
+}
 function tryBuild(id) {
   if (!campCanBuild(id) || P.gold < campCost(id)) { snd('hurt'); return false; }
   P.gold -= campCost(id); P.camp[id] = campLv(id) + 1; snd('anvil'); if (R) refreshStats(true); save(); checkAch(); return true;
@@ -1597,7 +1620,7 @@ const actions = {
   again(d) { closeModal(); P.stage = +d.n; startRun(P.stage, d.h ? { hard: 1 } : null); },
   hardtoggle() { ui.hard = !ui.hard; showMap(); },
   inv() { renderInv(); }, close() { closeModal(); }, skills() { showSkills(); }, camp() { showCamp(); }, journal() { showJournal(); }, howto() { showHowto(); }, menu() { showMenu(); }, map() { showMap(); },
-  build(d) { if (tryBuild(d.id)) showCamp(); },
+  build(d) { if (tryBuild(d.id)) showCamp(); }, wonder() { if (buildWonder()) showCamp(); },
   jtab(d) { jtab = d.t; $('modalBox').scrollTop = 0; showJournal(); },
   csk(d) { if (!COMBAT_IDS.includes(d.id) || sm(d.id) >= 3 || smFree() < 1) { snd('hurt'); return; } P.sm = P.sm || {}; P.sm[d.id] = sm(d.id) + 1; snd('select'); save(); showSkills(); },
   cskr() { P.sm = {}; snd('anvil'); save(); showSkills(); },
@@ -1727,13 +1750,13 @@ window.__G = {
     return { won, t: R.t - t0, kills: R.kills, gold: R.gold, lv: P.lv, perks: R.perks.length, hpLeft: R.hero.hp / R.hero.max };
   },
   setSpeed(s) { ui.speed = s; }, BAL, encodeSave, decodeSave, normalizeSave, freePts, spentPts, SKILL,
-  setP(p) { P = p; }, showTitle, showVictory, showDefeat, gearGain, showMenu, spawnEnemy, itemCard, compareHtml, itemURL, heroLook, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
+  setP(p) { P = p; }, showTitle, showVictory, showDefeat, gearGain, wonders, buildWonder, showMenu, spawnEnemy, itemCard, compareHtml, itemURL, heroLook, resizeView, render, get view() { return view; }, BASE, BASES, SLOTS, bestConfig, setCounts, setMods, checkAch, tryBuild, campCost, campLv, campTotal, ACH, SETS, showCamp, showJournal, renderInv,
   botTurn() {
     P.auto = true; P.autoSell = 0; autoEquipBest(); P.sm = P.sm || {}; for (const id of ['sp', 'sc', 'cr', 'bh', 'ch', 'sw', 'br', 'cl', 'bg']) while (smFree() > 0 && sm(id) < 3) P.sm[id] = sm(id) + 1;
     const pr = ['str', 'skin', 'vital', 'aim', 'fury', 'haste', 'recover', 'iron', 'blood', 'thorns', 'gold', 'wrath', 'phoenix', 'learn', 'lucky'];
     for (let g2 = 0; g2 < 60 && freePts() > 0; g2++) { let did = false; for (const id of pr) { const s = SKILL[id], b = SKILL_TREE.find(x => x.id === s.branch); if (skillRank(id) < s.max && branchPts(b) >= s.tier * TIER_PTS) { P.skills[id] = skillRank(id) + 1; did = true; break; } } if (!did) break; }
     { const cfg = bestConfig(), keep = new Set(SLOTS.map(s => cfg[s] && cfg[s].uid)); P.bag = P.bag.filter(it => { if (!keep.has(it.uid)) { P.gold += sellPrice(it); return false; } return true; }); }
-    checkAch(); for (let k = 0; k < 40; k++) { const o = BUILDINGS.filter(b => campCanBuild(b.id)).sort((a, b) => campCost(a.id) - campCost(b.id))[0]; if (!o || P.gold < campCost(o.id) * 2.2 || !tryBuild(o.id)) break; }
+    checkAch(); for (let k = 0; k < 40; k++) { const o = BUILDINGS.filter(b => campCanBuild(b.id)).sort((a, b) => campCost(a.id) - campCost(b.id))[0]; if (!o || P.gold < campCost(o.id) * 2.2 || !tryBuild(o.id)) break; } while (WONDERS[wonders()] && P.gold > WONDERS[wonders()].c * 1.3 && buildWonder()); EXT.ensure(); while (EXT.compOf() && (P.x.cm | 0) < 10 && P.gold > 250 * Math.pow(1.7, P.x.cm | 0) * 4) { P.gold -= 250 * Math.pow(1.7, P.x.cm | 0); P.x.cm = (P.x.cm | 0) + 1; }
     let g = 0; while (g++ < 60) {
       let best = null, bc = 1e18;
       for (const s of SLOTS) { if (slotLv(s) < slotCap() && upCost(s) <= P.gold && upCost(s) < bc) { bc = upCost(s); best = s; } }
