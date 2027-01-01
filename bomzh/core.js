@@ -20,6 +20,7 @@ class Board{
     const n=W*H,z=()=>new Array(n).fill(0);
     this.t=new Array(n).fill(null);this.hole=z();this.box=z();this.ice=z();this.chain=z();this.debt=z();
     this.cont=z();this.cat=z();this.belt=z();   // контейнер свого кольору (колір+1), кіт (життя), стрічка (±1)
+    this.port=z();this.meteor=cfg.meteor?{every:cfg.meteor,left:cfg.meteor,i:-1}:null;this.flip=cfg.flip?{every:cfg.flip,left:cfg.flip}:null;this.up=false;   // портал, метеорити, зміна гравітації
     this.moves=cfg.moves;this.maxMoves=cfg.moves;this.turn=0;this.used=0;
     this.colors=cfg.colors||NC;
     this.stat={tiles:[0,0,0,0,0],made:{},combo:0,box:0,ice:0,chain:0,bag:0,debt:0,cont:0,cat:0,casc:0,mega:0,boom:0};
@@ -29,6 +30,7 @@ class Board{
       if(ch==='#')this.hole[i]=1;else if(ch==='b')this.box[i]=1;else if(ch==='B')this.box[i]=2;else if(ch==='S')this.box[i]=3;
       else if(ch==='i')this.ice[i]=1;else if(ch==='I')this.ice[i]=2;else if(ch==='c')this.chain[i]=1;else if(ch==='d')this.debt[i]=1;
       else if(ch>='0'&&ch<='4')this.cont[i]=+ch+1;else if(ch==='k')this.cat[i]=1;else if(ch==='K')this.cat[i]=2;
+      else if(ch==='o')this.port[i]=1;
       else if(ch==='>')this.belt[i]=1;else if(ch==='<')this.belt[i]=-1;
       else if(ch==='j'){this.ice[i]=1;this.chain[i]=1;}
       else if(ch==='*'){this.t[i]={id:this.uid++,t:BAG,sp:null};bagsOn++;}
@@ -40,6 +42,7 @@ class Board{
     if(this.boss)this.goals.unshift({k:'boss',need:this.boss.hp,have:0});
     this.fill();
     for(const sp of cfg.start||[])this.putSpecial(sp);
+    this.aim();
   }
   /* ---- заповнення ---- */
   plain(i){return !this.hole[i]&&!this.box[i]&&!this.debt[i]&&!this.cont[i]&&!this.cat[i];}      // тут може стояти фішка
@@ -181,7 +184,7 @@ class Board{
       const groups=this.findGroups();
       if(!groups.length&&!acts.length)break;
       const p={e:'clear',wave,hits:[],fx:[],born:[],groups:groups.length};
-      const queue=[],gone=new Set(),birds=new Set();
+      const queue=[],gone=new Set(),birds=new Set(),rocks=[];
       const cellHit=(i,at,src)=>{ // src: 'm' матч, 'b' вибух
         if(i<0||this.hole[i])return;
         if(this.box[i]){this.box[i]--;this.stat.box+=this.box[i]?0:1;p.hits.push({i,at,k:'box',left:this.box[i]});if(!this.box[i])p.g=this.goal('box')||p.g;return;}
@@ -241,11 +244,12 @@ class Board{
           }
           continue;
         }
-        if(q.sp!=='hit'&&q.sp!=='cross'&&q.sp!=='row'&&!q.land){if(this.t[q.i]&&this.t[q.i].sp)take(q.i);else if(q.conv)continue;this.stat.boom++;}
+        if(q.sp!=='hit'&&q.sp!=='cross'&&q.sp!=='row'&&q.sp!=='meteor'&&!q.land){if(this.t[q.i]&&this.t[q.i].sp)take(q.i);else if(q.conv)continue;this.stat.boom++;}
         if(q.sp==='h'||q.sp==='v')line(q.sp,r,c,at);
         else if(q.sp==='cross'){line('h',r,c,at);line('v',r,c,at);}
         else if(q.sp==='row'){p.fx.push({k:'broom',r,at});for(let x=0;x<W;x++)blast(r*W+x,at+x*70);}
         else if(q.sp==='bomb')boom(1,2,at);
+        else if(q.sp==='meteor'){boom(1,1,at);rocks.push(q.i);}
         else if(q.sp==='hit'){if(q.strong){p.fx.push({k:'fist',i:q.i,at});while(this.box[q.i])cellHit(q.i,at,'b');if(this.debt[q.i]||this.chain[q.i]||this.cont[q.i]||this.cat[q.i])cellHit(q.i,at,'b');else if(this.t[q.i]&&this.ice[q.i])cellHit(q.i,at,'b');}else{gone.delete(q.i);blast(q.i,at);}}
         else if(q.sp==='bird'){for(const[y,x]of[[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(y>=0&&x>=0&&y<H&&x<W)blast(y*W+x,at);fly(null,at+40);}
         else if(q.sp==='disco'){
@@ -253,6 +257,7 @@ class Board{
           p.fx.push({k:'disco',r,c,to:list,at});list.forEach((i,k)=>blast(i,at+260+k*32));
         }
       }
+      for(const i of rocks)if(this.plain(i)&&!this.t[i]&&!this.chain[i]){this.box[i]=1;(p.rocks=p.rocks||[]).push(i);}   // метеорит лишає по собі камінь
       ev.push(p);this.stat.casc=Math.max(this.stat.casc,wave+1);
       pivots=[];this.fall(ev);
     }
@@ -305,7 +310,11 @@ class Board{
   }
   endTurn(ev){
     if(!this.done()){
-      this.shiftBelts(ev);this.jumpCats(ev);
+      this.shiftBelts(ev);this.shiftPorts(ev);this.jumpCats(ev);
+    }
+    if(!this.done()&&this.moves>0){
+      if(this.meteor&&--this.meteor.left<=0){const i=this.meteor.i;this.meteor.left=this.meteor.every;if(i>=0){ev.push({e:'meteor',i});this.resolve(ev,[{i,sp:'meteor'}],[]);}this.aim(ev);}
+      if(this.flip&&--this.flip.left<=0){this.flip.left=this.flip.every;this.turnOver(ev);}
     }
     if(!this.done()){
       if(this.debt.some(x=>x)){
@@ -326,17 +335,32 @@ class Board{
     }
     if(!mv.length)return;ev.push({e:'belt',mv});this.resolve(ev,[],[]);
   }
+  /* портали міняють свої фішки по колу щоходу */
+  shiftPorts(ev){
+    const a=[];for(let i=0;i<W*H;i++)if(this.port[i]&&this.free(i)&&this.t[i])a.push(i);if(a.length<2)return;
+    const xs=a.map(i=>this.t[i]),mv=[];a.forEach((i,k)=>{const q=a[(k+1)%a.length];this.t[q]=xs[k];mv.push({id:xs[k].id,from:i,to:q});});
+    ev.push({e:'port',mv});this.resolve(ev,[],[]);
+  }
+  /* куди впаде наступний метеорит: видно заздалегідь */
+  aim(ev){if(!this.meteor)return;const l=this.pickTiles(1,i=>i>=W&&!this.port[i]&&!(this.t[i]&&this.t[i].t===BAG));this.meteor.i=l.length?l[0]:-1;if(ev)ev.push({e:'aim',i:this.meteor.i});}
+  /* гравітація навпаки: рядки дзеркально міняються, а екран малює поле догори дриґом, тож фішки лишаються на місці й падають угору */
+  turnOver(ev){
+    const m=a=>{const b=a.slice();for(let r=0;r<H;r++)for(let c=0;c<W;c++)a[r*W+c]=b[(H-1-r)*W+c];};
+    [this.t,this.hole,this.box,this.ice,this.chain,this.debt,this.cont,this.cat,this.belt,this.port].forEach(m);this.up=!this.up;
+    if(this.meteor&&this.meteor.i>=0)this.meteor.i=(H-1-(this.meteor.i/W|0))*W+this.meteor.i%W;
+    ev.push({e:'flip',up:this.up});this.fall(ev);this.resolve(ev,[],[]);
+  }
   /* кіт щоходу перестрибує на сусідню клітинку, фішка стає на його місце */
   jumpCats(ev){
     const mv=[];
     for(const i of this.cat.map((x,k)=>x?k:-1).filter(k=>k>=0)){
-      const l=[i%W?i-1:-1,i%W<W-1?i+1:-1,i-W,i+W].filter(j=>j>=0&&j<W*H&&this.free(j)&&this.col(j)>=0&&!this.belt[j]&&!this.ice[j]);
+      const l=[i%W?i-1:-1,i%W<W-1?i+1:-1,i-W,i+W].filter(j=>j>=0&&j<W*H&&this.free(j)&&this.col(j)>=0&&!this.belt[j]&&!this.ice[j]&&!this.port[j]);
       if(!l.length)continue;const j=l[Math.floor(this.rnd()*l.length)];
       mv.push({from:i,to:j,id:this.t[j].id,hp:this.cat[i]});this.t[i]=this.t[j];this.t[j]=null;this.cat[j]=this.cat[i];this.cat[i]=0;
     }
     if(!mv.length)return;ev.push({e:'cat',mv});this.resolve(ev,[],[]);
   }
-  pickTiles(n,flt){const l=[];for(let i=0;i<W*H;i++)if(this.free(i)&&!this.belt[i]&&this.col(i)>=0&&(!flt||flt(i)))l.push(i);const o=[];while(o.length<n&&l.length)o.push(l.splice(Math.floor(this.rnd()*l.length),1)[0]);return o;}
+  pickTiles(n,flt){const l=[];for(let i=0;i<W*H;i++)if(this.free(i)&&!this.belt[i]&&!this.port[i]&&this.col(i)>=0&&(!flt||flt(i)))l.push(i);const o=[];while(o.length<n&&l.length)o.push(l.splice(Math.floor(this.rnd()*l.length),1)[0]);return o;}
   spread(ev,n){
     if(this.debt.filter(x=>x).length>=14)return;
     const l=this.pickTiles(n,i=>[i-1,i+1,i-W,i+W].some(j=>j>=0&&j<W*H&&this.debt[j]&&this.near(i,j)));
@@ -354,6 +378,8 @@ class Board{
     else if(b.atk==='throw'){chain(2);this.doShuffle(ev);}
     else if(b.atk==='debt')debt(2);
     else if(b.atk==='cont'){if(this.cont.filter(x=>x).length<9)for(const i of this.pickTiles(3,i=>i>=W)){let c;do c=Math.floor(this.rnd()*NC);while(c===b.weak);a.cells.push({i,id:this.t[i].id,k:'cont',c});this.t[i]=null;this.cont[i]=c+1;}}
+    else if(b.atk==='rock'){box(2,2);}
+    else if(b.atk==='flip'){chain(2);this.turnOver(ev);}
     else if(b.atk==='press'){box(1,2);chain(2);}
     else if(b.atk==='cats'){if(this.cat.filter(x=>x).length<4)for(const i of this.pickTiles(1,i=>i>=W&&!this.ice[i])){a.cells.push({i,id:this.t[i].id,k:'cat'});this.t[i]=null;this.cat[i]=1;}heal(4*this.cat.filter(x=>x).length);}
     else if(b.atk==='safe'){box(1,3);heal(8);}
