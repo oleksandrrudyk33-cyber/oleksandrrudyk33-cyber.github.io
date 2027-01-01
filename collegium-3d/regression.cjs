@@ -21,6 +21,37 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+goals(){
+const {run,click,buttons}=createGame()
+run('fresh(true);p.talk=true;menu()')
+click('Здобутки подорожі')
+require('assert').equal(buttons.length,16)
+click('Крила ластівки');click('До стежки');click('Почати стрибки')
+run('assert(training.course);endJumps();resume();go("work");milestones()')
+click('Крила ластівки');require('assert').equal(buttons.length,2)
+click('До гри');run('leave();milestones()');click('Поперечний вітер');click('На стрільбище')
+run('assert($("panel").html.includes("Стрільбище"));milestones()')
+click('Багряна гроза');click('Викликати Дзвінкого')
+run('assert($("panel").html.includes("Дзвінкий"))')
+console.log('PASS achievements, prerequisites, safe indoor state and direct links')
+
+},
+dyes(){
+const h=createGame(),{run,click}=h
+run(`fresh(true);dyes();assert([11,12,13].every(n=>!validDye(n)))
+p.jumpBest=5;assert(!validDye(12))
+p.i=1;p.orbit=[0,0,0];p.items.push('star');p.vault.prize=true
+p.watchWon=p.stormWon=p.duelWon=p.mirrorWon=p.thunderWon=p.relayWon=true;p.jumpBest=4
+enter();assert(save());dyes()`)
+for(const [n,label] of [[11,'Полярне сяйво'],[12,'Крила ластівки'],[13,'Багряна гроза']]){
+ click(label)
+ run('assert(validDye(p.dye)==='+n+'&&unpack(bundle(p)).dye==='+n+');paint()')
+}
+const other=createGame(h.storage);other.click('Продовжити')
+other.run('assert(p.dye===13&&validDye(12)===12&&validDye(11)===11);dyes()')
+console.log('PASS retroactive cloak unlocks, locked states, equipment and reload')
+
+},
 help(){
 const {run,click,buttons}=createGame()
 click('Керування')
