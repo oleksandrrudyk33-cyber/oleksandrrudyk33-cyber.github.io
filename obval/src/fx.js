@@ -12,7 +12,7 @@ class Pool {
   constructor(name, cap, mat, root) {
     const g = new T.InstancedBufferGeometry().copy(getGeo(name)); this.a = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.a.setUsage(T.DynamicDrawUsage); g.setAttribute('iA', this.a);
     this.m = new T.InstancedMesh(g, mat, cap); this.m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); this.m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    this.m.castShadow = this.m.receiveShadow = true; this.m.frustumCulled = false; this.cap = cap; this.n = 0; this.own = new Array(cap).fill(null); for (let i = 0; i < cap; i++) this.m.setMatrixAt(i, zero); root.add(this.m);
+    this.m.castShadow = this.m.receiveShadow = true; this.m.frustumCulled = false; this.m.renderOrder = -1; this.cap = cap; this.n = 0; this.own = new Array(cap).fill(null); for (let i = 0; i < cap; i++) this.m.setMatrixAt(i, zero); root.add(this.m);
   }
   set(i, p, q, s) { m4.compose(p, q, s); this.m.setMatrixAt(i, m4); this.m.instanceMatrix.needsUpdate = true; }
   hide(i) { this.m.setMatrixAt(i, zero); this.m.instanceMatrix.needsUpdate = true; }
@@ -27,7 +27,7 @@ export class Stage3D {
   load(parts, world) {
     this.clear(); this.parts = parts; this.world = world; const cnt = {}; parts.forEach(p => cnt[p.g] = (cnt[p.g] || 0) + 1);
     this.pool = {}; for (const k in cnt) this.pool[k] = new Pool(k, cnt[k], this.mat, this.root);
-    this.ch = { splint: new Pool('splint', 170, this.mat, this.root), shard: new Pool('shard', 170, this.mat, this.root), box: new Pool('box', 90, this.mat, this.root), block: new Pool('block', 90, this.mat, this.root), crystal: new Pool('crystal', 70, this.mat, this.root) };
+    this.ch = { splint: new Pool('splint', 170, this.mat, this.root), shard: new Pool('shard', 170, this.mat, this.root), box: new Pool('box', 90, this.mat, this.root), block: new Pool('block', 90, this.mat, this.root), crystal: new Pool('crystal', 70, this.mat, this.root) }; for (const k in this.ch) this.ch[k].m.count = 0; // уламків ще немає: відеочип їх не рахує
     this.P = parts.map((p, i) => { const pool = this.pool[p.g], s = pool.n++; const o = { pool, s, p: new V(...p.p), q: new Q().setFromEuler(new T.Euler(...p.r)), sc: new V(...p.s), col: new T.Color(p.c), mat: p.m, dmg: 0, hot: 0, box: aabb(p), seed: (i * .618) % 1, live: true }; pool.set(s, o.p, o.q, o.sc); pool.color(s, o.col); this.sync(o); o.inv = new T.Matrix4().compose(o.p, o.q, new V(1, 1, 1)).invert(); return o; });
   }
   sync(o) { o.pool.attr(o.s, o.dmg, o.hot, o.seed, MAT[o.mat]); }
@@ -44,7 +44,7 @@ export class Stage3D {
   drop(i, vel, spin, delay = 0) { const o = this.P[i]; o.live = false; o.hot = 0; o.dmg = clampD(o.dmg); this.sync(o); o.v = vel.clone(); o.w = spin.clone(); o.delay = delay; o.rest = 0; o.whole = true; o.hits = 0; this.bodies.push(o); this.wake(); }
   hideNow(i) { const o = this.P[i]; o.live = false; o.pool.hide(o.s); }
   chunk(src, name, p, sc, vel, spin, dmg = .3) {
-    const pool = this.ch[name], s = pool.n; pool.n = (pool.n + 1) % pool.cap; const old = pool.own[s]; if (old) old.dead = true;
+    const pool = this.ch[name], s = pool.n; if (pool.m.count <= s) pool.m.count = s + 1; pool.n = (pool.n + 1) % pool.cap; const old = pool.own[s]; if (old) old.dead = true;
     const o = { pool, s, p: p.clone(), q: new Q().setFromEuler(new T.Euler(rnd(0, 6), rnd(0, 6), rnd(0, 6))), sc, col: src.col, mat: src.mat, dmg, hot: 0, seed: Math.random(), v: vel, w: spin, rest: 0, delay: 0, hits: 0, chunk: true };
     pool.own[s] = o; c0.copy(src.col).multiplyScalar(rnd(.72, 1.02)); pool.color(s, c0); this.sync(o); pool.set(s, o.p, o.q, o.sc); this.bodies.push(o); this.wake(); return o;
   }

@@ -45,8 +45,8 @@ function lathe(prof, n, { smooth = false, off = 0, wob = 0, seed = 3 } = {}) {
   }
   return t.geo();
 }
-function rock(seed, k = .24) {
-  const g = new T.IcosahedronGeometry(.5, 1), p = g.attributes.position, R = rng(seed), m = {}, t = new Tri(), v = [];
+function rock(seed, k = .24, d = 1) {
+  const g = new T.IcosahedronGeometry(.5, d), p = g.attributes.position, R = rng(seed), m = {}, t = new Tri(), v = [];
   for (let i = 0; i < p.count; i++) { const key = [p.getX(i), p.getY(i), p.getZ(i)].map(q => q.toFixed(2)).join(); const s = m[key] ||= 1 - R() * k; v.push([p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s]); }
   for (let i = 0; i < v.length; i += 3) t.tri(v[i], v[i + 1], v[i + 2]);
   return t.geo();
@@ -71,7 +71,7 @@ export const GEO = {
   stone: () => rock(5),
   lamp: () => lathe([[0, -.5, .25], [.42, -.5, .25], [.42, -.4, .25], [.34, -.38, 1.5, 1], [.4, .1, 1.5, 1], [.34, .24, .25], [.5, .26, .25], [.12, .46, .25], [.1, .5, .25], [0, .5]], 8),
   flag: flagGeo,
-  shard: () => rock(11, .5),
+  shard: () => rock(11, .45, 0),
   splint: () => { const t = new Tri(), a = [-.5, -.42, -.4], b = [.5, -.5, -.3], c = [.35, -.3, .5], d = [-.4, .5, .1], e = [.3, .42, -.05]; t.tri(a, c, b); t.tri(a, b, e); t.tri(a, e, d); t.tri(b, c, e); t.tri(c, a, d); t.tri(c, d, e); return t.geo(); }
 };
 
@@ -118,7 +118,7 @@ vAo = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).y;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D uDet; uniform vec3 uSkyT, uSkyH, uGrd, uSunV, uSunC, uHot; uniform float uPulse, uTime, uGlow; varying vec4 vA; varying vec4 vX; varying vec2 vQ; varying float vAo;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float M = vA.w; vec4 dt = texture2D(uDet, vQ * .62); vec4 dc = texture2D(uDet, vQ * .85 + .37);
+float M = vA.w; vec4 dt = texture2D(uDet, vQ * .62); vec4 dc = vA.x > .005 ? texture2D(uDet, vQ * .85 + .37) : vec4(1.);
 float wood = step(M, .5) + step(6.5, M), stn = step(.5, M) * step(M, 2.5), cry = step(3.5, M) * step(M, 4.5), met = step(2.5, M) * step(M, 3.5);
 float k = mix(1., mix(.62, 1.3, dt.r), wood) * mix(1., mix(.74, 1.24, dt.g), stn) * mix(1., mix(.86, 1.12, dt.a), met);
 diffuseColor.rgb *= k * vX.y * mix(.86, 1.1, dt.a);
@@ -140,7 +140,8 @@ outgoingLight += uHot * vA.y * (.16 + .3 * uPulse) * (.6 + .9 * pow(1. - oNv, 1.
 // тінь для деталей рахується з тією ж фаскою, тому окремого матеріалу не потрібно: різниця менша за піксель
 
 // матеріал моделей (арсенал, рослини): колір у вершинах, aM = [мідь, світіння, вітер]
-export function modelMaterial(wind, paint) {
+// matte: без полиску й віддзеркалень, для землі та рослин
+export function modelMaterial(wind, paint, matte) {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -151,6 +152,7 @@ transformed.x += oW * aM.z * .05 * uWind; transformed.z += oW * aM.z * .025 * uW
     if (paint) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPaint; uniform float uGilt, uTime;').replace('#include <color_fragment>', `#include <color_fragment>
 float pl = dot(diffuseColor.rgb, vec3(.3, .55, .15)); vec3 pc = uGilt > 1.5 ? .5 + .5 * cos(6.283 * (vec3(0., .33, .67) + uTime * .12 - vViewPosition.y * .35)) : uPaint.rgb;
 diffuseColor.rgb = mix(diffuseColor.rgb, pc * (.25 + pl * 1.7), uPaint.a * (1. - vM.y));`);
+    if (matte) { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyH;').replace('#include <opaque_fragment>', 'outgoingLight += uSkyH * .045;\n#include <opaque_fragment>'); return; }
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyT, uSkyH, uGrd, uSunV, uSunC; varying vec3 vM;').replace('#include <opaque_fragment>', SHINE + `
 vec3 base = diffuseColor.rgb;
 outgoingLight = mix(outgoingLight, outgoingLight * .6 + (base + .05) * oEnv * 1.35 + uSunC * oSp * (.5 + base) * .9, ${paint ? 'max(vM.x, uPaint.a * min(uGilt, 1.) * .8)' : 'vM.x'});
@@ -158,7 +160,7 @@ outgoingLight += oEnv * pow(1. - oNv, 4.) * .14 * (1. - vM.x);
 outgoingLight = mix(outgoingLight, base * 1.7, vM.y);
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'model' + (wind ? 1 : 0) + (paint ? 1 : 0);
+  m.customProgramCacheKey = () => 'model' + (wind ? 1 : 0) + (paint ? 1 : 0) + (matte ? 1 : 0);
   return m;
 }
 
