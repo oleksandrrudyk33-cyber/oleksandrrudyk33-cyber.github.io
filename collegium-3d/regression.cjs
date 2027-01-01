@@ -21,6 +21,35 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+highDive(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;
+const diveFoe=enemies[0],ledgeDive=crates[0]
+enemies=[diveFoe];crates=[ledgeDive];sites=[]
+function dive(high,distance,hz){
+ halt();p.x=p.z=0;p.mp=100;bonus=cd=0;
+ Object.assign(diveFoe,{x:0,z:-distance,hidden:false,hp:500,freeze:0,sentry:false,boss:false})
+ Object.assign(ledgeDive,{x:0,z:high?0:3.8,hidden:false});p.crateLife[ledgeDive.n]=3
+ altitude=high?crateTop:0;leap()
+ for(let i=0;i<hz&&rise>0;i++)gravity(1/hz)
+ combat('hit');assert(plunge);const expected=plungeRadius()
+ for(let i=0;i<hz&&airborne;i++)gravity(1/hz)
+ assert(!airborne&&wave&&expected===wave.radius&&p.mp===84)
+ assert(!high||ledgeDive.hidden)
+ return 500-diveFoe.hp
+}
+for(const hz of [30,60,90]){
+ const base=dive(false,2,hz)
+ assert(base>0&&wave.radius===2.65);assert.equal(dive(false,3,hz),0)
+ const boosted=dive(true,3,hz)
+ assert( Math.abs(boosted-base*1.3)<1&&wave.radius>3.34)
+ assert.equal(dive(true,3.5,hz),0)
+ assert.equal(dive(false,2,hz),base)
+}
+`)
+console.log('PASS elevated plunge, normal jump, preview radius, crate and damage at 30/60/90 Hz')
+
+},
 samples(){
 const {run}=createGame()
 run(`fresh(true);p.talk=true;go("work")
