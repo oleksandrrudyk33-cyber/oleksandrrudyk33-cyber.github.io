@@ -1445,6 +1445,13 @@ function drawWindPath(goal,project,tri,pack){
  }
 
 }
+function letterIcon(g,x,y,r){
+ g.save();g.translate(x,y);g.scale(r,r);
+ g.fillStyle='#ffebbd';g.strokeStyle='#75381f';g.lineWidth=.16;
+ g.fillRect(-1,-.7,2,1.4);g.strokeRect(-1,-.7,2,1.4);
+ g.beginPath();g.moveTo(-1,-.7);g.lineTo(0,.15);g.lineTo(1,-.7);g.stroke();
+ g.fillStyle='#b52e29';g.beginPath();g.arc(0,.12,.25,0,7);g.fill();g.restore()
+}
 function drawPlan(canvas,goal){
  canvas.width=800;canvas.height=350;
  const g=canvas.getContext('2d'),X=a=>room?400-(a.z-1)*38:400-(a.z+1)*21,Y=a=>175+a.x*(room?27:21);
@@ -1459,6 +1466,7 @@ function drawPlan(canvas,goal){
  function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
  const places=memoryTrip?[npc,...lecterns]:room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
  if(!room){
+  if(!satchel.hidden)letterIcon(g,X(satchel),Y(satchel),13);
   for(const a of suppliesOut)if(!a.hidden)dot(a,a.kind==='wood'?'#dfac71':'#9be67c',7);
   for(const a of records)if(!a.hidden)dot(a,'#ffd58a',11);
   for(const chest of caches)if(!chest.hidden)dot(chest,'#ffae36',12);
@@ -1473,6 +1481,7 @@ function drawPlan(canvas,goal){
  if(journalOpen&&!memoryTrip){
   const points=[...places];
   if(!room){
+   if(!satchel.hidden)points.push(satchel);
    points.push(...suppliesOut.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...crates.filter(c=>!c.hidden),...sites.filter(s=>!s.hidden),...targets());
    if(atWell())points.push(well);
    if(!p.below&&p.trail<3)points.push(tracks[p.trail])
@@ -5352,6 +5361,7 @@ function milestones(){
  ['Дві чаші та князь',Number(!!p.vault.prize)+Number(!!p.mirrorWon),2,'Відкрий скриню в підземеллі, потім повернись до люка для бою з князем.'],
  ['Сліди Рудки',p.trail+p.amber,6,'Знайди три лисячі сліди. Разом із Рудкою відкрий три схованки.'],
  ['Полярне сяйво',Number(!!solvedSky())+Number(p.items.includes('star')),2,'Від другого розділу відкрий обсерваторію, розв’яжи загадку й забери «Полярну зорю».',p.i?['Зоряне коло',skyMenu]:null],
+ ['Лист без адреси',Math.min(p.post||0,3),3,'Від другого розділу поговори з наставником і знайди конверт на мапі біля входу. Віднеси лист Луці, потім Корнію.'+postEnding(),p.i&&!(p.post>=3)?['Показати шлях',()=>{mapPin=null;p.track='post';if(!save())return menuAfterError();resume();guideTo(postRoute()[0])}]:null],
  ['Крила ластівки',Number(!!p.jumpBest)+Number(p.jumpBest===4),2,'Спочатку пройди «Стежку над двором». Для другої відзнаки подолай її за чотири стрибки.'+(p.jumpBest?'<br>Найменше стрибків · '+p.jumpBest:''),['До стежки',jumpCard]],
  ['Поперечний вітер',Number(p.lessons.includes(8))+Number(!!p.windBest),2,'Пройди стрільбище Яреми, а тоді влуч п’ять разів за вісім пострілів із бічним вітром.',p.lessons.includes(8)?['До випробування',windTrialCard]:['На стрільбище',()=>lessonCard(8)]],
  ['Багряна гроза',[p.duelWon,p.mirrorWon,p.thunderWon,p.relayWon].filter(Boolean).length,4,'Здолай Дзвінкого лицаря, Скляного князя й Громового лицаря. Потім переможи всіх трьох за одну серію.'+(challenge?'':'<br>Забери Серце вітру в підземеллі.'),challenge]
@@ -5611,6 +5621,7 @@ function drawRadar(w,h,yaw,goal){
   ctx.lineTo(...local(goal));ctx.strokeStyle='#ffdb7e91';ctx.lineWidth=1.8;ctx.stroke()
  }
  if(!training){
+  if(!satchel.hidden)letterIcon(ctx,...local(satchel),5);
   for(const a of suppliesOut)if(!a.hidden){
    const [x,y]=local(a);
    if(a.kind==='wood'){ctx.fillStyle='#e7ad66';ctx.fillRect(x-2,y-1.65,4,3.3)}
@@ -5689,10 +5700,10 @@ function paint(){
   pBlade.x=p.x+.19*cos(p.rot)-.39*sin(p.rot);pBlade.z=p.z-.19*sin(p.rot)-.39*cos(p.rot)
  }
  let c=chapters[p.i],proj=render([p.x,p.z,viewYaw,p.rot,airborne?.55*Math.min(1,altitude*2):.45*walkWeight*sin(walk),back,training?.duel||training?.storm?2:training?.siege?[1,0,2][training.wave]:p.below?2:room?0:c[6],!p.below&&!room&&p.i>=4&&p.i<=6,p.f,0,0,0],w,h);
- const tags=[],occupied=[];
+ const tags=[],occupied=[],highlight=route()[0];
  function label(a,txt,y,color='#ffe8ab'){
   let [x,b,d]=proj(a.x,y,a.z);if(d<back-1.1||d>21||x<0||x>w||b>h+10)return;
-  tags.push({x,b,d,txt,color,priority:a.boss?0:a===near?1:a===npc?2:3})
+  tags.push({x,b,d,txt,color,priority:a.boss?0:a===near||a===highlight?1:a===npc?2:3})
  }
  function drawTags(){
   ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';
