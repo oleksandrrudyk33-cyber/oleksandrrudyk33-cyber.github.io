@@ -572,7 +572,7 @@ const bOwn=id=>!!S.built[id];
 const tierOpen=t=>t<=1||BUILD.filter(b=>b.tier===t-1&&S.built[b.id]).length>=2;
 const CREW=[
  {id:'nanny',need:'straw',name:'Няня-гоблінка',desc:'Дає дракончику досвід, поки ти граєш, і доглядає: їжа, чистота й настрій не падають.',cost:{gold:120,meat:30},grow:1.3,out:'+0.25 досвіду/с'},
- {id:'hunter',need:'straw',name:'Гном-мисливець',desc:'Приносить додому здобич.',cost:{gold:60},grow:1.28,out:'+0.6 м’яса/с'},
+ {id:'hunter',need:'straw',name:'Гном-мисливець',desc:'Приносить додому здобич.',cost:{gold:60},grow:1.28,out:'+0.9 м’яса/с'},
  {id:'treasurer',need:'straw',name:'Збирач скарбів',desc:'Щодня знаходить, що де лежить.',cost:{gold:100},grow:1.28,out:'+1 золота/с'},
  {id:'stoker',need:'torch',name:'Кочегар-саламандра',desc:'Підтримує вогонь. Гріє й яйце.',cost:{gold:90},grow:1.28,out:'+0.25 жару/с'},
  {id:'miner',need:'cave',name:'Гном-шахтар',desc:'Дзьобає стіни кіркою.',cost:{gold:400,fire:50},grow:1.32,out:'+0.06 самоцвітів/с'},
@@ -585,7 +585,7 @@ const bsum=f=>BUILD.reduce((a,b)=>a+(S.built[b.id]?(b[f]||0):0),0);
 const moodAvg=()=>(S.need.fed+S.need.clean+S.need.joy)/300;
 const moodMul=()=>.7+.6*moodAvg();
 const prodMul=()=>(1+bsum('prod'))*moodMul()*(S.look.out==='royal'?1.25:1);
-function rates(){const m=prodMul();return {gold:crew('treasurer')*m,meat:crew('hunter')*.6*m,fire:crew('stoker')*.25*m,gems:crew('miner')*.06*m,xp:crew('nanny')*.25*m};}
+function rates(){const m=prodMul();return {gold:crew('treasurer')*m,meat:crew('hunter')*.9*m,fire:crew('stoker')*.25*m,gems:crew('miner')*.06*m,xp:crew('nanny')*.25*m};}
 const feedMul=()=>1+bsum('feed')+.1*crew('chef');
 const slotOpt=(slot,id)=>SLOTS.find(s=>s.id===slot).opts.find(o=>o.id===id);
 const optName=(slot,o)=>slot==='col'?PAL[o.id].n:o.n;
@@ -1021,7 +1021,7 @@ function makeLevel(L){
     kind=['hunt','collect','hunt','ice'][L%4];
     if(kind==='hunt'){const e=enemyFor(L);enemy={k:e.k,n:e.n,hp:hp(1),max:hp(1),per:3,atk:1,boss:false,say:e.say};goals=[{kind:'enemy',need:enemy.max,have:0}];}
     else if(kind==='collect')goals=tileGoals(L<10?2:3,1);
-    else{ice=Math.min(5+Math.floor(L/3),14);goals=[{kind:'ice',need:ice,have:0}];}
+    else{ice=Math.min(5+Math.floor(L/3),14);bonusMoves=3;goals=[{kind:'ice',need:ice,have:0}];}
   }
   if(enemy)enemy.cd=enemy.per;
   return {kind,goals,ice,boss,enemy,moves:baseMoves()+bonusMoves};
@@ -1105,7 +1105,7 @@ function award(tl,mult){
   const v=fat()*mult;
   const add=(k,x)=>{S[k]+=x;G.got[k]+=x;if(k==='fire'&&S.stage===0)S.heat+=x;};
   if(tl.t===0)add('gold',2*v+income()*(.2+.3*up('greed'))*mult);
-  else if(tl.t===1)add('meat',v);
+  else if(tl.t===1)add('meat',v*1.5);
   else if(tl.t===2)add('fire',v);
   else if(tl.t===3)add('gems',v);
   else{add('gold',v+income()*(.1+.15*up('greed'))*mult);add('meat',v*.6);add('fire',v*.6);add('gems',v*.6);}
