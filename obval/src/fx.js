@@ -32,6 +32,7 @@ export class Stage3D {
   }
   sync(o) { o.pool.attr(o.s, o.dmg, o.hot, o.seed, MAT[o.mat]); }
   damage(i, d) { const o = this.P[i]; if (o.dmg !== d) { o.dmg = d; this.sync(o); } }
+  frost(i) { const o = this.P[i]; if (o.ice || !o.live) return; o.ice = 1; o.col.lerp(c0.set(0xbfeaff), .62); o.pool.color(o.s, o.col); }
   hot(i, h) { const o = this.P[i]; if (o.hot !== h) { o.hot = h; this.sync(o); } }
   // промінь по видимих деталях
   pick(ro, rd) {
