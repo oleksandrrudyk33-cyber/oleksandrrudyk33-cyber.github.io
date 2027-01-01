@@ -33,6 +33,7 @@ export const thunder = () => { noise(2.6, .55, 340, 46, .5, .5, 'lowpass'); nois
 export const boom = () => { noise(.75, .75, 1500, 55, .5, 0, 'lowpass'); noise(.35, .3, 3200, 500, .8); tone(74, .5, .6, 'sine', [1, 1.5]); play('collapse', .45, 1.35, .03); };
 export const ready = () => [392, 523, 784].forEach((f, i) => tone(f, .7, .12, 'triangle', [1, 2, 3], i * .07));
 export const mega = () => { noise(.7, .6, 300, 2600, .9); tone(55, .6, .6, 'sine', [1, 1.5, 2]); };
+export const smash = () => { noise(.55, .9, 420, 40, .5, 0, 'lowpass'); tone(48, .5, .8, 'sine', [1, 2]); play('stone_break_0', .9, .7); play('collapse', .6, .8, .05); };
 export const splash = () => noise(.4, .22, 1800, 500, .8);
 export const buy = () => tone(520, .16, .12, 'triangle', [1, 1.5]);
 export const unlock = () => [523, 659, 784].forEach((f, i) => tone(f, .5, .13, 'triangle', [1, 2], i * .09));
@@ -47,7 +48,7 @@ export function ambience(kind) {
 /* ---------- музика: тихі мелодії, які гра складає сама; у кожної локації свій лад, темп і мотив ---------- */
 const SC = { dor: [0, 2, 3, 6, 7, 9, 10], min: [0, 3, 5, 7, 10], maj: [0, 2, 4, 7, 9], phr: [0, 1, 4, 5, 7, 8, 10], lyd: [0, 2, 4, 6, 7, 9, 11], hir: [0, 2, 3, 7, 8], aeo: [0, 2, 3, 5, 7, 8, 10] };
 // [тон, лад, темп, тембр, ударні]
-const TUNE = [[50, 'dor', 84, 0, 1], [53, 'maj', 92, 0, 1], [48, 'aeo', 72, 1, 0], [52, 'min', 70, 2, 0], [50, 'phr', 88, 0, 1], [55, 'maj', 76, 2, 0], [45, 'aeo', 66, 1, 1], [52, 'lyd', 72, 2, 0], [50, 'min', 86, 0, 1], [53, 'lyd', 74, 2, 0], [55, 'dor', 96, 0, 1], [47, 'min', 74, 1, 0], [45, 'phr', 80, 1, 1], [57, 'hir', 78, 0, 0], [48, 'dor', 80, 2, 1]];
+const TUNE = [[50, 'dor', 84, 0, 1], [53, 'maj', 92, 0, 1], [48, 'aeo', 72, 1, 0], [52, 'min', 70, 2, 0], [50, 'phr', 88, 0, 1], [55, 'maj', 76, 2, 0], [45, 'aeo', 66, 1, 1], [52, 'lyd', 72, 2, 0], [50, 'min', 86, 0, 1], [53, 'lyd', 74, 2, 0], [55, 'dor', 96, 0, 1], [47, 'min', 74, 1, 0], [45, 'phr', 80, 1, 1], [57, 'hir', 78, 0, 0], [48, 'dor', 80, 2, 1], [57, 'lyd', 76, 2, 0], [55, 'maj', 112, 0, 1], [46, 'phr', 72, 1, 1], [53, 'maj', 88, 0, 1], [45, 'lyd', 60, 2, 0]];
 let mus = null, musOn = true, mg = null, wet = null, pad = null;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 export function tune(loc) { const q = TUNE[loc % TUNE.length]; if (mus && mus.loc === loc) return; let a = loc * 977 + 13; const r = () => (a = a * 16807 % 2147483647) / 2147483647, n = SC[q[1]].length;
