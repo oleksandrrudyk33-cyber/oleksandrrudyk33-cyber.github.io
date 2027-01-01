@@ -42,7 +42,7 @@ const EXT = (() => {
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
-      o.tries = {}; for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.cm = Math.max(0, Math.min(10, Math.round(+s.cm || 0)));
@@ -72,10 +72,11 @@ const EXT = (() => {
     dodge: { n: n => 'Ухились або відбий удари: ' + n, base: 8, sc: .3 },
     hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 },
     parry: { n: n => 'Відбий щитом важкі удари босів: ' + n, base: 3, sc: 0 },
+    wave: { n: n => 'Відбий хвиль у герці: ' + n, base: 7, sc: 0 },
     power: { n: n => 'Завдай могутніх ударів: ' + n, base: 15, sc: 0 }
   };
   function genQuests(weekly) {
-    const keys = Object.keys(QT).filter(k => weekly || (k !== 'boss')); const out = [], cnt = weekly ? 3 : 3, ms = pdn();
+    const keys = Object.keys(QT).filter(k => (weekly || k !== 'boss') && (k !== 'wave' || P.maxStage > 3)); const out = [], cnt = weekly ? 3 : 3, ms = pdn();
     while (out.length < cnt) {
       const t = keys.splice(ri(0, keys.length - 1), 1)[0], d = QT[t];
       let need = Math.round((d.base + d.sc * ms * (t === 'kill' ? 1.2 : 1)) * (weekly ? 4.5 : 1) * (t === 'gold' ? (1 + ms * .35) : 1));
@@ -457,6 +458,7 @@ const EXT = (() => {
       '<button class="btn ib" data-a="rank">' + icT('crown') + 'Чин: ' + RANKS[P.rk | 0].n + (canR ? ' <i class="dot"></i>' : '') + '</button>' +
       '<button class="btn ib" data-a="fdr">' + icT('chest') + 'Щоденна нагорода' + (drReady() ? ' <i class="dot"></i>' : '') + '</button>' +
       '<button class="btn ib" data-a="fqu">' + icT('scroll') + 'Завдання князя' + (claimable() ? ' <i class="dot"></i>' : '') + '</button>' +
+      '<button class="btn ib" data-a="arena">' + icT('banner') + 'Герць: хвилі <small>' + (P.maxStage > 3 ? '(рекорд ' + (x.ar | 0) + ', повна нагорода ' + triesLeft('arena', 3) + '/3)' : '(після 3 рівня)') + '</small></button>' +
       '<button class="btn ib" data-a="fdice">' + icT('dice') + 'Корчма: кості <small>(' + triesLeft('dice', 8) + '/8)</small></button>' +
       '<button class="btn ib" data-a="farch">' + icT('target') + 'Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
       '<button class="btn ib" data-a="fanvil">' + icT('anvil') + 'Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +

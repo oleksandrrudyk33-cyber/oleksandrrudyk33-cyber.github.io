@@ -237,6 +237,7 @@ const ACH = [];
   A('rk1', 'Ратник', 'Досягни чину Ратника', 2, () => P.rk | 0, 1); A('rk2', 'Дружинник', 'Досягни чину Дружинника', 5, () => P.rk | 0, 2);
   A('rk3', 'Боярин', 'Досягни чину Боярина', 7, () => P.rk | 0, 3); A('rk4', 'Князь Київський', 'Досягни чину Князя', 9, () => P.rk | 0, 4);
   A('tr1', 'Випробувач', 'Пройди 5 Випробувань', 5, () => P.st.trials | 0, 1); A('tr2', 'Загартований', 'Пройди 20 Випробувань', 20, () => P.st.trials | 0, 3); A('tr3', 'Незборимий', 'Пройди 40 Випробувань', 40, () => P.st.trials | 0, 4);
+  A('ar1', 'Полянин', 'Відбий 10 хвиль у герці', 10, () => P.x && P.x.ar | 0, 2); A('ar2', 'Оборонець степу', 'Відбий 16 хвиль у герці', 16, () => P.x && P.x.ar | 0, 3); A('ar3', 'Один у полі воїн', 'Відбий 25 хвиль у герці', 25, () => P.x && P.x.ar | 0, 4);
   A('pr1', 'Міцний щит', 'Відбий щитом 10 важких ударів', 10, () => P.st.parry | 0, 1); A('pr2', 'Стіна', 'Відбий щитом 60 важких ударів', 60, () => P.st.parry | 0, 2); A('pr3', 'Незрушний', 'Відбий щитом 250 важких ударів', 250, () => P.st.parry | 0, 4);
   A('ac1', 'Гаряча кров', 'Застосуй 100 вмінь у бою', 100, () => P.st.sk | 0, 1); A('ac2', 'Майстер бою', 'Застосуй 1 000 вмінь у бою', 1000, () => P.st.sk | 0, 3);
   A('ev1', 'Людина дороги', 'Розв\'яжи 15 подій у дорозі', 15, () => P.st.events | 0, 1); A('ev2', 'Мудрий мандрівник', 'Розв\'яжи 80 подій', 80, () => P.st.events | 0, 2);
@@ -401,7 +402,7 @@ function buildLevel(n) {
 }
 
 function startRun(n, opts) {
-  opts = opts || {};
+  opts = opts || {}; if (R && R.arena && !R.arena.paid) arenaPay(R);   // пішов із герцю: нагорода за пройдені хвилі лишається
   const lvl = buildLevel(n);
   R = {
     n, dn: dn(n) + ngAdd(), def: lvl.def, L: lvl.L, ev: lvl.ev, ei: 0,
@@ -508,7 +509,7 @@ function onKill(e) {
   if (e.dead) return; e.dead = true;
   R.kills++; P.kills++; snd('kill'); addRage(e.boss ? 0 : 7); R.streak++; R.streakT = 5; (R.corp = R.corp || []).push({ e, t: 0, rot: Math.random() < .5 ? 1 : .75 }); if (e.boss || e.elite) R.hs = Math.max(R.hs || 0, e.boss ? .16 : .08); if (e.boss) shake(2.4); EXT.mastKill(R.stats.wtype);
   EXT.qEv('kill'); if (e.kind && e.kind !== 'human') EXT.qEv('beast'); if (e.elite) EXT.qEv('elite'); if (e.boss) EXT.qEv('boss');
-  const bk = e.boss ? 'b' + stIdx(R.n) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
+  const bk = e.boss ? 'b' + (e.bi != null ? e.bi : stIdx(R.n)) : e.id; P.bestiary[bk] = (P.bestiary[bk] || 0) + 1; if (e.boss) P.st.bosses = (P.st.bosses || 0) + 1;
   const n = R.dn;
   const g = (BAL.gold0 + 1.5 * n) * rnd(.8, 1.2) * (1 + .25 * (P.ng | 0)) * R.mod.gold * R.df.pay * (e.boss ? 10 : 1) * (e.elite ? (e.elite.gold || 3) : 1);
   const gv = addGold(g * (1 + (R.stats.fx.greed || 0)), e.x);
@@ -560,6 +561,7 @@ function step(dt) {
   if (r.state !== 'run') return;
   const h = r.hero, S = r.stats;
   if (h.state === 'walk') { stepT -= dt; if (stepT <= 0) { stepT = .36; snd('step'); } }
+  if (r.arena) { arenaTick(r, dt); if (r.state !== 'run') return; }
   // події
   while (r.ei < r.ev.length) {
     const ev = r.ev[r.ei];
@@ -582,8 +584,8 @@ function step(dt) {
   } else if (target) {
     h.state = 'fight';
   } else {
-    h.state = 'walk';
-    if (h.x < blockX) { h.x += S.move * (h.slowT > 0 ? .45 : 1) * dt; r.idleT = 0; }
+    h.state = r.arena ? 'wait' : 'walk';
+    if (!r.arena && h.x < blockX) { h.x += S.move * (h.slowT > 0 ? .45 : 1) * dt; r.idleT = 0; }
     else if (r.en.length) { r.idleT = (r.idleT || 0) + dt; if (r.idleT > 4) { r.idleT = 0; const f0 = r.en.reduce((a, b) => b.x < a.x ? b : a); f0.x = h.x + Math.min(f0.rng, S.reach * .6); } }
     if (!r.en.length) {   // відновлення на ходу
       r.hero.hp = Math.min(h.max, h.hp + h.max * .03 * dt);
@@ -658,7 +660,7 @@ function step(dt) {
     } else if (e.x - h.x <= e.rng + 2 && e.cdT <= 0) { e.cdT = e.cd; e.atkT = 0; e.hitDone = false; }
   }
   r.en = r.en.filter(e => e.hp > 0);
-  if (r.bossDead && !r.en.length && r.state === 'run') { r.state = 'victory'; r.endT = 0; }
+  if (!r.arena && r.bossDead && !r.en.length && r.state === 'run') { r.state = 'victory'; r.endT = 0; }
 }
 function heroHit(t, mult) {
   const r = R, S = r.stats;
@@ -687,6 +689,59 @@ function heroHit(t, mult) {
   for (let i = 0; i < 3; i++) r.fx.push({ k: 'p', x: t.x, y: GY - 12 * t.sc, vx: rnd(10, 60), vy: rnd(-50, -5), c: '#d8d2c0', t: 0, life: .25 });
   addRage(crit ? 3.5 : 2);
   if (t.hp <= 0) onKill(t);
+}
+/* ---------- «Герць»: хвилі ворогів на рекорд ---------- */
+const ARENA_B = ['steppe', 'dusk', 'meadow', 'winter', 'burnt', 'night', 'autumn'];
+const ARENA_TRIES = 3, arenaOpen = () => P.maxStage > 3;
+function startArena(opts) {
+  if (R && R.arena && !R.arena.paid) arenaPay(R);
+  EXT.ensure(); const top = clamp(P.maxStage, 1, NS), from = Math.max(1, top - 14), pool = {};
+  for (let i = from; i <= top; i++) { const p = stageDef(i).pool; for (const k in p) pool[k] = (pool[k] || 0) + p[k]; }
+  const full = (P.x.tries.arena | 0) < ARENA_TRIES; P.x.tries.arena = (P.x.tries.arena | 0) + 1;
+  R = {
+    n: 0, dn: 1, def: { n: 'Герць', biome: pick(ARENA_B), pool, boss: null }, L: 700, ev: [], ei: 0,
+    t: 0, state: 'run', hero: { x: 300, hp: 1, max: 1, cd: 0, atk: null, state: 'wait', open: 0, tx: 0 },
+    en: [], drops: [], fx: [], perks: [], flagsOn: {}, mod: { enemy: 1, gold: full ? .6 : .2, drop: full ? .4 : .12, boost: 0 },
+    streak: 0, streakT: 0, om: null, omen: null, kills: 0, gold: 0, xp: 0, loot: [], lvUps: 0, revived: false, stats: null, endT: 0, boostN: 0, auto: !!(opts && opts.auto), bossSpawned: false, bossDead: false, hpRegenT: 0,
+    sk: { s: 0, b: 0, rage: 30, arm: 0, cry: 0 }, df: DIFF[P.df | 0] || DIFF[0],
+    arena: { w: 0, t: 1.4, live: 0, size: 1, top, full, paid: 0, base: Math.max(1, pdn() * .62) }
+  };
+  refreshStats(); R.hero.hp = R.hero.max; updateHud(true);
+  if (!R.auto) toast('Герць! Тримайся, скільки зможеш. Твій рекорд: <b>' + (P.x.ar | 0) + '</b>', 'big');
+}
+function arenaTick(r, dt) {
+  const A = r.arena, h = r.hero;
+  if (A.live && !r.en.length) {
+    A.live = 0; A.t = 2; r.bossDead = false; h.hp = Math.min(h.max, h.hp + h.max * .22); h.poison = null; EXT.qEv('wave');
+    const g = addGold((4 + 2 * r.dn) * r.df.pay * (A.full ? 1 : .3)); fx(h.x, GY - 46, 'text', 'Хвилю відбито!', '#9ff5a0'); fx(h.x + 14, GY - 34, 'gold', '+' + g, '#ffd84a'); snd('perk');
+    if (A.w === (P.x.ar | 0) + 1 && A.w > 1 && !A.rec) { A.rec = 1; toast('<b>Новий рекорд!</b> Далі кожна хвиля в літопис', 'big'); }
+    if (A.w > (P.x.ar | 0)) P.x.ar = A.w;
+    if (A.w % 3 === 0) { r.state = 'event'; if (r.auto) { choosePerk(offerPerks().sort((a, b) => b.rar - a.rar)[0].id, true); } else { save(); setTimeout(() => { if (R === r) showPerkEvent({ ev: { t: 'Перепочинок після хвилі ' + A.w, d: 'Дружина подає воду й точить зброю. Обери, з чим станеш до нової хвилі.' } }); }, 650); } }
+    return;
+  }
+  if (r.en.length || r.state !== 'run') return;
+  A.t -= dt; if (A.t > 0) return;
+  A.w++; A.live = 1; r.dn = A.base * (1 + .05 * (A.w - 1)) + .55 * (A.w - 1);
+  const boss = A.w % 5 === 0, cnt = boss ? 1 + Math.min(2, Math.floor(A.w / 10)) : Math.min(6, 2 + Math.floor(A.w / 3) + (Math.random() < .4 ? 1 : 0)), ech = Math.min(.4, .05 + A.w * .015), pl = Object.entries(r.def.pool);
+  if (boss) { const bi = stIdx(ri(Math.max(1, A.top - 20), A.top)), bd = STAGES[bi].boss, e = spawnEnemy(bd.e || bd.kind, r.dn, h.x + 190, true, bd); e.bi = bi; snd('boss'); toast('Хвиля ' + A.w + ': <b>' + bd.n + '</b>', 'big'); }
+  else fx(h.x + 30, GY - 52, 'text', 'Хвиля ' + A.w, '#ffe27a');
+  for (let i = 0; i < cnt; i++) spawnEnemy(wpick(pl), r.dn, h.x + 205 + (boss ? 40 : 0) + i * 24, false, null, Math.random() < ech ? pick(ELITES) : null);
+  { const k = Math.pow(1.09, Math.max(0, A.w - 6)), m = k * (1 + Math.max(0, A.w - 20) * .04); for (const e of r.en) { e.hp *= k; e.max *= k; e.atk *= m; } }   // після 6 хвилі тиск росте дедалі швидше
+  A.size = r.en.length;
+}
+const arenaDone = r => Math.max(0, r.arena.w - (r.arena.live ? 1 : 0));
+function arenaPay(r) {   // нагорода за герць: повна тричі на день, потім третина
+  const A = r.arena, w = arenaDone(r), out = { w, gold: 0, item: null }; A.paid = 1; if (!w) return out;
+  const k = A.full ? 1 : .3; out.gold = Math.round((10 + 7 * pdn()) * w * Math.sqrt(Math.min(w, 30)) * .4 * k * r.df.pay); P.gold += out.gold; P.st.gold = (P.st.gold || 0) + out.gold;
+  if (w >= 5 && A.full) { const it = genItem(pdn() + 1, { min: w >= 20 ? 3 : w >= 10 ? 2 : 1, boost: Math.min(2.2, .4 + w * .08) }); out.item = it; if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); } else P.gold += sellPrice(it); }
+  P.st.waves = (P.st.waves | 0) + w; if (w > (P.x.ar | 0)) P.x.ar = w; save(); return out;
+}
+function arenaEnd() {
+  const r = R, old = r.arena.rec ? '<p class="gold" style="justify-content:center;width:100%">Новий рекорд: ' + arenaDone(r) + '!</p>' : '<p class="hint">Рекорд: ' + (P.x.ar | 0) + '</p>', o = arenaPay(r), left = Math.max(0, ARENA_TRIES - (P.x.tries.arena | 0));
+  snd(r.arena.rec ? 'victory' : 'defeat'); checkAch();
+  R.endModal = '<h2>Герць скінчено</h2><p class="flavor">Ти відбив хвиль: <b>' + o.w + '</b>. ' + (r.foe ? 'Останній удар завдав ворог «' + r.foe + '».' : '') + '</p>' + old + '<div class="sum"><div><b>' + o.w + '</b>хвиль</div><div><b>' + r.kills + '</b>ворогів</div><div><b>' + fmt(r.gold + o.gold) + '</b>золота</div><div><b>' + fmt(r.xp) + '</b>досвіду</div></div>' +
+    (o.item ? '<p class="gold" style="justify-content:center;width:100%">Трофей: ' + o.item.name + '</p>' : o.w < 5 ? '<p class="hint">Відбий 5 хвиль, щоб здобути трофей.</p>' : '') + '<p class="hint">Повна нагорода ще ' + left + ' з ' + ARENA_TRIES + ' разів сьогодні, далі третина. Рекорд можна ставити завжди.</p><div class="btns"><button class="btn big" data-a="arena">Ще раз</button><button class="btn" data-a="again" data-n="' + P.stage + '">На шлях</button><button class="btn" data-a="inv">Спорядження</button></div>';
+  openModal(R.endModal);
 }
 /* ---------- вміння гравця: удар, щит, бойовий клич ---------- */
 const SK = { s: { n: 'Удар', cd: 7, ic: 'might' }, b: { n: 'Щит', cd: 6, ic: 'shield' }, c: { n: 'Клич', cd: 0, ic: 'horn' } };
@@ -1052,8 +1107,8 @@ function updateHud(force) {
   $('hpFill').style.width = clamp(h.hp / h.max * 100, 0, 100) + '%';
   $('hpTxt').textContent = fmt(h.hp) + ' / ' + fmt(h.max);
   $('xpFill').style.width = clamp(P.xp / xpNeed(P.lv) * 100, 0, 100) + '%';
-  $('stageTxt').textContent = P.stage > 0 ? (P.ng ? '[Коло ' + (P.ng + 1) + '] ' : '') + R.n + '. ' + stageName(R.n) : '';
-  $('progFill').style.width = clamp(h.x / R.L * 100, 0, 100) + '%';
+  $('stageTxt').textContent = R.arena ? 'Герць · хвиля ' + Math.max(1, R.arena.w) + ' · рекорд ' + (P.x.ar | 0) : P.stage > 0 ? (P.ng ? '[Коло ' + (P.ng + 1) + '] ' : '') + R.n + '. ' + stageName(R.n) : '';
+  $('progFill').style.width = clamp(R.arena ? (R.arena.live ? 1 - R.en.length / Math.max(R.arena.size, R.en.length) : 1) * 100 : h.x / R.L * 100, 0, 100) + '%';
   if (gv == null || force) { gv = P.gold; $('goldTxt').textContent = fmt(P.gold); }
   const boss = R.en.find(e => e.boss);
   $('bossBar').style.display = boss ? 'block' : 'none';
@@ -1143,6 +1198,7 @@ function showVictory() {
   R.endModal = html; openModal(html);
 }
 function showDefeat() {
+  if (R.arena) { arenaEnd(); return; }
   save(); snd('defeat'); EXT.noteRun(R.gold, R.t);
   const n = R.n;
   const b_ = R.en.find(e => e.boss), bossLeft = b_ ? Math.max(1, Math.round(b_.hp / b_.max * 100)) : null;
@@ -1154,7 +1210,7 @@ function showDefeat() {
   openModal(R.endModal);
 }
 function showMap() {
-  let html = '<h2>Карта шляху</h2><p class="hint">Обери рівень. Нові відкриваються після перемоги над босом.</p><div class="btns" style="margin:0 0 6px"><button class="btn' + (ui.hard ? ' big' : '') + '" data-a="hardtoggle">Випробування: ' + (ui.hard ? 'УВІМК.' : 'вимк.') + '</button></div>' + (ui.hard ? '<p class="hint" style="margin:0 0 6px">Пройдені рівні запускаються в посиленому режимі: сильніші вороги, більша нагорода, ★ за першу перемогу.</p>' : '') + '<div class="map">';
+  let html = '<h2>Карта шляху</h2><p class="hint">Обери рівень. Нові відкриваються після перемоги над босом.</p><div class="btns" style="margin:0 0 6px">' + (arenaOpen() ? '<button class="btn ib" data-a="arena">' + icT('swords') + 'Герць: рекорд ' + (P.x.ar | 0) + '</button>' : '') + '<button class="btn' + (ui.hard ? ' big' : '') + '" data-a="hardtoggle">Випробування: ' + (ui.hard ? 'УВІМК.' : 'вимк.') + '</button></div>' + (ui.hard ? '<p class="hint" style="margin:0 0 6px">Пройдені рівні запускаються в посиленому режимі: сильніші вороги, більша нагорода, ★ за першу перемогу.</p>' : '') + '<div class="map">';
   const total = Math.max(NS, P.maxStage + 2);
   for (let a = 0; a * PER_ACT < Math.min(total, NS + PER_ACT); a++) {
     html += '<div class="act"><h3>' + (a < 5 ? 'Розділ ' + (a + 1) + ' · ' + ACTS[a].title : 'Нове коло') + '</h3>';
@@ -1183,6 +1239,7 @@ function showHowto() {
     li('Небезпеки', 'у болоті, горах, холоді, печерах та степу бувають негоди й обвали: на мить сповільнюють або б\'ють.') +
     li('Боси', 'мають прийоми: могутній удар, щитова стіна, землетрус, шипи, підмога, випивання життя. Уважно стеж за написами.') +
     li('Прикмети', 'на початку рівня випадає прикмета: вона змінює умови бою.') +
+    li('Герць', 'у таборі або на карті: хвилі ворогів без упину, кожна п\'ята з босом. Що далі тримаєшся, то краща нагорода.') +
     li('Випробування', 'у «Карті шляху» увімкни режим і повтори пройдений рівень посиленим: сильніші вороги, краща нагорода, ★ за першу перемогу.') +
     li('Досягнення', 'кожне дає назавжди невеликий бонус до атаки й здоров\'я.') +
     '</ul><div class="btns"><button class="btn" data-a="menu">Назад</button></div>');
@@ -1489,6 +1546,7 @@ const actions = {
   tzoom(d) { if (use3d()) { c3.zoom = clamp(c3.zoom * (+d.d > 0 ? 1.22 : 1 / 1.22), .8, 2.2); return; } ui.tz = clamp(tzv() * (+d.d > 0 ? 1.3 : 1 / 1.3), 1, 4.5); tzApply(); },
   rankback() { if (R && R.endModal && (R.state === 'victory' || R.state === 'dead')) openModal(R.endModal); else closeModal(); },
   promote() { const nx = (P.rk | 0) + 1; if (nx >= RANKS.length || !rankOk(nx)) return; P.gold -= (RANKS[nx].req.gold || 0); P.rk = nx; snd('revive'); toast('Новий чин: <b>' + RANKS[nx].n + '</b>', 'big'); if (R) refreshStats(true); save(); checkAch(); showRank('Вітаю! Ти тепер ' + RANKS[nx].n + '. Бонуси: ' + rankBonusTxt(nx)); },
+  arena() { if (!arenaOpen()) { toast('Герць відкриється після 3 рівня', 'big'); return; } closeModal(); startArena(); },
   next() { const n = R.n; if (!gateOk(n + 1)) { showRank('Щоб іти до рівня ' + (n + 1) + ', потрібен чин: ' + RANKS[rankReq(n + 1)].n); return; } EXT.sceneFor(n, () => { closeModal(); P.stage = n + 1; startRun(P.stage); }); },
   again(d) { closeModal(); P.stage = +d.n; startRun(P.stage, d.h ? { hard: 1 } : null); },
   hardtoggle() { ui.hard = !ui.hard; showMap(); },
@@ -1613,7 +1671,7 @@ if (!window.__TEST) { offlineMsg = EXT.offline() || ''; try { window.__boot = 1;
 
 /* ---------- сервісне: тест балансу ---------- */
 window.__G = {
-  get P() { return P; }, set P(v) { P = v; }, get R() { return R; }, useSkill, skReady, winding, DIFF, newGame, startRun, step, calcStats, rating, autoEquipBest, xpNeed, genItem, mkItem, ui, STAGE_N: () => STAGES.length,
+  get P() { return P; }, set P(v) { P = v; }, get R() { return R; }, useSkill, skReady, winding, DIFF, startArena, arenaDone, arenaEnd, newGame, startRun, step, calcStats, rating, autoEquipBest, xpNeed, genItem, mkItem, ui, STAGE_N: () => STAGES.length,
   simStage(n, maxT) {
     startRun(n, { auto: true }); const t0 = R.t; maxT = maxT || 600;
     while (R.state === 'run' || ((R.state === 'victory' || R.state === 'dead') && !R.shown)) { step(TICK); if (R.state === 'victory' || R.state === 'dead') { R.shown = true; } if (R.t > maxT) break; }
