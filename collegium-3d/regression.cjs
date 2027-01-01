@@ -21,6 +21,21 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+samples(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;go("work")
+assert(station.samples.every(a=>a.hidden))
+for(let j=0;j<7;j++){
+ p.job=j;p.packed=false;p.workSteps=guild.map((v,n)=>j===n?2:0)
+ paint();assert.equal(station.samples.filter(a=>!a.hidden).length,1)
+ assert(!station.samples[j].hidden&&station.name.includes("2/3"))
+}
+p.packed=true;paint();assert.equal(station.name,"Виріб готовий")
+p.job=-1;p.packed=false;paint();assert(station.samples.every(a=>a.hidden))
+leave();go("store");paint();assert(!station.samples&&station.parcel.hidden);p.job=3;p.packed=true;paint();assert(!station.parcel.hidden&&station.name.includes('13 мон.'))`)
+console.log('PASS seven workshop models, progress, packed item and empty counter')
+
+},
 workshop(){
 const game=createGame,h=game(),{run,click}=h
 run(`fresh(true);p.talk=true;p.wood=3;p.herbs=3;go('work');p.x=station.x;p.z=station.z+1.35;orderCard(3)`)
