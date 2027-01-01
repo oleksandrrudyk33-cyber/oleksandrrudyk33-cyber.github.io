@@ -251,14 +251,15 @@ function frame(dt) {
   puffs.update(sdt); world.update(dt);
   // камера
   view.yaw = damp(view.yaw, view.ty, 7, dt); view.pitch = damp(view.pitch, view.tp, 7, dt); view.zoom = damp(view.zoom, view.tz, 7, dt); view.shop = damp(view.shop, mode === 'shop' ? 1 : 0, 5, dt); const idle = mode === 'title' ? Math.sin(time * .22) * .2 : 0;
-  const yaw = view.yaw + idle + .06, pit = clamp(.235 + view.pitch, .06, 1.15), dist = (cam.aspect < 1 ? 13.7 : 15) * view.zoom * (1 - view.punch * .06) * (mode === 'build' && cam.aspect < 1 ? 1 + .85 * (1 - off.f) : 1), port = cam.aspect < 1; look.set(0, port ? 1.12 : .95, port ? -.55 : -.2); if (mode === 'title') look.y = port ? 1.9 : 1.2; pos.set(Math.sin(yaw) * Math.cos(pit) * dist, Math.sin(pit) * dist, Math.cos(yaw) * Math.cos(pit) * dist).add(look);
+  cine = damp(cine, done && mode === 'play' ? 1 : 0, done ? .9 : 4, dt); const side = view.yaw > 0 ? -1 : 1; // фінал: камера повільно обходить руїни
+  const yaw = view.yaw + idle + .06 + cine * .42 * side, pit = clamp(.235 + view.pitch, .06, 1.15), dist = (cam.aspect < 1 ? 13.7 : 15) * view.zoom * (1 - cine * .14) * (1 - view.punch * .06) * (mode === 'build' && cam.aspect < 1 ? 1 + .85 * (1 - off.f) : 1), port = cam.aspect < 1; look.set(0, port ? 1.12 : .95, port ? -.55 : -.2); if (mode === 'title') look.y = port ? 1.9 : 1.2; pos.set(Math.sin(yaw) * Math.cos(pit) * dist, Math.sin(pit) * dist, Math.cos(yaw) * Math.cos(pit) * dist).add(look);
   off.x = damp(off.x, off.tx, 6, dt); off.y = damp(off.y, off.ty, 6, dt); off.f = damp(off.f, off.tf, 6, dt); if (Math.abs(off.x) + Math.abs(off.y) > .5) cam.setViewOffset(innerWidth, innerHeight, off.x, off.y, innerWidth, innerHeight); else if (cam.view) cam.clearViewOffset();
   if (view.shop > .002) { const k = view.shop, r = clamp(1.25 / (Math.tan(cam.fov * Math.PI / 360) * off.f), 4, 11); pA.set(.36 * r, .95 + .3 * r, LZ + .88 * r); lA.set(0, .86, LZ); pos.lerp(pA, k); look.lerp(lA, k); }
   const gy = world.ground(clamp(pos.x, -20, 20), pos.z) + .7; if (pos.y < gy) pos.y = gy; if (shake > .002) { pos.x += Math.sin(time * 71) * shake * .5; pos.y += Math.sin(time * 83 + 1) * shake * .5; } cam.position.copy(pos); cam.lookAt(look);
   const show = mode === 'play' && !fly && !done && view.shop < .1; aim.show(show); if (show) { gun.socket.getWorldPosition(wp); const a = [wp.x, wp.y, wp.z], b = [at.x, at.y, at.z], r = ranks()[1], t = tier(); aim.set((k, o) => R.arc(a, b, k, t, r, o), at, time); }
   world.sky.position.copy(cam.position); ren.render(scene, cam);
 }
-let prev = 0, shadowDue = false, shadowN = 0, q0 = 0;
+let cine = 0, prev = 0, shadowDue = false, shadowN = 0, q0 = 0;
 function loop(t) {
   requestAnimationFrame(loop); if (window.__manual) return; const raw = t - prev; if (raw < (mode === 'play' || mode === 'build' || stage.active ? 9.5 : 24)) return; // на швидких екранах досить 60 кадрів, у меню 30: телефон менше гріється
    prev = t; const dt = Math.min(.05, raw / 1000); frame(dt);
