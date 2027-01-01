@@ -1804,7 +1804,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=142;
+const gameVersion=143;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2306,7 +2306,7 @@ function echoDrillSetup(){
  selectEnemy(enemies[0])
 }
 function windTrialCard(){
- modal('Поперечний вітер','Влуч у рухому мішень п’ять разів за вісім пострілів. Бічний вітер змінює напрям після влучання. Стеж за стрілкою та дочекайся підказки «Стріляй!». Час не обмежено. За першу перемогу Ярема дає 25 монет.',[['Вийти на стрільбище',()=>beginLesson(8,true)],['До гри',resume]])
+ modal('Поперечний вітер','Влуч у рухому мішень п’ять разів за вісім пострілів. Бічний вітер змінює напрям після влучання. Коло показує приліт болта, ромб — майбутнє положення мішені. Стріляй, коли обидва позеленіють. Стеж за стрілкою та дочекайся підказки «Стріляй!». Час не обмежено. За першу перемогу Ярема дає 25 монет.',[['Вийти на стрільбище',()=>beginLesson(8,true)],['До гри',resume]])
 }
 function drift(){return training?.windTrial?[5,-5,7,-7,9][training.hits]||0:0}
 function railX(t){
@@ -2314,17 +2314,25 @@ function railX(t){
  const n=training.hits;
  return n?(n<3?2.5:3.1)*sin(t*(n<3?1:1.26)):0
 }
+function flightEstimate(e){
+ if(!training?.range||!e||e.hidden)return null;
+ const d=dist(p,e);
+ if(d<5||d>13||training.windTrial&&training.shots>=8)return null;
+ const t=d/19,offset=.5*drift()*t*t;
+ const target=railX(training.rail+t),impact=e.x+offset;
+ return {target,impact,offset,ready:cd<=0&&Math.abs(target-impact)<(training.windTrial?.31:.34)}
+}
 function rangeCue(e){
  const d=dist(p,e);
  if(d<5)return 'Відійди на 5 м';
  if(d>13)return 'Підійди до 13 м';
  if(training.windTrial){
-  const wind=drift(),dt=d/19,offset=.5*wind*dt*dt;
-  const ready=Math.abs(railX(training.rail+dt)-e.x-offset)<.31;
+  if(training.shots>=8)return 'Останній болт у польоті';
+  const wind=drift(),ready=flightEstimate(e)?.ready;
   return (wind>0?'→ ':'← ')+(8-training.shots)+' болт. · '+(cd>0?'Заряджаю':ready?'Стріляй!':'Чекай')
  }
  if(cd>0)return 'Перезаряджання';
- return Math.abs(railX(training.rail+d/19)-e.x)<.34?'Стріляй!':'Чекай розвороту'
+ return flightEstimate(e)?.ready?'Стріляй!':'Чекай розвороту'
 }
 function resetRival(){
  if(training.echoTrial)return echoDrillSetup();
@@ -5977,6 +5985,31 @@ function paint(){
     let radius=e.boss?2.6:1.65;
     ring(e.mark,radius,col);ring(e.mark,radius*(1-e.wind/e.total),col)
    }
+  }
+ }
+ if(training?.range&&!airborne){
+  const enemy=enemies[0],f=flightEstimate(enemy);
+  if(f){
+   ctx.save();ctx.lineWidth=2.2;
+   ctx.strokeStyle=f.ready?'#75ffbc':'#ffce73';
+   ctx.setLineDash([4,7]);ctx.beginPath();
+   let started=false;
+   for(let i=2;i<=18;i++){
+    const t=i/18;
+    const [x,y,d]=proj(p.x+(enemy.x-p.x)*t+f.offset*t*t,1.17+altitude*(1-t*dist(p,enemy)/13),p.z+(enemy.z-p.z)*t);
+    if(d<.4||i<7){started=false;continue}
+    if(started)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+    started=true
+   }
+   ctx.stroke();ctx.setLineDash([]);
+   const [x,y,d]=proj(f.impact,1.17,enemy.z),[u,v,q]=proj(f.target,1.17,enemy.z);
+   if(d>.4&&q>.4){
+    const r=clamp(h*.19/d,6,19);
+    ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.stroke();
+    ctx.fillStyle=f.ready?'#75ffbc':'#abebff';
+    ctx.beginPath();ctx.moveTo(u,v-r*.68);ctx.lineTo(u+r*.68,v);ctx.lineTo(u,v+r*.68);ctx.lineTo(u-r*.68,v);ctx.fill()
+   }
+   ctx.restore()
   }
  }
  for(let b of bolts){
