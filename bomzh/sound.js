@@ -14,6 +14,8 @@ const SONGS=[
  {t:122,c:[[0,0],[3,1],[-2,1],[5,1]],k:K4,b:[0,3,6,8,11,14],st:[4,12],a:[0,0,2,1,1,2],m:[0,0,7,5, 3,3,10,7, -2,2,5,10, 9,5,9,12]},
  {t:136,c:[[0,0],[0,0],[1,1],[-5,1]],k:[0,2,4,8,10,12],b:[0,1,4,5,8,9,12,13],st:[6,14],a:[0,1,0,2],hh:1,sn:1.2,m:[0,N_,0,3, 0,N_,7,3, 1,5,8,5, -1,2,-1,N_]},
  {t:100,c:[[3,1],[-5,1],[-4,1],[-4,0]],k:[0,11],b:[0,8],st:[6],a:[0,1,2,3,4,3,2,1],sn:.3,w:'triangle',m:[15,N_,14,10, 11,N_,N_,7, 12,N_,8,3, 11,N_,8,N_]},
+ {t:120,c:[[0,0],[1,1],[3,1],[1,1]],k:[0,6,8,11],b:[0,3,8,11],st:[4,7,12],a:[0,2,1,2,0,1],w:'triangle',m:[0,1,4,5, 5,8,5,1, 7,10,7,3, 8,5,1,1]},
+ {t:116,c:[[-4,1],[-2,1],[0,0],[3,1]],k:[0,8,10],b:[0,4,6,8,12,14],oct:1,st:[2,6,10,14],a:[0,1,2,3,4,3,2,1],sn:.6,m:[8,N_,12,15, 14,N_,10,7, 12,N_,7,3, 10,7,15,N_]},
  {t:138,c:[[0,0],[1,0],[-2,0],[-1,0]],k:K4,b:[0,2,4,6,8,10,12,14],st:ST,a:A1,hh:1,m:[0,1,0,7, 1,2,1,8, -2,3,7,3, -1,2,6,11]}
 ];
 const Snd={ctx:null,music:true,fxOn:true,running:false,timer:null,step:0,next:0,mode:'map',last:{},
@@ -28,7 +30,7 @@ const Snd={ctx:null,music:true,fxOn:true,running:false,timer:null,step:0,next:0,
   noise(t,d,v,fr,type,to,bus){const c=this.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nb;f.type=type||'highpass';f.frequency.setValueAtTime(fr,t);if(to)f.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(bus||this.mus);s.start(t,Math.random()*.6);s.stop(t+d+.02);},
   song:2,
   sched(step,t){
-    const boss=this.mode==='boss',map=this.mode==='map',G_=this.mode==='rush'?SONGS[0]:SONGS[boss?11:this.song]||SONGS[2];
+    const boss=this.mode==='boss',map=this.mode==='map',G_=this.mode==='rush'?SONGS[0]:SONGS[boss?13:this.song]||SONGS[2];
     const bar=(step>>4)%4,s=step%16,[r,q]=G_.c[bar],hz=n=>220*Math.pow(2,n/12),lo=r>5?r-12:r,ch=[hz(lo),hz(lo+(q?4:3)),hz(lo+7)],rt=hz(lo-12),sec=(step>>6)%2;
     if(!map){if(G_.k.includes(s))this.tone(150,t,.2,'sine',.9,45);if(s===4||s===12)this.noise(t,.13,.42*(G_.sn||1),1400);if(s%4===2||(G_.hh&&s%2===1))this.noise(t,.05,.18,7500);}
     else if(s%8===4)this.noise(t,.06,.12,6000);
@@ -67,6 +69,9 @@ const Snd={ctx:null,music:true,fxOn:true,running:false,timer:null,step:0,next:0,
     else if(n==='bark'){T(320,0,.09,'sawtooth',.25,190);N(0,.07,.2,900,'bandpass');T(350,.16,.1,'sawtooth',.25,190);N(.16,.07,.2,900,'bandpass');}
     else if(n==='meow'){T(620,0,.12,'sawtooth',.1,980);T(980,.12,.22,'sawtooth',.1,520);}
     else if(n==='belt'){N(0,.26,.16,380,'bandpass',520);[0,.09,.18].forEach(b=>T(150,b,.05,'square',.05,120));}
+    else if(n==='portal'){T(300,0,.16,'sine',.2,900);T(900,.13,.16,'sine',.18,420);}
+    else if(n==='meteor'){N(0,.42,.35,2600,'bandpass',300);T(900,0,.42,'sawtooth',.06,120);}
+    else if(n==='flip'){T(220,0,.4,'triangle',.3,660);T(330,.05,.4,'triangle',.2,990);N(0,.3,.15,500,'bandpass',2400);}
     else if(n==='coin')T(1319+Math.random()*180,0,.09,'square',.05);
     else if(n==='goal'){T(880,0,.08,'triangle',.22);T(1175,.06,.14,'triangle',.22);}
     else if(n==='word'){[0,4,7].forEach((q,i)=>T(392*Math.pow(2,(q+x*2)/12),i*.05,.2,'square',.09));}
