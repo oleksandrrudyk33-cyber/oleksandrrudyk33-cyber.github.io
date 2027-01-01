@@ -630,7 +630,7 @@ const snd = (() => {
 /* ---------- стан гри ---------- */
 const G = { mode: 'title', s: 6, o: 0, y: 0, vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: 4, max: 4, pw: 1, dash: false, sh: 0, sc: 0, ch: 0, kb: 0, men: 0, inv: 0, score: 0, coins: 0, combo: 1, comboT: 0, stage: -1, t: 0, air: 0, shake: 0, near: 0, spin: 0, scrape: 0, from: 0, best: 0, slow: 0, wallT: 0, sink: 0, ghosts: 0, hits: 0 };
 try { G.best = +localStorage.getItem('porohy-best') || 0; } catch (e) { }
-const inp = { l: 0, r: 0, dash: 0, ax: 0, pid: null, x0: 0, bdash: 0 };
+const inp = { gx: 0, gd: 0, l: 0, r: 0, dash: 0, ax: 0, pid: null, x0: 0, bdash: 0 };
 const trail = [], fish = []; let fishT = 3; const fishM = pool(model([[Ball(.3, 1), (x, y) => y < -.05 ? [.92, .93, .9] : [.45, .56, .6], TR(0, 0, 0, 0, 0, 0, 2.1, .85, .5), .05], [Cone(.3, .5, 4), 0x6f858c, TR(-.78, 0, 0, 0, 0, -PI / 2, 1, 1, .3)]]), M, 6); let trT = 0, flashT = 6, clock = 0, scroll = 0;
 const ui = { score: $('score'), combo: $('combo'), hull: $('hull'), pw: $('pw'), beads: $('beads'), card: $('card'), cn: $('cardName'), cd: $('cardText'), pops: $('pops'), hud: $('hud'), title: $('title'), over: $('over'), pause: $('pause'), hurt: $('hurt') };
 ui.beads.innerHTML = STAGES.map(() => '<i></i>').join(''); ui.hull.innerHTML = '<i></i>'.repeat(8);
@@ -645,9 +645,9 @@ function hud() {
   once('boss', B && !B.dead ? B.hp + ':' + B.max : '', v => { $('boss').className = v ? 'on' : ''; ui.beads.style.visibility = v ? 'hidden' : ''; if (v) $('boss').lastChild.style.setProperty('--k', Math.max(0, B.hp / B.max)); });
   const i = clamp(G.stage, 0, 8), g = STAGES[i], k = clamp((G.s - g.s0) / (g.s2 - g.s0)); once('bead', i + ':' + Math.round(k * 30), () => [...ui.beads.children].forEach((e, j) => { e.style.setProperty('--k', j < i ? 1 : j > i ? 0 : k); e.className = j === i ? 'now' : ''; }));
 }
-let cardTm = 0;
+let cardTm = 0, wakeOk = false;
 function card(n, d) { ui.cn.textContent = n; ui.cd.textContent = d; ui.card.classList.remove('show'); void ui.card.offsetWidth; ui.card.classList.add('show'); clearTimeout(cardTm); cardTm = setTimeout(() => ui.card.classList.remove('show'), 3600); }
-function show(m) { G.mode = m; document.body.dataset.mode = m; ui.title.hidden = m !== 'title'; ui.over.hidden = m !== 'over' && m !== 'win'; ui.pause.hidden = m !== 'pause'; ui.hud.hidden = m !== 'play' && m !== 'pause'; }
+function show(m) { G.mode = m; if (wakeOk) keepAwake(m === 'play'); document.body.dataset.mode = m; ui.title.hidden = m !== 'title'; ui.over.hidden = m !== 'over' && m !== 'win'; ui.pause.hidden = m !== 'pause'; ui.hud.hidden = m !== 'play' && m !== 'pause'; }
 function setSeason(k) { k = Math.min(k, 2); const c = [[1, 1, 1], [2.05, 1.08, .55], [1.9, 1.5, 2.3]][k], r = [[1, 1, 1], [1.04, .98, .92], [1.3, 1.36, 1.45]][k]; U.uLeaf.value.set(...c); U.uSnow.value = k === 2 ? 1 : 0; MR.color.setRGB(...r); if (k !== season) { season = k; for (const l of landGeo) l.c = null; } }
 let stageCoins = [];
 function passStage(i) { // зірки: пройдено, без ударів, 70% дукатів
@@ -715,9 +715,9 @@ const raftO = e => e.A * Math.sin(e.ph + e.w * clock);
 function botSteer() { let o = B ? clamp(B.o, -7, 7) : pathAt(G.s + G.v * .42 + 2); for (const e of ents) { if (e.s < G.s - 2) continue; if (e.s > G.s + 24) break; if (e.dead || (e.k !== 'strike' && e.k !== 'raft')) continue; if (e.k === 'strike' && e.t === undefined) continue; const eo = e.k === 'raft' ? e.A * Math.sin(e.ph + e.w * (clock + (e.s - G.s) / G.v)) : e.o, m = e.k === 'raft' ? 4.9 : 4; if (Math.abs(eo - o) < m) { const a = eo + m, b = eo - m, L = hw(e.s) - 2.2; o = b < -L || (a < L && Math.abs(a - G.o) < Math.abs(b - G.o)) ? a : b; } } return clamp((o - G.o - (G.yaw * G.v * .12)) * .55, -1, 1); }
 function step(dt) {
   G.t += dt; const play = G.mode === 'play', auto = G.mode === 'title' || G.mode === 'win' || window.__bot;
-  let want = auto ? botSteer() : clamp(inp.r - inp.l + inp.ax, -1, 1); if (G.mode === 'sink' || G.mode === 'over') want = 0;
+  let want = auto ? botSteer() : clamp(inp.r - inp.l + inp.ax + inp.gx, -1, 1); if (G.mode === 'sink' || G.mode === 'over') want = 0;
   G.st = damp(G.st, want, 9, dt);
-  const i = STAGES.findIndex(g => G.s < g.s2), stg = i < 0 ? 8 : i, tb = turb(G.s), dashK = play && (inp.dash || inp.bdash || (window.__bot && window.__botDash)) && G.pw > .02;
+  const i = STAGES.findIndex(g => G.s < g.s2), stg = i < 0 ? 8 : i, tb = turb(G.s), dashK = play && (inp.dash || inp.bdash || inp.gd || (window.__bot && window.__botDash)) && G.pw > .02;
   G.dash = dashK; G.pw = clamp(G.pw + (dashK ? -dt * .42 * (1 - .13 * save.up.oar) : dt * .13 * (1 + .15 * save.up.oar)));
   G.slow = Math.max(0, G.slow - dt * .9);
   let tv = (14.4 + stg * .95 + lap * 3 + tb * 2.4) * (dashK ? 1.42 : 1) * (1 - G.slow * .55); if (B) tv = (15 + lap * 1.5) * (dashK ? 1.3 : 1) * (1 - G.slow * .4); if (G.mode === 'title') tv = 10; if (G.mode === 'win') tv = 7; if (G.mode === 'sink' || G.mode === 'over') tv = 1.6;
@@ -771,7 +771,7 @@ function step(dt) {
   if (G.kb > 0) { G.kb = Math.max(0, G.kb - dt); for (const e of ents) { if (e.s > G.s + 20) break; if (e.k !== 'coin' || e.dead || e.s < G.s - 3) continue; const k = 1 - Math.exp(-dt * 7); e.o += (G.o - e.o) * k; e.s += (G.s + 1 - e.s) * k * .5; } }
   if (play) {
     G.score += G.v * dt * (dashK ? 1.5 : 1) * .6; if (dashK) track('dash', G.v * dt);
-    if (stg !== G.stage && i >= 0 && G.s >= STAGES[i].s0) { if (G.stage >= 0 && G.stage < stg && G.s > STAGES[stg].s0) { G.score += 100; passStage(G.stage); } G.stage = stg; track('stage', stg, 1); if (stg > save.max) { save.max = stg; } card(STAGES[stg].n, STAGES[stg].d); snd.card(); }
+    if (stg !== G.stage && i >= 0 && G.s >= STAGES[i].s0) { if (G.stage >= G.from && G.stage < stg && G.s > STAGES[stg].s0) { G.score += 100; passStage(G.stage); } G.stage = stg; track('stage', stg, 1); if (stg > save.max) { save.max = stg; } card(STAGES[stg].n, STAGES[stg].d); snd.card(); }
     if (G.s > END && !B) { if (G.stage === 8 && !G.ks) { passStage(8); save.wins++; track('win'); G.score += 500 + G.hull * 100; } boss(); }
   }
   if (play && save.hint < 4) hints(dt);
@@ -918,12 +918,21 @@ addEventListener('blur', () => { inp.l = inp.r = inp.dash = 0; }); addEventListe
 
 /* ---------- запуск ---------- */
 build(20); G.o = pathAt(G.s); G.y = riverH(0, G.s); gfx(); updLand(G.s); warm = false; paint(save.look); setSeason(save.seas); warm = true; updLand(G.s); warm = false; bankUi(); show('title'); frame(0.016); document.body.classList.add('ready');
+/* геймпад: лівий стік або хрестовина повертають, хрестик чи R2 додають ходу, Options ставить паузу */
+const pad0 = {}; function pad() {
+  const g = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null; if (!g) { inp.gx = inp.gd = 0; return; }
+  const b = i => g.buttons[i] && g.buttons[i].value > .35, hit = i => { const v = b(i), r = v && !pad0[i]; pad0[i] = v; return r; }, x = g.axes[0] || 0;
+  inp.gx = b(14) ? -1 : b(15) ? 1 : Math.abs(x) < .14 ? 0 : clamp((Math.abs(x) - .14) / .7) * Math.sign(x); inp.gd = b(0) || b(7) || b(5) ? 1 : 0;
+  const ok = hit(0), esc = hit(1), opt = hit(9); if (opt && (G.mode === 'play' || G.mode === 'pause')) G.mode === 'pause' ? resume() : pause(); else if (esc && sheetOn) sheet(null); else if (ok && G.mode !== 'play' && G.mode !== 'sink') primary();
+}
+// екран не гасне під час походу
+let wake = null; const keepAwake = async on => { try { if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); } else if (!on && wake) { await wake.release(); wake = null; } } catch (e) { wake = null; } };
 let last = 0, acc = 0, nf = 0, slowN = 0;
 function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (G.mode === 'pause' || document.hidden) return; frame(clamp(raw, .001, .05));
+  requestAnimationFrame(loop); pad(); const raw = (now - last) / 1000; last = now; if (G.mode === 'pause' || document.hidden) return; frame(clamp(raw, .001, .05));
   // підлаштування якості під пристрій
   if (raw < .2 && save.gfx === 0 && clock > 4) { acc += raw; if (++nf >= 50) { const f = acc / nf; acc = nf = 0; slowN = f > .0225 ? slowN + 1 : 0; if (slowN > 1) { slowN = 0; if (dpr > 1) { dpr = Math.max(1, dpr * .8); save.dpr = dpr; resize(); } else if (sun.castShadow && f > .027) sun.castShadow = false, save.nosh = 1; else if (dpr > .7 && f > .027) { dpr *= .85; save.dpr = dpr; resize(); } } } }
 }
-if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, riverH, get B() { return B; }, boss, pathAt, primary, U, finish });
-else requestAnimationFrame(n => { last = n; loop(n); });
+if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish });
+else { wakeOk = true; requestAnimationFrame(n => { last = n; loop(n); }); }
 })();
