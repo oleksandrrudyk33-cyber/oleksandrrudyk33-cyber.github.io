@@ -42,7 +42,7 @@ const EXT = (() => {
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
-      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.cw = COMPS.some(c => c.id === s.cw) ? s.cw : ''; o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.cw = COMPS.some(c => c.id === s.cw) ? s.cw : ''; o.rr = Math.max(0, Math.min(1e6, Math.round(+s.rr || 0))); o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena', 'race']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.cm = Math.max(0, Math.min(10, Math.round(+s.cm || 0)));
@@ -73,11 +73,12 @@ const EXT = (() => {
     hunt: { n: n => 'Вирушай на полювання: ' + n, base: 2, sc: 0 },
     parry: { n: n => 'Відбий щитом важкі удари: ' + n, base: 3, sc: 0 },
     hpts: { n: n => 'Набери очок на полюванні: ' + n, base: 30, sc: 0 },
+    rdist: { n: n => 'Проскач гінцем метрів: ' + n, base: 500, sc: 0 },
     wave: { n: n => 'Відбий хвиль у герці: ' + n, base: 7, sc: 0 },
     power: { n: n => 'Завдай могутніх ударів: ' + n, base: 15, sc: 0 }
   };
   function genQuests(weekly) {
-    const keys = Object.keys(QT).filter(k => (weekly || k !== 'boss') && (k !== 'wave' || P.maxStage > 3)); const out = [], cnt = weekly ? 3 : 3, ms = pdn();
+    const keys = Object.keys(QT).filter(k => (weekly || k !== 'boss') && (k !== 'wave' || P.maxStage > 3) && (k !== 'rdist' || P.maxStage > 2 && P.g3)); const out = [], cnt = weekly ? 3 : 3, ms = pdn();
     while (out.length < cnt) {
       const t = keys.splice(ri(0, keys.length - 1), 1)[0], d = QT[t];
       let need = Math.round((d.base + d.sc * ms * (t === 'kill' ? 1.2 : 1)) * (weekly ? 4.5 : 1) * (t === 'gold' ? (1 + ms * .35) : 1));
@@ -465,6 +466,7 @@ const EXT = (() => {
       '<button class="btn ib" data-a="farch">' + icT('target') + 'Ярмарок: стрільба <small>(' + triesLeft('arch', 3) + '/3)</small></button>' +
       '<button class="btn ib" data-a="fanvil">' + icT('anvil') + 'Ковальня: гартування <small>(' + triesLeft('anvil', 2) + '/2)</small></button>' +
       '<button class="btn ib" data-a="fcm">' + icT('paw') + 'Супутники <small>(' + (compOf() ? compOf().n : 'після 5 рівня') + ')</small></button>' +
+      '<button class="btn ib" data-a="frace">' + icT('boot') + 'Княжий гонець <small>(рекорд ' + fmt(x.rr | 0) + ' м)</small></button>' +
       '<button class="btn ib" data-a="fhunt">' + icT('bow') + 'Полювання <small>(рекорд ' + (x.hb | 0) + ', ' + triesLeft('hunt', 3) + '/3)</small></button>' +
       '<button class="btn ib" data-a="ffort">' + icT('rune') + 'Гадання волхва <small>' + (fortCur ? '(' + fortCur.n + ')' : triesLeft('fort', 1) ? '(безкоштовно)' : '(завтра)') + '</small></button></div>';
   }
@@ -598,6 +600,77 @@ const EXT = (() => {
     }
     g.strokeStyle = '#f4e0b0'; g.lineWidth = 1.6; for (const s of h.shots) { const q = Math.min(1, s.t / s.T), ex = s.u * 200, ey = s.v * H / k, x = 104 + (ex - 104) * q, y = H / k + (ey - H / k) * q, dx = ex - 104, dy = ey - H / k, l = Math.hypot(dx, dy) || 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - dx / l * 14, y - dy / l * 14); g.stroke(); }
   }
+  /* --- княжий гонець: перегони на коні --- */
+  const RBIO = ['meadow', 'forest', 'steppe', 'autumn', 'winter', 'road', 'dusk'], RACE_TRIES = 3;
+  const OBH = { log: .5, beam: .62, rock: 9, hay: 9, wolf: .85 };
+  let race = null;
+  const raceOpen = () => P.maxStage > 2;
+  function showRace(res) {
+    endRace(); const x = ensure(), left = Math.max(0, RACE_TRIES - (x.tries.race | 0));
+    const can = raceOpen() && use3d() && G3.race;
+    frame('Княжий гонець', (res || '<p class="flavor">Князь доручив тобі грамоту. Женися дорогою, оминай каміння, перестрибуй колоди й збирай монети.</p>') +
+      (can ? '<div class="btns"><button class="btn big" data-a="race">' + (res ? 'Ще раз' : 'На коня!') + '</button><button class="btn" data-a="camp">До табору</button></div>' : '<p class="gold">' + (raceOpen() ? 'Перегони працюють лише з 3D-графікою. Увімкни її в меню.' : 'Кінь чекатиме на тебе після 2 рівня.') + '</p>') +
+      '<p class="hint">Проведи пальцем убік, щоб змінити смугу, і вгору, щоб стрибнути. Можна й торкатися: краї екрана для повороту, середина для стрибка.</p><p class="hint">Повна нагорода ще ' + left + ' з ' + RACE_TRIES + ' разів сьогодні, далі третина. Рекорд: ' + fmt(x.rr | 0) + ' м. За 500 м дають річ, за 1 000 м рідкісну. Кожна застава вертає одне життя.</p>');
+  }
+  function endRace() { if (race) { race.over = 1; race = null; } ui.hunt = 0; }
+  function raceNew() { const r = { leg: 0, bio: RBIO[0], L: 110, x: -14, from: -14, dist: 0, v: 8.5, lane: 1, lz: 0, turn: 0, y: 0, vy: 0, W: 1.15, hp: 3, inv: 0, shake: 0, obs: [], coin: [], coins: 0, t: 0, over: 0, last: 0 }; raceFill(r); return r; }
+  function raceFill(r) {   // розставляє перешкоди на новому перегоні; одна смуга завжди лишається вільною або прохідною
+    r.obs = []; r.coin = []; let x = r.from + (r.leg ? 20 : 26); const end = r.L - 6, hard = Math.min(1, r.leg / 6), line = (x0, l, n, arc) => { for (let i = 0; i < n; i++) r.coin.push({ x: x0 + i * 1.5, l, y: arc ? Math.sin((i + .5) / n * Math.PI) * 1.05 : 0 }); };
+    while (x < end) {
+      const k = Math.random(), a = ri(0, 2), b = (a + ri(1, 2)) % 3, c = 3 - a - b, dg = () => Math.random() < .5 ? 'rock' : 'hay';
+      if (k < .2) { r.obs.push({ x, l: 1, k: 'beam' }); line(x - 3, a, 5, 1); }
+      else if (k < .42 + hard * .2) { r.obs.push({ x, l: a, k: dg() }, { x: x + rnd(-.6, .6), l: b, k: Math.random() < .35 ? 'log' : dg() }); line(x - 2.5, c, 4); }
+      else if (k < .78) { r.obs.push({ x, l: a, k: Math.random() < .5 ? 'log' : dg() }); line(x - 1, b, 5); }
+      else { r.obs.push({ x: x + 6, l: a, k: 'wolf', v: rnd(2.5, 4.5) }); line(x - 2, c, 5); }
+      x += r.v * (1.3 - hard * .3) + 4 + rnd(0, 4);
+    }
+  }
+  function raceAct(k) {
+    const r = race; if (!r || r.over) return;
+    if (k === 'u') { if (r.y < .05) { r.vy = 6.3; r.y = .06; snd('swing'); } else r.buf = .18; }
+    else { const n = Math.max(0, Math.min(2, r.lane + (k === 'l' ? -1 : 1))); if (n !== r.lane) { r.lane = n; snd('step'); } }
+  }
+  function raceStep(r, dt) {
+    r.t += dt; if (r.inv > 0) r.inv -= dt; if (r.shake > 0) r.shake -= dt * 2; if (r.buf > 0) r.buf -= dt;
+    const goal = Math.min(18, 8.5 + r.leg * 1.05 + r.t * .012); r.v += (goal - r.v) * Math.min(1, dt * 1.2); const mv = r.v * dt; r.x += mv; r.dist += mv;
+    const tz = (r.lane - 1) * r.W, dz = tz - r.lz; r.lz += dz * Math.min(1, dt * 11); r.turn = Math.max(-1, Math.min(1, dz * 1.2));
+    if (r.y > 0 || r.vy > 0) { r.vy -= 17.5 * dt; r.y += r.vy * dt; if (r.y <= 0) { r.y = 0; r.vy = 0; snd('step'); if (r.buf > 0) { r.buf = 0; raceAct('u'); } } }
+    for (const o of r.obs) {
+      if (o.k === 'wolf' && o.x - r.x < 34) o.x -= o.v * dt; if (o.hit) continue;
+      if (Math.abs(o.x - r.x - .2) < .75 && (o.k === 'beam' || Math.abs((o.l - 1) * r.W - r.lz) < .72) && r.y < OBH[o.k]) {
+        o.hit = 1; if (r.inv > 0) continue; r.hp--; r.inv = 1.5; r.shake = 1; r.v *= .6; snd('hurt'); if (r.hp <= 0) { r.over = 2; return; }
+      }
+    }
+    for (const c of r.coin) if (!c.got && Math.abs(c.x - r.x - .2) < .8 && Math.abs((c.l - 1) * r.W - r.lz) < .6 && Math.abs(c.y - r.y) < .95) { c.got = 1; r.coins++; snd('coin'); }
+    if (r.x > r.L) { r.leg++; r.bio = RBIO[r.leg % RBIO.length]; r.x = r.from; raceFill(r); snd('perk'); r.msg = 1.8; r.hp = Math.min(3, r.hp + 1); }
+    if (r.msg > 0) r.msg -= dt;
+  }
+  function doRace() {
+    const x = ensure(); if (!raceOpen() || !use3d() || !G3.race) { showRace(); return; }
+    const full = (x.tries.race | 0) < RACE_TRIES; x.tries.race = (x.tries.race | 0) + 1; qEv('race'); save(); const r = race = raceNew(); r.full = full;
+    frame('Княжий гонець', '<div class="huntw"><canvas id="huntCv"></canvas><div class="hunth"><span id="hT"></span><span id="hA"></span><span id="hS"></span></div><b class="hpop" id="rMsg" style="left:50%;top:26%;display:none"></b></div><p class="hint">Убік: змінити смугу. Угору: стрибок.</p>'); ui.hunt = 1;
+    const cv = $('huntCv'), rc = cv.getBoundingClientRect(), coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, q = P.q3 >= 2 ? .9 : Math.min(coarse ? 1.35 : 2, window.devicePixelRatio || 1), asp = Math.max(.8, Math.min(1.32, ((window.innerHeight || 800) - 210) / (rc.width || 420))); const fit = w => { cv.width = w; cv.height = Math.round(w * asp); }; fit(Math.max(200, Math.min(900, Math.round((rc.width || 420) * q))));
+    let p0 = null; cv.addEventListener('pointerdown', e => { e.preventDefault(); p0 = { x: e.clientX, y: e.clientY, used: 0 }; try { cv.setPointerCapture(e.pointerId); } catch (z) {} });
+    cv.addEventListener('pointermove', e => { if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; if (Math.abs(dx) < 26 && Math.abs(dy) < 26) return; if (Math.abs(dx) > Math.abs(dy)) raceAct(dx < 0 ? 'l' : 'r'); else if (dy < 0) raceAct('u'); p0 = { x: e.clientX, y: e.clientY, used: 1 }; });
+    cv.addEventListener('pointerup', e => { if (p0 && !p0.used) { const b = cv.getBoundingClientRect(), u = (e.clientX - b.left) / (b.width || 1); raceAct(u < .33 ? 'l' : u > .67 ? 'r' : 'u'); } p0 = null; }); cv.addEventListener('pointercancel', () => { p0 = null; });
+    const look = heroLook(); let last = performance.now(), fn = 0, fs = 0, err = 0;
+    const loop = now => {
+      if (race !== r) return; if (!document.body.contains(cv)) { endRace(); return; } if (now - last < 10.5) { requestAnimationFrame(loop); return; }
+      const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; if (++fn > 12) fs += dt; if (fn === 52) { if (fs / 40 > .03 && cv.width > 260) fit(Math.round(cv.width * .74)); fn = fs = 0; }
+      if (!document.hidden) { const lg = r.leg; raceStep(r, dt); if (r.over) { finishRace(r); return; } try { G3.race(cv, r, look, dt); } catch (e) { console.warn(e); if (++err > 3) { finishRace(r); return; } } if (r.leg !== lg) last = performance.now(); raceHud(r); }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function raceHud(r) { const set = (i, v) => { const e = $(i); if (e && e.textContent !== v) e.textContent = v; }; set('hT', Math.floor(r.dist) + ' м'); set('hA', 'Життя ' + '❤'.repeat(Math.max(0, r.hp))); set('hS', 'Монет ' + r.coins); const m = $('rMsg'); if (m) { m.style.display = r.msg > 0 ? '' : 'none'; if (r.msg > 0) m.textContent = 'Застава! +1 життя'; } }
+  function finishRace(r) {
+    r.over = 1; if (race === r) race = null; ui.hunt = 0; setTimeout(() => { if (!race && typeof G3 !== 'undefined' && G3 && G3.dropRace) try { G3.dropRace(); } catch (e) {} }, 30000);
+    const x = ensure(), d = Math.floor(r.dist), ms = pdn(), g = Math.round((r.coins * (1.1 + .34 * ms) + d * (.05 + .016 * ms)) * (r.full ? 1 : .33)); P.gold += g; P.st.gold = (P.st.gold || 0) + g; const rec = d > (x.rr | 0); if (rec) x.rr = d; qEv('rdist', d);
+    let tx = '<p class="gold">Ти проскакав ' + fmt(d) + ' м і зібрав монет: ' + r.coins + '. Нагорода: +' + fmt(g) + ' з.' + (rec ? ' Новий рекорд!' : '') + '</p>';
+    if (d >= 500 && r.full) { const it = genItem(ms, { min: d >= 1000 ? 2 : 1, boost: d >= 1000 ? 1.2 : .6 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += '<p class="gold">Князь дарує: ' + it.name + '</p>'; } else { P.gold += sellPrice(it); tx += '<p class="gold">Дарунок продано: торба повна.</p>'; } }
+    snd(d >= 500 ? 'perk' : 'coin'); save(); checkAch(); if (ui.panel === 'fun' && $('huntCv')) showRace(tx); return d;
+  }
+
   const cmCost = lv => Math.round(250 * Math.pow(1.7, lv));
   const compOf = () => { const x = ensure(); return COMPS.find(c => c.id === x.cw && c.ok()) || COMPS.find(c => c.id === 'guard' && c.ok()) || COMPS.find(c => c.id === 'dog' && c.ok()) || null; };
   const compMul = c => { c = c || compOf(); return c ? c.m + c.l * (ensure().cm | 0) : 0; };
@@ -729,7 +802,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, cpick(d) { pickComp(d.id); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, frace() { showRace(); }, race() { doRace(); }, cpick(d) { pickComp(d.id); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
@@ -748,5 +821,5 @@ const EXT = (() => {
       }
     });
   }
-  return { compOf, compNews, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
+  return { raceT: { get r() { return race; }, mk: raceNew, step: raceStep, act: raceAct, fin: finishRace, set(r) { race = r; } }, compOf, compNews, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
 })();

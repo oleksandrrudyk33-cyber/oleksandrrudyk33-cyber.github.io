@@ -663,6 +663,45 @@ uniform float uIce; void main(){ vec3 V=uCam-vW; float D=length(V); V/=D; vec2 p
     const { sun } = hu.sc.lt; sun.position.set(X, Y, Z - 3).addScaledVector(U.uSun.value, 42); sun.target.position.set(X, Y, Z - 3); sun.target.updateMatrixWorld(); const R2 = r2(cv.width, cv.height), g = cv.getContext('2d'); R2.render(hu.sc, camH); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(R2.domElement, 0, 0); if (world) { use(world.r.def.biome); theme(); }
   }
 
+  /* ---------- княжий гонець: кінь, перешкоди й дорога попереду ---------- */
+  function steed() {
+    const fur = two(0x8a4f2a, 0x6e3c1e), dk = 0x2a1a12, H = 1.08, W = .17, fx = .44, bx = -.5, lw = .062, p = [];
+    const J = [[-1, 0, H, 0], [0, .44, H + .06, 0], [1, .62, H + .2, 0], [2, 1.0, H + .66, 0], [0, fx, H - .06, -W], [4, fx, H * .48, -W], [0, fx, H - .06, W], [6, fx, H * .48, W], [0, bx, H - .04, -W], [8, bx - .03, H * .48, -W], [0, bx, H - .04, W], [10, bx - .03, H * .48, W], [0, -.74, H + .14, 0]];
+    p.push([Ball(1, 1), fur, TR(-.12, H + .04, 0, 0, 0, .03, .68, .29, .25), .07, 0], [Ball(1, 1), fur, TR(-.48, H + .08, 0, 0, 0, 0, .31, .31, .27), .07, 0], [Ball(1, 1), fur, TR(.4, H + .06, 0, 0, 0, .2, .34, .32, .25), .07, 1], [Cyl(.11, .2, .76, 7), fur, TR(.8, H + .42, 0, 0, 0, -.62), .07, 2],
+      [boulder(36, 1, 3), fur, TR(1.06, H + .76, 0, 0, 0, -.3, .2, .15, .13), .06, 2], [Cyl(.07, .105, .34, 7), fur, TR(1.25, H + .62, 0, 0, 0, -PI / 2 - .7), .06, 2], [Box(.09, .09, .1), 0x3a241a, TR(1.38, H + .51, 0, 0, 0, -.6), .03, 2]);
+    for (let i = 0; i < 7; i++) p.push([Cone(.07, .3, 4), dk, TR(.96 - i * .085, H + .86 - i * .115, (i % 2 - .5) * .05, 0, 0, .9), .12, 2]);
+    for (const s of [-1, 1]) p.push([Cone(.045, .15, 4), fur, TR(.98, H + .94, s * .07, s * .2, 0, .1), .05, 2], [Box(.035, .04, .03), 0x120c0a, TR(1.14, H + .76, s * .115), 0, 2]);
+    p.push([Box(.56, .05, .54), 0xb8322a, TR(-.06, H + .31, 0), .04, 0], [Box(.5, .3, .03), 0xb8322a, TR(-.06, H + .17, -.27, .12), .04, 0], [Box(.5, .3, .03), 0xb8322a, TR(-.06, H + .17, .27, -.12), .04, 0], [Box(.5, .04, .035), 0xf0b83a, TR(-.06, H + .04, -.285, .12), 0, 0], [Box(.5, .04, .035), 0xf0b83a, TR(-.06, H + .04, .285, -.12), 0, 0], [Box(.34, .1, .3), 0x5a3420, TR(-.06, H + .37, 0), .04, 0]);
+    for (const [b, x, z] of [[4, fx, -W], [6, fx, W], [8, bx, -W], [10, bx, W]]) { const bk = b > 7; p.push([Cyl(lw * (bk ? 2.1 : 1.7), lw, H * .56, 6), fur, TR(x, H * .72, z, 0, 0, bk ? .1 : 0), .07, b], [Cyl(lw, lw * .8, H * .46, 5), dk, TR(x - (bk ? .02 : 0), H * .25, z), .07, b + 1], [Cyl(.06, .08, .09, 6), 0x1a120e, TR(x + .01, .045, z), .03, b + 1]); }
+    p.push([Ball(1, 1), dk, TR(-.86, H - .02, 0, 0, 0, -.45, .1, .36, .09), .1, 12], [Cone(.09, .4, 6), dk, TR(-.98, H - .38, 0, 0, 0, PI - .2), .1, 12]);
+    const r = rig(J, p); r.kind = 'wolf'; r.H = H; return r;
+  }
+  const OBS = { log: () => [[Cyl(.24, .26, 1.1, 8), two(0x7a5636, 0x5a3c24), TR(0, .24, 0, PI / 2), .08], [Cyl(.2, .2, 1.13, 8), 0xd8b484, TR(0, .24, 0, PI / 2), .02], [Cone(.05, .3, 4), 0x6a4a2c, TR(.1, .5, .2, .3), .05]],
+    beam: () => [[Cyl(.2, .22, 3.9, 8), two(0x7a5636, 0x5a3c24), TR(0, .42, 0, PI / 2), .08], ...[-1.75, 1.75].map(z => [Cyl(.1, .12, .8, 6), 0x5a3c24, TR(0, .36, z), .05]), ...[-1, 0, 1].map(z => [Box(.46, .05, .16), 0xc8382c, TR(0, .6, z * 1.1), .02])],
+    rock: () => [[boulder(17, 1, 5), two(0x9a9694, 0x76747a), TR(0, .42, 0, 0, 0, 0, .58, .74, .55), .1], [boulder(19, 1, 4), two(0x8a8684, 0x66646a), TR(-.1, .14, .42, 0, 1, 0, .3, .28, .3), .1]],
+    hay: () => [[Cyl(.58, .58, .95, 12), two(0xe0b84e, 0xb8903a), TR(0, .58, 0, PI / 2), .12], [Cyl(.4, .4, .97, 10), 0xc8a044, TR(0, .58, 0, PI / 2), .06], [Box(1.2, .05, .9), 0x8a6a34, TR(0, .03, 0), .05]],
+    coin: () => [[Cyl(.2, .2, .05, 12), 0xffd24a, TR(0, 0, 0, 0, 0, PI / 2), 0], [Cyl(.13, .13, .07, 10), 0xf0a82a, TR(0, 0, 0, 0, 0, PI / 2), 0]] };
+  let rc = null; const camR = new T.PerspectiveCamera(56, 1, .1, 900);
+  function dropRace() { if (!rc) return; if (rc.w) dropWorld(rc.w); rc.sky.geometry.dispose(); rc.sky.material.dispose(); rc.horse.dispose(); rc.man.dispose(); for (const k in rc.wolves) rc.wolves[k].dispose(); for (const k in rc.g) rc.g[k].dispose(); rc = null; }
+  function race(cv, h, look, dt) {
+    if (!rc) {
+      const sc = mkScene(), sky = mkSky(); sky.frustumCulled = false; sky.renderOrder = 5; sc.add(sky); const horse = steed(), man = human(Object.assign({}, look, { shield: null, off: null })); horse.ph = man.ph = 0; horse.seed = 1; man.seed = 1; sc.add(horse.root); horse.root.add(man.root);
+      const g = {}; for (const k in OBS) g[k] = geo(raw(OBS[k]())); const L = sc.lt.sun.shadow.camera; L.left = -9; L.right = 22; L.top = 15; L.bottom = -13; rc = { sc, sky, horse, man, g, pool: {}, wolves: [], w: null, key: '' };
+    }
+    const key = h.bio + h.leg; if (rc.key !== key) { if (rc.w) dropWorld(rc.w); rc.w = mkWorld({ n: 200 + h.leg % 7, L: h.L * 20, ev: [], def: { biome: h.bio, n: '' } }); rc.sc.add(rc.w.g); rc.key = key; rc.cz = null; }
+    use(h.bio); U.uT.value += dt; setPal(C.pals, .2 + .1 * (h.leg % 6), rc.sc.lt); U.uStar.value = C.star ? 1 : 0; U.uIce.value = C.ice ? 1 : 0;
+    const x = h.x, z0 = pz(x), z = z0 + h.lz, y = Math.max(land(x, z0), land(x, z)) + h.y, ahead = Math.atan2(pz(x + 2) - z0, 2);
+    rc.horse.ph = h.x * 1.55; const air = h.y > .05; animBeast(rc.horse, { walk: !air }, dt); if (air) { rc.horse.b[4].rotation.z = .9; rc.horse.b[6].rotation.z = .8; rc.horse.b[5].rotation.z = rc.horse.b[7].rotation.z = -1.1; rc.horse.b[8].rotation.z = rc.horse.b[10].rotation.z = -.7; }
+    rc.horse.root.position.set(x, y, z); rc.horse.root.rotation.set(0, -ahead - h.turn * .35, (air ? Math.max(-.3, Math.min(.32, h.vy * .045)) : .03 * Math.sin(h.x * 1.55))); rc.horse.root.visible = !(h.inv > 0 && (h.inv * 12 | 0) % 2);
+    animHuman(rc.man, {}, dt); const b = rc.man.b; b[7].rotation.set(.42, 0, 1.15); b[9].rotation.set(-.42, 0, 1.15); b[8].rotation.set(0, 0, -1.35); b[10].rotation.set(0, 0, -1.35); b[1].rotation.z = -.22; b[3].rotation.z = b[5].rotation.z = .75; rc.man.root.position.set(-.1, rc.horse.H - .5 + .05 * Math.sin(h.x * 3.1), 0);
+    const used = {}; let wi = 0; const put = (k, px, pz_, py, ry) => { const q = rc.pool[k] || (rc.pool[k] = []), i = used[k] | 0; used[k] = i + 1; let m = q[i]; if (!m) { m = new T.Mesh(rc.g[k], M); m.castShadow = k !== 'coin'; m.receiveShadow = true; q.push(m); rc.sc.add(m); } m.visible = true; m.position.set(px, py, pz_); m.rotation.y = ry; };
+    for (const o of h.obs) { if (o.x < x - 7 || o.x > x + 62) continue; const oz = pz(o.x) + (o.k === 'beam' ? 0 : (o.l - 1) * h.W), oy = land(o.x, oz); if (o.k === 'wolf') { let m = rc.wolves[wi]; if (!m) { m = beast('wolf', 'darkwolf'); m.ph = 0; m.seed = wi; rc.wolves.push(m); rc.sc.add(m.root); } wi++; m.root.visible = true; m.ph = o.x * 3; animBeast(m, { walk: true }, dt); m.root.position.set(o.x, oy, oz); m.root.rotation.y = PI; } else put(o.k, o.x, oz, oy, o.k === 'rock' ? o.x : 0); }
+    for (const c of h.coin) if (!c.got && c.x > x - 5 && c.x < x + 48) { const oz = pz(c.x) + (c.l - 1) * h.W; put('coin', c.x, oz, land(c.x, oz) + .75 + c.y, U.uT.value * 3 + c.x); }
+    for (const k in rc.pool) for (let i = used[k] | 0; i < rc.pool[k].length; i++) rc.pool[k][i].visible = false; for (; wi < rc.wolves.length; wi++) rc.wolves[wi].root.visible = false;
+    const tz = pz(x - 1) + h.lz * .55; rc.cz = rc.cz == null ? tz : damp(rc.cz, tz, 7, dt); const cy = land(x - 5, z0), sk = h.shake > 0 ? h.shake * .25 : 0; camR.aspect = cv.width / cv.height; camR.updateProjectionMatrix(); camR.position.set(x - 5.9, Math.max(cy, y - h.y) + 4.7 + h.y * .25 + rn(-sk, sk), rc.cz + rn(-sk, sk)); v1.set(x + 7, y - h.y + .7, pz(x + 7) * .6 + rc.cz * .4); camR.lookAt(v1); camR.updateMatrixWorld(); U.uCam.value.copy(camR.position); U.uHero.value.set(x, y, z);
+    const { sun } = rc.sc.lt; sun.position.set(x + 5, y, z0).addScaledVector(U.uSun.value, 42); sun.target.position.set(x + 5, y, z0); sun.target.updateMatrixWorld(); const R2 = r2(cv.width, cv.height), g = cv.getContext('2d'); R2.render(rc.sc, camR); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(R2.domElement, 0, 0); if (world) { use(world.r.def.biome); theme(); }
+  }
+
   /* ---------- табір ---------- */
   const GOLD = 0xf0b83a, CIN = 0xb8322a, LIME = two(0xf3ead8, 0xdccfb8), SLATE = two(0x6a6a7c, 0x4c4c5e), TILE = two(0xa8442e, 0x7e2c1e), STN = two(0xb8ae9e, 0x958c80), SHNG = two(0x8a6440, 0x66472c);
   const at = (parts, x, y, z, ry = 0, s = 1) => { const m = TR(x, y, z, 0, ry, 0, s); return parts.map(p => [p[0], p[1], p[2] ? m.clone().multiply(p[2]) : m, p[3], p[4]]); };
@@ -721,5 +760,5 @@ uniform float uIce; void main(){ vec3 V=uCam-vW; float D=length(V); V/=D; vec2 p
     return Object.keys(SITE).map(id => { const [x, z] = id === 'watch' ? [7.4, 6.8] : SITE[id]; prj.set(x, (lv[id] ? HGT[id] * (.72 + .035 * lv[id]) : .8), z).project(camS); return [id, (prj.x * .5 + .5) * w, (-prj.y * .5 + .5) * h]; });
   }
   const drop2 = () => { dropTab(); if (cmp) { cmp.g.traverse(o => { if (o.geometry && !o.geometry.keep) o.geometry.dispose(); }); for (const f of cmp.folk) f.dispose(); cmp = null; } };
-  return { frame, snap, supports, portrait: portrait3, preview, tableau, hunt, dropHunt, camp, drop2, kit: { T, human, beast, dragon, weapon, raw, geo, pget, shoot, TR, Box, Cyl, Cone, Ball, Tor, tri3, boulder, two, rgb, mix, hash, M, PI, TAU, def, at, izba, bldg }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles, quality, geos: ren.info.memory.geometries, progs: ren.info.programs.length }), setQuality: (q, p) => { tried = 0; good = 0; setQ(q, p); }, get on() { return on; } };
+  return { frame, snap, supports, portrait: portrait3, preview, tableau, hunt, dropHunt, race, dropRace, camp, drop2, kit: { T, human, beast, dragon, weapon, raw, geo, pget, shoot, TR, Box, Cyl, Cone, Ball, Tor, tri3, boulder, two, rgb, mix, hash, M, PI, TAU, def, at, izba, bldg }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles, quality, geos: ren.info.memory.geometries, progs: ren.info.programs.length }), setQuality: (q, p) => { tried = 0; good = 0; setQ(q, p); }, get on() { return on; } };
 })();
