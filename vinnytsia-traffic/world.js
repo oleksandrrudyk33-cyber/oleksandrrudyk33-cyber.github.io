@@ -16,11 +16,12 @@ const LOOK = {
   doshch: { sun: [.6, .42, .45], sunC: 0xff9a78, sunI: 1.0, sky: 0x7f94d0, gnd: 0x5c4c5c, hemi: .72, top: 0x39457a, hor: 0xd98c86, fog: 0x6d6788, night: .85, wet: 1, snow: 0, exp: 1.12, leaf: [0xd9862e, 0xc2542a, 0xe0ab3a, 0x9c7a34], water: 0x2b3b62 },
   snih: { sun: [-.4, .7, .45], sunC: 0x9fbcff, sunI: .62, sky: 0x6a8ae0, gnd: 0x46508a, hemi: .32, top: 0x0b1640, hor: 0x3c5096, fog: 0x2a3a72, night: 1, wet: .25, snow: 1, exp: 1.15, leaf: [0x2f5f50, 0xdfe8fa, 0x3a6d58, 0xb9c9e6], water: 0x142450 }
 };
-const U = { uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uSky: { value: new T.Vector3() }, uHor: { value: new T.Vector3() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() }, uWave: { value: 0 }, uFar: { value: null }, uCore: { value: null }, uCoreBox: { value: new T.Vector4() }, uBox: { value: new T.Vector4() }, uWater: { value: new T.Vector3() } };
+const U = { uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uSky: { value: new T.Vector3() }, uHor: { value: new T.Vector3() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() }, uWave: { value: 0 }, uFar: { value: null }, uCore: { value: null }, uCoreBox: { value: new T.Vector4() }, uBox: { value: new T.Vector4() }, uWater: { value: new T.Vector3() }, uNs: { value: null } };
+{ const a = new Uint8Array(65536 * 4), R = rng(77); for (let i = 0; i < a.length; i += 4) { a[i] = a[i + 1] = a[i + 2] = R() * 255.99; a[i + 3] = 255; } const t = new T.DataTexture(a, 256, 256); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; t.keep = true; U.uNs.value = t; }
 const NOISE = `
-uniform float uT,uNight,uWet,uSnow,uWave; uniform vec3 uSky,uHor,uSun,uSunC; varying vec3 vP; varying vec3 vN;
+uniform sampler2D uNs; uniform float uT,uNight,uWet,uSnow,uWave; uniform vec3 uSky,uHor,uSun,uSunC; varying vec3 vP; varying vec3 vN;
 float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+float ns(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return texture2D(uNs,(i+f+.5)*.00390625).r; }
 float box(float x,float a,float b,float w){ return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x)); }`;
 /* спільне доповнення матеріалу: світові координати, сніг і власний колір поверхні */
 function mat(o, vs, fs, extra = '', cls = T.MeshLambertMaterial) {
@@ -80,7 +81,7 @@ function groundCanvas(box, W) {
   const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.flipY = false; t.anisotropy = 4; return t;
 }
 function ground(scene, small) {
-  const [x0, y0, x1, y1] = C.box, nx = 190, ny = 148, g = new T.PlaneGeometry(1, 1, nx, ny), p = g.attributes.position; g.setAttribute('color', new T.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3));
+  const [x0, y0, x1, y1] = C.box, nx = small ? 124 : 190, ny = small ? 97 : 148, g = new T.PlaneGeometry(1, 1, nx, ny), p = g.attributes.position; g.setAttribute('color', new T.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3));
   for (let i = 0; i < p.count; i++) { const x = lerp(x0, x1, p.getX(i) + .5), z = lerp(y0, y1, p.getY(i) + .5), d = riverD(x, z); p.setXYZ(i, x, -3.4 * sst(2.5, -4.5, d), z); }
   const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals();
   U.uFar.value = groundCanvas(C.box, 1400); U.uCore.value = groundCanvas(CORE, small ? 2048 : 3072); U.uCoreBox.value.set(...CORE); U.uBox.value.set(...C.box);
@@ -90,7 +91,7 @@ function ground(scene, small) {
  float sn=uSnow*smoothstep(.1,.42,ns(vP.xz*.35)*.55+n*.45+.12)*smoothstep(-1.9,-.9,vP.y); float dk=smoothstep(.02,.16,dot(c,vec3(.33))); c=mix(c,vec3(.8,.86,.97)*(.9+.12*n)*mix(.42,1.,dk),sn*.92); c*=1.-.32*uWet*(1.-uSnow);
  diffuseColor.rgb=c;`, 'uniform sampler2D uFar,uCore; uniform vec4 uCoreBox,uBox;'); const o = new T.Mesh(g, m); o.receiveShadow = true; scene.add(o);
   /* вода */
-  const w = new T.Mesh(new T.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, -1.75, (y0 + y1) / 2), new T.ShaderMaterial({ uniforms: Object.assign({ fogC: { value: new T.Vector3() }, fogR: { value: new T.Vector2() } }, U), vertexShader: 'varying vec3 vP,vN; void main(){ vP=position; vN=vec3(0,1,0); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: NOISE + `
+  const w = new T.Mesh(new T.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, -1.75, (y0 + y1) / 2), new T.ShaderMaterial({ uniforms: Object.assign({ fogC: { value: new T.Vector3() }, fogR: { value: new T.Vector2() } }, U), vertexShader: 'varying vec3 vP,vN; void main(){ vP=position; vN=vec3(0,1,0); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: NOISE + (w => small > 1 ? w.replace(/\+\.25\*ns\([^;,]*?t\*\.3\)/g, '+.12') : w)(`
 uniform vec3 uWater,fogC; uniform vec2 fogR; void main(){ vec3 V=normalize(cameraPosition-vP); vec2 p=vP.xz; float t=uT; vec2 q=p*.22+vec2(t*.05,t*.12);
  float e=.12; float a=ns(q)+.5*ns(q*2.3-t*.13)+.25*ns(p*1.3+t*.3), ax=ns(q+vec2(e,0))+.5*ns((q+vec2(e,0))*2.3-t*.13)+.25*ns((p+vec2(e,0))*1.3+t*.3), ay=ns(q+vec2(0,e))+.5*ns((q+vec2(0,e))*2.3-t*.13)+.25*ns((p+vec2(0,e))*1.3+t*.3);
  vec3 n=normalize(vec3((a-ax)*.85,1.,(a-ay)*.85)); float f=.06+.94*pow(1.-max(dot(n,V),0.),4.); vec3 r=reflect(-V,n); vec3 sk=mix(uHor,uSky,clamp(r.y*1.4,0.,1.));
@@ -99,7 +100,7 @@ uniform vec3 uWater,fogC; uniform vec2 fogR; void main(){ vec3 V=normalize(camer
  float d=distance(cameraPosition,vP); c=mix(c,fogC,smoothstep(fogR.x,fogR.y,d)); gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <encodings_fragment>
-}` })); scene.add(w); return { water: w };
+}`) })); scene.add(w); return { water: w };
 }
 /* ---------- дороги ---------- */
 function ribbon(G, p, a, b, y, col, ext) { // стрічка між відступами a і b від осі
@@ -228,10 +229,11 @@ const MARK = {
 };
 /* ---------- дерева, ліхтарі ---------- */
 function trees(scene, small) {
-  const P = undel(C.trees, 0), R = rng(3), pick = P.filter(p => { const inC = p[0] > CORE[0] && p[0] < CORE[2] && p[1] > CORE[1] && p[1] < CORE[3]; return R() < (inC ? small ? .78 : 1 : small ? .32 : .7); });
-  const g0 = new T.IcosahedronGeometry(1, 1), pp = g0.attributes.position, G = new Geo(), tk = lin(0x5a4334); const bl = [[0, 1.95, 0, 1], [.52, 1.5, .3, .62], [-.42, 1.45, -.38, .6]];
-  bl.forEach(([x, y, z, s], b) => { const d = b ? new T.IcosahedronGeometry(1, 0).attributes.position : pp; for (let i = 0; i < d.count; i++) { const v = [d.getX(i), d.getY(i), d.getZ(i)], j = .86 + .28 * hash(Math.round(v[0] * 9) + b * 7, Math.round(v[1] * 9) + Math.round(v[2] * 9) * 3); const p = [x + v[0] * s * j, y + v[1] * s * j * .95, z + v[2] * s * j], k = .52 + .5 * clamp((p[1] - .9) / 2); G.v(p, v, [k, k, k], [1, 0, 0, 0]); } });
-  G.prism(0, 0, .16, .1, 0, 1.4, 5, tk, [0, 0, 0, 0], false);
+  const P = undel(C.trees, 0), R = rng(3), lite = small > 1, pick = P.filter(p => { const inC = p[0] > CORE[0] && p[0] < CORE[2] && p[1] > CORE[1] && p[1] < CORE[3]; return R() < (inC ? lite ? .6 : small ? .78 : 1 : lite ? .15 : small ? .3 : .7); });
+  const G = new Geo(), tk = lin(0x5a4334), bl = [[0, 1.95, 0, 1], [.52, 1.5, .3, .62], [-.42, 1.45, -.38, .6]];
+  bl.forEach(([x, y, z, s], b) => { const d = new T.IcosahedronGeometry(1, b || small ? 0 : 1).attributes.position; for (let i = 0; i < d.count; i += 3) { const T3 = [0, 1, 2].map(q => [d.getX(i + q), d.getY(i + q), d.getZ(i + q)]); if (small && T3[0][1] + T3[1][1] + T3[2][1] < (b ? -.9 : -1.5)) continue; // низ крони згори не видно
+    for (const v of T3) { const j = .86 + .28 * hash(Math.round(v[0] * 9) + b * 7, Math.round(v[1] * 9) + Math.round(v[2] * 9) * 3), p = [x + v[0] * s * j, y + v[1] * s * j * .95, z + v[2] * s * j], k = .52 + .5 * clamp((p[1] - .9) / 2); G.v(p, v, [k, k, k], [1, 0, 0, 0]); } } });
+  G.prism(0, 0, .16, .1, 0, 1.4, small ? 3 : 5, tk, [0, 0, 0, 0], false);
   const g = G.build(), m = mat({}, 'float ph=instanceMatrix[3][0]+instanceMatrix[3][2]; transformed.xz+=vec2(sin(uT*1.6+ph),cos(uT*1.3+ph))*.035*max(0.,position.y-.8); vA=aW;', 'float n=ns(vP.xz*3.+vP.y*2.); if(vA.x>.5){ diffuseColor.rgb*=.8+.45*n; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.88,1.),uSnow*smoothstep(.15,.6,vN.y+n*.5-.25)*.92); glow+=diffuseColor.rgb*(uSunC*.12*pow(max(dot(-V,uSun),0.),2.)+uNight*vec3(1.,.62,.3)*.12); }', 'attribute vec4 aW; varying vec4 vA;');
   m.onBeforeCompile = (f => s => { f(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', 'vColor=color; if(aW.x>.5) vColor*=instanceColor;'); })(m.onBeforeCompile);
   const o = new T.InstancedMesh(g, m, pick.length), M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), S = []; pick.forEach((p, i) => { const s = .82 + R() * .62; M.compose(new T.Vector3(p[0], 0, p[1]), q.setFromAxisAngle(up, R() * 6.28), new T.Vector3(s, s * (.9 + R() * .35), s)); o.setMatrixAt(i, M); S.push([R(), .82 + R() * .36]); }); o.setColorAt(0, new T.Color()); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; scene.add(o);
