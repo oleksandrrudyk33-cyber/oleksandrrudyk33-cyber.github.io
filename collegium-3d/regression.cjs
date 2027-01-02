@@ -21,6 +21,55 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+spark(){
+const {run,click}=createGame()
+run(`fresh(true);p.talk=true;const startSpark=p.coins;trainingBook()`)
+click('Синя іскра');click('Почати перехоплення')
+run(`function roundSpark(fail){
+ let n=0
+ while(training&&n++<2100){
+  if(training.loaded&&!fail){
+   paint();assert($('hit').textContent.startsWith('Збити'))
+   $('hit').onpointerdown({pointerId:1,preventDefault(){}})
+  }
+  advance(1)
+ }
+ assert(!training&&p.hp===100&&!p.windShots&&p.weapon!=='crossbow')
+}
+held.KeyJ=true;roundSpark(true);assert(!p.sparkWon&&p.coins===startSpark)`)
+for(let i=0;i<2;i++){
+ click('Повторити');run('roundSpark(false);assert(unpack(bundle(p)).sparkWon&&p.coins===startSpark+15)')
+}
+click('Повторити');run('menu()');click('Завершити спробу');run('assert(!training&&p.sparkWon)')
+console.log('PASS live crossbow drill success, failure, touch input, replay, exit, quest isolation')
+
+},
+counterCue(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;p.weapon="crossbow";p.items.push('crossbow')
+const shooterCue=enemies[0],obstacle=crates[0],crossing=enemies[1]
+function readyBolt(){
+ halt();p.x=0;p.z=4;p.mp=40;p.rot=angle=0;cd=0;inv=0;guard=0;dash=0
+ enemies=[shooterCue];crates=[];sites=[];
+ Object.assign(shooterCue,{x:0,z:-4,hidden:false,hp:120,cool:10,freeze:2,wind:0})
+ bolts=[{x:0,z:-2,t:3,vx:0,vz:5,owner:shooterCue}]
+}
+readyBolt();paint();assert($('hit').textContent.includes('Збити'));assert(counterWindow()===bolts[0])
+cd=.2;assert(!counterWindow());cd=0;guard=.2;assert(!counterWindow());guard=0
+crates=[obstacle];Object.assign(obstacle,{x:0,z:0,hidden:false});assert(!counterWindow());crates=[]
+lock=shooterCue;enemies.push(crossing);Object.assign(crossing,{x:0,z:2,hidden:false});assert(!counterWindow());lock=null
+readyBolt();bolts[0].vx=2;assert(!counterWindow());bolts[0].vx=0;bolts[0].t=.16;assert(!counterWindow())
+for(let rate of [30,60,90]){
+ readyBolt();let score=p.windShots||0;
+ assert(counterWindow());combat('hit')
+ for(let j=0;j<rate*.45;j++)move(1/rate)
+ assert.equal(p.windShots,score+1);assert(!bolts.length&&p.mp>=52&&p.hp===100&&shooterCue.hp===120);paint()
+ assert(!$('hit').textContent.includes('Збити'))
+}
+`)
+console.log('PASS projectile cue with cover, crossing targets, cooldown and live intercepts at 30/60/90 Hz')
+
+},
 touchTrials(){
 const {run,click}=createGame()
 run(`fresh(true);p.talk=true;p.lessons=[2];beginFalcon()
