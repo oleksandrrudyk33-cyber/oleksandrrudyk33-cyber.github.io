@@ -33,7 +33,7 @@ button.go{background:var(--red);box-shadow:0 4px 0 #a5161c}button.alt{background
 #sc{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px}
 #score{font-size:23px;font-variant-numeric:tabular-nums}
 #mult{font-size:20px;background:#fff;color:var(--blue);border-radius:8px;padding:5px 8px;transform-origin:center}
-#mult.hit{animation:hit .35s}@keyframes hit{40%{transform:scale(1.5) rotate(-6deg)}}
+#mult.gold{background:#ffc61a;color:#5a3200}#mult.hit{animation:hit .35s}@keyframes hit{40%{transform:scale(1.5) rotate(-6deg)}}
 #clk{display:flex;flex-direction:column;justify-content:center;text-align:center;padding:6px 13px}#clk b{font-size:17px;font-variant-numeric:tabular-nums}
 #day{height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin-top:5px;overflow:hidden}#day i{display:block;height:100%;background:#fff;transform-origin:0 0}
 .ic{width:54px;padding:0;min-height:54px;flex:none}.ic svg{width:25px;height:25px;display:block;margin:auto;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -108,7 +108,7 @@ h1{font-size:clamp(35px,10.6vw,58px);text-shadow:0 4px 0 rgba(8,24,72,.55)}h1 sp
 <div id="quests" class="veil" hidden><div><h2>Завдання міста</h2><p id="qn"></p><p>Коротка зміна з однією метою. За кожну нову зірку 15 жетонів.</p><div id="ql"></div><div class="row"><button id="qx" class="alt" type="button">Назад</button></div></div></div>
 <div id="honors" class="veil" hidden><div><h2>Нагороди</h2><p id="hn"></p><p>За кожну нагороду дають 10 жетонів.</p><div id="hl"></div><div class="row"><button id="hx" class="alt" type="button">Назад</button></div></div></div>
 <div id="fatal" hidden><p>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</p></div>
-<script src="three.min.js"></script><script src="citymap.js?v=9"></script><script src="sim.js?v=9"></script><script src="world.js?v=9"></script><script src="game.js?v=9"></script>
+<script src="three.min.js"></script><script src="citymap.js?v=10"></script><script src="sim.js?v=10"></script><script src="world.js?v=10"></script><script src="game.js?v=10"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

@@ -17,6 +17,8 @@ const LOOK = {
   snih: { sun: [-.4, .7, .45], sunC: 0x9fbcff, sunI: .62, sky: 0x6a8ae0, gnd: 0x46508a, hemi: .32, top: 0x0b1640, hor: 0x3c5096, fog: 0x2a3a72, night: 1, wet: .25, snow: 1, exp: 1.15, leaf: [0x2f5f50, 0xdfe8fa, 0x3a6d58, 0xb9c9e6], water: 0x142450 },
   sviato: { sun: [-.74, .36, .42], sunC: 0xffa45c, sunI: 2.9, sky: 0x9aa6e8, gnd: 0x8a6a62, hemi: .72, top: 0x3a63c4, hor: 0xffc48c, fog: 0xe3b09a, night: .4, wet: 0, snow: 0, fest: 1, exp: .96, leaf: [0x4f8f3a, 0x6aa544, 0x3f7d3c, 0x86b04a], water: 0x35679a }
 };
+/* трохи соковитіші кольори після тонування */
+T.ShaderChunk.tonemapping_fragment += '\n#if defined( TONE_MAPPING )\n gl_FragColor.rgb=max(vec3(0.),mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11))),gl_FragColor.rgb,1.13));\n#endif\n';
 const U = { uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uSky: { value: new T.Vector3() }, uHor: { value: new T.Vector3() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() }, uWave: { value: 0 }, uFar: { value: null }, uCore: { value: null }, uCoreBox: { value: new T.Vector4() }, uBox: { value: new T.Vector4() }, uWater: { value: new T.Vector3() }, uNs: { value: null }, uCloud: { value: 0 } };
 { const a = new Uint8Array(65536 * 4), R = rng(77); for (let i = 0; i < a.length; i += 4) { a[i] = a[i + 1] = a[i + 2] = R() * 255.99; a[i + 3] = 255; } const t = new T.DataTexture(a, 256, 256); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; t.keep = true; U.uNs.value = t; }
 const NOISE = `
@@ -290,12 +292,12 @@ function carGeo(kind) {
   if (kind === 'tram' || kind === 'tramM') { const c = lin(0x1a56b8), M = kind === 'tramM', a = -2.55, b = 2.55, k = M ? .1 : .42; G.loft([[.22, a, b, 1, .12], [.45, a, b, 1.18, k], [1.2, a, b, 1.2, k]], [DK, c, c], [z, z, z]); G.loft([[1.19, a, b - .02, 1.18, k], [2.2, a, b - (M ? 0 : .22), 1.14, k], [2.62, a + .12, b - (M ? .1 : .5), 1, k]], [GC, WH, WH], [g, z, z]); for (let x = -1.75; x < 2; x += 1.17) G.box(x - .08, 1.15, -1.195, x + .08, 2.2, 1.195, WH, z); G.box(-1.3, 2.6, -.6, 1.2, 2.85, .6, [.62, .65, .7], z); if (M) { for (const s of [-1, 1]) G.quad([-.6, 2.85, s * .5 - .05], [-.6, 2.85, s * .5 + .05], [.7, 3.8, s * .5 + .05], [.7, 3.8, s * .5 - .05], DK, z); G.box(.55, 3.75, -.8, .8, 3.84, .8, DK, z); G.box(-2.85, .4, -1, -2.5, 2.4, 1, [.12, .12, .13], z); G.box(2.5, .4, -1, 2.85, 2.4, 1, [.12, .12, .13], z); } else lights(G, a, b, .7, .9, .2, .3); }
   const ge = G.build('aM'); return ge;
 }
-const PAINT = [0xf4f4f2, 0xe8e9ea, 0xb9bfc6, 0x5b636d, 0x23272e, 0xc7202b, 0xe2572b, 0x1f5fb4, 0x3f8fd0, 0x2f7d5b, 0xf0c23a, 0x7c2d3b, 0xe9dcc0].map(h => new T.Color().setRGB(...lin(h)));
+const PAINT = [0xf6f6f4, 0xff7a1a, 0xaeb8c4, 0x0fa58a, 0x23272e, 0xe0101c, 0xf2452a, 0x1450d8, 0x2a9cf0, 0x1f9e45, 0xffc61a, 0xc42a86, 0xf0dca8].map(h => new T.Color().setRGB(...lin(h)));
 function fleet(scene) {
   const K = ['car', 'hatch', 'taxi', 'van', 'bus', 'trolley', 'amb', 'tram', 'tramM', 'fire', 'plow', 'duck', 'goose', 'man', 'bike'], F = {}, cap = { duck: 40, goose: 30, man: 50, bike: 30, car: 110, hatch: 90, van: 50, bus: 50, taxi: 40 };
   for (const k of K) { const n = cap[k] || 20, g = carGeo(k), st = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2); st.usage = T.DynamicDrawUsage; g.setAttribute('aSt', st);
     const m = mat({}, 'vK=vec3(aM.x,aSt);', `float k=vK.x; vec3 c=diffuseColor.rgb; vec3 R=reflect(-V,vN); vec3 env=mix(uHor,uSky,clamp(R.y*1.3,0.,1.)); float f=pow(1.-max(dot(V,vN),0.),3.); float sp=pow(max(dot(R,uSun),0.),40.);
- if(k>.5&&k<1.5){ glow+=env*(.07+.42*f)+uSunC*sp*1.1; c*=1.-.15*uSnow; c=mix(c,vec3(.85,.9,1.),uSnow*smoothstep(.75,.95,vN.y)*.55); } else if(k>1.5&&k<2.5){ glow+=env*(.2+.6*f)+uSunC*sp*1.6; }
+ if(k>.5&&k<1.5){ glow+=env*(.03+.3*f)+uSunC*sp*1.1; c*=1.-.15*uSnow; c=mix(c,vec3(.85,.9,1.),uSnow*smoothstep(.75,.95,vN.y)*.55); } else if(k>1.5&&k<2.5){ glow+=env*(.2+.6*f)+uSunC*sp*1.6; }
  else if(k>2.5&&k<3.5){ glow+=vec3(1.,.93,.75)*(.35+1.4*uNight); } else if(k>3.5&&k<4.5){ glow+=vec3(1.,.05,.03)*(.12+uNight*.5+vK.y*1.5); } else if(k>4.5){ glow+=vec3(.1,.35,1.)*step(.5,fract(uT*3.+step(0.,vN.z)*.5))*3.; } else glow+=env*.08*f;
  if(vK.z>.5){ glow+=vec3(1.,.08,.03)*(.16+.14*sin(uT*14.)); } glow+=c*uNight*.1; diffuseColor.rgb=c;`, 'attribute vec4 aM; attribute vec2 aSt; varying vec3 vK;');
     m.onBeforeCompile = (f => s => { f(s); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', 'vColor=color; if(aM.x>.5&&aM.x<1.5) vColor*=instanceColor;'); })(m.onBeforeCompile);
