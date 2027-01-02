@@ -611,6 +611,7 @@ return function draw(state,width,height){
   for(let i=0;i<V.length;i+=3){
    let x=V[i],y=V[i+1],z=V[i+2];
    if(part.foliage==='pine'&&settings.quality>0)x+=breeze*.00089*y*y;
+   if(part.foliage==='ripple'){x+=breeze*.19;z+=breeze*.015}
    if(part.foliage==='grass'){x+=breeze*.24*y;z+=breeze*.07*y}
    else if(part.foliage==='leaf'||part.foliage==='spray'){x+=breeze*.093;z+=breeze*.041}
    if(stride){
@@ -2068,7 +2069,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=165;
+const gameVersion=166;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -3578,6 +3579,31 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
      strip(pick(fall?['877232','a39246','726434']:['53873c','7b9a43','3f763a']),x,z+.5,blades,'grass')
     }
     if(rand()<.65)crown(s*(5.6+rand()),.26,z,1.1+rand(),.6+rand(),1.6,pick(['57594c','646653','454a41']))
+   }
+  }
+  if(i===7||i===11){
+   // Shallow ford. Adjacent strips share their bank vertices.
+   const hues=night?['1c454e','1e565e','19515c','266370','366976']:['578783','367779','286a77','39838a','60968e'];
+   for(let k=-16;k<16;k++){
+    const x=k*.5;
+    const point=(dx,lane)=>[dx,.092,brookZ(x+dx)-3+lane*brookWidth(x+dx)];
+    for(let n=0;n<5;n++){
+     const u=n*.4-1,v=u+.4;
+     const a=point(0,u),b=point(.5,u),c=point(.5,v),d=point(0,v);
+     strip(hues[n],x,3,[a,b,c,a,c,d])
+    }
+    for(const s of [-1,1]){
+     const a=point(0,s),b=point(.5,s),c=point(.5,s*1.19),d=point(0,s*1.19);
+     c[1]=d[1]=.049;
+     strip(night?'484941':'8d805e',x,3,[a,b,c,a,c,d]);
+     if(Math.abs(x)>1.9&&sin(x*5+s)>.19)crown(x,.068,brookZ(x)+s*brookWidth(x),.22+.14*cos(x*4),.21,.32,'727469')
+    }
+    const streak=[];
+    for(let j=0;j<4;j++){
+     const a=.25*sin(j*7+x*3),b=brookZ(x)-3+.71*cos(j*2.15+x*7),l=.13+.11*sin(x*9+j);
+     streak.push([a-l,.11,b],[a+l,.11,b+.016],[a,.11,b+.043])
+    }
+    strip(k%3?'85c3b8':'d1ece2',x,3,streak,'ripple')
    }
   }
   for(let side of [-1,1])for(let j=0;j<17;j++){
@@ -5274,14 +5300,24 @@ $('world').addEventListener('webglcontextrestored',()=>{
 });
 initRenderer();
 let speedX=0,speedZ=0,impulseX=0,impulseZ=0,look=0,zoom=4.35,runHeld=false,stickRun=false,pressHit=false,walkWeight=0,lock=null;
-const snowSteps=[];
+const snowSteps=[],ripples=[];
+function brookZ(x){return 3.05+.32*sin(x*.78)+.16*cos(1.51*x)}
+function brookWidth(x){return 1.02+.12*sin(1.89*x)}
+function ford(x,z){return !room&&!p.below&&(p.i===7||p.i===11)&&Math.abs(z-brookZ(x))<brookWidth(x)}
+function splash(x,z,heavy){
+ if(settings.motion)return;
+ ripples.push({x,z,t:ticks,heavy});
+ if(ripples.length>6)ripples.shift();
+ if(settings.quality)scatter({x,z},'#c4f8ff',heavy?9:3,.115)
+}
 let strideDistance=0,footSide=1;
 function leavePrint(dx,dz,len){
- if(room||p.below||p.i!==5||!len||airborne||altitude||dash>.45)return;
+ if(room||p.below||p.i!==5&&!ford(p.x,p.z)||!len||airborne||altitude||dash>.45)return;
  strideDistance+=len;
  if(strideDistance<.72)return;
  strideDistance-=.72;footSide=-footSide;
  const x=p.x+.14*footSide*dz/len,z=p.z-.14*footSide*dx/len;
+ if(p.i!==5)return splash(x,z,false);
  snowSteps.push({x,z,c:dz/len,s:dx/len,t:ticks});
  if(snowSteps.length>30)snowSteps.shift();
  if(settings.quality&&walkWeight>.2){
@@ -5374,7 +5410,8 @@ function gravity(dt){
  if(altitude>floor)return;
  impactDip=clamp(-rise*.016,.066,.18);
  edgeGrace=0;airborne=false;altitude=floor;rise=0;landing=.19;
- scatter(p,plunge?'#9feaff':'#c7b091',plunge?28:7,altitude+.095);
+ if(!floor&&ford(p.x,p.z))splash(p.x,p.z,true);
+ else scatter(p,plunge?'#9feaff':'#c7b091',plunge?28:7,altitude+.095);
  if(training?.falcon&&!plunge&&!floor){training.finished=true;return}
  if(training?.course&&floor&&platform.n===training.hits){
   training.hits++;scatter(p,'#ffdf75',20,altitude);
@@ -5441,7 +5478,7 @@ function halt(){
  echoPulse=null;echoCharge=0;
  combatView=shoulder=0;followDistance=zoom;hitAreas=[];
  edgeGrace=altitude=rise=landing=0;airborne=plunge=false;plungePower=0;wave=null;
- windGuide=null;snowSteps.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
+ windGuide=null;snowSteps.length=ripples.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
  lock=null;releaseInputs()
 }
@@ -6886,6 +6923,15 @@ function paint(){
     ctx.stroke();ctx.restore()
    }
   }
+ }
+ if(!room&&!p.below&&!settings.motion)for(const a of ripples){
+  const t=(ticks-a.t)/.64;
+  if(t<0||t>=1)continue;
+  const r=.08+(a.heavy?.68:.37)*t;
+  ctx.save();ctx.globalAlpha=(1-t)*.73;
+  ring(a,r,'#c0fafe',0,Math.PI*2,.117);
+  if(a.heavy)ring(a,r*.65,'#e4ffff',0,Math.PI*2,.12);
+  ctx.restore()
  }
  if(airborne){
   const estimate=forecastJump();
