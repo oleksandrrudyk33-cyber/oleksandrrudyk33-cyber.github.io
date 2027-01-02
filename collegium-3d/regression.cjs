@@ -21,6 +21,19 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+handTool(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;p.items.push('crossbow');p.weapon='crossbow';p.job=4;p.wood=2;p.work3D=true;p.track='guild'
+go('work');assert(handTool()==='empty');p.z=-4;p.x=0;advance(1);interact()
+advance(60);paint();assert(handTool()==='mallet')
+p.x=2;p.z=-.25;advance(1);interact()
+advance(60);paint();assert(handTool()==='ladle')
+settings.motion=1;station.usedTool=station.tools.rack;station.usedAt=ticks;advance(14);paint();assert.equal(station.shuttle.z,2.82)
+leave();assert(p.weapon==='crossbow'&&handTool()==='crossbow')
+go('store');assert(handTool()==='empty');leave();assert(p.weapon==='crossbow')`)
+console.log('PASS hammer, ladle, reduced motion and returning weapon on exit')
+
+},
 floor(){
 const {run,click}=createGame()
 run(`fresh(true);p.talk=true;p.herbs=p.wood=15;go('work')
