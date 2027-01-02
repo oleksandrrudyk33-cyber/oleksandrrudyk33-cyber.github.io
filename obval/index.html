@@ -44,7 +44,7 @@ button.main{font:400 19px/1 Dela,Golos,sans-serif;color:var(--dark);background:v
 #bot{position:absolute;left:12px;right:12px;bottom:calc(16px + var(--sb));display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px}
 #bot button{min-height:62px}#shopB,#left{background:var(--slab);text-align:left;padding:8px 14px;position:relative}#left{border-radius:5px;min-height:62px;font:700 16px/1.1 Golos,sans-serif;display:flex;flex-direction:column;justify-content:center}#shopB span,#left span{display:block;font-size:14px;font-weight:600;color:#ffcf7a;margin-top:5px;font-variant-numeric:tabular-nums}
 #shopB.can::after{content:"";position:absolute;right:10px;top:10px;width:11px;height:11px;border-radius:50%;background:var(--hot)}
-#fire{font-size:21px;touch-action:none}
+#fire{font-size:21px;touch-action:none}.puls{animation:puls .8s ease-in-out infinite alternate}@keyframes puls{to{box-shadow:0 0 0 5px rgba(255,214,120,.55),0 0 26px 6px rgba(255,162,46,.7)}}
 #hint{position:absolute;left:12px;right:12px;bottom:calc(90px + var(--sb));display:flex;gap:8px;align-items:center;pointer-events:none}
 #mega{--c:0%;background:conic-gradient(var(--hot) var(--c),rgba(255,246,230,.18) 0);position:relative}#mega::before{content:"";position:absolute;inset:4px;border-radius:3px;background:#1e2632}#mega svg{position:relative}#mega.rdy{background:var(--ink);animation:rdy 1s ease-in-out infinite alternate}#mega.rdy::before{background:var(--hot)}#mega.rdy svg{fill:var(--dark);stroke:var(--dark)}@keyframes rdy{to{box-shadow:0 0 16px 3px var(--hot)}}
 #spec{position:absolute;right:12px;bottom:calc(146px + var(--sb));min-width:46px;height:46px;min-height:46px;padding:0 11px;display:flex;align-items:center;gap:9px;background:var(--slab);pointer-events:auto;font-size:15px;line-height:1.1;text-align:left}#spec[hidden]{display:none}#spec svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#spec small{display:block;font-size:13px;margin-top:2px;opacity:.85}#spec.on{background:var(--ink);color:var(--dark)}
@@ -131,7 +131,7 @@ h4{margin:14px 0 0;font-size:15.5px;font-weight:700}
   <div id="win" class="sheet" hidden><h3 id="winH"></h3><div class="stars" id="winS"></div><p id="winT"></p><ul class="goals" id="winG"></ul><button id="pic" hidden><img id="picI" alt="Знімок найбільшого обвалу"><span><span id="picT"></span><small>Надіслати знімок</small></span></button><div class="row"><button id="wAgain">Ще раз</button><button id="wNext" class="main">Далі</button></div><button id="share" hidden>Поділитися результатом</button></div>
   <div id="toast"></div><div id="pops"></div>
 </div>
-<script src="game.js?v=16"></script>
+<script src="game.js?v=17"></script>
 <script>if('serviceWorker' in navigator&&!window.__manual)addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})})</script>
 </body>
 </html>
