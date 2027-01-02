@@ -261,6 +261,7 @@ const ACH = [];
   A('hu1', 'Мисливець за здобиччю', 'Набери 30 очок за одне полювання', 30, () => P.x && P.x.hb | 0, 1); A('hu2', 'Око сокола', 'Набери 60 очок за одне полювання', 60, () => P.x && P.x.hb | 0, 3);
   A('wd1', 'Будівничий Києва', 'Зведи першу славетну споруду', 1, () => wonders(), 2); A('wd2', 'Мати міст руських', 'Зведи всі славетні споруди Києва', WONDERS.length, () => wonders(), 4);
   A('gl1', 'Слава попереду', 'Пройди 10 нових рівнів поспіль без поразки', 10, () => P.st.ws | 0, 2); A('gl2', 'Непереможний', 'Пройди 20 нових рівнів поспіль без поразки', 20, () => P.st.ws | 0, 4);
+  A('tr1', 'Триборець', 'Здолай княже триборство 5 разів', 5, () => P.st.tri | 0, 3);
   A('sg1', 'Захисник стіни', 'Відбий 6 хвиль облоги за один раз', 6, () => P.x && P.x.sg | 0, 2); A('sg2', 'Щит Києва', 'Відбий 15 хвиль облоги за один раз', 15, () => P.x && P.x.sg | 0, 4);
   A('rc1', 'Швидкий гонець', 'Проскач 500 м за одні перегони', 500, () => P.x && P.x.rr | 0, 2); A('rc2', 'Вітер степу', 'Проскач 1 500 м за одні перегони', 1500, () => P.x && P.x.rr | 0, 4);
   A('pr1', 'Міцний щит', 'Відбий щитом 10 важких ударів', 10, () => P.st.parry | 0, 1); A('pr2', 'Стіна', 'Відбий щитом 60 важких ударів', 60, () => P.st.parry | 0, 2); A('pr3', 'Незрушний', 'Відбий щитом 250 важких ударів', 250, () => P.st.parry | 0, 4);
@@ -772,7 +773,7 @@ function arenaTick(r, dt) {
 }
 const arenaDone = r => Math.max(0, r.arena.w - (r.arena.live ? 1 : 0));
 function arenaPay(r) {   // нагорода за герць: повна тричі на день, потім третина
-  const A = r.arena, w = arenaDone(r), out = { w, gold: 0, item: null }; A.paid = 1; if (!w) return out;
+  const A = r.arena, w = arenaDone(r), out = { w, gold: 0, item: null }; A.paid = 1; if (!w) return out; EXT.triNote('arena', w);
   const k = A.full ? 1 : .3; out.gold = Math.round((10 + 7 * pdn()) * w * Math.sqrt(Math.min(w, 30)) * .4 * k * r.df.pay); P.gold += out.gold; P.st.gold = (P.st.gold || 0) + out.gold;
   if (w >= 5 && A.full) { const it = genItem(pdn() + 1, { min: w >= 20 ? 3 : w >= 10 ? 2 : 1, boost: Math.min(2.2, .4 + w * .08) }); out.item = it; if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); } else P.gold += sellPrice(it); }
   P.st.waves = (P.st.waves | 0) + w; if (w > (P.x.ar | 0)) P.x.ar = w; save(); return out;
