@@ -72,7 +72,7 @@ button.main{font:400 19px/1 Dela,Golos,sans-serif;color:var(--dark);background:v
 #mList{list-style:none;margin:10px 0 0;padding:0}#mList li{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,246,230,.1)}#mList svg{width:40px;height:40px;fill:#4a525f}#mList .t{fill:#1e2632}#mList .on svg{fill:#ffc53a}#mList .on .r{fill:#d8443a}#mList .on .t{fill:#8a5200}#mList b{display:block;font-size:15.5px}#mList span{font-size:13.5px;color:var(--dim)}#mList i{display:block;height:5px;border-radius:2px;background:rgba(255,246,230,.14);margin-top:6px}#mList u{display:block;height:100%;border-radius:2px;background:var(--hot)}#mList em{font:600 13px/1.4 Golos,sans-serif;text-align:right;color:#ffcf7a;font-variant-numeric:tabular-nums}
 #title .two,#maps .two{grid-template-columns:repeat(2,1fr)}#puzz p{font-size:14.5px;color:var(--dim);margin-top:6px}#pzN{margin-left:auto;font-size:14px;font-weight:600;color:var(--dim)}#pzL{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}#pzL button{min-height:58px;padding:6px 0;font:400 18px/1 Dela,sans-serif}#pzL small{display:block;font-size:10px;letter-spacing:2px;margin:6px -2px 0 0;opacity:.75}#pzL .w{font:600 10.5px/1.1 Golos,sans-serif;letter-spacing:0;margin-right:0;opacity:.9}#pzL .wide{grid-column:1/-1;min-height:66px;font-size:17px}#pzL .wide .w{font-size:13.5px;margin-top:7px}#name.p0{color:#ffd36a}#name.p1{color:#8fd8ff}#fire:disabled{opacity:.45}#pzL .ok{background:#2f7d4f}#pzL .sel{outline:2px solid var(--hot)}#pzL button:disabled{opacity:.38}
 #build{padding-top:10px}#build p{font-size:14px;color:var(--dim)}#bN{margin-left:auto;font-size:14px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}#kinds button{min-height:44px}#kinds button:last-child{grid-column:1/-1}#opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}#opts button{min-height:50px;padding:5px 4px;font-size:15px}#opts small{display:block;font-size:12.5px;font-weight:500;color:var(--dim);margin-bottom:3px}#acts{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin-top:10px}#acts button{padding:8px 6px}#title .row small{display:block;font-size:13.5px;font-weight:500;color:var(--dim);margin-top:4px}
-#dayM{width:100%;margin-top:12px;min-height:58px;display:grid;grid-template-columns:1fr auto;text-align:left;gap:3px 10px;align-items:center;padding:9px 14px}#dayM small{grid-column:1;font-size:13.5px;font-weight:500;color:var(--dim)}#dayM .stars{grid-column:2;grid-row:1/3}
+.mode{width:100%;margin-top:9px;min-height:66px;display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;text-align:left;padding:10px 14px;text-shadow:0 1px 3px rgba(10,14,20,.85),0 0 12px rgba(10,14,20,.55)}.mode b{font-size:17px}.mode span{font-size:13.5px;font-weight:500;line-height:1.25;grid-column:1}.mode em{grid-column:2;grid-row:1/3;font:700 14px/1.2 Golos,sans-serif;text-align:right;max-width:96px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.tabs button{min-height:42px;padding:6px}.tabs .sel{background:var(--ink);color:#1e2632}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.chips button{min-height:56px;padding:6px 3px;font-size:13px;line-height:1.15;overflow-wrap:anywhere}.chips small{display:block;margin-top:4px;font-size:12.5px;font-weight:600;color:#ffcf7a;font-variant-numeric:tabular-nums}.chips .sel{background:var(--ink);color:#1e2632}.chips .sel small{color:#8a4a08}.chips .use{box-shadow:inset 0 -4px 0 var(--hot)}#buyW{width:100%;margin-top:12px}#wearP{margin-top:12px;font-size:14px;color:var(--dim)}
 h4{margin:14px 0 0;font-size:15.5px;font-weight:700}
@@ -103,7 +103,7 @@ h4{margin:14px 0 0;font-size:15.5px;font-weight:700}
   </div>
   <div id="title">
     <h1 class="logo" aria-label="Лінія обвалу"><span aria-hidden="true">Лінія</span><span class="b" aria-hidden="true">обвалу</span></h1>
-    <div><p id="tText">Влучте в опору, і решта складеться сама. Двадцять споруд, тридцять метальників.</p><div class="row"><button id="go" class="main">Грати</button><button id="go2" class="alt">Локації</button></div><div class="row three two"><button id="goDay" class="alt">Споруда дня<small id="day1"></small></button><button id="goPuz" class="alt">Головоломки<small id="puz1"></small></button><button id="goRun" class="alt">Лавина<small id="run1"></small></button><button id="goMine" class="alt">Своя споруда<small>Для друга</small></button></div></div>
+    <div><p id="tText">Влучте в опору, і решта складеться сама. Двадцять споруд, тридцять метальників.</p><div class="row"><button id="go" class="main">Грати</button><button id="go2" class="alt">Локації</button></div><div class="row three two"><button id="goDay" class="alt">Споруда дня<small id="day1"></small></button><button id="goModes" class="alt">Режими<small>Дуель, головоломки та інші</small></button></div></div>
   </div>
   <div id="shop" class="sheet" hidden>
     <div class="head"><h3>Майстерня <span id="sc"></span></h3><button class="ico" data-close aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -114,13 +114,22 @@ h4{margin:14px 0 0;font-size:15.5px;font-weight:700}
   </div>
   <div id="maps" class="sheet" hidden>
     <div class="head"><h3>Локації</h3><button class="ico" data-close aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-    <button id="dayM"></button><div class="row three two"><button id="duM">Дуель<small>Удвох чи з комп’ютером</small></button><button id="sgM">Проти мулярів<small id="sg1"></small></button><button id="puzM">Головоломки<small id="puz2"></small></button><button id="runM">Лавина<small id="run2"></small></button><button id="mineM">Своя<small>споруда</small></button><button id="medM">Медалі<small id="med1"></small></button></div><h4 id="mapT"></h4><ul class="goals" id="mapG"></ul><div id="list"></div><button id="again" style="width:100%;margin-top:10px">Почати цю локацію знову</button><button id="gfx" style="width:100%;margin-top:8px;font-size:14.5px"></button>
+    <div class="row three two"><button id="modB">Режими<small>Шість інших ігор</small></button><button id="medM">Медалі<small id="med1"></small></button></div><h4 id="mapT"></h4><ul class="goals" id="mapG"></ul><div id="list"></div><button id="again" style="width:100%;margin-top:10px">Почати цю локацію знову</button><button id="gfx" style="width:100%;margin-top:8px;font-size:14.5px"></button>
   </div>
   <div id="build" class="sheet" hidden>
     <div class="head"><h3>Своя споруда</h3><span id="bN"></span><button class="ico" id="bQ" aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <p>Торкніться місця на майданчику й виберіть, що там стоятиме.</p><div class="chips" id="kinds"></div>
     <div id="opts"><button id="bH"></button><button id="bT"></button><button id="bX"></button><button id="bP"></button><button id="bL"></button><button id="bG"></button></div>
     <div id="acts"><button id="bC">Очистити</button><button id="bR">Навмання</button><button id="bGo" class="main">Грати</button></div>
+  </div>
+  <div id="modes" class="sheet" hidden>
+    <div class="head"><h3>Режими</h3><button class="ico" id="modX" aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <button id="dayM" class="mode"><b>Споруда дня</b><span id="dayMT"></span><em id="day2"></em></button>
+    <button id="duM" class="mode"><b>Дуель</b><span id="duMT">По черзі: удвох або проти комп’ютера</span><em id="du1"></em></button>
+    <button id="puzM" class="mode"><b>Головоломки</b><span id="puzMT">Одна деталь за постріл, знайдіть слабке місце</span><em id="puz2"></em></button>
+    <button id="sgM" class="mode"><b>Проти мулярів</b><span id="sgMT">Споруду відбудовують, поки ви стріляєте</span><em id="sg1"></em></button>
+    <button id="runM" class="mode"><b>Лавина</b><span id="runMT">Споруди одна за одною, постріли спільні</span><em id="run2"></em></button>
+    <button id="mineM" class="mode"><b>Своя споруда</b><span id="mineMT">Складіть і надішліть другові</span><em id="mine1"></em></button>
   </div>
   <div id="puzz" class="sheet" hidden>
     <div class="head"><h3 id="pzH">Головоломки</h3><span id="pzN"></span><button class="ico" id="pzX" aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="pzT"></p><div id="pzL"></div>
@@ -131,7 +140,7 @@ h4{margin:14px 0 0;font-size:15.5px;font-weight:700}
   <div id="win" class="sheet" hidden><h3 id="winH"></h3><div class="stars" id="winS"></div><p id="winT"></p><ul class="goals" id="winG"></ul><button id="pic" hidden><img id="picI" alt="Знімок найбільшого обвалу"><span><span id="picT"></span><small>Надіслати знімок</small></span></button><div class="row"><button id="wAgain">Ще раз</button><button id="wNext" class="main">Далі</button></div><button id="share" hidden>Поділитися результатом</button></div>
   <div id="toast"></div><div id="pops"></div>
 </div>
-<script src="game.js?v=18"></script>
+<script src="game.js?v=19"></script>
 <script>if('serviceWorker' in navigator&&!window.__manual)addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})})</script>
 </body>
 </html>
