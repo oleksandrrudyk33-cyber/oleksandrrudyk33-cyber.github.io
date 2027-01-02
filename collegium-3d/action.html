@@ -2224,7 +2224,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=178;
+const gameVersion=179;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -6906,17 +6906,36 @@ function paint(){
    const dx=Math.max(0,Math.abs(m.x-x)-r),dy=m.y-clamp(m.y,y-15,y+7);
    return Math.hypot(dx,dy)<m.r+4
   };
+  if(!training){
+   const pad=Math.max(16,.35*unitY);
+   occupied.push([heroX-pad,heroY-2.03*unitY,heroX+pad,heroY+.06*unitY])
+  }
   tags.sort((a,b)=>a.priority-b.priority||a.d-b.d);
   for(let {x,b,txt,color,priority} of tags){
    let r=Math.ceil(ctx.measureText(txt).width/2)+5,px=clamp(x,r,w-r);
    if(Math.abs(px-x)>r*.75||b<top-22)continue;
    const shift=overlapsMap(px,b,r)?Math.ceil(radarArea.y+radarArea.r+20-b):0;
-   for(let off of [0,-23,23,-46,46,...(shift>0&&shift<=61?[shift]:[])]){
-    let py=Math.round(b+off);
-    if(py<top||py>h-12||occupied.some(([l,t,u,v])=>px+r>l&&px-r<u&&py+7>t&&py-15<v))continue;
-    if(overlapsMap(px,py,r)||Math.abs(off)>22&&priority>2&&off!==shift)continue;
-    ctx.strokeText(txt,px,py);ctx.fillStyle=color;ctx.fillText(txt,px,py);
-    occupied.push([px-r,py-15,px+r,py+7]);break
+   const offsets=[0,-23,23,-46,46,...(shift>0&&shift<=61?[shift]:[])];
+   const side=x<heroX?-1:1;
+   const gap=Math.max(16,.35*unitY);
+   const slots=[px];
+   if(!training&&Math.abs(px-heroX)<gap+r&&b>heroY-2.14*unitY){
+    for(const s of [side,-side]){
+     const v=heroX+s*(gap+r+7);
+     if(v>=r&&v<=w-r&&Math.abs(v-px)<Math.max(128,r*1.55))slots.push(v)
+    }
+   }
+   place:for(const cx of slots)for(const off of offsets){
+    const py=Math.round(b+off);
+    if(py<top||py>h-12||occupied.some(([l,t,u,v])=>cx+r>l&&cx-r<u&&py+7>t&&py-15<v))continue;
+    if(overlapsMap(cx,py,r)||Math.abs(off)>22&&priority>2&&off!==shift)continue;
+    if(cx!==px){
+     const s=cx<heroX?-1:1,edge=cx-s*(r-1);
+     ctx.save();ctx.beginPath();ctx.strokeStyle=color;ctx.globalAlpha=.7;ctx.lineWidth=1.5;
+     ctx.moveTo(edge,py-4);ctx.lineTo(heroX+s*(gap+1),clamp(b,py-15,py+9));ctx.stroke();ctx.restore()
+    }
+    ctx.strokeText(txt,cx,py);ctx.fillStyle=color;ctx.fillText(txt,cx,py);
+    occupied.push([cx-r,py-15,cx+r,py+7]);break place
    }
   }
   ctx.restore()
