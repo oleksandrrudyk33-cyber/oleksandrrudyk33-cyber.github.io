@@ -21,6 +21,20 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+beacons(){
+for(const chapter of [0,5]){
+ const {run}=createGame()
+ run(`fresh(true);p.i=${chapter};p.talk=true;enter()
+ const a=sites[0];assert(a.light.hidden&&!a.hidden&&a.beacon)
+ const gold=p.coins;finishSite(a,false);finishSite(a,false)
+ assert(a.hidden&&!a.light.hidden&&p.coins===gold+3)
+ enter();const lit=sites[0];assert(lit.hidden&&!lit.light.hidden&&!sites[1].hidden)
+ p.x=lit.x;p.z=lit.z+.3;solid(p);assert(dist(p,lit)>.73);paint()
+ `)
+}
+console.log('PASS permanent lit braziers and snow lanterns, collision, rebuild and single reward')
+
+},
 incomeStart(){
 const {run,click}=createGame()
 run('fresh(true);journal()')
