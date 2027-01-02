@@ -1145,7 +1145,7 @@ function frame(dt) {
   const sd = v1.copy(U.uSun.value); if (sd.y < .3) { sd.y = .3; sd.normalize(); } pr.set(0, 1, 0).cross(sd).normalize(); pu.crossVectors(sd, pr); v2.set(cx(S + 20), G.y, -S - 20); const tx2 = 88 / sun.shadow.mapSize.x, a1 = v2.dot(pr), a2 = v2.dot(pu); v2.addScaledVector(pr, Math.round(a1 / tx2) * tx2 - a1).addScaledVector(pu, Math.round(a2 / tx2) * tx2 - a2); sun.target.position.copy(v2); sun.position.copy(v2).addScaledVector(sd, 110); sun.target.updateMatrixWorld(); 
   // малювання
   cullDecor(S);
-  if (sheetOn === 'sich') { sichDraw(dt, t); return; }
+  if (sheetOn === 'sich') { sichDraw(dt, t); if (has(3) && (bellT -= dt) < 0) { bellT = 3.2; snd.bell(.45); } snd.tick(0, 0, 0); return; }
   ren.setRenderTarget(mapRT); ren.setClearColor(0, 0); ren.clear(); ren.render(mapScene, mapCam); ren.setRenderTarget(null); ren.clear(); ren.render(scene, cam);
   if ((gullT -= dt) < 0) { gullT = sea ? rnd(3, 8) : rnd(9, 22); if (birds.count) snd.gull(sea ? 1 : .6); }
   if (!sea && (bellT -= dt) < 0) { const b = CHURCH.find(c => c > S - 25 && c < S + 75); bellT = b ? 2.3 : .5; if (b) snd.bell(1 - Math.abs(b - S - 10) / 90); }
