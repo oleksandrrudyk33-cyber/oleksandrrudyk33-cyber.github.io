@@ -21,6 +21,28 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+guardLesson(){
+const {run,click}=createGame()
+run(`fresh(false);p.talk=true;const origGuard=[p.coins,p.hp,p.x,p.z];trainingBook()`)
+click('Зламаний щит');click('Почати вправу')
+run(`function guardRound(){
+ assert(training.shieldTrial&&enemies[0].sentry)
+ for(let n=0;n<300&&training;n++){pressHit=true;advance(1)}
+ assert(!training&&p.lessons.includes(9)&&p.coins===origGuard[0]+5)
+ assert(p.hp===origGuard[1]&&p.x===origGuard[2]&&p.z===origGuard[3])
+}
+guardRound();assert(unpack(bundle(p)).lessons.includes(9))
+resume();beginLesson(9)
+const rival=enemies[0];guard=.7;shield(rival)
+assert(rival.stagger>0&&!training.finished)
+hurt(rival,50,1);assert(!training.finished&&rival.hp===100)
+guardRound()
+resume();beginLesson(9);hurt(enemies[0],40,2);advance(245)
+assert(!training.finished&&enemies[0].stagger===0)
+leaveLesson(false);assert(p.coins===origGuard[0]+5)`)
+console.log('PASS shield lesson by holding attack, parry, wrong spell, timeout, replay and save')
+
+},
 shieldRig(){
 const {run}=createGame()
 run(`fresh(true);p.i=7;enter();p.talk=true;settings.motion=false
