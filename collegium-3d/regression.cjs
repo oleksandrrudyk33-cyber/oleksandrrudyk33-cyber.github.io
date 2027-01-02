@@ -21,6 +21,30 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+shieldRig(){
+const {run}=createGame()
+run(`fresh(true);p.i=7;enter();p.talk=true;settings.motion=false
+const sentry=enemies[0]
+p.x=sentry.x;p.z=sentry.z+1.52;sentry.dir=Math.PI
+const idle=shieldPose(sentry)
+hurt(sentry,3);assert(sentry.blocks===1&&shieldPose(sentry).z>idle.z)
+hurt(sentry,3);hurt(sentry,3)
+assert(sentry.stagger>2.5)
+let lastY=idle.y
+for(let i=0;i<=260;i++){
+ sentry.stagger=2.6-i/100;ticks+=.01
+ const a=shieldPose(sentry),[upper,fore]=freeArm(sentry,a)
+ assert(Math.abs(a.y-lastY)<.035)
+ lastY=a.y
+ for(let j=0;j<3;j++)assert(Math.abs(fore[j]+fore[j+3]-[a.x,a.y,a.z][j])<.0001)
+ if(i===120){assert(a.y<.7);paint()}
+}
+assert(Math.abs(lastY-idle.y)<.001)
+settings.motion=true;sentry.stagger=2.6;assert(shieldPose(sentry).y<.7)
+`)
+console.log('PASS guard recoil, three blocks, smooth shield lowering and recovery, reduced motion')
+
+},
 guardArmIK(){
 const {run}=createGame()
 run(`fresh(true)
