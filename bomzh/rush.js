@@ -27,7 +27,7 @@ function rushGoals(){const s=new Set();for(const c of G.rush.cl)if(c)for(const t
 async function startRush(){
   const L=Math.min(S.level,LAST);
   Object.assign(G,{raid:false,day:false,L,ch:0,cont:0,boosted:true,active:false,busy:false,earned:[0,0,0,0],tut:null,cfg:{},shown:{},sent:{}});
-  G.rush={t:RUSH_T,n:0,made:0,cl:[null,null,null],beep:9,over:false};
+  G.trip=null;G.rush={t:RUSH_T,n:0,made:0,cl:[null,null,null],beep:9,over:false};
   G.B=new Board({map:['.......','.......','.......','.......','.......','.......','.......','.......'],moves:9999,goals:[{k:'t1',need:1e6}],start:['r']});G.max=9999;
   for(let i=0;i<3;i++)G.rush.cl[i]=newClient();rushGoals();
   await View.ready;

@@ -85,7 +85,7 @@ function lazyScenes(){
 }
 function drawMap(){
   const cur=Math.min(S.level,LAST),key=S.level+':'+JSON.stringify(S.stars)+JSON.stringify(S.chest)+heroKey();
-  playbar();seasonUi();rushBtn();Snd.song=chapterOf(cur);if(key===mapKey)return;mapKey=key;
+  playbar();seasonUi();rushBtn();tripBtn();Snd.song=chapterOf(cur);if(key===mapKey)return;mapKey=key;
   let h='';
   for(let ch=1;ch<=NCH;ch++){
     const off=ch>chapterOf(cur);
@@ -153,7 +153,7 @@ function buildBoard(cfg,L){
   G.tut=Object.assign({m:t.boost?null:B.best(0),step:0},t);return B;
 }
 async function startLevel(L,raid,day){
-  G.rush=null;$('#mv small').textContent='ходи';$('#mid').className='mid';$('#stage').classList.remove('rs');G.raid=!!raid;G.day=!!day;G.L=L;const cfg=day?dayCfg(S):raid?raidCfg(S):levelCfg(L);cfg.moves+=up(S,'moves')+(raid||day?0:mercy(S,L));cfg.start=day?cfg.dstart:startSpecials(S,L);const rs=raid||day?'':recApply(S,cfg);
+  G.rush=null;G.trip=null;$('#mv small').textContent='ходи';$('#mid').className='mid';$('#stage').classList.remove('rs');G.raid=!!raid;G.day=!!day;G.L=L;const cfg=day?dayCfg(S):raid?raidCfg(S):levelCfg(L);cfg.moves+=up(S,'moves')+(raid||day?0:mercy(S,L));cfg.start=day?cfg.dstart:startSpecials(S,L);const rs=raid||day?'':recApply(S,cfg);
   Object.assign(G,{ch:0,cont:0,boosted:false,active:false,busy:false,earned:[0,0,0,0],cfg});
   G.B=buildBoard(cfg,L);if(cfg.recLate)G.B.boss.left+=cfg.recLate;G.max=G.B.moves;G.shown={};for(const g of G.B.goals)G.shown[g.k]=0;G.hp=G.B.boss?G.B.boss.hp:0;
   await View.ready;
@@ -179,7 +179,7 @@ function hud(){
 function tools(){
   const h=S.helper,need=h?helperNeed(S,h):1,p=Math.min(100,G.ch/need*100);
   $('#tools').innerHTML=(h?`<button class="help ${p>=100?'full':''}" id="help" style="--p:${p}%" aria-label="${HELPERS[h].n}">${WHO[h]}${ico(SPR['t'+COMPANION[h].t])}</button>`:'<span class="help none">?</span>')+
-    BOOSTS.map(b=>`<button class="bst ${View.armed===b.id?'on':''} ${G.tut&&G.tut.boost===b.id&&!View.armed?'glow':''}" data-b="${b.id}" aria-label="${b.name}: ${S.boost[b.id]}">${BOOST_ICO[b.id]}<b class="${S.boost[b.id]?'':'z'}">${S.boost[b.id]||'+'}</b></button>`).join('');
+    (G.trip?perkStrip():BOOSTS.map(b=>`<button class="bst ${View.armed===b.id?'on':''} ${G.tut&&G.tut.boost===b.id&&!View.armed?'glow':''}" data-b="${b.id}" aria-label="${b.name}: ${S.boost[b.id]}">${BOOST_ICO[b.id]}<b class="${S.boost[b.id]?'':'z'}">${S.boost[b.id]||'+'}</b></button>`).join(''));
 }
 function charge(){const el=$('#help');if(!el||!S.helper)return;const p=Math.min(100,G.ch/helperNeed(S,S.helper)*100);el.style.setProperty('--p',p+'%');if(p>=100&&!el.classList.contains('full')){el.classList.add('full');Snd.sfx(S.helper==='dog'?'bark':'goal');if(!S.tut.help){S.tut.help=1;bubble(HELPERS[S.helper].n+' на готові! Торкнись');}}}
 let sayT;function say(t){$$('.say').forEach(e=>e.remove());const e=document.createElement('div');e.className='say';e.textContent=t;$('#stage').appendChild(e);clearTimeout(sayT);sayT=setTimeout(()=>e.remove(),1700);}
@@ -198,7 +198,7 @@ View.hooks={
   tile(t,i,g,dmg){
     if(G.rush)return rushTile(t,i);
     const goal=bumpGoal('t'+t,i,'t'+t);
-    if(S.helper&&COMPANION[S.helper].t===t){G.ch++;const el=$('#help');if(!goal&&el&&flown.n++%2===0){const c=View.cell(i);View.fly('t'+t,c.x,c.y,el,charge,{life:420,s:View.u*.5,e:12});}else charge();}
+    if(S.helper&&COMPANION[S.helper].t===t){G.ch+=G.trip&&G.trip.p.whistle?2:1;const el=$('#help');if(!goal&&el&&flown.n++%2===0){const c=View.cell(i);View.fly('t'+t,c.x,c.y,el,charge,{life:420,s:View.u*.5,e:12});}else charge();}
     else if(!goal&&t===0&&flown.n++%3===0){const c=View.cell(i);View.fly('t0',c.x,c.y,$('#gcash'),()=>{hitEl($('#gcash'));Snd.sfx('coin');},{life:480,s:View.u*.5,e:14});}
     if(dmg&&G.B.boss)bossHit(dmg);
   },
@@ -224,6 +224,7 @@ async function run(ev,opt){
   if(!G.rush)earnTiles(S,st.tiles,waves,G.L).forEach((v,i)=>G.earned[i]+=v);if(waves>=4)count(S,'casc4');S.stat.maxCombo=Math.max(S.stat.maxCombo,waves);applyStats(S,B);
   for(const g of B.goals)if(g.k!=='boss')G.shown[g.k]=Math.max(G.shown[g.k],0);
   G.busy=false;G.idle=Date.now();if(B.boss)G.hp=B.boss.hp;
+  if(G.trip&&!(opt&&opt.free))tripTurn(waves);
   await settle(opt);return true;
 }
 async function settle(){
@@ -235,6 +236,7 @@ async function settle(){
   tutStep(1);
 }
 async function win(){
+  if(G.trip)return tripWin();
   const B=G.B,boss=!!B.boss&&!G.raid,left=B.moves,L=G.L;G.left=left;View.setHint(null);
   mood('happy');say(boss?'Знай наших!':'Є!');Snd.sfx('win');View.confetti(boss?200:90);
   if(B.boss){const f=$('#bossfig');f&&(f.style.transition='transform .6s',f.style.transform='translateY(120%) rotate(30deg)');}
@@ -255,6 +257,7 @@ async function win(){
   if(L<3)openLevel(S.level);
 }
 async function lose(){
+  if(G.trip)return tripLose();
   const B=G.B;mood('sad');Snd.sfx('lose');say('Ех...');
   if(G.raid){S.weakFor=3;count(S,'raid');save();await ask({title:'Точку відбили',body:'Дохід просів на 3 рівні. Нічого, ще повернемось.',buttons:[{label:'Далі'}]});await toMap();return openLevel(S.level,true);}
   const hot=!G.day&&G.L===S.level&&S.level>4&&S.hot>=3;const c=Math.round(contCost(S,G.cont)*(recHas(S,'cheese')?.5:1)),miss=B.goals.filter(g=>g.have<g.need).map(g=>g.k==='boss'?chip(SPR.heart,'ще '+(g.need-g.have)):chip(GICO[g.k],'ще '+(g.need-g.have))).join('');
@@ -277,7 +280,7 @@ function openDay(){
 const hotHtml=()=>{const n=S.hot||0;return `<div class="hot ${n>=3?'on':''}"><b>Кураж ${n}</b>${HOT.map(h=>`<span class="${n>=h[0]?'on':''}">${ico(SPR[h[1]==='r'?'v':h[1]])}<i>${n>=h[0]?'✓':n+'/'+h[0]}</i></span>`).join('')}</div>`;};
 async function recNews(){S.rec=recOn(S);const v=await ask({top:`<div style="width:170px;margin:auto">${recArt(S)}</div>`,title:'Фірмова шаурма!',body:'Баба Галя склала власний рецепт. Клади інгредієнти в «Команді», і вони допоможуть на кожному рівні. Згодом відкриються нові.',buttons:[{label:'До рецепта',cls:'pink',v:'go'},{label:'Потім',cls:'ghost'}]});if(v==='go'){go('ups');return true;}return false;}
 async function toMap(){await wipe(()=>{View.stop();View.showHand(null);bubble();document.body.dataset.screen='map';Snd.mode='map';mapKey='';drawMap();drawNav();});}
-$('#pause').onclick=()=>{if(!G.active||G.busy)return;Snd.sfx('tap');modal({title:'Пауза',html:optHtml(),ready:optWire,buttons:[{label:'Грати далі',cls:'pink'},{label:'Вийти на мапу',cls:'ghost',fn:async()=>{if(!G.active)return;G.active=false;if(G.rush)G.rush.over=true;if(G.B.turn>0&&!G.raid&&!G.day&&!G.rush)loseLevel(S,G.L,recHas(S,'dust'));if(G.raid)S.weakFor=3;save();await toMap();}}]});};
+$('#pause').onclick=()=>{if(!G.active||G.busy)return;Snd.sfx('tap');modal({title:'Пауза',html:optHtml(),ready:optWire,buttons:[{label:'Грати далі',cls:'pink'},{label:'Вийти на мапу',cls:'ghost',fn:async()=>{if(!G.active)return;G.active=false;if(G.rush)G.rush.over=true;if(G.B.turn>0&&!G.raid&&!G.day&&!G.rush&&!G.trip)loseLevel(S,G.L,recHas(S,'dust'));if(G.raid)S.weakFor=3;save();await toMap();}}]});};
 
 /* ---------- введення ---------- */
 let sw=null;
@@ -300,9 +303,10 @@ View.cv.addEventListener('pointerup',()=>{
 });
 View.cv.addEventListener('pointercancel',()=>{sw=null;});
 $('#tools').addEventListener('click',e=>{
+  if(e.target.closest('[data-perks]')){if(can())showPerks();return;}
   Snd.wake();const h=e.target.closest('#help'),b=e.target.closest('[data-b]');if(!can())return;
   if(h){const need=helperNeed(S,S.helper);if(G.ch<need){const c=COMPANION[S.helper].t;bubble(HELPERS[S.helper].n+': збери ще '+(need-G.ch)+' '+['монет','шаурми','книжок','пейджерів','діамантів'][c],1800);Snd.sfx('tap');return;}
-    count(S,'power');View.armed=null;return void run(G.B.power(S.helper,S.helpers[S.helper]-1)).then(tools);}
+    count(S,'power');View.armed=null;return void run(G.B.power(S.helper,S.helpers[S.helper]-1),{free:1}).then(tools);}
   if(!b)return;const id=b.dataset.b,B=BOOSTS.find(x=>x.id===id);
   if(!S.boost[id]){const c=boostCost(S,B);modal({title:B.name,html:`<div class="chips">${chip(BOOST_ICO[id],'×1')}</div>`,body:B.desc,buttons:[{label:'Купити за '+uah(c),cls:'pink',off:S.cash<c,fn:()=>{S.cash-=c;S.boost[id]++;Snd.sfx('buy');save();tools();}},{label:'Назад',cls:'ghost'}]});return;}
   if(id==='hammer'||id==='rocket'){View.armed=View.armed===id?null:id;Snd.sfx('tap');View.sel=-1;tools();if(View.armed){bubble(id==='hammer'?'Куди вдарити?':'Де запустити?',0);if(G.tut&&G.tut.boost===id)View.showHand({a:bestCell(id)});}else{bubble();View.showHand(null);}return;}
@@ -502,6 +506,7 @@ const ACH=[
  A('b12','Громадянин галактики','Переможи міжгалактичну податкову','∞','#8d6bff',()=>!!S.cnt.boss12),A('w120','Сто двадцять','Дійди до краю мапи','120','#3cc8ff',()=>S.level>120),
  A('alb1','Колекціонер','Збери одну сторінку альбому','МІЙ','#ff8fb0',()=>!!S.alb&&Object.keys(S.alb.got).length>0),A('alb6','Заздрість усієї школи','Збери весь альбом','ALL','#ffc21a',()=>!!S.flags.album),
  A('rush','Король черги','Нагодуй 24 клієнти за одну годину пік','ПІК','#4fd1ff',()=>!!S.rush&&S.rush.best>=24),A('rushall','Сто ситих','Нагодуй 100 клієнтів у години пік','100','#8fdc3c',()=>!!S.rush&&S.rush.all>=100),
+ A('trip4','Човник','Проїдь 4 зупинки за одну ходку','4','#3cc8ff',()=>!!S.trip&&S.trip.best>=4),A('trip13','Сім морів','Проїдь 13 зупинок за одну ходку','13','#ffc21a',()=>!!S.trip&&S.trip.best>=13),
  A('xmas','Дух свята','Забери всі подарунки під ялинкою','СВЯТО','#43bb5a',()=>!!S.flags.xdeer),
  A('look','Модник','Вдягни шапку, окуляри й обновку','ШИК','#ff8fb0',()=>!!(S.look.hat&&S.look.eyes&&S.look.coat)),A('till','Касир','Забери виручку 30 разів','₴','#4cc36b',()=>(S.cnt.till||0)>=30),
  A('q14','Своя людина','Виконай 14 справ','14','#b8e986',()=>Object.values(S.q).filter(q=>q.s).length>=14),A('q28','Легенда району','Виконай усі справи','54','#b8e986',()=>QUESTS.every(q=>S.q[q.id]&&S.q[q.id].s)),A('all','Усе куплено','Купи все в «Житті»','ВСЕ','#ffc21a',()=>ITEMS.every(i=>S.owned[i.id]))

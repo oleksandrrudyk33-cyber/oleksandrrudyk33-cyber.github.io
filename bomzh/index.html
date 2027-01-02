@@ -6,10 +6,13 @@
 <meta name="claude:search" content="Мультяшна гра «три в ряд» українською: шлях від лавки біля вокзалу до власного ларька на Місяці. 120 рівнів на мапі, боси, помічники, справи від персонажів, покупки й апгрейди. Яскравий стиль дев'яностих із товстим чорним контуром.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#3b2166">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Rubik:ital,wght@0,500;0,800;0,900;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body data-screen="map">
 <div class="app">
@@ -41,18 +44,20 @@
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="hand" hidden aria-hidden="true"><svg viewBox="0 0 60 70"><path d="M22 66 Q8 48 6 40 Q8 34 16 40 L19 43 V12 Q19 5 25 5 Q31 5 31 12 V31 Q33 27 38 29 L40 32 Q44 29 48 34 Q54 32 55 40 V50 Q54 60 48 66Z" fill="#fff" stroke="#24153a" stroke-width="4" stroke-linejoin="round"/></svg></div>
 <div class="wipe" id="wipe" aria-hidden="true"></div>
-<script src="core.js?v=12"></script>
-<script src="data.js?v=12"></script>
-<script src="art.js?v=12"></script>
-<script src="yard.js?v=12"></script>
-<script src="events.js?v=12"></script>
-<script src="comics.js?v=12"></script>
-<script src="album.js?v=12"></script>
-<script src="season.js?v=12"></script>
-<script src="sound.js?v=12"></script>
-<script src="view.js?v=12"></script>
-<script src="recipe.js?v=12"></script>
-<script src="rush.js?v=12"></script>
-<script src="ui.js?v=12"></script>
+<script src="core.js?v=13"></script>
+<script src="data.js?v=13"></script>
+<script src="art.js?v=13"></script>
+<script src="yard.js?v=13"></script>
+<script src="events.js?v=13"></script>
+<script src="comics.js?v=13"></script>
+<script src="album.js?v=13"></script>
+<script src="season.js?v=13"></script>
+<script src="sound.js?v=13"></script>
+<script src="view.js?v=13"></script>
+<script src="recipe.js?v=13"></script>
+<script src="rush.js?v=13"></script>
+<script src="trip.js?v=13"></script>
+<script src="ui.js?v=13"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}))</script>
 </body>
 </html>
