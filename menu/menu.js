@@ -74,6 +74,7 @@
   var K = D.getFullYear() + "-" + (D.getMonth() + 1) + "-" + D.getDate(), KK = D.getFullYear() + "-" + two(D.getMonth() + 1) + "-" + two(D.getDate());
   var DAILY = {
     "/porohy/": function () { var s = json("porohy-save"); return s.day !== K && "Похід дня чекає"; },
+    "/vinnytsia-traffic/": function () { var d = json("vin3d-daily"); return !(d && d.key === KK && d.done) && "Зміна дня чекає"; },
     "/obval/": function () { var d = json("obval.save.v1").day; return !(d && d.k === KK && int(d.s)) && "Споруда дня чекає"; },
     "/bomzh/": function () { var s = json("bomzh_v2"); return int(s.level) >= 5 && !(s.daily && s.daily.d === K && s.daily.won) && "Рівень дня чекає"; },
     "/kyivrus/": function () {

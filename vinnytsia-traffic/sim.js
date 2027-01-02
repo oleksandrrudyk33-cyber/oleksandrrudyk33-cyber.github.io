@@ -60,7 +60,7 @@ function network(city) {
 }
 class Sim {
   constructor(city, shift, seed, up) {
-    const u = up || {}; this.towAt = UP.tow[u.tow || 0]; this.towT = UP.towT[u.tow || 0]; this.wl = UP.wave[u.wave || 0]; this.pk = UP.pow[u.pow || 0]; this.pt = UP.pat[u.pat || 0] * (shift.pat || 1); this.cops = UP.cop[u.cop || 0]; this.cop = null; this.copD = 0; this.ducks = []; this.grip = 0; this.surge = null; this.lvl = 1; this.nextE = 9; this.weds = 0; this.ducksOk = 0; this.li = 0;
+    const u = up || {}; this.towAt = UP.tow[u.tow || 0]; this.towT = UP.towT[u.tow || 0]; this.wl = UP.wave[u.wave || 0]; this.pk = UP.pow[u.pow || 0]; this.pt = UP.pat[u.pat || 0] * (shift.pat || 1); this.cops = UP.cop[u.cop || 0]; this.cop = null; this.copD = 0; this.ducks = []; this.grip = 0; this.surge = null; this.lvl = 1; this.nextE = 9; this.weds = 0; this.ducksOk = 0; this.li = 0; this.plows = 0; this.maxB = 0;
     Object.assign(this, network(city)); this.city = city; this.cfg = shift; this.wt = shift.ports || Object.fromEntries(this.ports.map(p => [p, 1])); this.R = rng(seed || 1); this.t = 0; this.cars = []; this.ev = []; this.nid = 1; this.jam = 0; this.score = 0; this.streak = 0; this.best = 0; this.idle = 0;
     this.power = 0; this.wave = 0; this.out = 0; this.clean = 0; this.passes = 0; this.over = 0; this.q = {}; this.acc = 0; this.angry = 0; this.saved = 0; this.towed = 0;
     for (const p of this.ports) this.q[p] = []; this.list = shift.events.map(e => ({ ...e })); this.warm = 0;
@@ -154,8 +154,8 @@ class Sim {
   next(c, P, cfg) {
     const s = c.s - P.len; if (P.conn) { const o = c.path[c.i + 1]; c.i++; c.s = s; o.cars.push(c); c.go = null; o.cars.sort((a, b) => b.s - a.s); return; }
     P.cars.splice(P.cars.indexOf(c), 1);
-    if (c.i === c.path.length - 1) { this.out++; const T = TYPES[c.type]; if (SOS(c)) { if (!c.late) { this.saved++; this.add(T.pts * this.mult, c); this.jam = Math.max(0, this.jam - 10); this.ev.push({ k: 'saved', c }); } } else this.add(T.pts * this.mult * (cfg.trol && c.type === 'trolley' || cfg.taxi && c.type === 'taxi' ? 2 : 1), c); if (c.type === 'plow') { this.grip = 20; this.ev.push({ k: 'plowok', c }); } if (c.grp && --c.grp.left === 0) { if (c.grp.ok) { this.weds++; this.add(800 * this.mult, c); } this.ev.push({ k: c.grp.ok ? 'wedok' : 'wedbad', c }); } this.leave(c); return; }
-    c.i++; c.s = s; const j = this.J[P.b]; this.passes++; const ok = c.slow < .7 || this.wave > 0; c.slow = 0; j.burst++;
+    if (c.i === c.path.length - 1) { this.out++; const T = TYPES[c.type]; if (SOS(c)) { if (!c.late) { this.saved++; this.add(T.pts * this.mult, c); this.jam = Math.max(0, this.jam - 10); this.ev.push({ k: 'saved', c }); } } else this.add(T.pts * this.mult * (cfg.trol && c.type === 'trolley' || cfg.taxi && c.type === 'taxi' ? 2 : 1), c); if (c.type === 'plow') { this.plows++; this.grip = 20; this.ev.push({ k: 'plowok', c }); } if (c.grp && --c.grp.left === 0) { if (c.grp.ok) { this.weds++; this.add(800 * this.mult, c); } this.ev.push({ k: c.grp.ok ? 'wedok' : 'wedbad', c }); } this.leave(c); return; }
+    c.i++; c.s = s; const j = this.J[P.b]; this.passes++; const ok = c.slow < .7 || this.wave > 0; c.slow = 0; j.burst++; if (this.wave <= 0 && j.burst > this.maxB) this.maxB = j.burst;
     if (ok) { this.clean++; const m = this.mult; this.streak++; this.best = Math.max(this.best, this.streak); this.idle = 0; this.power = Math.min(1, this.power + (this.wave > 0 || cfg.nowave ? 0 : .017 * this.pk)); this.score += (cfg.nowave ? 30 : 10) * this.mult; if (this.mult > m) this.ev.push({ k: 'mult', m: this.mult, c }); this.ev.push({ k: 'clean', c, j }); } else { this.score += 5; this.streak = Math.max(0, this.streak - 2); if (!cfg.nowave) this.power = Math.min(1, this.power + .007 * this.pk); this.ev.push({ k: 'pass', c, j }); }
     const B = { 6: 60, 10: 150, 15: 300, 20: 500 }[j.burst]; if (B && this.wave <= 0) { this.score += B; this.ev.push({ k: 'burst', n: j.burst, p: B, j }); }
   }
