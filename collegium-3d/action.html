@@ -276,14 +276,19 @@ function limbPose(sway,step,dip,inspect,weapon,body,rotation){
  const rx=weapon.x-(inspect?0:body.x),rz=weapon.z-(inspect?0:body.z);
  const hand=[rx*cos(rotation)-rz*sin(rotation),weapon.y-(inspect?0:body.y),rx*sin(rotation)+rz*cos(rotation)];
  const flight=!inspect&&airborne,block=!inspect&&guard>0;
+ // Draw the knees up near the apex, then open the stance to meet the surface.
+ const dynamic=flight&&!settings.motion;
+ const tuck=dynamic?clamp(1-Math.abs(rise-1.1)/7.6,0,1):1;
+ const reach=dynamic?clamp(-rise/6.5,0,1):0;
+ const brace=dynamic&&plunge;
  for(const s of [-1,1]){
   const shoulder=[s*.24,1.394,0];
-  const wrist=s>0?hand:block?[-.13,1.245,-.46]:flight?[-.51,1.16,.108]:[-.296,.91+.066*Math.abs(step),-.059+step*.48];
+  const wrist=s>0?hand:block?[-.13,1.245,-.46]:flight?[-.51-.14*reach,brace?.95:1.16+.16*reach,.108-.19*reach]:[-.296,.91+.066*Math.abs(step),-.059+step*.48];
   const elbow=joint(shoulder,wrist,.304,[s*.46,-.46,1]);
   link(shoulder,elbow);link(elbow,wrist);
   const hip=[.111*s,.84,0],stride=s*step;
-  const lift=flight?(s===1?.31:.14):.135*Math.max(0,-s*sway);
-  const ankle=[s*(block?.184:.121),.124-height+lift,flight?(s===1?-.245:.242):stride*.62+(block?s*.14:0)];
+  const lift=flight?(brace?(s===1?.17:.075):s===1?.31*tuck+.044*(1-tuck):.14*tuck+.09*(1-tuck)):.135*Math.max(0,-s*sway);
+  const ankle=[s*(block?.184:.121+.048*reach),.124-height+lift,flight?(s===1?-.245:.242)*(.44+.56*tuck):stride*.62+(block?s*.14:0)];
   const knee=joint(hip,ankle,.394,[s*.14,0,-1]);
   link(hip,knee);link(knee,ankle);
   link(ankle,[ankle[0],ankle[1]+1,ankle[2]])
@@ -2063,7 +2068,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=164;
+const gameVersion=165;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -5291,7 +5296,7 @@ function scatter(a,color,n=12,y=1.2){
  }
  if(motes.length>100)motes.splice(0,motes.length-100)
 }
-let blockHeldPlunge=false,altitude=0,rise=0,landing=0,plunge=false,wave=null,airborne=false;
+let blockHeldPlunge=false,altitude=0,rise=0,landing=0,impactDip=.12,plunge=false,wave=null,airborne=false;
 let jumpBuffer=0,edgeGrace=0,pendingDodge=null;
 const crateTop=1.39;
 function heroCover(target){
@@ -5367,6 +5372,7 @@ function gravity(dt){
  if(platform&&plunge&&altitude<=crateTop)splinter(platform,3);
  const floor=platform&&!platform.hidden?crateTop:0;
  if(altitude>floor)return;
+ impactDip=clamp(-rise*.016,.066,.18);
  edgeGrace=0;airborne=false;altitude=floor;rise=0;landing=.19;
  scatter(p,plunge?'#9feaff':'#c7b091',plunge?28:7,altitude+.095);
  if(training?.falcon&&!plunge&&!floor){training.finished=true;return}
@@ -6290,7 +6296,7 @@ function move(dt){
  near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(satchel.hidden?[]:[satchel]),...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...suppliesOut.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
-function bodyDip(){return -.12*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
+function bodyDip(){return -(settings.motion?.075:impactDip)*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
 function inGrove(){return !p.below&&!room&&chapters[p.i][4]==='grove'}
 let previousGoal='';
 let dangerMarks=[];
@@ -6495,6 +6501,14 @@ function paint(){
  pBlade.x=p.x+.31*cos(p.rot)-reach*sin(p.rot);pBlade.z=p.z-.31*sin(p.rot)-reach*cos(p.rot);
  pBlade.dir=p.rot+(guard>0?1.15:swing>0?arc:p.weapon==='staff'?-.87:-.72);
  pBlade.y=altitude+bodyDip()+ (guard>0?1.26:swing>0?1.16:.955);pBlade.tilt=plunge?-1.16:guard>0?.5:swing>0?-.15+1.6*swing:p.weapon==='staff'?1.16:-.32;
+ if(airborne&&!settings.motion&&!plunge&&guard<=0&&swing<=0&&p.weapon!=='crossbow'){
+  const spread=clamp(1-Math.abs(rise)/8,0,1);
+  const arm=.422+.176*spread;
+  pBlade.x=p.x+arm*cos(p.rot)-.125*sin(p.rot);
+  pBlade.z=p.z-arm*sin(p.rot)-.125*cos(p.rot);
+  pBlade.y=mainBody.y+1.014+.18*spread;
+  if(p.weapon!=='staff')pBlade.tilt+=.38*spread
+ }
  if(training?.orchard){
   const arm=.555;
   pBlade.x=p.x+arm*cos(p.rot)-.12*sin(p.rot);
