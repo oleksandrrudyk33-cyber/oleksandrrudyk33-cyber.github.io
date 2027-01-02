@@ -76,6 +76,9 @@
 #panel.drumming>*{grid-column:1/-1;margin:0}
 #panel.drumming button.beat{grid-column:auto;padding:16px 0;background:#173048;border:2px solid #46637a;color:#ccdae8;min-height:66px;font-size:22px;text-align:center}
 #panel.drumming button.lit{background:#ffd983;color:#271a14;border-color:#fff1b1;box-shadow:0 0 18px #ec9c3c60}
+#panel.drumming button.beat{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:17px;padding:5px 0 9px;line-height:1.1}
+#panel.drumming button.beat canvas{position:static;display:block;width:min(100%,118px,21vh);height:auto;aspect-ratio:1;pointer-events:none}
+@media(max-height:450px){#panel.drumming button.beat{font-size:14px;padding:2px 0 4px}#panel.drumming button.beat canvas{width:min(100%,15vh)}}
 #rhythm{display:flex;justify-content:center;gap:4px;padding:10px 0}
 #rhythm b{border-radius:50%;width:29px;height:29px;line-height:29px;text-align:center;background:#284459}
 #rhythm .hitBeat{color:#87e2c2;background:#13423e}
@@ -2060,7 +2063,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=161;
+const gameVersion=162;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2968,6 +2971,47 @@ function rhythmMenu(chapter=p.i){
   ...(p.i?[['Книга ритмів · '+(p.i+1)+'/13',drumBook]]:[]),
   ['Повернутися',resume]])
 }
+function drawBeatPad(canvas,n,lit){
+ const g=canvas.getContext('2d');
+ const N=36,yaw=(n-1)*.18,tilt=.68;
+ const shell=[0x9f382a,0x227c71,0x4756a6][n],rim=lit?0xffd377:0xc09762;
+ const faces=[];
+ function pt(a,y,r){
+  const x=r*sin(a+yaw),z=r*cos(a+yaw),depth=z*cos(tilt)+y*sin(tilt),f=86/(1-depth/6);
+  return [120+x*f,124-(y*cos(tilt)-z*sin(tilt))*f,depth]
+ }
+ function face(color,shade,...points){
+  const rgb=[16,8,0].map(k=>Math.min(255,Math.round((color>>k&255)*shade)));
+  faces.push({points,color:'rgb('+rgb.join(',')+')',z:points.reduce((s,p)=>s+p[2],0)/points.length})
+ }
+ for(let j=0;j<N;j++){
+  const a=j*2*Math.PI/N,b=(j+1)*2*Math.PI/N;
+  if(cos((a+b)/2+yaw)<-.25)continue;
+  const light=.64+.42*cos((a+b)/2+yaw+.66)+(lit?.13:0);
+  for(const [y,v,r,u,col] of [[-.56,.38,.89,1,shell],[-.6,-.51,.946,.946,rim],[-.18,-.149,.97,.97,rim],[.33,.43,1.046,1.046,rim]]){
+   face(col,light,pt(a,y,r),pt(b,y,r),pt(b,v,u),pt(a,v,u))
+  }
+ }
+ g.clearRect(0,0,240,240);
+ function draw(points,color){
+  g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
+  g.fillStyle=g.strokeStyle=color;g.lineWidth=1.1;g.fill();g.stroke()
+ }
+ faces.sort((a,b)=>a.z-b.z).forEach(f=>draw(f.points,f.color));
+ for(let j=-4;j<=4;j++){
+  const a=j*Math.PI/8;
+  if(cos(a+yaw)<.1)continue;
+  const [x,y]=pt(a,.16,1.016);
+  g.fillStyle='#ffce80';g.beginPath();g.arc(x,y,3.5,0,2*Math.PI);g.fill()
+ }
+ const skin=g.createRadialGradient(95,66,5,120,94,99);
+ skin.addColorStop(0,lit?'#fff9b7':'#fff1c7');skin.addColorStop(1,lit?'#f6ae2c':'#cda47b');
+ const disc=r=>Array.from({length:N},(_,k)=>pt(2*Math.PI*k/N,.43,r));
+ draw(disc(1.05),lit?'#fff0a3':'#805134');draw(disc(.986),skin);
+ g.strokeStyle=lit?'#ba6724':'#a2714b';g.lineWidth=2;g.beginPath();
+ disc(.858).forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.stroke();
+ const [cx,cy]=pt(0,.43,0);g.fillStyle='#492c23';g.font='bold 70px Georgia,serif';g.textAlign='center';g.fillText(String(n+1),cx,cy+31)
+}
 function playDrums(timed,period=3000,chapter=p.i){
  if(!Number.isInteger(chapter)||chapter<0||chapter>p.i)return;
  const seq=Array.from({length:6+chapter%3},(_,j)=>(j*(chapter%2+1)+chapter+Math.floor(j/3)*(chapter%3))%3);
@@ -2978,13 +3022,25 @@ function playDrums(timed,period=3000,chapter=p.i){
  rhythm=session;
  const panel=$('panel');panel.classList.toggle('drumming',true);
  const pads=panel.querySelectorAll('button');
+ const skins=[];
+ for(let k=0;k<3;k++){
+  const pad=pads[k];
+  if(!pad.insertBefore)continue;
+  const skin=document.createElement('canvas');
+  skin.width=skin.height=240;skin.setAttribute('aria-hidden','true');
+  pad.insertBefore(skin,pad.firstChild);
+  skins[k]=skin
+ }
  session.show=msg=>{
   const i=session.index;
   $('rhythm').innerHTML=seq.map((v,k)=>'<b class="'+(k<i?'hitBeat':k===i?'currentBeat':'')+'">'+(k<i?'✓':v+1)+'</b>').join('');
   $('beatNote').textContent=msg+' · '+(i+1)+' з '+seq.length;
   for(let k=0;k<3;k++){
    pads[k].classList.toggle('beat',true);
-   pads[k].classList.toggle('lit',k===seq[i])
+   pads[k].classList.toggle('lit',k===seq[i]);
+   if(skins[k]&&skins[k].glowing!==(k===seq[i])){
+    drawBeatPad(skins[k],k,k===seq[i]);skins[k].glowing=k===seq[i]
+   }
   }
  };
  session.show('Натисни '+(seq[0]+1));$('beatMeter').hidden=!timed;
@@ -3014,6 +3070,8 @@ function strikeDrum(n,s){
  if(s.frozen!=null)return;
  if(s.timed&&!s.waiting&&now-s.start>=s.period){s.waiting=true;s.retries++}
  if(n!==s.seq[s.index]){s.misses++;return s.show('Спробуй '+(s.seq[s.index]+1))}
+ const pad=$('panel').querySelectorAll('button')[n];
+ if(!settings.motion&&pad.animate)pad.animate([{transform:'translateY(3px) scale(.95)'},{transform:'scale(1)'}],{duration:165,easing:'ease-out'});
  beatSound(n);
  if(++s.index<s.seq.length){
   s.start=now;s.show('Далі '+(s.seq[s.index]+1));
