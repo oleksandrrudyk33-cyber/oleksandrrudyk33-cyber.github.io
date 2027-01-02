@@ -1580,7 +1580,7 @@ function walkable(x,z){
   if(p.i<2&&Math.abs(Math.abs(x)-3.8)<.58&&[9,1,-7,-14].some(a=>Math.abs(z-a)<.58))return false;
   if(atWell()&&Math.hypot(x-well.x,z-well.z)<1.44)return false
  }
- for(const a of sites)if((!a.hidden||p.below)&&Math.hypot(x-a.x,z-a.z)<.81)return false;
+ for(const a of sites)if((!a.hidden||a.beacon||p.below)&&Math.hypot(x-a.x,z-a.z)<.81)return false;
  for(const a of crates)if(!a.hidden&&Math.abs(x-a.x)<1.03&&Math.abs(z-a.z)<1.03)return false;
  return true
 }
@@ -1708,7 +1708,7 @@ function drawPlan(canvas,goal){
   if(!memoryTrip&&!p.below&&p.trail<3)dot(tracks[p.trail],'#ec9854',8);
   if(p.trail===3&&!fox.hidden)dot(fox,'#ffa26c',7);
   for(let a of crates)if(!a.hidden){g.fillStyle='#946a47';g.fillRect(X(a)-13,Y(a)-13,26,26)}
-  for(let a of sites)if(!a.hidden)dot(a,'#75e9ee',9);
+  for(let a of sites)if(!a.hidden)dot(a,'#75e9ee',9);else if(a.beacon)dot(a,'#ff9e45',6);
   for(let a of targets())dot(a,'#ff806f',a.boss?14:8)
  }
  for(let a of places)dot(a,'#f1ca81',8);
@@ -2224,7 +2224,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=177;
+const gameVersion=178;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -4547,7 +4547,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   })
  }else sites=[[-3.4,3],[3.3,-4],[i%2?-3:0,-11]].slice(0,i?3:2).map(([x,z],n)=>{
  let a={x:i%2?-x:x,z:z+(i%3-1)*.65,n,name:['Запалити','Взяти печатку','Зняти чари','Забрати','Взяти аркуш','Запалити','Розбити','Очистити','Взяти доказ','Відчинити','Зарядити','Зірвати','Пробудити'][i],hidden:p.done.includes(n)};
- if(i!==9)cyl('5d5752',0,.37,0,[.53,.35,.74],a);
+ if(i!==9&&i!==0&&i!==5)cyl('5d5752',0,.37,0,[.53,.35,.74],a);
  if(i===9){
   for(const side of [-1,1]){
    box('372221',side*.66,1.18,0,[.16,2.36,.28],a);
@@ -4611,7 +4611,33 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   cyl('498499',0,.48,0,[.36,.21,.96],charged);
   cyl('ffc475',0,1.51,0,[.16,.015,1.19],charged)
  }
- else if([0,5].includes(i)){cyl('ffc475',0,1.16,0,[.22,.34,.83],a);cyl('482e29',0,1.74,0,[.45,.02,.42],a)}
+ else if(i===0||i===5){
+  // Keep the brazier and its collision in place after ignition.
+  const stand=a.beacon={x:a.x,z:a.z},winter=i===5;
+  cyl('3c3b43',0,.073,0,[.49,.467,.146],stand);
+  cyl('756357',0,.42,0,[.36,.272,.61],stand);
+  for(const y of [.167,.686])cyl('af7a3e',0,y,0,[.36,.364,.072],stand);
+  cyl('342937',0,.804,0,[.28,.451,.244],stand);
+  cyl('cb924c',0,.936,0,[.477,.477,.05],stand);
+  cyl('352322',0,.968,0,[.408,.408,.027],stand);
+  for(let j=0;j<6;j++){
+   const k=j*Math.PI/3,dx=sin(k),dz=cos(k);
+   cyl('654332',dx*.347,1.113,dz*.347,[.034,.023,.436],stand);
+   oval('c18a4b',dx*.347,1.33,dz*.347,.08,.092,.08,stand)
+  }
+  if(winter){
+   cyl('4e322b',0,1.398,0,[.52,.14,.227],stand);
+   cyl('edf8ff',0,1.477,0,[.408,.045,.18],stand);
+   oval('dfae5c',0,1.606,0,.123,.165,.123,stand)
+  }
+  const light=a.light={x:a.x,z:a.z,get hidden(){return !a.hidden}};
+  cyl('f68c39',0,.99,0,[.326,.317,.04],light);
+  for(let j=0;j<5;j++){
+   const h=(j===0?.69:.36+.123*cos(5*j))*(winter?.48:1);
+   const flame={x:a.x+(j?.177*sin(j*1.57):0),z:a.z+(j?.177*cos(j*1.57):0),y:.965,forge:true,phase:j*1.74+a.n,get hidden(){return !a.hidden}};
+   cyl(j===0?'ffc475':j%2?'ff8a24':'ffbc49',0,h/2,0,[j?.122:.17,.008,h],flame)
+  }
+ }
  else{cyl('75e9ec',0,1.28,0,[.38,.02,.72],a);cyl('519fb3',0,.92,0,[.02,.38,.4],a)}return a});
  if(i===9&&!p.below&&!training){
   pupils=['Соломія','Данило','Устина'].map((name,n)=>{
@@ -5819,7 +5845,7 @@ function solid(a){
   else a.z=b.z+(a.z<b.z?-1:1)*(.54+rad)
  }
  if(!p.below&&p.i<2)for(let x of [-3.8,3.8])for(let z of [9,1,-7,-14])pushAway(a,{x,z},rad+.19);
- for(let b of sites)if(!b.hidden)pushAway(a,b,rad+.43);
+ for(let b of sites)if(!b.hidden||b.beacon)pushAway(a,b,rad+.43);
  if(atWell())pushAway(a,well,rad+1.04);
  if(!bank.hidden)pushAway(a,bank,rad+.308);
  if(!p.below)pushAway(a,npc,rad+.32);
@@ -6430,6 +6456,10 @@ function finishSite(a,defended){
    const a=pupils[p.done.length];a.x=p.x;a.z=p.z;a.steps=[];p.track='rescue';mapPin=null
   }
   a.hidden=true;p.done.push(a.n);p.coins+=defended?8:3;p.mp=p.i===10?p.mp-30:100;if(p.house==='Верба')p.hp=Math.min(maxHealth(),p.hp+22);if(!save())return menuAfterError();
+  if(a.beacon){
+   if(!settings.motion)scatter(a,'#ffb854',18,1.18);
+   return tell((p.i===5?'Ліхтарі':'Вогні')+' · '+p.done.length+'/'+sites.length+' · +'+(defended?8:3)+' мон.')
+  }
   if(p.i===7&&!p.below)return tell((p.done.length===3?'Вода чиста · брід відновлює силу':'Зібрано вінків · '+p.done.length+'/3')+' · +'+(defended?8:3)+' мон.')
   tell(p.track==='rescue'?'Учні йдуть за тобою · назад до Мокрини':defended?'Знак захищено · +8 монет':'Знак пробуджено · +3 монети')
 }
@@ -6746,7 +6776,7 @@ function drawRadar(w,h,yaw,goal){
    if(a.kind==='wood'){ctx.fillStyle='#e7ad66';ctx.fillRect(x-2,y-1.65,4,3.3)}
    else circle(x,y,2.05,'#81ec88')
   }
-  for(const a of sites)if(!a.hidden)circle(...local(a),2.5,'#7fe7f7');
+  for(const a of sites)if(!a.hidden)circle(...local(a),2.5,'#7fe7f7');else if(a.beacon)circle(...local(a),2.5,'#ff9e45');
   for(const a of p.below?[gate,stairs]:[bench,shop,npc,stairs])circle(...local(a),2.3,'#f5c985');
   if(p.trail===3&&!fox.hidden)circle(...local(fox),2.4,'#fa9e53')
  }
