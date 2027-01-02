@@ -569,6 +569,7 @@ return function draw(state,width,height){
   const cloth=part.stitch&&inspect!=='hero'&&colorsOfWind[validDye(p.dye)];
   const thread=cloth?.[5],emblem=thread&&part.crest[cloth[3]];
   if(id===13)rgb=inspect==='hero'?0x1e3453:parseInt(cloakColor(),16);
+  if(part.foliage==='brook')rgb=brookColor(rgb);
   if(entity===pBlade&&p.windShots===3&&p.weapon==='crossbow'&&(part.h==='d0bd92'||part.h==='e1ad66'))rgb=0x50ddff;
   if(entity===fox&&p.amber===3){if(part.h==='1c797e')rgb=0xae6123;if(part.h==='8dfbf2')rgb=0xffc339}
   if(entity?.freeze>0)rgb=0x5e9cb1;
@@ -602,7 +603,7 @@ return function draw(state,width,height){
   const flinch=entity?.max&&!inspect?hitPose(entity):null;
   const attack=entity?.max&&(entity.wind>0||entity.follow>0)?enemyMotion(entity):null;
   const stride=part.joint===2?.37*sin(ticks*3.3):part.joint?part.joint*.65*fox.walk*sin(fox.pace):0;
-  if(gpu&&!inspect&&!entity&&id<0&&(!part.foliage||part.foliage==='pine'||part.foliage==='bark')){
+  if(gpu&&!inspect&&!entity&&id<0&&(!part.foliage||part.foliage==='brook'||part.foliage==='pine'||part.foliage==='bark')){
    gpu.mesh(V,T,winter&&part.h==='1c3933'?0xc8d6e4:rgb,part.material);
    continue
   }
@@ -2069,7 +2070,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=166;
+const gameVersion=167;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -3590,7 +3591,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
     for(let n=0;n<5;n++){
      const u=n*.4-1,v=u+.4;
      const a=point(0,u),b=point(.5,u),c=point(.5,v),d=point(0,v);
-     strip(hues[n],x,3,[a,b,c,a,c,d])
+     strip(hues[n],x,3,[a,b,c,a,c,d],night?null:'brook')
     }
     for(const s of [-1,1]){
      const a=point(0,s),b=point(.5,s),c=point(.5,s*1.19),d=point(0,s*1.19);
@@ -5301,6 +5302,16 @@ $('world').addEventListener('webglcontextrestored',()=>{
 initRenderer();
 let speedX=0,speedZ=0,impulseX=0,impulseZ=0,look=0,zoom=4.35,runHeld=false,stickRun=false,pressHit=false,walkWeight=0,lock=null;
 const snowSteps=[],ripples=[];
+function brookColor(rgb){
+ const stain=3-Math.min(3,p.done.length);
+ if(!stain)return rgb;
+ const shade=(rgb>>8)&255;
+ const blend=(v,offset)=>Math.round((v*(4-stain)+(shade+offset)*stain)*.25);
+ return blend(rgb>>16,-19)<<16|blend(shade,-31)<<8|blend(rgb&255,-65)
+}
+function springPower(){
+ return !airborne&&!altitude&&ford(p.x,p.z)&&(p.i===11||p.done.length>=3)?18:0
+}
 function brookZ(x){return 3.05+.32*sin(x*.78)+.16*cos(1.51*x)}
 function brookWidth(x){return 1.02+.12*sin(1.89*x)}
 function ford(x,z){return !room&&!p.below&&(p.i===7||p.i===11)&&Math.abs(z-brookZ(x))<brookWidth(x)}
@@ -6155,6 +6166,7 @@ function finishSite(a,defended){
    const a=pupils[p.done.length];a.x=p.x;a.z=p.z;a.steps=[];p.track='rescue';mapPin=null
   }
   a.hidden=true;p.done.push(a.n);p.coins+=defended?8:3;p.mp=p.i===10?p.mp-30:100;if(p.house==='Верба')p.hp=Math.min(maxHealth(),p.hp+22);if(!save())return menuAfterError();
+  if(p.i===7&&!p.below)return tell((p.done.length===3?'Вода чиста · брід відновлює силу':'Зібрано вінків · '+p.done.length+'/3')+' · +'+(defended?8:3)+' мон.')
   tell(p.track==='rescue'?'Учні йдуть за тобою · назад до Мокрини':defended?'Знак захищено · +8 монет':'Знак пробуджено · +3 монети')
 }
 function make(order){resume();if(p.herbs<2)return tell('Потрібно дві трави');p.herbs-=2;if(order){p.coins+=18;p.crafted++}else p.pots+=2;if(!save())return menuAfterError();tell(order?'Замовлення виконано · +18 монет':'Зілля +2')}
@@ -6221,7 +6233,7 @@ function move(dt){
  motes=motes.filter(a=>a.age<.43&&a.y>.04);guard-=dt;guardCD-=dt;
  for(let a of effects)a.age+=dt;
  effects=effects.filter(a=>a.age<(a.vanish?1.34:.78));cd-=dt;spell-=dt;inv-=dt;dash-=dt;swing-=dt;warning-=dt;notice-=dt;
- p.mp=Math.min(100,p.mp+dt*(p.charm==="bell"?6:0)+dt*((p.house==='Полин'?17:10)+(p.folio===3?3:0)));
+ p.mp=Math.min(100,p.mp+dt*(p.charm==="bell"?6:0)+dt*((p.house==='Полин'?17:10)+(p.folio===3?3:0)+springPower()));
  if(jumpBuffer>0){
   jumpBuffer-=dt;
   if(landing<=0&&dash<=.45&&guard<=0&&swing<=0)leap()
@@ -6924,6 +6936,7 @@ function paint(){
    }
   }
  }
+ if(springPower()&&p.mp<99.9)label(p,'Сила броду +18/с',2.24,'#a4fcff');
  if(!room&&!p.below&&!settings.motion)for(const a of ripples){
   const t=(ticks-a.t)/.64;
   if(t<0||t>=1)continue;
