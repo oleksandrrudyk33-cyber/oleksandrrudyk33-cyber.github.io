@@ -21,6 +21,26 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+purify(){
+const {run}=createGame()
+run(`fresh(true);p.i=7;enter();p.talk=true;p.x=0;p.z=brookZ(0);p.mp=1
+const tint=new Set(),blue=0x286a77
+for(let n=0;n<3;n++){
+ assert(springPower()===0)
+ tint.add(brookColor(blue))
+ finishSite(sites[n],false)
+}
+assert(tint.size===3&&!tint.has(blue)&&brookColor(blue)===blue)
+assert(springPower()===18)
+p.mp=1;advance(9);assert(p.mp>3.7&&p.mp<5);paint()
+leap();assert(!springPower());advance(90);assert(springPower()===18)
+p.z=6;assert(!springPower())
+p.i=11;p.done=[];enter();p.x=0;p.z=brookZ(0);assert(springPower()===18)
+p.below=true;assert(!springPower())
+`)
+console.log('PASS three wreaths gradually clear ford, grounded bonus, jump, exit and moonlight')
+
+},
 ford(){
 const {run}=createGame()
 run(`fresh(true)
