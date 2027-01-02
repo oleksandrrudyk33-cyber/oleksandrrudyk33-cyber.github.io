@@ -21,6 +21,33 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+tapFloat(){
+const {run,sandbox}=createGame()
+sandbox.innerWidth=390;sandbox.innerHeight=844
+run(`fresh(true);p.talk=true;startFish()
+function tapBob(x,y,opts={}){
+ $('fx').onpointerdown({pointerType:'touch',pointerId:1,clientX:x,clientY:y,button:0,...opts})
+}
+advance(215);paint()
+const a=training.target
+assert(bite(training)&&a.x>0&&a.x<innerWidth&&a.y>0&&a.y<innerHeight)
+tapBob(1,1);tapBob(a.x,a.y,{button:2});tapBob(a.x,a.y,{isPrimary:false})
+assert(!training.wait&&!touches.size)
+`)
+sandbox.innerWidth=844;sandbox.innerHeight=390
+run(`tapBob(a.x,a.y);assert(!training.wait)
+paint()
+const b=training.target
+tapBob(b.x,b.y);tapBob(b.x,b.y)
+assert(training.hits===1&&!touches.size)
+advance(455);assert(bite(training));paint()
+tapBob(training.target.lx,training.target.ly)
+assert(training.hits===2&&!touches.size)
+endFish();assert(!training)
+`)
+console.log('PASS projected float and label taps, rotation, secondary contacts, off-target and double tap')
+
+},
 riverCloaks(){
 const h=createGame(),{run,click}=h
 run(`fresh(true);p.talk=true;p.appleBest=6;p.fishBest=4;p.glideBest=5
