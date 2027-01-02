@@ -21,6 +21,22 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+incomeStart(){
+const {run,click}=createGame()
+run('fresh(true);journal()')
+click('Дохід');click('Срібний карась');click('Показати шлях')
+run('assert(!paused&&route()[0]===npc&&windGuide.goal===npc);journal()')
+click('Прибрати мітку')
+run('assert(!mapPin);journal()')
+click('Яблука Рути');click('Показати шлях')
+run('p.x=npc.x;p.z=npc.z+1;advance(4);assert(near===npc&&mapPin.work);interact()')
+click('У дорогу');click('До саду')
+run('assert(training.orchard&&training.origin.talk&&!mapPin);endOrchard();resume();p.i=1;p.talk=false;enter();p.x=npc.x;p.z=npc.z+1;advance(4);journal()')
+click('Срібний карась');click('Поговорити');click('Верба');click('До річки')
+run('assert(training.fishing&&training.origin.house==="Верба");endFish();assert(p.talk&&!mapPin)')
+console.log('PASS first income route, cancel, distant and nearby mentor, house choice, selected activity')
+
+},
 journalTabs(){
 const {run,el,buttons,click}=createGame()
 const classes=new Set(),panel=el.panel
