@@ -21,6 +21,29 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+beatArt(){
+const {run,buttons,sandbox}=createGame()
+const create=sandbox.document.createElement
+sandbox.document.createElement=tag=>{
+ const node=create(tag)
+ if(tag==='button')node.insertBefore=c=>node.skin=c
+ return node
+}
+run('fresh(true);playDrums(false)')
+for(let i=0;i<6;i++){
+ const n=run('rhythm.seq[rhythm.index]')
+ const pads=buttons.slice(0,3)
+ assert.deepEqual(pads.map(b=>b.skin.glowing),[0,1,2].map(k=>n===k))
+ assert(pads[n].skin.getContext('2d').getImageData(120,120,1,1).data[3]>0)
+ pads[(n+1)%3].click()
+ assert.strictEqual(run('rhythm.index'),i)
+ assert(pads[n].skin.glowing)
+ pads[n].click()
+}
+assert(run('rhythm===null&&p.drums[0]===1'))
+console.log('PASS projected pads, wrong and correct taps, practice completion')
+
+},
 handTool(){
 const {run}=createGame()
 run(`fresh(true);p.talk=true;p.items.push('crossbow');p.weapon='crossbow';p.job=4;p.wood=2;p.work3D=true;p.track='guild'
