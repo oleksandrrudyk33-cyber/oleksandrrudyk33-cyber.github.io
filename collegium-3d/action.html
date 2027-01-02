@@ -2224,7 +2224,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=179;
+const gameVersion=180;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -5765,7 +5765,7 @@ function halt(){
  echoPulse=null;echoCharge=0;
  combatView=shoulder=0;followDistance=zoom;hitAreas=[];
  edgeGrace=altitude=rise=landing=0;airborne=plunge=false;plungePower=0;wave=null;
- windGuide=null;snowSteps.length=ripples.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
+ windGuide=null;lastBreeze=null;snowSteps.length=ripples.length=0;strideDistance=0;motes=[];focusTime=bonus=recoil=queued=0;strike=false;swing=0;
  speedX=speedZ=impulseX=impulseZ=walkWeight=walk=0;
  lock=null;releaseInputs()
 }
@@ -6119,6 +6119,24 @@ function damage(n,enemy){if(inv>0||paused||training?.drill)return;if(enemy&&shie
  }
  if(!p.hp&&training?.siege)return watchMenu(training.mirror?'Князь переміг':training.duel?'Лицар переміг':'Варту перервано');
  if(!p.hp)modal('Голос із криниці','Берегиня повертає тебе до початку локації. Зібрані знаки залишаються з тобою.',[['Повернутись',()=>{p.hp=maxHealth();p.mp=100;enter();save();resume()}]])}
+let lastBreeze=null;
+function driftParticle(x,y,z,t){
+ const b=lastBreeze;
+ if(!b||settings.motion||t-b.t>1.35)return [x,y,z];
+ const dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz)||.001;
+ const u=(t-b.t-d/12)/.87;
+ if(u<=0||u>=1||d>gustRadius||y>3.8)return [x,y,z];
+ const weight=sin(Math.PI*u)**2*(1-d/gustRadius)*(1-y/4);
+ return [x+1.65*weight*dx/d,y+.92*weight,z+1.65*weight*dz/d]
+}
+function snowParticle(n,t){
+ const speed=.62+n%5*.14;
+ const f=(n*4.31+t*speed)%5.6;
+ const phase=t*.68+n;
+ const x=5.8*sin(n*34.67)+.32*sin(phase*1.3)+.8*sin(t*.75+n*.05);
+ const z=n*7.352%33-17+.33*cos(phase*.85);
+ return driftParticle(x,5.7-f,z,t)
+}
 let gust=null,gustCooldown=0,firebreak=null;
 function cooled(x,z){
  return firebreak&&firebreak.x*x>0&&Math.abs(firebreak.z-z)<4.2
@@ -6132,6 +6150,7 @@ function castGust(){
  if(p.mp<gustCost)return tell('Подих вітру потребує 30 сили');
  p.mp-=gustCost;gustCooldown=windDelay();
  gust={x:p.x,z:p.z,r:0,age:0,seen:new Set()};
+ lastBreeze={x:p.x,z:p.z,t:ticks};
  scatter(p,'#97faff',18,.65)
 }
 function stepGust(dt){
@@ -7061,21 +7080,28 @@ function paint(){
  if(!bank.hidden&&dist(p,bank)<7)label(bank,bank.name,1.83,'#aaffea');
  if(!memoryTrip&&!training&&!p.below&&!room&&dist(p,drums)<9)label(drums,drums.name,1.98,'#ffdb8a');
  for(let a of traders)if(dist(p,a)<10)label(a,a.name,2.62,'#ffdb8a');
- if(!p.below&&p.i===5){
+ if(!room&&!p.below&&p.i===5&&!settings.motion){
   ctx.save();ctx.fillStyle='#e3f4ff';
-  for(let n=0;n<115;n++){
-   let x=5.75*sin(n*34.67)+.42*sin(ticks*.85+n),y=5.5-((n*4.31+ticks*(.68+n%5*.12))%5.4),z=n*7.352%33-17;
-   let [ax,ay,d]=proj(x,y,z);if(d<1.1||d>15||ax<0||ax>w||ay<0||ay>h)continue;
-   ctx.globalAlpha=.72*(1-d/16);ctx.beginPath();ctx.arc(ax,ay,clamp(h*.012/d,.65,2.5),0,Math.PI*2);ctx.fill()
+  const count=settings.quality===0?82:settings.quality===1?148:205;
+  for(let n=0;n<count;n++){
+   const [x,y,z]=snowParticle(n,ticks);
+   const [ax,ay,d]=proj(x,y,z);
+   if(d<1.1||d>15||ax<0||ax>w||ay<0||ay>h)continue;
+   if(d>back&&Math.abs(ax-heroX)<.37*unitY&&ay>heroY-2*unitY&&ay<heroY)continue;
+   const near=d<4.5;
+   ctx.globalAlpha=.78*(1-d/16)*clamp((y-.1)*3,0,1)*clamp((5.7-y)*3,0,1);
+   const r=clamp(h*.013/d,.65,2.8);
+   ctx.beginPath();ctx.ellipse(ax,ay,r*(near?.71:1),r*(near?1.26:1),.3*cos(ticks*.92+n),0,Math.PI*2);ctx.fill()
   }
   ctx.restore()
  }
- if(inGrove()){
+ if(inGrove()&&!settings.motion){
   ctx.save();
   const fall=p.i===2,night=p.i===11;
   for(let i=0;i<66;i++){
    let t=ticks*(.54+.08*(i%7)),z=(i*7.31)%32-17+cos(t+i)*.68,x=4.95*sin(i*17.1)+.68*cos(t+i*3);
    let y=fall?5.8-(i*1.77+t)%5.7:1.1+.87*sin(t+i);
+   if(lastBreeze)[x,y,z]=driftParticle(x,y,z,ticks);
    let [a,b,d]=proj(x,y,z);
    if(d<1.8||d>14||a<0||a>w||b<0||b>h||Math.hypot(x-p.x,z-p.z)<1.1)continue;
    ctx.globalAlpha=(.56+.38*sin(i+t*3))*Math.min(1,(14-d)/3);
