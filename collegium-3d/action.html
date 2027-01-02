@@ -221,6 +221,11 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
 #keys #dodge[data-star="0"]{color:#aaf8ff}
 #ui.course #keys,#ui.course #bag{display:none}
 #ui.course #jump{bottom:65px}
+#ui.falcon #keys button:not(#hit),#ui.falcon :is(#cycle,#jump,#bag,#gust,#run){display:none}
+#ui.falcon #keys{grid-template-columns:1fr;bottom:calc(30px + var(--edgeB,0px))}
+#ui.falcon #keys #hit{min-width:130px;min-height:60px;border-radius:30px;font-size:16px}
+#ui.falcon #keys #hit.ready{color:#32230f;background:#ffd875;border-color:#fff4bc}
+#ui.bells #jump{display:none}
 </style>
 <canvas id="world" hidden></canvas><canvas id="scene"></canvas><canvas id="fx"></canvas>
 <div id="ui"><button id="top" aria-label="Таланти героя · P"><span id="stats"></span><meter aria-label="Здоров’я" id="health" max="100"></meter><meter aria-label="Сила" id="mana" max="100"></meter></button><button id="goal" aria-label="Журнал і карта · M"></button><button id="pause" aria-label="Пауза">Ⅱ</button><button id="bag">Речі · I</button><button id="out" hidden>Вийти · R</button><button id="cycle" hidden aria-label="Наступна ціль">↻ T</button><button id="gust" hidden>Вітер · V</button><button id="jump">Стрибок · C</button><button id="run">Біг</button><div id="pad"><div id="stick"></div></div><div hidden id="danger"></div><div id="keys"><button id="hit">Удар · J</button><button id="cast">Світи · K</button><button id="dodge">Ривок · L</button><button id="heal">Зілля · H</button><button id="guard">Захист · F</button><button id="face">Приціл · Q</button></div><button hidden id="use"></button><div id="msg"></div></div>
@@ -1349,7 +1354,7 @@ function route(){
   const urgent=targets().find(e=>e.breach&&e.wind>0);
   return [urgent||find()||watchGate,'Печатки '+training.seals+'/3 · Тіні '+targets().length]
  }
- if(training?.falcon)return [crates[0],plunge?'Удар згори':canDiveHigh()?'Бий згори':'Стрибни на ящику'];
+ if(training?.falcon)return [crates[0],plunge||training.finished?'Удар згори':falconReady()?'Бий зараз':airborne?'Чекай золота':'Стрибни на ящику'];
  if(training?.bells)return [training.bells[training.hits],'Пройди коло · '+training.hits+'/3'];
  if(training?.course)return [crates[Math.min(3,training.hits)],'Стрибни в коло · '+training.hits+'/4'];
  if(training?.windTrial)return [enemies[0],rangeCue(enemies[0])+' · '+training.hits+'/5'];
@@ -1873,7 +1878,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=154;
+const gameVersion=155;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2323,7 +2328,7 @@ function jumpCard(){
  modal('Стежка над двором','Лука розставив чотири ящики. Стрибай на них за порядком золотих кілець. У польоті маленьке коло показує місце приземлення. Коли в ньому з’являється бірюзова крапка, тримай той самий напрямок.<br><br>Без таймера. Падіння не скидає пройдені точки. Мета · чотири стрибки.'+(p.jumpBest?'<br>Рекорд · '+p.jumpBest:'<br>Перше проходження · 20 монет.'),[['Почати стрибки',startJumps],['До гри',resume]])
 }
 function falconCard(){
- modal('Сокіл над двором','Лука виставив два опудала на краю ударної хвилі. Стоячи на ящику, стрибни на місці. Бий у найвищій точці, коли обидва кільця стануть золотими. Потрібно зачепити обидві цілі одним ударом.<br><br>'+(p.falcon?'Нагороду вже отримано.':'Перший успіх · 25 монет.'),[['На поміст',beginFalcon],['До гри',resume]])
+ modal('Сокіл над двором','Лука виставив два опудала на краю ударної хвилі. Стоячи на ящику, стрибни на місці. На екрані торкнися «Стрибок», а потім тієї самої кнопки, коли обидва кільця стануть золотими. На клавіатурі натисни C, потім J. Потрібно зачепити обидві цілі одним ударом.<br><br>'+(p.falcon?'Нагороду вже отримано.':'Перший успіх · 25 монет.'),[['На поміст',beginFalcon],['До гри',resume]])
 }
 function beginFalcon(){
  if(training||memoryTrip||room||p.below||!p.lessons.includes(2))return;
@@ -4931,6 +4936,9 @@ function leap(){
 let plungePower=0;
 function diveBoost(){return clamp((altitude-1.8)/.94,0,1)}
 function plungeRadius(power=plungePower){return 2.65+.70*power}
+function falconReady(){
+ return training?.falcon&&canDiveHigh()&&targets().every(e=>dist(p,e)<=plungeRadius(diveBoost()))
+}
 function canDiveHigh(){return airborne&&!plunge&&!training?.bells&&!training?.course&&p.talk&&p.mp>=16&&cd<=0&&diveBoost()>.2}
 function gravity(dt){
  edgeGrace=Math.max(0,edgeGrace-dt);
@@ -6567,6 +6575,8 @@ function paint(){
  if(lock&&!lock.hidden)ring(lock,.69,heroCover(lock)?'#ffc076':'#98e6ff');if(inv>0)ring(p,.6,'#a9e8ff');
  if(warning>0){ctx.fillStyle='#ed392121';ctx.fillRect(0,0,w,h)}
  }
+ $("ui").classList.toggle("falcon",!!training?.falcon);
+ $("ui").classList.toggle("bells",!!training?.bells);
  $("ui").classList.toggle("course",!!(training?.course||training?.bells));$("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
  let [goal,pinned]=route();
  drawRadar(w,h,viewYaw,goal);
@@ -6595,13 +6605,17 @@ function paint(){
  if(near)$('use').textContent=(gamepad?'A · ':touchUI?'':'E · ')+(room==='stars'&&dials.includes(near)?'Повернути · '+near.name:lecterns.includes(near)?'Читати · '+near.name:traders.includes(near)?'Продати · '+near.goods.toLowerCase():(near===bench||near===shop?'Увійти · ':'')+near.name);
  for(let [id,t,d] of [['guard',guardCD,1.65],['cast',spell,.85],['dodge',dash,.65]])$(id).style.setProperty('--wait',clamp(t/d*100,0,100)+'%');
  $('jump').disabled=(airborne&&(edgeGrace<=0||plunge))||landing>.16||dash>.61||guard>.16||(swing>.14&&!wardJump()&&!(pulse&&!pulse.passed&&arrival(pulse)<=.52));
- const hit=$('hit'),caption=(canDiveHigh()?'Згори +':airborne?'Згори':echoCharge>0?'Луна':crossbowReady()?ironReady()?'Пробій':'Постріл':'Удар')+(gamepad?' · X':touchUI?'':' · J');
+ const hit=$('hit'),caption=training?.falcon?(
+  training.finished||plunge?'Удар згори':!airborne?('Стрибок'+(gamepad?' · A':touchUI?'':' · C')):
+  (falconReady()?'Бий зараз':'Удар')+(gamepad?' · X':touchUI?'':' · J')
+ ):(canDiveHigh()?'Згори +':airborne?'Згори':echoCharge>0?'Луна':crossbowReady()?ironReady()?'Пробій':'Постріл':'Удар')+(gamepad?' · X':touchUI?'':' · J');
  const healLabel=gamepad?'Зілля · Y':touchUI?'Зілля '+p.pots:'Зілля · H';
  if($('heal').textContent!==healLabel)$('heal').textContent=healLabel;
  hit.style.setProperty('--wait',clamp(cd/(crossbowReady()?.78:.36)*100,0,100)+'%');
  if(hit.textContent!==caption)hit.textContent=caption;
  combatMeters(hit,$('dodge'));
  hit.classList.toggle('plunge',airborne);
+ hit.classList.toggle('ready',!!falconReady());
  hit.classList.toggle('echoReady',echoCharge>0&&!airborne);
  if(echoCharge>0)hit.style.setProperty('--echo',(76*echoCharge/echoDuration)+'%');
  $('guard').disabled=airborne||guardCD>0||p.mp<12;
@@ -6898,7 +6912,11 @@ $('bag').onpointerup=e=>{
  }
 };
 $('bag').onlostpointercapture=$('bag').onpointercancel=()=>{bagDrag=null};
-$('bag').onclick=e=>{if(!e?.detail||performance.now()>=ignoreBagUntil)equipment()};$('out').onclick=leave;$('hit').onpointerdown=e=>{e.preventDefault();$('hit').setPointerCapture(e.pointerId);hitPointers.add(e.pointerId);pressHit=true;combat('hit')};
+$('bag').onclick=e=>{if(!e?.detail||performance.now()>=ignoreBagUntil)equipment()};$('out').onclick=leave;$('hit').onpointerdown=e=>{e.preventDefault();if(training?.falcon){
+ if(!training.finished&&!paused){if(airborne)combat('hit');else leap()}
+ return
+}
+$('hit').setPointerCapture(e.pointerId);hitPointers.add(e.pointerId);pressHit=true;combat('hit')};
 $('hit').onlostpointercapture=$('hit').onpointerup=$('hit').onpointercancel=e=>{hitPointers.delete(e.pointerId);pressHit=hitPointers.size>0};
 $('use').onclick=interact;$('pause').onclick=menu;
 applySettings();p={i:0,hp:100,mp:100,level:1,coins:10,pots:3,sy:0,done:[],dead:[]};enter();start();requestAnimationFrame(loop);
