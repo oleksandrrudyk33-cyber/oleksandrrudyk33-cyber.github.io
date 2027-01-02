@@ -40,6 +40,7 @@ class Board{
     this.goals=cfg.goals.map(g=>{const o={k:g.k,need:g.need||cnt[g.k]||0,have:0};if(g.k==='bag')this.bagsLeft=Math.max(0,o.need-bagsOn);return o;});
     this.boss=cfg.boss?Object.assign({},cfg.boss,{max:cfg.boss.hp,left:cfg.boss.every,ban:-1}):null;
     if(this.boss)this.goals.unshift({k:'boss',need:this.boss.hp,have:0});
+    this.puz=cfg.puz?1:0;if(this.puz){for(let i=0;i<n;i++)this.t[i]=cfg.puz[i]<0?null:{id:this.uid++,t:cfg.puz[i],sp:null};return;}   // задача: поле дане, нові фішки не падають
     this.fill();
     for(const sp of cfg.start||[])this.putSpecial(sp);
     this.aim();
@@ -206,7 +207,7 @@ class Board{
       const adj=new Map();
       for(const g of groups){
         let born=-1;
-        if(g.sp){const ok=g.cells.filter(i=>!this.chain[i]);born=pivots.find(x=>ok.includes(x));if(born===undefined)born=ok.length?ok[ok.length>>1]:-1;}
+        if(g.sp&&!this.puz){const ok=g.cells.filter(i=>!this.chain[i]);born=pivots.find(x=>ok.includes(x));if(born===undefined)born=ok.length?ok[ok.length>>1]:-1;}
         for(const i of g.cells){
           cellHit(i,0,'m');
           const r=i/W|0,c=i%W;for(const[y,x]of[[r-1,c],[r+1,c],[r,c-1],[r,c+1]])if(y>=0&&x>=0&&y<H&&x<W){const j=y*W+x;if(this.box[j]||this.debt[j]||this.cat[j]||this.cont[j]===g.t+1)adj.set(j,1);}
@@ -274,6 +275,7 @@ class Board{
       for(let r=H-1;r>=0;r--)for(let c=0;c<W;c++){
         const i=r*W+c;if(!this.plain(i)||this.t[i]||this.chain[i])continue;
         const up=i-W;
+        if(this.puz&&r===0)continue;
         if(r===0||this.hole[up]){
           if(r===0||this.topOpen(up)){
             const bag=this.bagsLeft>0&&r===0&&this.bagCount()<2&&this.rnd()<.25;if(bag)this.bagsLeft--;
@@ -299,7 +301,7 @@ class Board{
   bagCount(){let n=0;for(const x of this.t)if(x&&x.t===BAG)n++;return n;}
   /* ---- кінець ходу ---- */
   calm(ev){
-    if(this.done())return;
+    if(this.puz||this.done())return;
     for(let k=0;k<12&&!this.findMoves(1).length;k++){
       this.doShuffle(ev);if(this.findMoves(1).length)return;
       /* поле зовсім заблоковане: знімаємо кілька перешкод, щоб хід завжди був */
