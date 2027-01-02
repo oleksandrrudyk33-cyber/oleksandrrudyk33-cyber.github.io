@@ -258,20 +258,30 @@ function enemyMotion(e){
  const k=e.boss?1.55:1;
  return {c:cos(angle),s:sin(angle),y:(.43*cock+.17*drive)*k,z:(.16*cock-.28*drive)*k,k,lean:.19*drive-.086*cock}
 }
-function limbPose(sway,step,dip,inspect,weapon,body,rotation){
- const bones=[];
- function joint(a,b,l,pole){
+ function solveJoint(a,b,l,pole){
   const delta=b.map((v,i)=>v-a[i]),len=Math.hypot(...delta)||.001;
   const axis=delta.map(v=>v/len),dot=axis.reduce((r,v,i)=>r+v*pole[i],0);
   const perp=pole.map((v,i)=>v-dot*axis[i]);
   const reach=Math.sqrt(Math.max(.00005,l*l-len*len*.25))/(Math.hypot(...perp)||1);
   return a.map((v,i)=>v+delta[i]*.5+reach*perp[i])
  }
- function link(a,b){
+ function linkBone(bones,a,b){
   const [x,y,z]=b.map((v,i)=>v-a[i]),l=Math.hypot(x,y,z)||1;
   const t=Math.hypot(y,z)||1;
   bones.push([a[0],a[1],a[2],x,y,z,-t/l,x*y/(l*t),x*z/(l*t),0,-z/t,y/t])
  }
+function guardArm(e,attack){
+ const k=e.boss?1.55:1;
+ const shoulder=[.37*k,1.415*k,0];
+ const grip=[(e.ranged?.49:.41)*k,.85*k+(attack?.y||0),-(e.ranged?.32:.46)*k+(attack?.z||0)];
+ const elbow=solveJoint(shoulder,grip,.412*k,[.72,-.72,.82]);
+ const arm=[];
+ linkBone(arm,shoulder,elbow);linkBone(arm,elbow,grip);
+ return arm
+}
+function limbPose(sway,step,dip,inspect,weapon,body,rotation){
+ const bones=[];
+ const link=(a,b)=>linkBone(bones,a,b);
  const height=inspect?0:body.y-altitude;
  const rx=weapon.x-(inspect?0:body.x),rz=weapon.z-(inspect?0:body.z);
  const hand=[rx*cos(rotation)-rz*sin(rotation),weapon.y-(inspect?0:body.y),rx*sin(rotation)+rz*cos(rotation)];
@@ -284,12 +294,12 @@ function limbPose(sway,step,dip,inspect,weapon,body,rotation){
  for(const s of [-1,1]){
   const shoulder=[s*.24,1.394,0];
   const wrist=s>0?hand:block?[-.13,1.245,-.46]:flight?[-.51-.14*reach,brace?.95:1.16+.16*reach,.108-.19*reach]:[-.296,.91+.066*Math.abs(step),-.059+step*.48];
-  const elbow=joint(shoulder,wrist,.304,[s*.46,-.46,1]);
+  const elbow=solveJoint(shoulder,wrist,.304,[s*.46,-.46,1]);
   link(shoulder,elbow);link(elbow,wrist);
   const hip=[.111*s,.84,0],stride=s*step;
   const lift=flight?(brace?(s===1?.17:.075):s===1?.31*tuck+.044*(1-tuck):.14*tuck+.09*(1-tuck)):.135*Math.max(0,-s*sway);
   const ankle=[s*(block?.184:.121+.048*reach),.124-height+lift,flight?(s===1?-.245:.242)*(.44+.56*tuck):stride*.62+(block?s*.14:0)];
-  const knee=joint(hip,ankle,.394,[s*.14,0,-1]);
+  const knee=solveJoint(hip,ankle,.394,[s*.14,0,-1]);
   link(hip,knee);link(knee,ankle);
   link(ankle,[ankle[0],ankle[1]+1,ankle[2]])
  }
@@ -455,7 +465,7 @@ for(let index=inspect?1:0;index<objects.length;index++){
   bounds={low:low-pad,high:high+pad,radius:Math.sqrt(r2)+pad}
  }
  const axisAligned=bounds&&A[0]>0&&B[1]>0&&C[2]>0&&!A[1]&&!A[2]&&!B[0]&&!B[2]&&!C[0]&&!C[1];
- parts.push({axisBox:axisAligned&&kind==='BoxMesh',closedBall:axisAligned&&(kind==='SphereMesh'||kind==='Crown'),bounds,smooth,stitch,crest,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,fruit:objects[index][16],leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='bark'?8:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({axisBox:axisAligned&&kind==='BoxMesh',closedBall:axisAligned&&(kind==='SphereMesh'||kind==='Crown'),bounds,smooth,stitch,crest,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,guardBone:objects[index][17],fruit:objects[index][16],leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='bark'?8:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky,shade;
 function softwareSky(slot,yaw){
@@ -549,6 +559,7 @@ return function draw(state,width,height){
  if(sunlight){
   if(shade?.length!==W*H)shade=new Uint8Array(W*H);else shade.fill(0)
  }
+ let guardOwner=null,armRig=null;
  for(const part of parts){
   if(part.ground&&software)continue;
   let {id,V,Q,T,colors,P,r,rgb}=part;
@@ -597,7 +608,10 @@ return function draw(state,width,height){
   if(part.foliage==='grass'&&d>(settings.quality===0?8:16))continue;
   let breeze=part.foliage&&!settings.motion?sin(1.9*ticks+P[2]*.84+P[0]*.6)+.34*sin(3.4*ticks+P[0]):0;
   if(id>=0&&id<10)continue;
-  const bone=part.bone!=null?rig[part.bone]:null;
+  if(part.guardBone!=null&&guardOwner!==entity){
+   guardOwner=entity;armRig=guardArm(entity,entity.wind>0||entity.follow>0?enemyMotion(entity):null)
+  }
+  const bone=part.guardBone!=null?armRig[part.guardBone]:part.bone!=null?rig[part.bone]:null;
   const pose=inspect?(entity===pBlade?poseWeapon:poseHero):entity;
   const ca=cos(pose?.dir||0),sa=sin(pose?.dir||0),lift=entity?.max?.042*sin(ticks*3+entity.n):0;
   const gait=entity?.gait||0,phase=entity?.phase||0;
@@ -660,7 +674,7 @@ return function draw(state,width,height){
        const a=y-.85*k,b=z+pivot;
        y=.85*k+a*attack.c+b*attack.s+attack.y;
        z=-pivot+b*attack.c-a*attack.s+attack.z
-      }else if(!limb&&x>.31*k&&y<1.51*k&&y>.61*k&&z<.1*k){
+      }else if(!bone&&!limb&&x>.31*k&&y<1.51*k&&y>.61*k&&z<.1*k){
        const armWeight=clamp((1.47*k-y)/(.63*k),0,1);
        z+=attack.z*armWeight;y+=attack.y*armWeight
       }
@@ -2133,7 +2147,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=170;
+const gameVersion=171;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -4587,10 +4601,10 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  box('ce9951',0,1.045*k,-.327*k,[.17*k,.131*k,.052*k],e);
  box('4b3435',0,1.045*k,-.355*k,[.095*k,.065*k,.034*k],e);
  cyl('191622',0,1.69*k,0,[.31*k,.15*k,.52*k],e);
- for(let s of [-1,1]){box('ff6847',s*.116*k,1.72*k,-.279*k,[.108*k,.04*k,.04*k],e);cyl('817065',s*.28*k,1.93*k,0,[.11*k,.01,k*(boss?.91:.48)],e);cyl('463243',s*.37*k,1.13*k,0,[.1,.14,.79*k],e)}
+ for(let s of [-1,1]){box('ff6847',s*.116*k,1.72*k,-.279*k,[.108*k,.04*k,.04*k],e);cyl('817065',s*.28*k,1.93*k,0,[.11*k,.01,k*(boss?.91:.48)],e);if(s<0)cyl('463243',s*.37*k,1.13*k,0,[.1,.14,.79*k],e)}
  for(let side of [-1,1]){
   oval(e.boss?'ac7241':'525267',side*.34*k,1.43*k,0,.36*k,.31*k,.51*k,e);
-  cyl('1c1c2d',side*.37*k,.89*k,-.14*k,[.115*k,.105*k,.38*k],e)
+  if(side<0)cyl('1c1c2d',side*.37*k,.89*k,-.14*k,[.115*k,.105*k,.38*k],e)
  }
  cyl('613929',0,1.04*k,0,[.325*k,.329*k,.095*k],e);
  if(n===0&&!p.below&&(training?.siege||!training&&(p.plus||i>=4))){
@@ -4605,6 +4619,13 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   box('c08e45',-.26,1.03,-.644,[.047,.94,.026],e);
   box('c08e45',-.26,1.03,-.644,[.79,.046,.026],e)
  }
+ const sleeve=(bone,color,mid,r,h)=>{
+  cyl(color,0,mid,0,[r*k,r*.94*k,h],e);list[list.length-1][17]=bone
+ };
+ sleeve(0,'463243',.51,.121,1.06);
+ sleeve(1,'1c1c2d',.5,.117,.99);
+ sleeve(1,metal,.23,.133,.14);
+ sleeve(1,metal,.81,.121,.11);
  const weaponStart=list.length;
  if(e.ranged){cyl('694126',.49,.98,-.32,[.05,.035,1.91],e);oval('ffc475',.49,2,-.32,.22,.34,.22,e)}
  else{box('abb6ca',.41*k,1.2*k,-.46*k,[.105*k,1.09*k,.08*k],e);box('b18044',.41*k,.85*k,-.46*k,[.4*k,.09*k,.12*k],e)}
@@ -4612,7 +4633,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   box('d0bd83',.41*k,1.22*k,-.498*k,[.023*k,.93*k,.014*k],e);
   oval('d7a962',.41*k,.635*k,-.46*k,.142*k,.136*k,.143*k,e)
  }
- oval('392737',.42*k,.84*k,-.42*k,.178*k,.178*k,.19*k,e);
+ oval('392737',(e.ranged?.49:.41)*k,.85*k,-(e.ranged?.32:.46)*k,.205*k,.207*k,.218*k,e);
  for(let j=weaponStart;j<list.length;j++)list[j][12]=true;
  return e});
  let sword={x:0,z:0};pBlade=sword;
