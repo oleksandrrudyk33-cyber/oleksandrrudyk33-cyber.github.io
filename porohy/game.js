@@ -90,9 +90,28 @@ function palAt(s) {
   if (s > END - 60) { a = 8; b = 9; k = sst(END - 60, END + 30, s); }
   else for (let i = 1; i < 9; i++) if (s >= STAGES[i].s0 - 30) { a = i - 1; b = i; k = sst(STAGES[i].s0 - 30, STAGES[i].s0 + 60, s); }
   for (const key in pal) for (let i = 0; i < pal[key].length; i++) pal[key][i] = lerp(PAL[a][key][i], PAL[b][key][i], k);
+  if (twist === 1) { const k = .9 - sst(END - 60, END + 30, s) * .5; for (const key in pal) for (let i = 0; i < pal[key].length; i++) pal[key][i] = lerp(pal[key][i], NPAL[0][key][i], k); } if (twist === 3) { pal.fog[0] = Math.max(pal.fog[0] * 2, .017); pal.cloud[0] = Math.max(pal.cloud[0], .7); }
   const to = (key, c, k) => { for (let i = 0; i < 3; i++) pal[key][i] = lerp(pal[key][i], c[i], k); };
   if (season === 1) { to('hor', [1, .8, .52], .22); to('light', [1, .8, .5], .3); to('shal', [.42, .5, .36], .25); pal.fog[0] *= 1.12; }
   if (season === 2) { const nt = 1 - pal.star[0] * .7, l = .35 + .5 * nt; to('hor', [l * .92, l, l * 1.1], .5); to('top', [l * .62, l * .74, l * .95], .45); to('deep', [.07, .17, .25], .5); to('shal', [.38, .55, .63], .45); to('sky', [.8, .88, 1], .4); to('ground', [.72, .78, .88], .6); pal.fog[0] = Math.max(pal.fog[0], .0078); pal.cloud[0] = Math.max(pal.cloud[0], .62); pal.rain[0] *= .0; }
+}
+
+/* ---------- похід дня: щодня інша умова ---------- */
+const TWIST = [
+  ['Повінь', 'Вода несе швидше, зате кожен дукат іде за два.', 1],
+  ['Місячна ніч', 'Каміння темне, дивіться на піну. Очки ×1,25.', 1.25],
+  ['Кобзарський день', 'Кобза грає весь похід: дукати самі пливуть до вас.', 1],
+  ['Густий туман', 'Каміння видно в останню мить. Очки ×1,25.', 1.25],
+  ['Дужі руки', 'Гребці майже не втомлюються. Веслуйте щосили!', 1],
+  ['Стрільці на березі', 'Стріли летять на кожному порозі. Очки ×1,25.', 1.25],
+  ['Щедрі бочки', 'Бочок смоли вдвічі більше.', 1]
+], dayNum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), twistOf = (n = dayNum()) => n * 3 % 7;
+let twist = -1;
+function twistEnts(seed) { // домальовує умову дня в уже готовий маршрут
+  const R = rng(seed + 31), add = (k, s, o, r, x) => ents.push(Object.assign({ k, s, o, r, v: ents.length, a: R() * TAU, h: 1, dead: 0 }, x));
+  if (twist === 5) for (const [i, g] of STAGES.entries()) for (let j = 0, n = i < 2 ? 1 : 2; j < n; j++) { const q = g.s1 + 20 + (g.L - 40) * (j + R()) / n, o = pathAt(q); if (ledges.some(l => Math.abs(l.s - q) < 6.5) || ents.some(e => (e.k === 'whirl' || e.k === 'strike') && Math.abs(e.s - q) < 13)) continue; ents = ents.filter(e => !((e.k === 'rock' || e.k === 'log') && Math.abs(e.s - q) < 5 + e.r && Math.abs(e.o - o) < 6.2 + e.r)); add('strike', q, o, 2.5, { sub: 'arrow' }); }
+  if (twist === 6) for (const g of STAGES) { const q = g.s1 + g.L * (.35 + R() * .4), o = pathAt(q); ents = ents.filter(e => !((e.k === 'rock' || e.k === 'log') && Math.abs(e.s - q) < 2 + e.r && Math.abs(e.o - o) < 1.5 + e.r)); add('keg', q, o, 1); }
+  ents.sort((a, b) => a.s - b.s);
 }
 
 /* ---------- генерація маршруту ---------- */
@@ -846,7 +865,7 @@ function hud() {
   once('al', sea === 2 ? Math.round(G.al * 20) : -1, v => { $('alarm').hidden = v < 0; $('alarm').lastChild.style.transform = `scaleX(${Math.max(v, 0) / 20})`; $('alarm').className = v > 11 ? 'hot' : ''; });
   once('free', sea && sea !== 2 ? G.men : -1, v => { $('free').textContent = v >= 0 ? 'Бранців визволено: ' + v : ''; });
   once('pw', Math.round(G.pw * 50), v => ui.pw.style.transform = `scaleX(${v / 50})`);
-  once('buff', G.ch > 0 ? 'c' + Math.ceil(G.ch * 8) : G.kb > 0 ? 'k' + Math.ceil(G.kb * 8) : '', v => { const b = $('buff'); b.className = v ? 'on ' + v[0] : ''; if (v) { b.firstChild.textContent = v[0] === 'c' ? 'Оберіг' : 'Кобза'; b.lastChild.style.transform = `scaleX(${v[0] === 'c' ? G.ch / G.chM : G.kb / G.kbM})`; } });
+  once('buff', G.ch > 0 ? 'c' + Math.ceil(G.ch * 8) : G.kb > 0 ? 'k' + (twist === 2 ? '' : Math.ceil(G.kb * 8)) : '', v => { const b = $('buff'); b.className = v ? 'on ' + v[0] : ''; if (v) { b.firstChild.textContent = v[0] === 'c' ? 'Оберіг' : 'Кобза'; b.lastChild.style.transform = `scaleX(${v[0] === 'c' ? G.ch / G.chM : G.kb / G.kbM})`; } });
   once('boss', B && !B.dead ? B.hp + ':' + B.max : '', v => { $('boss').className = v ? 'on' : ''; ui.beads.style.visibility = v ? 'hidden' : ''; if (v) $('boss').lastChild.style.setProperty('--k', Math.max(0, B.hp / B.max)); });
   const i = clamp(G.stage, 0, 8), g = STAGES[i], k = clamp((G.s - g.s0) / (g.s2 - g.s0)); once('bead', i + ':' + Math.round(k * 30), () => [...ui.beads.children].forEach((e, j) => { e.style.setProperty('--k', j < i ? 1 : j > i ? 0 : k); e.className = j === i ? 'now' : ''; }));
 }
@@ -862,20 +881,22 @@ function passStage(i) { // зірки: пройдено, без ударів, 70
   if (n > save.stars[i]) { save.stars[i] = n; track('stars', 0); track('sich', 0); } save.max = Math.max(save.max, Math.min(i + 1, 8)); persist(); pop('★'.repeat(n) + '☆'.repeat(3 - n) + ' ' + STAGES[i].n, 1);
   if (has(1) && i % 3 === 2 && G.hull < G.max) { G.hull++; setTimeout(() => G.mode === 'play' && pop('Каша додала сили: +1 до міцності', 1), 600); }
 }
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, dayName = () => new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+const today = (d = new Date()) => { return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, dayName = () => new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
 function seaMode() { U.uWide.value = sea ? 1 : 0; castle.visible = false; guardGlow.length = 0; if (!sea) { swell = 0; fleet.length = 0; } for (const m of hills) m.visible = !sea; for (const l of landGeo) l.m.visible = !sea; document.body.classList.toggle('sea', !!sea); }
 function start(stage = 0, keep = false, day = false) {
-  sheet(null); if (!keep) G.day = day;
+  sheet(null); if (!keep) G.day = day; twist = G.day ? twistOf() : -1;
   if (!keep) lap = day ? [...today()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 3 & 1 : Math.min(save.seas, 2); sea = stage > 9 ? stage - 9 : 0; hb = 0; seaMode(); setSeason(sea ? 0 : lap); [build, buildSea, buildNight, buildKafa][sea](20 + lap * 7 + (keep ? 0 : day ? 9000 + ([...today()].reduce((a, c) => a * 33 + c.charCodeAt(0) | 0, 5) >>> 1) % 90000 : Math.floor(Math.random() * 5000)));
+  if (twist >= 0 && !sea) { twistEnts(dayNum()); setTimeout(() => G.mode === 'play' && G.day && G.s < 60 && card(TWIST[twist][0], TWIST[twist][1], 3200), 350); }
   const gs = stage === 9; if (gs) stage = 8; B = null; gal.visible = false; shots.length = 0; G.ks = gs; const s = sea ? 8 : gs ? END - 12 : stage ? STAGES[stage].s0 - 6 : 8;
   if (!keep) run = {}; save.runs++; stageCoins = STAGES.map(g => ents.filter(e => e.k === 'coin' && !e.f && e.s >= g.s0 && e.s < g.s2).length); G.max = 4 + save.up.hull;
-  som = null; gshots.length = 0; Object.assign(G, { wt: 0, al: 0, sp: 0, bs: 0, sg: 1, ts: -1, hw: 0, hh: 0, saved: 0, gt: 2, ch: 0, kb: has(6) ? 10 : 0, kbM: 10, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
+  som = null; gshots.length = 0; Object.assign(G, { wt: 0, al: 0, sp: 0, bs: 0, sg: 1, ts: -1, hw: 0, hh: 0, saved: 0, gt: 2, ch: 0, kb: twist === 2 ? 1e4 : has(6) ? 10 : 0, kbM: twist === 2 ? 1e4 : 10, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
   if (!keep) Object.assign(G, { score: 0, coins: 0, near: 0, hits: 0 });
   inp.ax = 0; inp.pid = null; trail.length = 0; camI = 0; for (const l of landGeo) l.c = null; warm = true; updLand(s); warm = false; fortC = null; for (const p of parts) p.l = 0; show('play'); { const k = sea ? 19 + sea : gs ? 9 : stage, n = !keep && !day && save.fail[0] === k ? Math.min(save.fail[1] - 1, 3) : 0; if (n > 0 && (k || save.fail[1] > 2)) { G.hull = Math.min(8, G.hull + n); setTimeout(() => G.mode === 'play' && pop(`Кошовий прислав теслярів: +${n} до міцності`, 1), 1500); } } if (sea) { card(VOY[sea - 1].n, VOY[sea - 1].c, 4600); snd.card(); }
 }
 function finish(win) {
+  if (twist >= 0) G.score = Math.round(G.score * TWIST[twist][2]);
   const rec = sea ? G.score > save.vb[sea - 1] : G.score > G.best; if (rec && !sea) { G.best = Math.round(G.score); try { localStorage.setItem('porohy-best', G.best); } catch (e) { } }
-  let dayT = ''; if (G.day) { const t = today(), first = save.day !== t; if (first) { save.day = t; save.dayBest = 0; save.bank += 75; } const r = G.score > save.dayBest; if (r) save.dayBest = Math.round(G.score); dayT = `Похід дня, ${dayName()}. ` + (first ? 'Винагорода 75 дукатів. ' : '') + (r ? 'Найкращий результат за сьогодні' : 'Найкращий за сьогодні ' + fmt(save.dayBest)); }
+  let dayT = ''; if (G.day) { const t = today(), first = save.day !== t; let pay = 0; if (first) { const y = new Date(); y.setDate(y.getDate() - 1); save.dayRow = save.day === today(y) ? (save.dayRow || 1) + 1 : 1; pay = 75 + 25 * Math.min(save.dayRow - 1, 5); save.day = t; save.dayBest = 0; save.bank += pay; } const r = G.score > save.dayBest; if (r) save.dayBest = Math.round(G.score); dayT = `Похід дня: ${TWIST[twist][0]}. ` + (first ? `Винагорода ${pay} дукатів` + (save.dayRow > 1 ? `, ${save.dayRow}-й день поспіль. ` : '. ') : '') + (r ? 'Найкращий результат за сьогодні' : 'Найкращий за сьогодні ' + fmt(save.dayBest)); }
   if (!win && !G.day) { const k = sea ? 19 + sea : B ? 9 : G.stage; save.fail = save.fail[0] === k ? [k, save.fail[1] + 1] : [k, 1]; } else if (win) save.fail = [0, 0];
   const g = STAGES[clamp(G.stage, 0, 8)]; persist(); $('overTasks').innerHTML = questHtml(); nextQuests(); bankUi();
   let vt = ''; if (sea) { const v = sea - 1; save.vb[v] = Math.max(save.vb[v], Math.round(G.score)); save.seaB = save.vb[0]; if (win) { const sp = [G.men >= 30, !G.sp, G.bs >= 4][v], n = 1 + (G.hits <= 2 ? 1 : 0) + (sp ? 1 : 0), first = !save.vs[v], pay = first ? [0, 250, 500][v] : [0, 60, 120][v]; save.vs[v] = Math.max(save.vs[v], n); save.bank += pay; track('voy' + sea); vt = '★'.repeat(n) + '☆'.repeat(3 - n) + (pay ? `, +${pay} дукатів` : '') + '. '; bankUi(); } persist(); }
@@ -971,10 +992,10 @@ function step(dt) {
   let want = auto ? botSteer() : clamp(inp.r - inp.l + inp.ax + inp.gx, -1, 1); if (G.mode === 'sink' || G.mode === 'over') want = 0;
   G.st = damp(G.st, want, 9, dt);
   const i = sea ? -1 : STAGES.findIndex(g => G.s < g.s2), stg = sea ? 3 : i < 0 ? 8 : i, tb = turb(G.s), dashK = play && (inp.dash || inp.bdash || inp.gd || (window.__bot && window.__botDash)) && G.pw > .02;
-  G.dash = dashK; G.pw = clamp(G.pw + (dashK ? -dt * .42 * (1 - .13 * save.up.oar) : dt * .13 * (1 + .15 * save.up.oar + (has(0) ? .15 : 0))));
+  G.dash = dashK; G.pw = clamp(G.pw + (dashK ? -dt * (twist === 4 ? .14 : .42) * (1 - .13 * save.up.oar) : dt * .13 * (1 + .15 * save.up.oar + (has(0) ? .15 : 0))));
   G.slow = Math.max(0, G.slow - dt * .9);
   const isl = isles.find(q => Math.abs(G.s - q.s) < 46), fast = isl && Math.abs(G.s - isl.s) < IL + 3 && G.o * isl.f > 0;
-  let tv = (14.4 + (fast ? 4.5 : 0) + stg * .95 + lap * 3 + tb * 2.4) * (dashK ? 1.42 : 1) * (1 - G.slow * .55); if (B) tv = (15 + lap * 1.5) * (dashK ? 1.3 : 1) * (1 - G.slow * .4); if (G.mode === 'title') tv = 10; if (G.mode === 'win') tv = 7; if (G.mode === 'sink' || G.mode === 'over') tv = 1.6;
+  let tv = (14.4 + (twist ? 0 : 2.4) + (fast ? 4.5 : 0) + stg * .95 + lap * 3 + tb * 2.4) * (dashK ? 1.42 : 1) * (1 - G.slow * .55); if (B) tv = (15 + lap * 1.5) * (dashK ? 1.3 : 1) * (1 - G.slow * .4); if (G.mode === 'title') tv = 10; if (G.mode === 'win') tv = 7; if (G.mode === 'sink' || G.mode === 'over') tv = 1.6;
   G.v = damp(G.v, tv, dashK ? 3.2 : 2, dt);
   const kl = 1 + .08 * save.up.keel; G.yaw = damp(G.yaw, G.st * .6 * (1 + .05 * save.up.keel), 6.5 * kl, dt); let vo = Math.sin(G.yaw) * G.v * .92 + G.st * 2.6 * kl;
   // вири тягнуть до себе
@@ -996,7 +1017,7 @@ function step(dt) {
   for (const e of ents) {
     if (e.s > G.s + 46) break; if (e.s < G.s - 9 || (e.s > G.s + 9 && e.k !== 'strike')) continue; if (e.k === 'log' && play) e.o = clamp(e.o + e.dr * dt, -hw(e.s) + 3, hw(e.s) - 3); if (e.dead || !play) continue;
     if (e.k === 'powder') { if (B && !B.dead && Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o) < 2) { e.dead = 1; fire(1); splash(cx(e.s) + e.o, G.y, -e.s, 10, 4); } continue; }
-    if (e.k === 'coin' || e.k === 'keg') { if (Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 1.75 * (1 + .2 * save.up.luck + (save.hel === 1 ? .35 : 0))) { e.dead = 1; const X = cx(e.s) + e.o; if (e.k === 'coin') { G.coins++; G.sc++; save.bank += lap ? (lap > 1 ? 2 : 1 + G.coins % 2) : 1; track('coin'); G.score += 10 * G.combo; snd.coin(G.coins); G.comboT = Math.max(G.comboT, 3); if (G.coins % 6 === 0) addCombo(); for (let q = 0; q < 7; q++) spark(X, G.y + 1.1, -e.s, rnd(3), rnd(1, 5), rnd(3) - G.v * .6, .45, .1, [1, .82, .35], 1, 6); } else { G.hull = Math.min(G.max + 1, G.hull + 1); G.pw = 1; snd.keg(); track('keg'); pop('Просмолено: +1 до міцності', 1); splash(X, G.y, -e.s, 12, 5); } } continue; }
+    if (e.k === 'coin' || e.k === 'keg') { if (Math.abs(e.s - G.s) < 3.2 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 1.75 * (1 + .2 * save.up.luck + (save.hel === 1 ? .35 : 0))) { e.dead = 1; const X = cx(e.s) + e.o; if (e.k === 'coin') { G.coins++; G.sc++; if (!twist) { save.bank++; G.score += 10 * G.combo; } save.bank += lap ? (lap > 1 ? 2 : 1 + G.coins % 2) : 1; track('coin'); G.score += 10 * G.combo; snd.coin(G.coins); G.comboT = Math.max(G.comboT, 3); if (G.coins % 6 === 0) addCombo(); for (let q = 0; q < 7; q++) spark(X, G.y + 1.1, -e.s, rnd(3), rnd(1, 5), rnd(3) - G.v * .6, .45, .1, [1, .82, .35], 1, 6); } else { G.hull = Math.min(G.max + 1, G.hull + 1); G.pw = 1; snd.keg(); track('keg'); pop('Просмолено: +1 до міцності', 1); splash(X, G.y, -e.s, 12, 5); } } continue; }
     if (e.k === 'find') { if (Math.abs(e.s - G.s) < 3.4 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 2.1) { e.dead = 1; const X = cx(e.s) + e.o, nw = !save.finds.includes(e.i), all = nw && save.finds.length === 8; for (let q = 0; q < 34; q++) spark(X, G.y + 1, -e.s, rnd(5), rnd(3, 9), rnd(5) - G.v * .6, rnd(.5, 1), .14, [1, .84, .38], 1, 8); if (nw) save.finds.push(e.i); save.bank += all ? 660 : nw ? 60 : 25; track('find'); addCombo(); persist(); snd.charm(); if (nw) { card(FINDS[e.i][0], FINDS[e.i][1], 5200); pop(all ? 'Усі скарби зібрано: +660' : 'Скарб порога: +60', 1); } else pop(FINDS[e.i][0] + ': +25', 1); } continue; }
     if (e.k === 'whirl') continue;
     if (e.k === 'strike') {
@@ -1006,7 +1027,7 @@ function step(dt) {
     if (e.k === 'man' || e.k === 'charm' || e.k === 'kobza') {
       if (Math.abs(e.s - G.s) < 3.4 && Math.abs(e.o - G.o - (e.s - G.s) * sy) < 2.1) { e.dead = 1; const X = cx(e.s) + e.o, c = e.k === 'man' ? foamC : e.k === 'charm' ? [.6, 1, .85] : [1, .8, .4]; for (let q = 0; q < 26; q++) spark(X, G.y + 1, -e.s, rnd(5), rnd(2, 8), rnd(5) - G.v * .6, rnd(.5, .9), .13, c, 1, 8);
         if (e.k === 'man') { G.men++; save.bank += 10; const p = 60 * G.combo; G.score += p; pop('Козака врятовано +' + p); snd.keg(); track('man'); addCombo(); }
-        else if (e.k === 'charm') { G.ch = G.chM = (save.hel === 3 ? 11 : 7) + (has(3) ? 3 : 0); G.inv = 0; snd.charm(); pop('Оберіг: трощіть каміння!', 1); } else { G.kb = G.kbM = save.hel === 1 ? 18 : 9; snd.kobza(); pop('Кобза кличе дукати', 1); } }
+        else if (e.k === 'charm') { G.ch = G.chM = (save.hel === 3 ? 11 : 7) + (has(3) ? 3 : 0); G.inv = 0; snd.charm(); pop('Оберіг: трощіть каміння!', 1); } else { if (twist !== 2) G.kb = G.kbM = save.hel === 1 ? 18 : 9; snd.kobza(); pop('Кобза кличе дукати', 1); } }
       continue;
     }
     if (e.k === 'raft') e.o = raftO(e);
@@ -1218,7 +1239,7 @@ $('share').onclick = async () => {
   const text = `${G.day ? `Похід дня, ${dayName()}` : sea ? 'Похід у Чорне море' : '«Дев’ять порогів»'}: ${fmt(G.score)} очок${sea && G.men ? `, визволено бранців: ${G.men}` : G.won ? ', галеру потоплено' : ''}. Спробуйте побити!`, url = 'https://oleksandrrudyk33-cyber.github.io/porohy/';
   try { if (navigator.share) { const d = { title: 'Дев’ять порогів', text, url }; let f = null; try { f = await snapshot(); } catch (e) { } if (f && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: d.title, text: text + ' ' + url }); else await navigator.share(d); } else { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'Скопійовано'; setTimeout(() => $('share').textContent = 'Похвалитися', 1800); } } catch (e) { }
 }; $('home').onclick = () => { snd.sleep(0); persist(); nextQuests(); toTitle(); }; $('overHome').onclick = () => toTitle();
-function toTitle() { sea = 0; seaMode(); B = null; gal.visible = false; sheet(null); lap = 0; setSeason(save.seas); build(20); Object.assign(G, { s: 8, o: pathAt(8), y: riverH(0, 8), v: 10, yaw: 0, st: 0, sink: 0, inv: 0, stage: -1, slow: 0, air: 0, vy: 0 }); camI = 0; trail.length = 0; for (const l of landGeo) l.c = null; warm = true; updLand(8); warm = false; from = 0; bankUi(); show('title'); }
+function toTitle() { twist = -1; sea = 0; seaMode(); B = null; gal.visible = false; sheet(null); lap = 0; setSeason(save.seas); build(20); Object.assign(G, { s: 8, o: pathAt(8), y: riverH(0, 8), v: 10, yaw: 0, st: 0, sink: 0, inv: 0, stage: -1, slow: 0, air: 0, vy: 0 }); camI = 0; trail.length = 0; for (const l of landGeo) l.c = null; warm = true; updLand(8); warm = false; from = 0; bankUi(); show('title'); }
 $('cont').onclick = () => { snd.init(); start(sea ? 0 : G.won ? 0 : G.atB ? 9 : clamp(G.stage, 0, 8)); };
 $('pauseBtn').onclick = () => G.mode === 'pause' ? resume() : pause();
 const muteUi = () => { $('mute').setAttribute('aria-pressed', snd.muted); $('mute').setAttribute('aria-label', snd.muted ? 'Увімкнути звук' : 'Вимкнути звук'); $('mute').classList.toggle('off', snd.muted); }; $('mute').onclick = () => { snd.mute(!snd.muted); muteUi(); }; muteUi();
@@ -1260,6 +1281,6 @@ function tune(raw) { // підлаштування якості під прис�
 }
 let last = 0;
 function loop(now) { requestAnimationFrame(loop); pad(); const raw = (now - last) / 1000; last = now; if (G.mode === 'pause' || document.hidden) return; frame(clamp(raw, .001, .05)); tune(raw); }
-if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish, hurt, FINDS, HELS, get som() { return som; }, gshots, fleet, get sea() { return sea; }, get swell() { return swell; }, SEA_L, VL, has, SICH, get si() { return si; }, say, talk, SAY, get isles() { return isles; }, get path() { return path; }, get hb() { return hb; }, lightAt, castle, alarm, shipHit, get hell() { return hell; }, wave, tune, smooth, Q, get landC() { return landGeo.map(l => l.c); }, get gen() { return gen; } });
+if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish, hurt, FINDS, HELS, get som() { return som; }, gshots, fleet, get sea() { return sea; }, get swell() { return swell; }, SEA_L, VL, TWIST, twistOf, get twist() { return twist; }, has, SICH, get si() { return si; }, say, talk, SAY, get isles() { return isles; }, get path() { return path; }, get hb() { return hb; }, lightAt, castle, alarm, shipHit, get hell() { return hell; }, wave, tune, smooth, Q, get landC() { return landGeo.map(l => l.c); }, get gen() { return gen; } });
 else { wakeOk = true; requestAnimationFrame(n => { last = n; loop(n); }); }
 })();
