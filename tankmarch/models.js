@@ -95,7 +95,10 @@ function hullEng(col) { // трал, стріла, ящики
 function hullRem() {
   const p = [[Box(4.6, .7, .22, .6), 0x5a6f84, TR(0, .7, -3.95, .15)], [Box(2.1, 1.05, 2.3, .5), VCOL.rem, TR(-.35, 2.05, -.5)], [Box(1.6, .32, .06), 0x8fb6c9, TR(-.35, 2.3, -1.68)], [Cyl(.34, .4, .7, 8), 0xc9b24a, TR(1.15, 1.9, 1)], [Box(.34, .42, 4.2, .5), 0xc9b24a, TR(1.15, 2.75, -.6, .12)], [Cyl(.03, .03, 1.1, 4), DARK, TR(1.15, 2.3, -2.6)], [Box(.24, .3, .16), 0xc9b24a, TR(1.15, 1.7, -2.6)], [Box(1.9, .5, 1.2, .5), 0x3f4b57, TR(-.3, 1.8, 2)], [Box(.24, .12, .24), 0xff9a2a, TR(-.35, 2.65, -.2)], [Cyl(.014, .02, 2, 4), DARK, TR(-1.2, 3.3, .5, .1)]]; return p;
 }
-function heroModel(kind, o) { const T = TANKS[kind], st = T.style; return { hull: hullTank(VCOL.hero, st, o), ...turTank(VCOL.hero, st, { ...o, wedge: kind === 'leo6' }), run: st === 'round' ? RUN.t64 : RUN.std }; }
+/* фарба командирського танка: відкривається за кількістю медалей; три кольори для плями й для зразка в меню */
+const PAINT = [['Літня', 0, 0x74854a, 0xb09c62, 0x414d2e], ['Степова', 1, 0xc2a465, 0x94733f, 0xdcc78d], ['Осіння', 3, 0x8a5a2c, 0xc98a34, 0x4a4a28], ['Зимова', 5, 0xdfe5e6, 0x9fb0b8, 0xf7faf9], ['Піксель', 7, 0x6f8a52, 0x3d5237, 0xa9b384], ['Нічна', 9, 0x34507c, 0x1d2d4d, 0x5f80aa], ['Золота', 12, 0xe0ab2c, 0x8c5f14, 0xffdc70]];
+const paintFn = PAINT.map((q, i) => { const c = camo(q[2], q[3], q[4], i === 4 ? 1.9 : 1.15, i * 7), r = v => Math.round(v * 2.4) / 2.4; return i === 4 ? (x, y, z) => c(r(x), r(y), r(z)) : c; });
+function heroModel(kind, o) { VCOL.hero = paintFn[clamp(META.pt || 0, 0, PAINT.length - 1)]; const T = TANKS[kind], st = T.style; return { hull: hullTank(VCOL.hero, st, o), ...turTank(VCOL.hero, st, { ...o, wedge: kind === 'leo6' }), run: st === 'round' ? RUN.t64 : RUN.std }; }
 const ALLY_MODEL = {
   tank: () => ({ hull: hullTank(VCOL.tank, 'angular'), ...turTank(VCOL.tank, 'angular'), run: RUN.std }),
   ifv: () => ({ hull: hullLight(VCOL.ifv), ...turIfv(VCOL.ifv), run: RUN.light }),

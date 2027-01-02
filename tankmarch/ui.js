@@ -66,8 +66,8 @@ const MIC = {first:'M7 20V4l11 4-11 4',moscow:'M5 20V11l3-4 3 4v-5l2-3 2 3v5l2-2
 const medalLine = () => newMedals().map(m => `<div class="newmd">${medalSvg(m[0], 1)}<span>Нова медаль: <b>${m[1]}</b></span></div>`).join('');
 function showMedals() {
   newMedals(); const M = META.md || {}, n = MEDALS.filter(m => M[m[0]]).length;
-  showOv(`<div class="hd"><h2>Медалі</h2><span class="sum"><b>${n}</b> з ${MEDALS.length}</span><button type="button" class="alt" id="back">Назад</button></div><div class="mds">${MEDALS.map(m => { const on = M[m[0]], v = Math.min(m[4], m[3]()); return `<div class="${on ? 'on' : ''}">${medalSvg(m[0], on)}<b>${m[1]}</b><span>${m[2]}${!on && m[4] > 1 ? `: ${v}\u00a0з\u00a0${m[4]}` : ''}</span></div>`; }).join('')}</div>`, 'pickl');
-  $('back').onclick = showLocs;
+  showOv(`<div class="hd"><h2>Медалі й фарба танка</h2><span class="sum"><b>${n}</b> з ${MEDALS.length}</span><button type="button" class="alt" id="back">Назад</button></div><div class="pnt">${PAINT.map((q, i) => { const ok = n >= q[1], hx = c => '#' + c.toString(16).padStart(6, '0'); return `<button type="button" data-p="${i}" class="${(META.pt || 0) === i ? 'on' : ''}" ${ok ? '' : 'disabled'}><i style="background:radial-gradient(circle at 25% 35%,${hx(q[3])} 0 24%,transparent 25%),radial-gradient(circle at 72% 68%,${hx(q[4])} 0 27%,transparent 28%),${hx(q[2])}"></i>${q[0]}${ok ? '' : `<small>${q[1]} мед.</small>`}</button>`; }).join('')}</div><div class="mds">${MEDALS.map(m => { const on = M[m[0]], v = Math.min(m[4], m[3]()); return `<div class="${on ? 'on' : ''}">${medalSvg(m[0], on)}<b>${m[1]}</b><span>${m[2]}${!on && m[4] > 1 ? `: ${v}\u00a0з\u00a0${m[4]}` : ''}</span></div>`; }).join('')}</div>`, 'pickl');
+  $('back').onclick = showLocs; document.querySelectorAll('.pnt button').forEach(b => b.onclick = () => { META.pt = +b.dataset.p; saveMeta(); SFX.buy(); showMedals(); });
 }
 /* підсумок рейду дня: з чого склалися очки */
 function showDay(w) {
@@ -101,6 +101,20 @@ function showTitle() {
 /* ---------- бойова панель ---------- */
 const memo = {}, once = (k, v, f) => { if (memo[k] !== v) { memo[k] = v; f(v); } };
 const CREW_BAD = { commander: 'Командир', gunner: 'Навідник', driver: 'Механік-водій', loader: 'Заряджаючий' }, MODN = { engine: 'Двигун', fuel: 'Паливний бак', ammo: 'Боєкомплект', gun: 'Гармата', auto: 'Автомат заряджання' };
+/* підказки першого бою: кожна показується, доки гравець не зробить це раз */
+let hintK = '', hintT = 0;
+const HINTS = [
+  ['go', () => G.loc === 0, () => G.T.y < -150, ['Лівий палець на екран і вперед: танк поїде', 'W або стрілка вгору: танк поїде']],
+  ['lock', () => G.enemies.some(e => e.type === 'atgm' && e.state === 1 && !e.dead), () => G.smokes.length, ['Ракета наводиться! Тисніть «Дим»', 'Ракета наводиться! Тисніть Q, це дим']],
+  ['mine', () => G.mines.some(m => G.T.y - m.y < 420 && m.y < G.T.y), () => hintT > 5, ['Темні диски на дорозі це міни. Об’їдьте їх']],
+  ['fire', () => G.T.y < -260, () => input.fire, ['Торкніться праворуч: гармата вистрілить саме туди', 'Ліва кнопка миші: гармата вистрілить у це місце']],
+  ['crate', () => G.crates.length, () => hintT > 5, ['Випав ящик. Наїдьте на нього: там снаряди, пальне або ремонт']],
+  ['line', () => G.lineBuilt && !G.lineBroken, () => hintT > 7, ['Лінія оборони. Знищіть усі позначені укріплення']]
+];
+function hints(dt) {
+  const H1 = META.h || (META.h = {}), q = G.state === 'play' && !big && !mapOn && HINTS.find(h => !H1[h[0]] && h[1]()), k = q ? q[0] : ''; if (k !== hintK) { hintK = k; hintT = 0; if (k) $('hint').textContent = q[3][touchMode ? 0 : q[3].length - 1]; $('hint').classList.toggle('on', !!k); }
+  if (q) { hintT += dt; if (q[2]() || hintT > 14) { H1[k] = 1; saveMeta(); } }
+}
 let panelT = 0, lastMsg = null, msgT = 0, hitN = null;
 function note() {
   const T = G.T; if (G.enemies.some(e => e.type === 'atgm' && e.state === 1 && !e.dead)) return ['Ракета! Став дим', 'bad']; if (T.fire > 0) return ['Пожежа!', 'bad'];
@@ -109,6 +123,7 @@ function note() {
   const h = T.crew.find(c => c.hp < 60); if (h) return [CREW_BAD[h.role] + (h.hp < 50 ? ': поранення' : ` ${Math.round(h.hp)}%`), 'mid']; return ['Танк справний', ''];
 }
 function panel(dt) {
+  hints(dt);
   if (G.state !== 'play' && G.state !== 'over') return; const T = G.T;
   // банер і радіо щокадру, решта п'ять разів на секунду
   const b = G.banner, bn = $('banner'); if (b) { const k = b.t / 2.2; once('bt', b.txt + b.col, () => { bn.textContent = b.txt; bn.style.color = b.col; }); bn.style.opacity = k < .08 ? k / .08 : k > .72 ? Math.max(0, (1 - k) / .28) : 1; bn.style.transform = `scale(${1 + .22 * Math.max(0, 1 - k / .08)})`; } else once('bt', '', () => bn.style.opacity = 0);

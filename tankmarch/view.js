@@ -68,7 +68,7 @@ function resetView() {
   hard.clear(); soft.clear(); ruts.clear(); scars.clear(); lastDecal.clear(); buildWorld(G.loc); syncLine(); broke = false; camI = false; heroSig = '';
 }
 function syncHero(dt) {
-  const T = G.T, u = G.up, sig = [T.kind, T.era.f, T.era.s, u.side > 0, u.net, u.kaz > 0, u.reb, u.rws].join();
+  const T = G.T, u = G.up, sig = [T.kind, T.era.f, T.era.s, u.side > 0, u.net, u.kaz > 0, u.reb, u.rws, META.pt].join();
   if (sig !== heroSig) { const o = { era: T.era, cage: u.side > 0, net: u.net, kaz: u.kaz > 0, reb: u.reb, rws: u.rws }, old = hero; hero = new Rig(heroModel(T.kind, o)); if (old) { for (const k of ['dL', 'dR', 'rut', 'pv', 'p', 'pd', 'r', 'rd', 'oh']) hero[k] = old[k]; hero.n.copy(old.n); old.drop(); } hero.t.add(flag); heroSig = sig; }
   hero.g.visible = true; hero.update(T.x, T.y, T.hull, T.tur, T.v, dt, Math.max(0, T.recoil));
   if (T.recoil === 1 && dt > 0 && G.shots !== syncHero.s) { syncHero.s = G.shots; hero.muzzle(v3); const co = Math.cos(T.tur), si = Math.sin(T.tur); flash(v3.x, v3.y, v3.z, 8, [1, .82, .45], .13); lampAt(v3.x, v3.y + .6, v3.z, 3); for (let i = 0; i < 7; i++) { const s = rnd(4, 16); hard.add({ x: v3.x, y: v3.y, z: v3.z, vx: co * s + rnd(-2, 2), vy: rnd(-.5, 1.5), vz: si * s + rnd(-2, 2), dr: 7, r: rnd(.35, .75), l: rnd(.14, .3), c: [1, .88, .5], c1: [.9, .4, .12], gl: 1 }); } for (let i = 0; i < 8; i++) { const s = rnd(1, 9), q = i % 3 - 1; soft.add({ x: v3.x, y: v3.y, z: v3.z, vx: co * s - si * q * 5, vy: rnd(.3, 1.6), vz: si * s + co * q * 5, dr: 2.6, r: rnd(.7, 1.4), l: rnd(.7, 1.5), c: [.78, .74, .68], a: .5 }); } dust(v3.x, v3.z, 2.4, 10); }
