@@ -39,9 +39,16 @@ const LOOK = [
     pal: [[0, Pal(0x14204a, 0x4a5c94, 0x8f86b4, 1.6, .75, 0xa9beee, .72, 0x7488c0, 0x454658, .9, .0058, .55)], [.6, Pal(0x101a40, 0x54568c, 0xa88aa8, 1.5, .7, 0xa9b8ea, .7, 0x7280ba, 0x47455a, .9, .006, .6)], [1.02, Pal(0x161a3e, 0x8a5468, 0xff7a4a, 1.3, .6, 0xc6b4dc, .74, 0x7c7cb2, 0x55465a, .9, .0062, .7)]]
   }
 ].map(q => Object.assign({}, BASE, q));
-let curL = 0; const lk = () => LOOK[curL], z0L = () => -curL * LEN * K; // нуль метрів поточної локації
+/* погода поверх вигляду локації: 1 ніч, 2 злива, 3 туман, 4 снігопад */
+function wxLook(L, w) {
+  const Q = LOOK[L]; if (!w) return Q; const thick = (P, k, t) => P.map(([at, q]) => { const c = {}; for (const i in q) c[i] = q[i].slice(); c.fog[0] *= k; for (const i of ['top', 'hor', 'glow']) for (let j = 0; j < 3; j++) c[i][j] = lerp(c[i][j], t[j], .55); return [at, c]; });
+  return Object.assign({}, Q, w === 1 ? { pal: LOOK[6].pal, night: 1 } : w === 2 ? { pal: LOOK[2].pal, rain: 1, flakes: 0 } : w === 3 ? { pal: thick(Q.pal, 2.1, [.78, .8, .82]) } : { pal: LOOK[5].pal, snow: 1, flakes: 1, rain: 0, grass: LOOK[5].grass });
+}
+/* оборона: від хвилі до хвилі минає день: вечір, ніч, світанок */
+const holdLook = w => { const k = Math.max(0, w - 1) % 8; return k < 3 ? 0 : k < 5 ? LOOK[4] : k < 7 ? LOOK[6] : LOOK[3]; };
+let curL = 0, curQ = LOOK[0], holdW = -1; const lk = () => curQ, z0L = () => -curL * LEN * K; // нуль метрів поточної локації
 const pal = {}; for (const k in LOOK[0].pal[0][1]) pal[k] = LOOK[0].pal[0][1][k].slice();
-function palAt(L, p) { const P = LOOK[L].pal; let i = 0; while (i + 2 < P.length && p > P[i + 1][0]) i++; const k = sst(P[i][0], P[i + 1][0], p); for (const q in pal) for (let j = 0; j < pal[q].length; j++) pal[q][j] = lerp(P[i][1][q][j], P[i + 1][1][q][j], k); }
+function palAt(L, p) { if (G.hold && G.hold.w !== holdW) { holdW = G.hold.w; const h = holdLook(holdW); curQ = h ? Object.assign({}, LOOK[L], { pal: h.pal, night: h.night }) : LOOK[L]; } if (G.hold) p = .5; const P = lk().pal; let i = 0; while (i + 2 < P.length && p > P[i + 1][0]) i++; const k = sst(P[i][0], P[i + 1][0], p); for (const q in pal) for (let j = 0; j < pal[q].length; j++) pal[q][j] = lerp(P[i][1][q][j], P[i + 1][1][q][j], k); }
 function applyPal() {
   const s = (u, a) => u.value.fromArray(a); s(U.uTop, pal.top); s(U.uHor, pal.hor); s(U.uGlow, pal.glow); s(U.uSun, pal.sun); U.uSun.value.normalize(); U.uFogD.value = pal.fog[0]; U.uCloud.value = pal.cloud[0];
   hemi.color.setRGB(...pal.sky); hemi.groundColor.setRGB(...pal.ground); hemi.intensity = pal.ai[0]; sun.color.setRGB(...pal.light); sun.intensity = pal.li[0];
@@ -209,4 +216,4 @@ function syncLine() {
     else { const z = o.y * K; for (let i = 0; i < 41; i++) { const x = -82 + i * 4.1; if (G.lineBroken && Math.abs(x - roadW(z)) < 11) continue; put(wires, m4.compose(v1.set(x, H(x, z) - .05, z), qt.setFromEuler(eu.set(0, (h2(i, 4) - .5) * .2, 0)), v2.setScalar(1))); } }
   wires.instanceMatrix.needsUpdate = trenches.instanceMatrix.needsUpdate = true;
 }
-function buildWorld(L) { L = curL = Math.min(L, LOOK.length - 1); const Q = lk(); groundU.uRW.value = Q.rw; groundU.uPaved.value = Q.paved; groundU.uWet.value = Q.rain; U.uSnow.value = Q.snow; rainM.visible = Q.rain > 0; snowM.visible = Q.flakes > 0; snowM.geometry.setDrawRange(0, Math.round(snowM.geometry.attributes.position.count * Q.flakes)); RZ = 0; if (railY(L)) { const z = railY(L) * K; RB = H(roadW(z), z) + .15; RZ = z; } railMesh.visible = !!RZ; railMesh.position.set(0, RB, RZ); railMesh.updateMatrixWorld(); buildCells(L); groundU.uRoad.value.fromArray(rgb(LOOK[L].road)); groundU.uGate.value = -(L + 1) * LEN * K + 42; buildDecor(L); crush.clear(); for (const s of strips) s.c = null; buildSigns(L); }
+function buildWorld(L) { L = curL = Math.min(L, LOOK.length - 1); curQ = wxLook(L, G.wx); holdW = -1; const Q = lk(); groundU.uRW.value = Q.rw; groundU.uPaved.value = Q.paved; groundU.uWet.value = Q.rain; U.uSnow.value = Q.snow; rainM.visible = Q.rain > 0; snowM.visible = Q.flakes > 0; snowM.geometry.setDrawRange(0, Math.round(snowM.geometry.attributes.position.count * Q.flakes)); RZ = 0; if (railY(L)) { const z = railY(L) * K; RB = H(roadW(z), z) + .15; RZ = z; } railMesh.visible = !!RZ; railMesh.position.set(0, RB, RZ); railMesh.updateMatrixWorld(); buildCells(L); groundU.uRoad.value.fromArray(rgb(LOOK[L].road)); groundU.uGate.value = -(L + 1) * LEN * K + 42; buildDecor(L); crush.clear(); for (const s of strips) s.c = null; buildSigns(L); }
