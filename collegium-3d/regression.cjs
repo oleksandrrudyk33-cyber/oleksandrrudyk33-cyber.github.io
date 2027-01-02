@@ -21,6 +21,32 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+posture(){
+const {run}=createGame()
+run(`fresh(true);startJumps()
+function skeleton(v){
+ airborne=true;altitude=1.6;rise=v
+ const bones=limbPose(0,.4,0,false,{x:.3,y:2.65,z:0},{x:0,y:1.6,z:0},0)
+ assert(bones.length===10&&bones.flat().every(Number.isFinite))
+ for(let n of [2,3,7,8])assert(Math.abs(Math.hypot(...bones[n].slice(3,6))-.394)<.001)
+ return bones[9][1]
+}
+settings.motion=false
+assert(skeleton(1)>skeleton(-6)+.2)
+settings.motion=true
+assert(skeleton(1)===skeleton(-6))
+settings.motion=false
+function compress(v){
+ airborne=true;rise=-v;altitude=.01;gravity(1/90)
+ assert(!airborne&&landing===.19)
+ landing=.095
+ return -bodyDip()
+}
+assert(compress(10)>compress(4)+.06)
+`)
+console.log('PASS midair posture, thigh and shin lengths, reduced motion and impact weight')
+
+},
 deck(){
 const {run}=createGame()
 run(`fresh(true);startJumps(true);
