@@ -171,6 +171,9 @@ function camera(dt) {
     const dev = T.hull + PI / 2; camYaw = damp(camYaw, G.state === 'play' ? .5 * Math.sin(dev) : camYaw, 1.7, dt); const s = Math.sin(camYaw), c = Math.cos(camYaw), back = pt ? 20.5 : 18.4, hi = pt ? 17 : 12.8, ah = pt ? 13 : 15.5, sp = clamp(T.v / 130, -.3, 1);
     const ax = clamp(tx, -78, 78); wantP.set(ax - s * (back + sp * 2), ty + hi, tz + c * (back + sp * 2)); wantL.set(ax + s * ah, ty + .6, tz - c * ah); if (G.state === 'over') { wantP.y += 3; f -= 5; }
   }
+  if (scope.on) { // приціл навідника: камера над гарматою, дивиться туди, куди веде гравець
+    const co = Math.cos(scope.a), si = Math.sin(scope.a), y = ty + 3.1; camP.set(tx + co * 2.2, y, tz + si * 2.2); const R = scope.r * K, gx = tx + co * R, gz = tz + si * R; camL.set(gx, lerp(H(gx, gz) + 1.4, y, .12), gz); camYaw = scope.a + PI / 2; f = pt ? 34 : 21; rate = 40; wantP.copy(camP); wantL.copy(camL); fov = damp(fov, f, 9, dt);
+  }
   if (!camI) { camP.copy(wantP); camL.copy(wantL); fov = f; camI = true; camYaw = 0; } else { const k = 1 - Math.exp(-rate * dt); camP.lerp(wantP, k); camL.lerp(wantL, k); }
   fov = damp(fov, f, 3, dt); const sh = Math.min(G.shake, 14) * (calmMotion ? .004 : .028); eye.position.set(camP.x + Math.sin(clock * 71) * sh, camP.y + Math.sin(clock * 57) * sh, camP.z); const my = H(camP.x, camP.z) + 1.6; if (eye.position.y < my) eye.position.y = my; eye.lookAt(camL); eye.fov = fov; eye.updateProjectionMatrix(); eye.updateMatrixWorld(); U.uCam.value.copy(eye.position); U.uPx.value = ren.domElement.height / (2 * Math.tan(fov * PI / 360));
   // тінь, прив'язана до сітки
@@ -196,6 +199,10 @@ function marks() {
   }
   if (nb && !G.lineBroken) { const x = X(nb.x), z = X(nb.y); proj(x, H(x, z) + 2, z, p1); if (p1.off) arrow(p1, '#ffd23f'); }
   for (const a of friends()) if (!a.dead && (a.isPost || a.hp < a.mhp)) { const x = X(a.x), z = X(a.y); proj(x, H(x, z) + 4.2, z, p1); if (!p1.off) bar(p1.x, p1.y, 36, a.hp / a.mhp, a.hp / a.mhp > .5 ? '#8fdc62' : a.hp / a.mhp > .25 ? '#ffb83d' : '#ff5a3a'); }
+  if (scope.on) { // куди насправді дивиться гармата
+    const x = X(T.x + Math.cos(T.tur) * scope.r), z = X(T.y + Math.sin(T.tur) * scope.r); proj(x, H(x, z) + .8, z, p1); const ok = Math.abs(angDiff(T.tur, scope.a)) < .03 && T.reload <= 0; if (!p1.b) { hx.strokeStyle = ok ? '#a4e36f' : '#ffab4a'; hx.lineWidth = 3; hx.beginPath(); hx.arc(p1.x, p1.y, 24, 0, TAU); hx.stroke(); }
+    hx.fillStyle = 'rgba(12,14,9,.6)'; hx.fillRect(W / 2 - 70, Hh * .69, 140, 5); hx.fillStyle = '#ffcf4a'; hx.fillRect(W / 2 - 70, Hh * .69, 140 * scope.t / SCT, 5);
+  }
   if (G.state === 'play') {
     const rl = T.reload > 0 ? 1 - T.reload / S.reload : 1;
     if (autoGun && G.at && !G.at.e.dead && !input.fire) { const e = G.at.e, x = X(e.x), z = X(e.y), y = H(x, z) + 1.2; proj(x, y, z, p1); proj(x, y + e.r * K + .5, z, p2); if (!p1.off) { const r = clamp(Math.abs(p2.y - p1.y) * 1.25, 11, 60), q = r * .5; hx.strokeStyle = '#ffb347'; hx.lineWidth = 2.5; hx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { hx.moveTo(p1.x + a * r, p1.y + b * (r - q)); hx.lineTo(p1.x + a * r, p1.y + b * r); hx.lineTo(p1.x + a * (r - q), p1.y + b * r); } hx.stroke(); } }
@@ -215,13 +222,23 @@ const QL = [[1, 1, 1, 1.5], [.85, 2, 1, 1.5], [.74, 2, .7, 1.25], [.64, 2, .5, 1
 function setQ(n) { qLvl = clamp(n, 0, QL.length - 1); const q = QL[qLvl]; dpr = Math.min(DPR0, Math.max(.7, DPR0 * q[0])); shN = q[1]; sun.castShadow = shN > 0; grassK = q[2]; tufKey = null; hdMax = q[3]; resize(); }
 function resize() { W = canvas.clientWidth || innerWidth; Hh = canvas.clientHeight || innerHeight; ren.setPixelRatio(dpr); ren.setSize(W, Hh, false); eye.aspect = W / Math.max(1, Hh); eye.updateProjectionMatrix(); hd = Math.min(window.devicePixelRatio || 1, hdMax); hc.width = Math.round(W * hd); hc.height = Math.round(Hh * hd); }
 const mouse = { x: 0, y: 0, seen: false };
+/* приціл: сім секунд час іде вдвічі повільніше, постріли точніші й сильніші; потім перезаряджається */
+const pad = {}, scope = { on: false, a: 0, r: 500, t: 0, cd: 0 }, SCT = 7, SCCD = 12;
+function setScope(v) {
+  if (v === scope.on || (v && (G.state !== 'play' || scope.cd > 0))) return; scope.on = G.scope = v; document.body.classList.toggle('scope', v); input.fire = false;
+  if (v) { const T = G.T, e = G.at && !G.at.e.dead ? G.at.e : pickTarget()?.e; scope.a = clamp(angDiff(e ? Math.atan2(e.y - T.y, e.x - T.x) : T.tur, -PI / 2), -1.2, 1.2) - PI / 2; scope.r = e ? clamp(dist(e.x, e.y, T.x, T.y), 180, 950) : 520; scope.t = SCT; snd.ok('sc', .1) && snd.tone(700, 260, .3, .08, 'triangle'); }
+  else { scope.cd = SCCD * (1 - clamp(scope.t / SCT, 0, .8)); camYaw = clamp(camYaw, -.5, .5); mouse.seen = false; }
+}
+function aimScope(dx, dy) { scope.a = clamp(scope.a + dx * .0016 + PI / 2, -1.2, 1.2) - PI / 2; scope.r = clamp(scope.r * (1 - dy * .0045), 160, 960); }
 function frame3(dt) {
   clock += dt; U.uT.value = clock; const T0 = G.T;
+  if (scope.on && (G.state !== 'play' || !G.scope)) setScope(false); if (scope.cd > 0 && !paused) scope.cd -= dt;
   if (G.state === 'play' && !paused) {
+    if (scope.on) { if ((scope.t -= dt) <= 0) setScope(false); else if (touchMode || pad.sc) { mouse.x = W / 2; mouse.y = Hh / 2; mouse.seen = true; } else { const q = clamp(mouse.x / W * 2 - 1, -1, 1), u = clamp(mouse.y / Hh * 2 - 1, -1, 1); aimScope(Math.sign(q) * Math.max(0, Math.abs(q) - .3) * dt * 900, Math.sign(u) * Math.max(0, Math.abs(u) - .45) * dt * 260); } }
     // джойстик веде відносно камери, курсор стає точкою на землі
     if (joyRaw.on) { const dx = joyRaw.x - joyRaw.ox, dy = joyRaw.y - joyRaw.oy, c = Math.cos(camYaw), s = Math.sin(camYaw); input.joy = { ox: 0, oy: 0, x: dx * c - dy * s, y: dx * s + dy * c }; } else input.joy = null;
     if (mouse.seen) { const g = groundAt(mouse.x, mouse.y); input.mx = g.x - cam.x; input.my = g.y - cam.y; } else { input.mx = T0.x + Math.cos(T0.hull) * 400 - cam.x; input.my = T0.y + Math.sin(T0.hull) * 400 - cam.y; }
-    update(dt);
+    update(scope.on ? dt * .5 : dt);
   } else if (G.state !== 'title' && !paused) { updateFx(dt); for (const f of G.T.fl) f.age += dt; G.shake = Math.max(0, G.shake - dt * 18); }
   const vd = paused ? 0 : dt;
   if (G !== lastG || G.lineObjs !== lastObjs) { lastG = G; lastObjs = G.lineObjs; resetView(); }

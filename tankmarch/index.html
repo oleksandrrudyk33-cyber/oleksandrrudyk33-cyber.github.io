@@ -87,6 +87,7 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
 .locs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;overflow:auto;touch-action:pan-y;padding-bottom:6px}.locs button{text-align:left;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 45%,#171a11));box-shadow:none;padding:12px 14px;display:flex;flex-direction:column;gap:5px;min-height:150px;border-radius:8px}.locs b{font-size:22px}.locs u{display:flex;gap:3px;text-decoration:none}.locs svg{width:24px;height:24px;margin:0}.locs span{font:500 13px/1.35 "Golos Text",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.5)}.locs button:disabled{background:rgba(255,246,224,.09);color:rgba(255,246,224,.5);cursor:default;filter:none;transform:none}
 .end #ov{align-items:center;justify-content:center;text-align:center;padding:18px;background:rgba(23,26,17,.7)}.end #ov .p{max-width:600px}.end #ov h2{font-size:58px;line-height:1}.end #ov p{font-size:17px;margin:12px auto 0;max-width:500px}.end .stats,.end .row{justify-content:center;margin-top:18px}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}.modes button{text-align:left;box-shadow:none;border-radius:8px;padding:10px 14px}.modes b{display:block;font-size:22px;line-height:1.1}.modes span{display:block;font:500 13px/1.3 "Golos Text",sans-serif;margin-top:3px}#holdB{background:linear-gradient(180deg,#2f6da8,#1b3c62)}.locs #mdl{background:linear-gradient(180deg,#a8812a,#5b4312)}#dayB{background:linear-gradient(180deg,#c9611c,#6d2f10)}.locs em{font:600 16px/1.2 "Oswald",sans-serif;font-style:normal;color:#ffe3a0}.sum~#back{margin-left:0}
+#scopeV{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;background:radial-gradient(circle at 50% 50%,transparent 0 min(44vh,40vw),rgba(8,10,5,.78) min(46vh,42vw))}.scope #scopeV{opacity:1}#scopeV::before,#scopeV::after{content:"";position:absolute;background:rgba(14,16,8,.55)}#scopeV::before{left:50%;top:8vh;bottom:8vh;width:1.5px}#scopeV::after{top:50%;left:max(8vw,50vw - 42vh);right:max(8vw,50vw - 42vh);height:1.5px}#hud #bFire{display:none;position:absolute;right:26px;top:50%;margin-top:-52px;width:92px;height:92px;padding:0;border-radius:50%;background:#d9601a;box-shadow:0 5px 0 #96400f;touch-action:none}#bFire svg{width:42px;height:42px}.scope #hud #bFire{display:block}.scope #mini,.scope #side,.scope #col,.scope #cutBox{display:none}.scope #bAuto{visibility:hidden}
 #hint{position:absolute;left:50%;bottom:112px;transform:translate(-50%,8px);max-width:min(440px,52vw);padding:9px 18px;border-radius:8px;background:#ffcf4a;color:#2b2208;font-weight:700;font-size:16px;line-height:1.25;text-align:center;text-shadow:none;opacity:0;transition:opacity .25s,transform .25s}#hint.on{opacity:1;transform:translate(-50%,0)}.big #hint,.mapon #hint{display:none}
 .pnt{display:flex;gap:8px;overflow-x:auto;flex:none}.pnt button{display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 12px 5px 6px;font-size:15px;background:rgba(255,246,224,.1);box-shadow:none;border:2px solid transparent;white-space:nowrap;flex:none}.pnt .on{border-color:var(--gold)}.pnt i{width:32px;height:32px;border-radius:6px}.pnt button:disabled{opacity:.5;cursor:default}.pnt small{font:600 12px "Golos Text",sans-serif;color:var(--gold)}
 .mds{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;overflow:auto;touch-action:pan-y;padding-bottom:6px}.mds div{display:grid;grid-template-columns:auto 1fr;gap:1px 11px;align-items:center;background:rgba(255,246,224,.07);border-radius:8px;padding:9px 12px;color:rgba(255,246,224,.72)}.mds div.on{background:rgba(95,122,51,.5);color:var(--ink)}.mds svg{grid-row:1/3}.mds b{font:600 17px/1.15 "Oswald",sans-serif;align-self:end}.mds span{font-size:13px;line-height:1.25;align-self:start}
@@ -125,6 +126,7 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
 <canvas id="view" aria-label="Поле бою"></canvas><canvas id="marks" aria-hidden="true"></canvas>
 <div id="wait">Танковий марш</div>
 <div id="hurt"></div>
+<div id="scopeV"></div>
 <div id="hud" hidden>
   <div id="cutBox" role="button" tabindex="0" aria-label="Розріз танка: відкрити докладно"><div id="cutTags"></div><div id="cutNote"></div></div>
   <div id="cutInfo"></div>
@@ -138,6 +140,7 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
   </div>
   <canvas id="mini" role="button" tabindex="0" aria-label="Мінімапа: відкрити мапу"></canvas>
   <div id="mapBox"><h2 id="mapTitle"></h2><p id="mapTxt"></p><canvas id="bigMap"></canvas><p id="legend"><i style="background:#fff6e0"></i>ваш танк <i style="background:#6fb6ff"></i>колона <i style="background:#ff4a2e"></i>ворог <i class="d"></i>опорний пункт</p><ol id="route"></ol><button type="button" class="go" id="mapBack">Далі в бій</button></div>
+  <button id="bFire" type="button" aria-label="Вогонь"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
   <div id="banner" aria-live="polite"></div>
   <div id="hint" aria-live="polite"></div>
   <div id="radio" aria-live="polite"></div>
@@ -146,6 +149,7 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
     <button id="bSmoke" class="main" type="button"><small>Q</small><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.2 4.4 4.4 0 0 0 7 18z"/></svg><span>Дим <b></b></span></button>
     <button id="bShell" type="button"><small>E</small><svg viewBox="0 0 24 24"><path d="M9 20V10c0-3 1.6-5 3-7 1.4 2 3 4 3 7v10zM9 16h6"/></svg><span></span></button>
     <button id="bAuto" type="button"><small>T</small><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg><span></span></button>
+    <button id="bScope" type="button"><small>C</small><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.300 15.300L21 21M10.500 7.500v6M7.500 10.500h6"/></svg><span>Приціл <b></b></span></button>
     <button id="bMlrs" type="button"><small>F</small><svg viewBox="0 0 24 24"><path d="M4 20 14 10M9 21l9-9M3 14l8-8M14 10l1-5 5 0M18 12l3-3M11 6l1-3 3 0"/></svg><span>РСЗВ <b></b></span></button>
     <button id="bFpv" type="button"><small>V</small><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/></svg><span>Дрони <b></b></span></button>
   </div>
@@ -153,16 +157,16 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
 <div id="ov"></div>
 <div id="stop" hidden><div><h2>Пауза</h2><div class="row" style="justify-content:center"><button id="resume" class="go" type="button">Далі</button><button id="relvl" class="alt" type="button">Почати рівень знову</button><button id="gfxB" class="alt" type="button"></button><button id="musB" class="alt" type="button"></button><button id="toTitle" class="alt" type="button">До меню</button></div><div id="stopT" class="tasks"></div><p id="fpsT"></p></div></div>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
-<script src="three.min.js?v=12"></script>
-<script src="sound.js?v=12"></script>
-<script src="sim.js?v=12"></script>
-<script src="gfx.js?v=12"></script>
-<script src="models.js?v=12"></script>
-<script src="world.js?v=12"></script>
-<script src="cut.js?v=12"></script>
-<script src="view.js?v=12"></script>
-<script src="map.js?v=12"></script>
-<script src="ui.js?v=12"></script>
+<script src="three.min.js?v=13"></script>
+<script src="sound.js?v=13"></script>
+<script src="sim.js?v=13"></script>
+<script src="gfx.js?v=13"></script>
+<script src="models.js?v=13"></script>
+<script src="world.js?v=13"></script>
+<script src="cut.js?v=13"></script>
+<script src="view.js?v=13"></script>
+<script src="map.js?v=13"></script>
+<script src="ui.js?v=13"></script>
 <script>if('serviceWorker' in navigator&&/^http/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}))</script>
 </body>
 </html>

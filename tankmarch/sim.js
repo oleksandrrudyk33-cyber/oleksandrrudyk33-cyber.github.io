@@ -139,7 +139,7 @@ function newCrew(role,lvl){const used=G&&G.T?G.T.crew.map(c=>c.cs):[];const free
 function newGame(state){
  G={state:state||'play',t:0,loc:0,up:{},enemies:[],proj:[],fx:[],crates:[],mines:[],smokes:[],arty:[],decals:[],msgs:[],kills:0,shots:0,shake:0,banner:null,
   spawnT:3,artyT:15,bossSpawned:false,bossDead:false,endT:0,warnT:0,minesSeen:false,aim:{x:0,y:-300},locKills:0,locStart:0,lastCall:{},S:null,dist:0,at:null,atT:0,
-  allies:[],fires:[],drones:[],ab:{mlrs:0,fpv:0},credits:250,fh:-Math.PI/2,lineBuilt:false,lineBroken:false,lineObjs:[],lineEndY:-LEN+90,objTotal:0,objLeft:0,mlrsCd:0,nextLoc:0,tab:0,restNotes:[],run:newRun(),replay:false,plus:0,day:null,hold:null,post:null,train:null,wx:0};
+  allies:[],fires:[],drones:[],ab:{mlrs:0,fpv:0},credits:250,fh:-Math.PI/2,lineBuilt:false,lineBroken:false,lineObjs:[],lineEndY:-LEN+90,objTotal:0,objLeft:0,mlrsCd:0,nextLoc:0,tab:0,restNotes:[],run:newRun(),replay:false,plus:0,day:null,hold:null,post:null,train:null,wx:0,scope:false};
  for(const k in UPG)G.up[k]=0;
  const T=G.T={isP:true,r:24,x:0,y:0,v:0,hull:-Math.PI/2,tur:-Math.PI/2,kind:'t64',crew:[],mod:{},ammo:[0,0],shell:0,reload:0,fuel:100,fire:0,era:{f:0,s:0},wear:{f:1,s:1,r:1,t:1},smoke:0,smokeCd:0,kazCd:0,rwsCd:0,fl:[],recoil:0,stopT:0,cap:null};
  for(const r of ['commander','gunner','driver'])T.crew.push(newCrew(r)); // у 2D позивні часом повторювались
@@ -313,9 +313,9 @@ function shoot(S){
  const s=T.shell;
  if(T.ammo[s]<=0){if(T.ammo[1-s]>0){T.shell=1-s;}else if(G.t-(G.lastCall.nob||-9)>3){G.lastCall.nob=G.t;banner('БК ВИЧЕРПАНО!','#ff6040');}return;}
  T.ammo[s]--;T.reload=S.reload;G.shots++;
- const a=T.tur+(Math.random()+Math.random()-1)*S.spread*2,co=Math.cos(a),si=Math.sin(a),mxp=T.x+Math.cos(T.tur)*44,myp=T.y+Math.sin(T.tur)*44;
- if(s===0)G.proj.push({k:'bps',own:1,x:mxp,y:myp,vx:co*950,vy:si*950,life:1.2,dmg:90*S.dmg,r:4});
- else{const d=clamp(dist(G.aim.x,G.aim.y,T.x,T.y),150,950);G.proj.push({k:'he',own:1,x:mxp,y:myp,vx:co*700,vy:si*700,life:d/700,dmg:60*S.dmg,r:4,splash:sk('gunner','he')?125:100});}
+ const sc=G.scope?1.5:1,a=T.tur+(Math.random()+Math.random()-1)*S.spread*(G.scope?.5:2),co=Math.cos(a),si=Math.sin(a),mxp=T.x+Math.cos(T.tur)*44,myp=T.y+Math.sin(T.tur)*44;
+ if(s===0)G.proj.push({k:'bps',own:1,x:mxp,y:myp,vx:co*950,vy:si*950,life:1.2,dmg:90*S.dmg*sc,r:4});
+ else{const d=clamp(dist(G.aim.x,G.aim.y,T.x,T.y),150,950);G.proj.push({k:'he',own:1,x:mxp,y:myp,vx:co*700,vy:si*700,life:d/700,dmg:60*S.dmg*sc,r:4,splash:sk('gunner','he')?125:100});}
  fxExp(mxp,myp,14,'#ffe0a0');for(let i=0;i<4;i++)fxPuff(mxp,myp,co*40+rnd(-30,30),si*40+rnd(-30,30),rnd(5,9),.6,'#888');
  T.recoil=1;G.shake=Math.max(G.shake,2.5);SFX.shot();
  if(TANKS[T.kind].loader)addXP('loader',2);
@@ -368,13 +368,13 @@ function updatePlayer(dt,S){
  if(T.reload>0)T.reload-=dt;if(T.smokeCd>0)T.smokeCd-=dt;if(T.kazCd>0)T.kazCd-=dt;T.recoil=Math.max(0,T.recoil-dt*4);
  G.aim.x=(input.mx-MW/2)/cam.z+cam.x;G.aim.y=(input.my-MH/2)/cam.z+cam.y;
  const manual=input.fire;let auto=null;
- if(autoGun&&!manual){
+ if(autoGun&&!manual&&!G.scope){
   G.atT-=dt;if(!G.at||G.at.e.dead||G.atT<=0){G.at=pickTarget();G.atT=.2;}
   if(G.at){auto=G.at;const p=leadPoint(auto.e,auto.shell===0?950:700);G.aim.x=p.x;G.aim.y=p.y;}
   else if(touchMode){G.aim.x=T.x+Math.cos(T.hull)*400;G.aim.y=T.y+Math.sin(T.hull)*400;}
  }else G.at=null;
  const want=Math.atan2(G.aim.y-T.y,G.aim.x-T.x),aerr=Math.abs(angDiff(want,T.tur));T.tur+=clamp(angDiff(want,T.tur),-S.tspd*dt,S.tspd*dt);
- if(manual)shoot(S);
+ if(manual){if(!G.scope||aerr<.03)shoot(S);}
  else if(auto&&aerr<auto.tol&&T.ammo[auto.shell]>0){T.shell=auto.shell;shoot(S);}
  // ремонт
  if(Math.abs(T.v)<8){T.stopT+=dt;if(T.stopT>1&&sk('loader','medic'))for(const c of T.crew)if(c.alive&&c.hp<100)c.hp=Math.min(100,c.hp+1.5*dt);const rp=G.up.repair+(sk('loader','fix')?1:0);if(rp&&T.stopT>1){let lo=null;for(const k in T.mod)if(T.mod[k].hp<100&&(!lo||T.mod[k].hp<T.mod[lo].hp))lo=k;if(lo)T.mod[lo].hp=Math.min(100,T.mod[lo].hp+2.2*rp*dt);}}else T.stopT=0;
