@@ -21,6 +21,27 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+journalTabs(){
+const {run,el,buttons,click}=createGame()
+const classes=new Set(),panel=el.panel
+panel.classList={toggle(k,b){b?classes.add(k):classes.delete(k)},remove(...keys){keys.forEach(k=>classes.delete(k))},add(k){classes.add(k)}}
+run('fresh(true);p.talk=true;journal()')
+const count=buttons.length
+const visible=s=>buttons.some(b=>!b.hidden&&b.textContent.replace('◆ ','').startsWith(s))
+for(const tab of ['Бій','Дохід','Квести','Усі']){
+ panel.scrollTop=740;click(tab)
+ assert.strictEqual(panel.scrollTop,0)
+ assert.strictEqual(classes.has('journalList'),tab!=='Усі')
+ assert.strictEqual(visible('Срібний карась'),['Усі','Дохід'].includes(tab))
+ assert.strictEqual(visible('Сюжет'),['Усі','Квести'].includes(tab))
+ assert.strictEqual(visible('Двір двобоїв'),['Усі','Бій'].includes(tab))
+ assert.strictEqual(buttons.length,count)
+}
+click('Дохід');click('Срібний карась')
+assert(!classes.has('journalList')&&!classes.has('journal'))
+console.log('PASS journal categories, scroll reset, map visibility and clean next modal')
+
+},
 riverBank(){
 for(const chapter of [7,11]){
  const {run,click}=createGame()
