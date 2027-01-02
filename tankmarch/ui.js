@@ -47,12 +47,12 @@ function showShop(first, reset) {
   showOv(`<div class="hd"><h2>${title}</h2><button type="button" class="go" id="goon">${first || G.replay ? 'Вирушити' : 'Вперед: ' + LOCS[G.nextLoc].n}</button></div><div class="stats"><span>Кредити: <b>${G.credits}</b></span><span>Знищено: <b>${G.kills}</b></span><button type="button" id="adv" data-adv="1">Закупити за мене</button></div><div class="tasks">${tasksHtml(G.nextLoc)}</div>${notes}<div class="tabs">${tabs}</div><div class="list">${shopItems(tab)}</div>`, 'shop');
   const lst = document.querySelector('#ov .list'); lst.scrollTop = st;
   document.querySelectorAll('#ov [data-tab]').forEach(b => b.onclick = () => { G.tab = +b.dataset.tab; showShop(first, true); });
-  lst.onclick = e => { const b = e.target.closest('[data-unit],[data-abil],[data-evo],[data-up],[data-sk]'); if (!b || b.disabled) return; shopBuy(b); SFX.kaz(); showShop(first, false); };
-  $('adv').onclick = () => { shopBuy($('adv')); SFX.kaz(); showShop(first, false); };
+  lst.onclick = e => { const b = e.target.closest('[data-unit],[data-abil],[data-evo],[data-up],[data-sk]'); if (!b || b.disabled) return; shopBuy(b); SFX.buy(); showShop(first, false); };
+  $('adv').onclick = () => { shopBuy($('adv')); SFX.buy(); showShop(first, false); };
   $('goon').onclick = () => { if (!G.replay) { META.max = Math.max(META.max || 0, G.nextLoc); saveMeta(); } G.cp = snapshot(); saveGame('level'); hideOv(); G.state = 'play'; enterLoc(G.nextLoc); };
 }
 function gameOver(reason) {
-  if (G.state === 'over') return; G.state = 'over'; bigBoom(G.T.x, G.T.y, 70);
+  if (G.state === 'over') return; G.state = 'over'; bigBoom(G.T.x, G.T.y, 70); SFX.lose();
   setTimeout(() => {
     const L = LOCS[G.loc]; showOv(`<h2>Танк втрачено</h2><p>${reason}.</p><div class="stats"><span>Дійшли до: <b>${L.n}</b></span><span>Знищено: <b>${G.kills}</b></span><span>Час: <b>${timeTxt()}</b></span></div><p>Контрольна точка: початок локації «${LOCS[G.cp ? G.cp.loc : G.loc].n}». Техніка, екіпаж, кредити й заряди повернуться такими, якими були на старті рівня.</p><div class="row"><button type="button" class="go" id="retry">Перезапустити рівень</button><button type="button" id="hq">Назад у штаб</button><button type="button" class="alt" id="again">${G.replay ? 'До локацій' : 'Нова гра'}</button></div>`, 'end');
     $('retry').onclick = restartLevel; $('hq').onclick = backToShop; $('again').onclick = G.replay ? showLocs : () => { hideOv(); startRun(); };
@@ -61,7 +61,7 @@ function gameOver(reason) {
 const ST = v => `<svg viewBox="0 0 24 24" class="${v ? 'y' : ''}"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.400l-5.900 3.300 1.300-6.600L2.500 9.500l6.600-.8z"/></svg>`;
 const tasksHtml = L => { const a = META.s[L] || [0, 0, 0]; return TASKS[L].map((q, i) => `<span>${ST(a[i + 1])}${q.t}</span>`).join(''); };
 /* підсумок локації: зірки по черзі, час, премія */
-function showResult(w) {
+function showResult(w) { SFX.win(w.got.filter(Boolean).length);
   const q = ['Лінію прорвано', ...TASKS[w.L].map(t => t.t)], last = w.L === NLOC - 1;
   showOv(`<h2>${last && !G.replay ? 'Москву взято!' : LOCS[w.L].n + ': прорив!'}</h2><div class="big3">${w.got.map((v, i) => `<div style="--i:${i}" class="${v ? 'got' : ''}">${ST(v)}<span>${q[i]}</span></div>`).join('')}</div><div class="stats"><span>Час: <b>${Math.floor(w.t / 60)}:${String(Math.floor(w.t % 60)).padStart(2, '0')}</b>${w.rec ? ' рекорд' : ''}</span><span>Знищено: <b>${w.kills}</b></span><span>Втрати: <b>${w.lost}</b></span>${w.bonus ? `<span>Премія: <b>+${w.bonus}</b></span>` : ''}</div><div class="row">${G.replay ? '<button type="button" class="go" id="toMap">До локацій</button><button type="button" class="alt" id="again">Ще раз</button>' : last ? `<button type="button" class="go" id="plus">Виток ${G.plus + 2}: вороги сильніші</button><button type="button" class="alt" id="toMap">До локацій</button>` : '<button type="button" class="go" id="next">У штаб</button>'}</div>`, last ? 'end won' : 'end res');
   w.got.forEach((v, i) => v && setTimeout(() => SFX.kaz(), 350 + i * 380));
@@ -170,6 +170,7 @@ const tune = { base: 0, f0: 0, same: 0, off: false };
 const GKEY = 'tankmarch3d.gfx', GN3 = ['сама', 'гарна', 'легка']; let gfx = 0;
 function setGfx(n, save) { gfx = n; if (n) { tune.off = true; setQ(n === 1 ? 0 : 4); } else { Object.assign(tune, { f0: 0, same: 0, off: false, base: qLvl }); warm = 30; } $('gfxB').textContent = 'Графіка: ' + GN3[n]; if (save) try { localStorage.setItem(GKEY, n); } catch (e) { } }
 $('gfxB').onclick = () => { setGfx((gfx + 1) % 3, 1); frame3(0); $('fpsT').textContent = ''; fps.length = 0; };
+const musT = () => $('musB').textContent = 'Музика: ' + (snd.music ? 'є' : 'немає'); $('musB').onclick = () => { snd.setMusic(!snd.music); musT(); }; musT();
 const fps = []; // тривалість кадрів за останні секунди бою
 function fpsText() { if (fps.length < 60) return ''; const s = fps.reduce((a, b) => a + b, 0); return `Плавність: ${Math.round(fps.length / s)} кадрів за секунду, найдовша затримка ${Math.round(Math.max(...fps) * 1000)} мс`; }
 function tuneQ(f) {

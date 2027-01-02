@@ -5,12 +5,15 @@
 <title>Танковий марш</title>
 <meta name="description" content="Браузерна 3D-гра про танкову колону: сім ліній оборони від Вовчанська до Москви.">
 <meta name="theme-color" content="#171a11">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon-192.png">
 <meta name="claude:search" content="Браузерна 3D-гра українською «Танковий марш»: гравець веде танкову колону від Вовчанська через Шебекіно, Курськ, Орел, Тулу й Серпухів до Москви, прориває сім ліній оборони, купує техніку й покращення у штабі. Є мінімапа й велика мапа. Видно бій у 3D і розріз танка з екіпажем та модулями. Аркада, танки, наступ, low-poly, для телефона й комп'ютера.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Golos+Text:wght@500;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(fonts/golos-c.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(fonts/golos-l.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:"Oswald";font-weight:200 700;font-display:swap;src:url(fonts/oswald-c.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Oswald";font-weight:200 700;font-display:swap;src:url(fonts/oswald-l.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
 :root{color-scheme:dark;--ink:#fff6e0;--dim:#d9d3b8;--coal:#171a11;--pan:rgba(23,26,17,.72);--olive:#5f7a33;--olive2:#435724;--fire:#ff8a2b;--gold:#ffcf4a;--bad:#ff5b3c;--ok:#a4e36f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -141,17 +144,18 @@ button.go{background:#d9601a;box-shadow:0 4px 0 #96400f}button.alt{background:rg
   </div>
 </div>
 <div id="ov"></div>
-<div id="stop" hidden><div><h2>Пауза</h2><div class="row" style="justify-content:center"><button id="resume" class="go" type="button">Далі</button><button id="relvl" class="alt" type="button">Почати рівень знову</button><button id="gfxB" class="alt" type="button"></button></div><div id="stopT" class="tasks"></div><p id="fpsT"></p></div></div>
+<div id="stop" hidden><div><h2>Пауза</h2><div class="row" style="justify-content:center"><button id="resume" class="go" type="button">Далі</button><button id="relvl" class="alt" type="button">Почати рівень знову</button><button id="gfxB" class="alt" type="button"></button><button id="musB" class="alt" type="button"></button></div><div id="stopT" class="tasks"></div><p id="fpsT"></p></div></div>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
-<script src="three.min.js?v=5"></script>
-<script src="sound.js?v=5"></script>
-<script src="sim.js?v=5"></script>
-<script src="gfx.js?v=5"></script>
-<script src="models.js?v=5"></script>
-<script src="world.js?v=5"></script>
-<script src="cut.js?v=5"></script>
-<script src="view.js?v=5"></script>
-<script src="map.js?v=5"></script>
-<script src="ui.js?v=5"></script>
+<script src="three.min.js?v=6"></script>
+<script src="sound.js?v=6"></script>
+<script src="sim.js?v=6"></script>
+<script src="gfx.js?v=6"></script>
+<script src="models.js?v=6"></script>
+<script src="world.js?v=6"></script>
+<script src="cut.js?v=6"></script>
+<script src="view.js?v=6"></script>
+<script src="map.js?v=6"></script>
+<script src="ui.js?v=6"></script>
+<script>if('serviceWorker' in navigator&&/^http/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}))</script>
 </body>
 </html>

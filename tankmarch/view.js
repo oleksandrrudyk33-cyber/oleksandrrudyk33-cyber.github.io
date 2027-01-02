@@ -223,6 +223,7 @@ function frame3(dt) {
   if (skyline.visible) skyline.position.set(roadW(X(G.T.y) - 160) * .5 + 8, -6, X(G.T.y) - 430);
   camera(dt); if (shN) { ren.shadowMap.autoUpdate = false; if (shI++ % shN === 0) ren.shadowMap.needsUpdate = true; } ren.setViewport(0, 0, W, Hh); ren.clear(); ren.render(scene, eye);
   const box = $('cutBox'); if (!box.offsetParent) { /* сховано */ } else cut.draw(box.getBoundingClientRect(), document.body.classList.contains('big'), clock, dt);
-  marks(); snd.tick(G.state === 'play' && !paused, clamp(Math.abs(T.v) / 105, 0, 1), clamp(Math.abs(T.v) / 105 + (T.v ? .1 : 0), 0, 1), G.lineBuilt && !G.lineBroken ? 1 : .2);
+  marks(); snd.tick(G.state === 'play' && !paused, clamp(Math.abs(T.v) / 105, 0, 1), clamp(Math.abs(T.v) / 105 + (T.v ? .1 : 0), 0, 1), G.lineBuilt && !G.lineBroken ? 1 : G.enemies.some(e => e.type === 'heli') ? .7 : .2, G.state === 'play' ? 'war' : G.state === 'over' ? '' : 'hq', G.loc);
+  { let d = 999; for (const o of helis.values()) d = Math.min(d, o.g.position.distanceTo(eye.position)); snd.heli = d < 110 ? .34 * (1 - d / 110) : 0; }
 }
 const charM = wmat({ color: 0x2c2724 }, '', '', 'char');
