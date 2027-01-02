@@ -21,6 +21,23 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+breeze(){
+const {run}=createGame()
+run(`fresh(true);p.i=5;enter();p.talk=true;p.vault.prize=true;settings.motion=false
+castGust();assert(lastBreeze)
+const origin=lastBreeze
+const sample=t=>driftParticle(origin.x+1,.55,origin.z,origin.t+t)
+assert(sample(.04)[1]===.55)
+assert(sample(.54)[0]>origin.x+1&&sample(.54)[1]>.55)
+assert(sample(1.4)[1]===.55)
+for(let n=0;n<205;n++)assert(snowParticle(n,ticks+.5).every(Number.isFinite))
+settings.motion=true;assert(sample(.54)[1]===.55);paint()
+settings.motion=false;advance(40);paint()
+enter();assert(!lastBreeze)
+`)
+console.log('PASS gust front, drifting snow, decay, reduced motion and scene reset')
+
+},
 clearTags(){
 const {run}=createGame()
 run(`fresh(true);p.talk=true;p.x=sites[0].x-1.25;p.z=sites[0].z+2.6
