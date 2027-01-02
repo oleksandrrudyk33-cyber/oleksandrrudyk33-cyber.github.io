@@ -2171,7 +2171,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=172;
+const gameVersion=173;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2620,7 +2620,8 @@ const lessons=[
  ['У кільці тіней','Відбий обидва удари','Один суперник позаду, другий збоку. Помаранчева стрілка попереджає про замах. Коли вона стане блакитною, натисни «Захист» або F. Відбий по одному удару кожного суперника. Дотик до стрілки поверне камеру до нападника.',2],
  ['Ритм двобою','Відбий удар','Відбий удар кнопкою «Захист» або F, а під час наступного замаху зроби вчасний ривок кнопкою «Ривок» або L. Повтори цю пару без сповільнення. Блакитна рамка підкаже момент. Помилка не скидає рахунок.',4],
  ['Подвійна луна','Відбий удар і зачепи обох','Лука позичить наруч на час вправи. Відбий удар кнопкою «Захист» або F. За 4 секунди збери обох суперників у золотому колі й натисни «Луна» або J. Одна хвиля має зачепити обох. Повтори з іншою розстановкою. Здоров’я та спорядження в історії не зміняться.',2],
- ['Стрільбище Яреми','Влуч у мішень','Ярема позичить арбалет. Стій за 5–13 метрів від мішені. Стріляй кнопкою «Постріл» або J. Після першого влучання мішень поїде вбік. Дочекайся підказки «Стріляй!» біля розвороту. Потрібно п’ять влучань, спроби необмежені.',5]
+ ['Стрільбище Яреми','Влуч у мішень','Ярема позичить арбалет. Стій за 5–13 метрів від мішені. Стріляй кнопкою «Постріл» або J. Після першого влучання мішень поїде вбік. Дочекайся підказки «Стріляй!» біля розвороту. Потрібно п’ять влучань, спроби необмежені.',5],
+ ['Зламаний щит','Збий щит і влуч ще раз','Тричі вдар спереду або відбий атаку кнопкою «Захист». Удар згори теж збиває щит. Поки бірюзове коло не зникло, влуч мечем. Можна утримувати «Удар» або J.',1]
 ];
 function jumpCard(){
  modal('Стежка над двором','Лука розставив чотири ящики. Стрибай на них за порядком золотих кілець. У польоті маленьке коло показує місце приземлення. Коли в ньому з’являється бірюзова крапка, тримай той самий напрямок.<br><br>Без таймера. Падіння не скидає пройдені точки. Мета · чотири стрибки.'+(p.jumpBest?'<br>Рекорд · '+p.jumpBest:'<br>Перше проходження · 20 монет.'),[['Почати стрибки',()=>startJumps()],[(p.glideBest?'✓ ':'')+'На крилах вітру · рухомі платформи',glideCard],['До гри',resume]])
@@ -2768,7 +2769,7 @@ function beginLesson(j,windTrial=false){
  if(windTrial&&(j!==8||!p.lessons.includes(8)))return;
  if(training)return;
  if(!save())return menuAfterError();
- training={origin:p,yaw:angle,j,windTrial,hits:0,finished:false,range:j===8,rail:0,shots:0,duet:j===6,echoTrial:j===7};
+ training={origin:p,yaw:angle,j,windTrial,hits:0,finished:false,range:j===8,rail:0,shots:0,duet:j===6,echoTrial:j===7,shieldTrial:j===9};
  p=JSON.parse(JSON.stringify(p));
  Object.assign(p,{i:1,talk:true,track:'story',done:[0,1,2],dead:j===5||training.echoTrial?[]:[1],below:false,trail:3,restFox:true,crateChapter:1,crateLife:[0,0,0,0],hp:maxHealth(),mp:100,pots:0});
  if(training.echoTrial)p.bracer=true;
@@ -2854,6 +2855,7 @@ function lessonDodge(){
  return training.j===4||training.duet&&training.hits%2===1
 }
 function lessonCue(){
+ if(training.shieldTrial)return enemies[0].stagger>0?'Влуч мечем зараз!':'Збий щит · '+enemies[0].blocks+'/3';
  if(training.range)return rangeCue(enemies[0])
  if(training.echoTrial){
   if(training.regroup>0)return 'Обох зачеплено';
@@ -4631,7 +4633,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
 
  }
  cyl('613929',0,1.04*k,0,[.325*k,.329*k,.095*k],e);
- if(n===0&&!p.below&&(training?.siege||!training&&(p.plus||i>=4))){
+ if(n===0&&!p.below&&(training?.shieldTrial||training?.siege||!training&&(p.plus||i>=4))){
   const startShield=list.length;
   e.sentry=true;e.dir=Math.PI;e.stagger=0;e.blocks=0;
   oval('c08e45',-.26,1.03,-.51,.99,1.16,.18,e);
@@ -5928,7 +5930,12 @@ function stormStep(e,dt){
  return false
 }
 function hurt(e,n,kind=0){
- if(training&&!training.siege){
+ if(training?.shieldTrial&&e.stagger>0){
+  if(kind===0)scoreLesson(9,e);
+  else tell('Щит опущено · влуч мечем');
+  return
+ }
+ if(training&&!training.siege&&!training.shieldTrial){
   e.flash=.12;scatter(e,'#ffd681',9);if(training.drill)return;
   if(training.falcon){if(kind===2&&wave?.power>.2)training.hits++;return}
   if(training.j<3)scoreLesson(kind);
@@ -5952,6 +5959,7 @@ function hurt(e,n,kind=0){
    burst(e,'Щит опущено','#91fff9');scatter(e,'#ffd590',18)
   }
  }
+ if(training?.shieldTrial){e.flash=.11;if(e.stagger>0)tell('Щит опущено · влуч мечем');return}
  if(training?.duel&&e.enraged&&!(e.exposed>0))n=Math.max(1,Math.round(n*.5));
  if(kind!==5&&(e.exposed>0||e.open>0))n=Math.round(n*1.25);
  scatter(e,e.freeze>0?"#a7ffff":"#ffd691");recoil=.115;burst(e,'−'+n,'#ffdfac');if(!e.pulse&&kind!==5)impulse(e,p,e.boss?1.4:kind===0&&combo===2&&!crossbowReady()?7:3.1);e.hp-=n;e.flash=.12;
@@ -7012,7 +7020,10 @@ function paint(){
   if((p.below||e.lastShadow)&&e.boss&&objective())for(let j=0;j<3;j++)ring(e,1.24,'#72e5f6',ticks*1.6+j*2.09,1.62,.82+.2*sin(ticks*3));
   let [x,y,d]=proj(e.x,e.boss?4.15:2.53,e.z);
 
-  if(e.sentry&&e.stagger<=0&&dist(p,e)<7)ring(e,.88,'#f5c26b',e.dir-1.13,2.26,.14);
+  if(e.sentry&&dist(p,e)<7){
+   if(e.stagger>0)ring(e,.89,'#75f9dc',0,Math.PI*2*e.stagger/2.6,.14);
+   else for(let j=0;j<3;j++)ring(e,.88,j<e.blocks?'#714b3f':'#f5c26b',e.dir-1.13+j*.76,.68,.14)
+  }
   if(!e.occludesHero&&d>.5&&dist(p,e)<=14&&p.talk){
    let foot=proj(e.x,.15,e.z)[1],r=clamp((foot-y)*.27,21,52);
    hitAreas.push({e,x,y,foot,r,d});
@@ -7025,7 +7036,7 @@ function paint(){
     ctx.restore();
     if(!e.boss&&y>122){
      ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0d192b';ctx.fillStyle=col;
-     let info=(training&&!training.siege?(training.range?rangeCue(e):training.j<3?'Опудало':'Спаринг'):e.crash>0?'Оглушення':behind?'За ящиком':e.ranged?(e.flank?.budget>0&&e.flank.goal&&e.wind<=0&&cover(e,p)?'Обходить':'Стрілець'):e.sentry?e.stagger>0?'Щит опущено':'Щитоносець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
+     let info=(training&&!training.siege?(training.shieldTrial?lessonCue():training.range?rangeCue(e):training.j<3?'Опудало':'Спаринг'):e.crash>0?'Оглушення':behind?'За ящиком':e.ranged?(e.flank?.budget>0&&e.flank.goal&&e.wind<=0&&cover(e,p)?'Обходить':'Стрілець'):e.sentry?e.stagger>0?'Щит опущено':'Щитоносець':'Тінь')+' · '+Math.ceil(dist(p,e))+' м';
      let r=ctx.measureText(info).width/2+5,px=clamp(x,r,w-r);
      if(x>=0&&x<=w&&y>(w<560?158:100)){occupied.push([px-r,y-39,px+r,y]);ctx.strokeText(info,px,y-22);ctx.fillText(info,px,y-22)}
     }
