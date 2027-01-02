@@ -450,6 +450,7 @@ function startRun(n, opts) {
 /* складність обирає гравець: діє з наступного рівня */
 const DIFF = { '-1': { n: 'Легка', hp: .85, atk: .72, pay: .85 }, 0: { n: 'Звичайна', hp: 1, atk: 1, pay: 1 }, 1: { n: 'Сувора', hp: 1.45, atk: 1.6, pay: 1.4 } };
 const evOff = ev => ev.t === 'chest' ? 22 : ev.t === 'fork' ? 16 : 30;
+const BOSS_TIP = { charge: 'Б\'є страшним ривком: зустрінь його щитом', quake: 'Стрясає землю: закрийся щитом вчасно', shell: 'Ховається за щитом: бий, коли захист упаде', thorns: 'Вкривається шипами: не бий у цей час сильно', summon: 'Кличе підмогу: бережи «Клич» для неї', drain: 'П\'є твої сили: здолай його швидко' };
 const BOSS_MECH = { wolf: 'charge', boar: 'quake', bear: 'quake', dragon: 'charge', berserk: 'charge', archer: 'charge', bog: 'shell', varyag: 'shell', shieldman: 'shell', leshy: 'thorns', rusalka: 'thorns', polovets: 'summon', pecheneg: 'summon', rebel: 'summon', bandit: 'summon', tat: 'summon', shaman: 'drain', upyr: 'drain' };
 const MECH_N = { charge: 'готує могутні удари', shell: 'ховається за щитовою стіною', summon: 'кличе підмогу', quake: 'б\'є об землю', thorns: 'вкривається шипами', drain: 'п\'є життя' };
 const ramp = n0 => { const n = soft(n0); return (n > BAL.rampFrom ? 1 + BAL.ramp * Math.pow(n - BAL.rampFrom, BAL.rampPow) : 1) + (n > 24 ? BAL.late * Math.pow(n - 24, 1.5) : 0); };
@@ -553,7 +554,7 @@ function onKill(e) {
     const cnt = 3, bst = R.flagsOn.rarBoost && R.boostN < R.flagsOn.rarBoost;
     if (bst) R.boostN++;
     for (let i = 0; i < cnt; i++) giveItem(genItem(n, { min: i === 0 ? 1 : 0, boost: (bst ? 1 : 0) + 1 }), e.x + i * 8);
-    R.bossDead = true; R.endT = 0;
+    R.bossDead = true; R.endT = 0; if (use3d() && !R.arena) R.kc = .85;
   } else if (Math.random() < .12 * (1 + R.stats.luck * .6) * R.mod.drop * R.df.pay * R.stats.dropMul * (R.comp && R.comp.k === 'dog' ? 1.12 : 1)) giveItem(genItem(n), e.x);
 }
 function openChest(ev) {
@@ -597,7 +598,7 @@ function step(dt) {
   while (r.ei < r.ev.length) {
     const ev = r.ev[r.ei];
     if (ev.t === 'pack') { if (h.x >= ev.x) { spawnPack(ev); ev.done = true; r.ei++; continue; } break; }
-    if (ev.t === 'boss') { if (h.x >= ev.x - 70 && !r.bossSpawned) { r.bossSpawned = true; const bd = r.def.boss; spawnEnemy(bd.e || bd.kind, r.dn, h.x + 190, true, bd); ev.done = true; r.ei++; toast('<b>' + bd.n + '</b> заступає шлях!', 'big'); snd('boss'); continue; } break; }
+    if (ev.t === 'boss') { if (h.x >= ev.x - 70 && !r.bossSpawned) { r.bossSpawned = true; const bd = r.def.boss; spawnEnemy(bd.e || bd.kind, r.dn, h.x + 190, true, bd); ev.done = true; r.ei++; if (use3d() && G3.on && !window.__TEST && document.visibilityState !== 'hidden') r.cine = { t: 0, T: r.n < P.maxStage ? 1.5 : 2.5, e: r.en[r.en.length - 1], n: bd.n }; else toast('<b>' + bd.n + '</b> заступає шлях!', 'big'); snd('boss'); continue; } break; }
     if (ev.done) { r.ei++; continue; }
     const near = r.en.some(e => e.x - h.x < 130);
     if (h.x >= ev.x - evOff(ev) && !near && !ev.started) { ev.started = true; startEvent(ev); if (r.state !== 'run') return; break; }
@@ -1682,7 +1683,7 @@ $('btnSpeed').onclick = () => { snd('click'); ui.speed = ui.speed % 3 + 1; P.spe
 { const tap = (k, ev) => { ev.preventDefault(); if (ui.modal) return; if (!useSkill(k)) snd('click'); };
   for (const k of ['s', 'b', 'c']) $('sk_' + k).addEventListener('pointerdown', ev => tap(k, ev));
   /* дотик до поля бою: щит, якщо бос замахнувся, інакше удар */
-  $('stage').addEventListener('pointerdown', ev => { if (ui.modal || !R || R.state !== 'run' || (ev.target.closest && ev.target.closest('button,.pk'))) return; if (winding(R) && skReady('b')) useSkill('b'); else useSkill('s'); }); }
+  $('stage').addEventListener('pointerdown', ev => { if (R && R.cine && !ui.modal) { if (R.cine.t > .3) R.cine.t = Math.max(R.cine.t, R.cine.T - .2); return; } if (ui.modal || !R || R.state !== 'run' || (ev.target.closest && ev.target.closest('button,.pk'))) return; if (winding(R) && skReady('b')) useSkill('b'); else useSkill('s'); }); }
 window.addEventListener('keydown', e => {
   if (EXT.siegeT.s) { const S = EXT.siegeT.s; if (S.phase === 'pick' && '123'.includes(e.key)) { EXT.siegeT.pick(S, S.pick[e.key - 1]); return; } if (e.key === 'q' || e.key === 'й') { EXT.siegeT.vol(S); return; } if (e.key === 'e' || e.key === 'у') { EXT.siegeT.oil(S); return; } }
   if (EXT.raceT.r) { const k = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ' ': 'u' }[e.key]; if (k) { e.preventDefault(); EXT.raceT.act(k); return; } }
@@ -1724,8 +1725,10 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   /* автоналаштування: якщо на пристрої вже перші секунди гри важко (<~22 кадр/с), знижуємо якість графіки */
   if (!perfDone && R && !ui.modal && !document.hidden && P.gfx > 0 && dt > 0 && !(typeof G3 !== 'undefined' && G3 && G3.on)) { perfN++; if (perfN > 40) { perfSum += dt; if (perfN === 220) { const av = perfSum / 180; perfN = 0; perfSum = 0; if (av > (P.gfx > 1 ? .036 : .046)) { P.gfx--; save(); toast('Пристрій слабкий: якість графіки знижено до «' + ['Звичайна', 'Висока'][P.gfx] + '». Змінити можна в меню.', 'dim'); if (P.gfx === 0) perfDone = true; } else perfDone = true; } } }
-  if (R && !ui.modal && !document.hidden) {
-    acc += dt * (ui.speed > 1 && !P.ask && skReady('b') && winding(R) ? 1 : ui.speed);   // важкий удар боса завжди йде у звичайному темпі, щоб устигнути закритися
+  if (R && R.cine && !ui.modal && !document.hidden) { R.cine.t += dt; if (R.cine.t >= R.cine.T || R.cine.e.hp <= 0) R.cine = null; }   // вихід боса: бій чекає
+  else if (R && !ui.modal && !document.hidden) {
+    if (R.kc > 0) { R.kc -= dt; if (R.hs > .03) R.hs = .03; }
+    acc += dt * (R.kc > 0 ? .25 : ui.speed > 1 && !P.ask && skReady('b') && winding(R) ? 1 : ui.speed);   // важкий удар боса завжди йде у звичайному темпі, щоб устигнути закритися
     let g = 0; while (acc >= TICK && g++ < 12) { if (R && P.g3) snapPos(); step(TICK); acc -= TICK; }
     if (acc > TICK * 12) acc = 0;
   }
