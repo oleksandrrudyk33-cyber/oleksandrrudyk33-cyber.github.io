@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Вінниця: Traffic Jam</title>
-<meta name="description" content="Аркадна 3D-гра про затори у Вінниці. На мапі міста гравець вибирає один із семи районів, торкається перехресть, перемикає світлофори, тримає зелену хвилю, пропускає трамваї та швидкі, прибирає поломки. У кожному районі три зміни: ранковий пік, вечір під дощем, різдвяна ніч. Макет зі справжніх вулиць і будинків. Traffic control arcade, similar to intersection controller games.">
+<meta name="description" content="Аркадна 3D-гра про затори у Вінниці. На мапі міста гравець вибирає один із восьми районів, торкається перехресть, перемикає світлофори, тримає зелену хвилю, пропускає трамваї та швидкі, прибирає поломки. У кожному районі чотири зміни: ранковий пік, вечір під дощем, різдвяна ніч, День міста. Макет зі справжніх вулиць і будинків. Traffic control arcade, similar to intersection controller games.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#12408f">
 <link rel="icon" href="icon-192.png">
@@ -79,7 +79,7 @@ h1{font-size:clamp(35px,10.6vw,58px);text-shadow:0 4px 0 rgba(8,24,72,.55)}h1 sp
 #wait,#fatal{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;background:var(--deep)}#wait{z-index:5;transition:opacity .35s}#wait.gone{opacity:0;pointer-events:none}#wait p{margin-top:12px;color:var(--soft)}
 @media(min-width:900px) and (min-height:560px){#menu{padding:44px 5vw;background:linear-gradient(90deg,rgba(12,38,102,.86) 0,rgba(12,38,102,.5) 38%,rgba(12,38,102,0) 62%)}#menu>*{margin-inline:0;max-width:450px}}
 @media(max-height:760px) and (max-aspect-ratio:1/1){#pins button{min-height:44px;padding:5px 11px}#pins b{font-size:13px}#mh{padding-bottom:22px}}@media(min-aspect-ratio:1/1){#mh{right:auto;max-width:410px;padding:20px 40px 60px 22px;background:radial-gradient(ellipse at 0 0,rgba(12,38,102,.94) 0,rgba(12,38,102,.6) 55%,rgba(12,38,102,0) 72%)}#mh h1{font-size:clamp(26px,4.2vw,46px)}}
-@media(max-height:480px){#mh p{font-size:15px}#mh{max-width:310px}#tm{margin-bottom:8px}#menu{flex-direction:row;gap:24px;align-items:center;padding:12px 22px;background:rgba(12,38,102,.55)}h1{font-size:30px}.sh{min-height:48px;padding:6px 13px}.sh small{display:none}#shifts{gap:6px;margin-bottom:8px}#menu .go{min-height:48px}.cr{margin-top:6px}#jam{top:70px}#act{justify-content:flex-end;bottom:12px}#wave{width:190px;min-height:54px}#cop{min-height:54px;width:56px}#nav{right:auto;width:400px}.up small{font-size:13px}.veil h2{font-size:26px}#rs{font-size:30px;height:36px;line-height:36px;margin-top:4px}#rn{font-size:36px}#rt,.row{margin-top:10px}.row{grid-auto-flow:column}.veil p{font-size:15px;margin-top:4px}}
+@media(max-height:480px){#mh p{display:none}#nav button{font-size:13px}#mh{max-width:310px}#tm{margin-bottom:8px}#menu{flex-direction:row;gap:24px;align-items:center;padding:12px 22px;background:rgba(12,38,102,.55)}h1{font-size:30px}.sh{min-height:48px;padding:6px 13px}.sh small{display:none}#shifts{gap:6px;margin-bottom:8px}#menu .go{min-height:48px}.cr{margin-top:6px}#jam{top:70px}#act{justify-content:flex-end;bottom:12px}#wave{width:190px;min-height:54px}#cop{min-height:54px;width:56px}#nav{right:auto;width:440px}.up small{font-size:13px}.veil h2{font-size:26px}#rs{font-size:30px;height:36px;line-height:36px;margin-top:4px}#rn{font-size:36px}#rt,.row{margin-top:10px}.row{grid-auto-flow:column}.veil p{font-size:15px;margin-top:4px}}
 @media(prefers-reduced-motion:reduce){#jam.hot,#wave.on,#finger{animation:none}}
 </style>
 </head>
@@ -108,7 +108,7 @@ h1{font-size:clamp(35px,10.6vw,58px);text-shadow:0 4px 0 rgba(8,24,72,.55)}h1 sp
 <div id="quests" class="veil" hidden><div><h2>Завдання міста</h2><p id="qn"></p><p>Коротка зміна з однією метою. За кожну нову зірку 15 жетонів.</p><div id="ql"></div><div class="row"><button id="qx" class="alt" type="button">Назад</button></div></div></div>
 <div id="honors" class="veil" hidden><div><h2>Нагороди</h2><p id="hn"></p><p>За кожну нагороду дають 10 жетонів.</p><div id="hl"></div><div class="row"><button id="hx" class="alt" type="button">Назад</button></div></div></div>
 <div id="fatal" hidden><p>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</p></div>
-<script src="three.min.js"></script><script src="citymap.js?v=10"></script><script src="sim.js?v=10"></script><script src="world.js?v=10"></script><script src="game.js?v=10"></script>
+<script src="three.min.js"></script><script src="citymap.js?v=11"></script><script src="sim.js?v=11"></script><script src="world.js?v=11"></script><script src="game.js?v=11"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

@@ -11,7 +11,7 @@ const TYPES = { // len, швидкість, терпіння, очки, част
 };
 const CROSS = { ducks: 1, geese: 1, students: 1, tourists: 1 };
 /* своє в кожному районі: подія, назва й секунди появи */
-const SPEC = { centr: ['chime', [38, 76]], vyshenka: ['bikes', [34, 86]], podillia: ['students', [28, 58, 90]], zamostia: ['train', [34, 74]], kyivska: ['tourists', [27, 55, 88]], stare: ['geese', [25, 50, 80]], tiazhyliv: ['match', [46]] };
+const SPEC = { centr: ['chime', [38, 76]], vyshenka: ['bikes', [34, 86]], podillia: ['students', [28, 58, 90]], zamostia: ['train', [34, 74]], kyivska: ['tourists', [27, 55, 88]], stare: ['geese', [25, 50, 80]], tiazhyliv: ['match', [46]], pyrohove: ['excurs', [28, 62, 92]] };
 const SOS = c => c.type === 'amb' || c.type === 'fire';
 /* покращення з депо: чотири рівні, нульовий без покращення */
 const UP = { tow: [22, 14, 9, 5], towT: [.9, .7, .55, .4], wave: [6.5, 7.5, 8.5, 10], pow: [1, 1.15, 1.3, 1.5], pat: [1, 1.1, 1.2, 1.32], cop: [0, 1, 2, 3] };
@@ -129,7 +129,7 @@ class Sim {
       else if (e.k === 'wed') { const r = this.far(); if (r) { const g = { left: 4, ok: true }; for (let i = 0; i < 4; i++) { const c = this.spawn('wed', r); if (c) { c.grp = g; c.lead = i === 0; } else g.left--; } this.ev.push({ k: 'wed' }); } }
       else if (e.k === 'bikes') { const r = this.far(); if (r) { const g = { left: 8, ok: true }; for (let i = 0; i < 8; i++) { const c = this.spawn('bike', r); if (c) { c.grp = g; c.vf = .66; c.lead = i === 0; } else g.left--; } this.ev.push({ k: 'bikes' }); } }
       else if (e.k === 'chime') { for (const c of this.cars) { c.wait *= .35; if (c.wait < c.pat * .6) c.angry = 0; } this.jam = Math.max(0, this.jam - 10); this.ev.push({ k: 'chime' }); }
-      else if (e.k === 'match' || e.k === 'train') { const M = (this.city.marks || []).find(m => m.k === (e.k === 'match' ? 'stadium' : 'station')) || { x: 0, z: 0 }, at0 = p => { const l = this.byKey[p + '>' + (this.city.links.find(l => l.a === p) || {}).b] || this.lanes.find(L => L.a === p); return Math.hypot(l.p[0][0] - M.x, l.p[0][1] - M.z); }; const p = [...new Set(this.ports)].sort((a, b) => at0(a) - at0(b))[0]; this.surge = { p, t: e.k === 'match' ? 6 : 5, a: 0, r: 1.1, type: e.k === 'train' ? 'taxi' : 'car' }; this.ev.push({ k: e.k }); }
+      else if (e.k === 'match' || e.k === 'train' || e.k === 'excurs') { const M = (this.city.marks || []).find(m => m.k === { match: 'stadium', train: 'station', excurs: 'manor' }[e.k]) || { x: 0, z: 0 }, at0 = p => { const l = this.byKey[p + '>' + (this.city.links.find(l => l.a === p) || {}).b] || this.lanes.find(L => L.a === p); return Math.hypot(l.p[0][0] - M.x, l.p[0][1] - M.z); }; const p = [...new Set(this.ports)].sort((a, b) => at0(a) - at0(b))[0]; this.surge = { p, t: e.k === 'match' ? 6 : 5, a: 0, r: 1.1, type: e.k === 'train' ? 'taxi' : e.k === 'excurs' ? 'bus' : 'car' }; if (e.k === 'excurs') this.surge.r = .6; this.ev.push({ k: e.k }); }
       else if (e.k === 'plow') { const r = this.far(); if (r) { this.spawn('plow', r); this.ev.push({ k: 'plow' }); } }
       else if (e.k === 'surge') { const p = this.ports[Math.floor(this.R() * this.ports.length)], l = this.city.links.find(l => l.a === p || l.b === p); this.surge = { p, t: 7, a: 0 }; this.ev.push({ k: 'surge', n: l && l.n }); }
       else if (CROSS[e.k]) { const Ls = this.lanes.filter(L => L.len > 44 && !L.duck && !L.closed && (this.J[L.a] || this.J[L.b])); let d = null; for (let i = 0; i < 6 && !d && Ls.length; i++) { const L = Ls[Math.floor(this.R() * Ls.length)], M = this.byKey[L.b + '>' + L.a], s = L.len * (.4 + this.R() * .2), z = M ? M.len * (1 - s / L.len) : 0, free = (Q, x) => Q.cars.every(c => c.s < x - 9 - c.v * .7 || c.s - c.len > x + 2); if (free(L, s) && (!M || free(M, z))) { d = { L: M ? [L, M] : [L], s, t: 0, dur: 9, skin: e.k }; L.duck = { s }; if (M) M.duck = { s: z }; this.ducks.push(d); this.ev.push({ k: 'ducks', d }); } } if (!d && !(e.n > 12)) { this.list.unshift({ ...e, n: (e.n || 0) + 1, t: this.t + .5 }); break; } }
@@ -205,6 +205,7 @@ const TUNE = {
   stare: [[1.04,11000,20000],[0.72,14500,26000],[0.78,17500,29000],[0.72,29500,39500]],
   zamostia: [[1.07,16500,24000],[0.77,22500,33500],[0.71,19500,27500],[0.77,38500,51500]],
   vyshenka: [[1.11,14500,20500],[1.11,41500,56000],[1.12,40500,57000],[1.1,53500,73500]],
+  pyrohove: [[1.22,11000,18000],[1,25000,41000],[.98,24000,38000],[.62,28000,40000]],
   podillia: [[1.11,16000,23000],[0.92,25000,36000],[0.86,24000,34000],[0.86,35500,49500]]
 };
 function shiftOf(id, i) {
@@ -224,13 +225,13 @@ const MODS = [
   { id: 'taxi', n: 'Місто таксі', d: 'Половина машин це таксі. Вони поспішають і платять удвічі більше.', taxi: .5 },
   { id: 'wed', n: 'Весільний сезон', d: 'Кортежі йдуть один за одним. Не дайте нікому розсердитися.', add: ['wed', 17] }
 ];
-function dailyOf(key, ids) {
-  let h = 7; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const R = rng(h), id = ids[Math.floor(R() * ids.length)], i = Math.floor(R() * (String(key) > '2027-01-02' ? 4 : 3)), m = MODS[Math.floor(R() * MODS.length)], s = shiftOf(id, i);
+function dailyOf(key, all) {
+  const ids = String(key) > '2027-01-02' ? all : all.slice(0, 7);   let h = 7; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const R = rng(h), id = ids[Math.floor(R() * ids.length)], i = Math.floor(R() * (String(key) > '2027-01-02' ? 4 : 3)), m = MODS[Math.floor(R() * MODS.length)], s = shiftOf(id, i);
   const ev = s.events.slice(); if (m.add) for (let t = 6, n = 0; t < s.dur - 12; t += m.add[1], n++) ev.push({ t, k: m.add[0] === 'sos' ? n % 2 ? 'fire' : 'amb' : m.add[0] }); ev.sort((a, b) => a.t - b.t);
   return { id, i, m, seed: h & 0xffff, cfg: Object.assign({}, s, { events: ev, close: m.nowave || m.fast ? 0 : s.close, rate: s.rate.map(v => v * (m.nowave ? .7 : m.id === 'wed' || m.taxi ? .84 : .94)), v: s.v * (m.fast || 1), pat: m.pat || 1, trol: m.trol, nowave: m.nowave, towX: m.towX, taxi: m.taxi, daily: key }) };
 }
 /* завдання міста: одна мета, три пороги. less: менше краще */
-const GOAL = { out: s => s.out, tram: s => s.by.tram || 0, taxi: s => s.by.taxi || 0, sos: s => s.saved, wed: s => s.weds, bikes: s => s.bikesOk, cross: s => s.crossOk, tow: s => s.towed, best: s => s.best, jam: s => Math.ceil(s.maxJ), taps: s => s.taps };
+const GOAL = { out: s => s.out, bus: s => (s.by.bus || 0) + (s.by.trolley || 0), tram: s => s.by.tram || 0, taxi: s => s.by.taxi || 0, sos: s => s.saved, wed: s => s.weds, bikes: s => s.bikesOk, cross: s => s.crossOk, tow: s => s.towed, best: s => s.best, jam: s => Math.ceil(s.maxJ), taps: s => s.taps };
 const grade = (g, v) => { let n = 0; for (const x of g.at) if (g.less ? v <= x : v >= x) n++; return n; };
 const rep = (k, a, st, b, x) => { const r = []; for (let t = a; t <= b; t += st) r.push(Object.assign({ t, k }, x)); return r; };
 const MISS = [
@@ -247,7 +248,9 @@ const MISS = [
   { d: 'zamostia', s: 2, n: 'Ожеледиця', t: 'Машини глухнуть одна за одною. Торкайтеся їх, щоб забрати.', g: 'tow', at: [9, 13, 16], dur: 95, mul: 1, noauto: 1, ev: [rep('break', 5, 5.2, 88)] },
   { d: 'kyivska', s: 3, n: 'Сім весіль', t: 'Вулицю перекрито, а кортежі все їдуть. Не дайте нікому посваритися.', g: 'wed', at: [3, 5, 6], dur: 110, mul: .8, close: 1, ev: [rep('wed', 4, 12, 78)] },
   { d: 'stare', s: 1, n: 'Міст зачинено', t: 'Одну вулицю перекрито на всю зміну. Ведіть усіх в об’їзд.', g: 'out', at: [60, 74, 86], dur: 100, mul: .9, close: 1, shut: 1, ev: [rep('tram', 12, 30, 80), rep('break', 30, 30, 80)] },
-  { d: 'tiazhyliv', s: 2, n: 'Пожежна ніч', t: 'Пожежні й швидкі крізь сніг. Кожна хвилина дорога.', g: 'sos', at: [4, 6, 8], dur: 110, mul: .95, ev: [rep('fire', 5, 22, 84), rep('amb', 14, 22, 84)] }
+  { d: 'tiazhyliv', s: 2, n: 'Пожежна ніч', t: 'Пожежні й швидкі крізь сніг. Кожна хвилина дорога.', g: 'sos', at: [4, 6, 8], dur: 110, mul: .95, ev: [rep('fire', 5, 22, 84), rep('amb', 14, 22, 84)] },
+  { d: 'pyrohove', s: 0, n: 'День відкритих дверей', t: 'До садиби Пирогова їдуть екскурсії. Пропустіть автобуси.', g: 'bus', at: [12, 17, 22], dur: 100, mul: .9, ev: [rep('excurs', 4, 15, 82)] },
+  { d: 'pyrohove', s: 1, n: 'Клятва лікаря', t: 'Швидкі їдуть одна за одною, а дощ не вщухає.', g: 'sos', at: [4, 6, 8], dur: 110, mul: .8, ev: [rep('amb', 4, 10.5, 88)] }
 ];
 const MT = [];
 function missOf(i) {
