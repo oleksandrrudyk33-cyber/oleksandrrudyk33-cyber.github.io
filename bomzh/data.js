@@ -326,7 +326,7 @@ const helperNeed=(S,h)=>HELP_T[h].need[Math.min(2,(S.helpers[h]||1)-1)];
 function earnTiles(S,tiles,casc,L){
   const f=fat(S),g=[0,0,0,0];const per=reward(Math.min(L,LAST))/160*(1+.1*up(S,'combo')*Math.max(0,casc-1));
   g[0]=tiles[0]*per+tiles[4]*per*.4;g[1]=(tiles[1]+tiles[4]*.4)*f;g[2]=(tiles[2]+tiles[4]*.4)*f;g[3]=(tiles[3]+tiles[4]*.4)*f;
-  S.cash+=g[0];S.str+=g[1];S.know+=g[2];S.net+=g[3];return g;
+  if(typeof recCash==='function')g[0]*=recCash(S);S.cash+=g[0];S.str+=g[1];S.know+=g[2];S.net+=g[3];return g;
 }
 const count=(S,k,n)=>{S.cnt[k]=(S.cnt[k]||0)+(n===undefined?1:n);};
 /* справи */
@@ -376,7 +376,7 @@ function winLevel(S,L,left,max,opt){
   if(first&&L===S.level){S.level++;S.hot=(S.hot||0)+1;S.stat.hot=Math.max(S.stat.hot||0,S.hot);}
   return {st,cash,res,gift,first,better:st>old};
 }
-function loseLevel(S,L){S.fails[L]=(S.fails[L]||0)+1;if(L===S.level)S.hot=0;}
+function loseLevel(S,L,half){S.fails[L]=(S.fails[L]||0)+1;if(L===S.level)S.hot=half?(S.hot||0)>>1:0;}
 /* скриня розділу за 12, 20 і 28 зірок */
 const CHESTS=[12,20,28];
 const chStars=(S,ch)=>{let n=0;for(let L=(ch-1)*PER+1;L<=ch*PER;L++)n+=S.stars[L]||0;return n;};

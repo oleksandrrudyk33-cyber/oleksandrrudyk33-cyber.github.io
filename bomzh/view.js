@@ -20,7 +20,7 @@ const View=(()=>{
   V.resize=()=>{
     const r=cv.parentElement.getBoundingClientRect();if(!r.width||!V.B)return;
     const u=Math.floor(Math.min((r.width-8)/W,(r.height-8)/H));V.u=u;V.w=u*W;V.h=u*H;
-    V.dpr=Math.min(V.low?1.5:2.5,window.devicePixelRatio||1);
+    V.dpr=Math.min(V.low?1.4:2.5,window.devicePixelRatio||1);
     cv.style.width=V.w+8+'px';cv.style.height=V.h+8+'px';cv.width=Math.round((V.w+8)*V.dpr);cv.height=Math.round((V.h+8)*V.dpr);
     fxSize();
     bake();drawBg();rect=cv.getBoundingClientRect();
@@ -61,7 +61,7 @@ const View=(()=>{
   function kick(){if(!raf&&!inF){last=performance.now();raf=requestAnimationFrame(frame);}}
   function frame(now){
     raf=0;inF=true;const real=now-last;last=now;const dt=Math.max(0,Math.min(real,60))*V.speed;V.time+=dt;
-    if(real<200){frames++;if(real>26)slow++;if(frames>=120){if(slow>70&&!V.low){V.low=true;V.resize();V.hooks.slow&&V.hooks.slow();}frames=slow=0;}}
+    if(real<200){frames++;if(real>26)slow++;if(frames>=120){if(slow>70&&!V.low){V.low=true;V.resize();V.fxSize&&V.fxSize();V.hooks.slow&&V.hooks.slow();}frames=slow=0;}}
     const run=anims;anims=[];const keep=[];
     for(const a of run){if(V.time<a.t){keep.push(a);continue;}const k=Math.min(1,(V.time-a.t)/a.dur);a.fn(k);if(k<1)keep.push(a);else if(a.end)a.end();}
     anims=keep.concat(anims);
