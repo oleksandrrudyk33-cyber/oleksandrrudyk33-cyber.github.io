@@ -20,7 +20,7 @@ const mini = (() => {
     for (const m of G.mines) if (!m.dead && dist(m.x, m.y, T.x, T.y) < 330) dot(m.x, m.y, r * .32, '#ff3b1f');
     for (const k of G.crates) { g.fillStyle = k.kind === 'ammo' ? '#ffd23f' : k.kind === 'fuel' ? '#ff9a3c' : '#6be07a'; g.fillRect(k.x - r * .5, k.y - r * .5, r, r); }
     for (const e of G.enemies) { if (e.dead) continue; if (e.type === 'hog') { g.fillStyle = 'rgba(30,24,18,.75)'; g.fillRect(e.x - r * .25, e.y - r * .25, r * .5, r * .5); continue; } if (e.obj) continue; if (!far && dist(e.x, e.y, T.x, T.y) > 1100) continue; if (e.type === 'tank' || e.type === 'boss' || e.type === 'heli') tri(e, r * (e.type === 'heli' ? 1.05 : .85), e.type === 'heli' ? '#ff3ba0' : '#ff4a2e'); else if (e.type === 'depot' || e.type === 'truck') { g.fillStyle = e.type === 'depot' ? '#ff8a2b' : '#ffb26b'; g.fillRect(e.x - r * .45, e.y - r * .45, r * .9, r * .9); } else dot(e.x, e.y, e.type === 'drone' ? r * .4 : r * .46, e.type === 'drone' ? '#ffa64d' : '#ff4a2e'); }
-    for (const a of G.allies) if (!a.dead) tri(a, r * .62, '#6fb6ff');
+    for (const a of G.allies) if (!a.dead) tri(a, r * .62, '#6fb6ff'); if (G.post) { g.fillStyle = '#6fb6ff'; g.strokeStyle = '#12140c'; g.lineWidth = r * .15; g.fillRect(G.post.x - r * .8, G.post.y - r * .8, r * 1.6, r * 1.6); g.strokeRect(G.post.x - r * .8, G.post.y - r * .8, r * 1.6, r * 1.6); }
     for (const d of G.drones) dot(d.x, d.y, r * .35, '#a6dcff');
     tri(T, r * .95, '#fff6e0');
   }
@@ -35,7 +35,7 @@ const mini = (() => {
     c.strokeStyle = 'rgba(255,246,224,.55)'; c.lineWidth = 1.5 / z; c.beginPath(); c.moveTo(T.x, T.y); c.lineTo(T.x + Math.cos(T.tur) * 420, T.y + Math.sin(T.tur) * 420); c.stroke(); marks(c, r, false); c.restore(); c.setTransform(D, 0, 0, D, 0, 0);
     // цілі прориву завжди на мапі: далекі притиснуті до краю
     const co = Math.cos(-camYaw), si = Math.sin(-camYaw), R = s / 2 - 9; for (const e of G.enemies) if (e.obj && !e.dead) { const dx = (e.x - T.x) * z, dy = (e.y - T.y) * z; let x = s / 2 + dx * co - dy * si, y = cy + dx * si + dy * co; const q = Math.hypot(x - s / 2, y - s / 2); if (q > R) { x = s / 2 + (x - s / 2) / q * R; y = s / 2 + (y - s / 2) / q * R; } diamond(c, x, y, s > 130 ? 6 : 5); }
-    if (!G.lineBuilt || G.lineBroken) { const gx = roadX(-(G.loc + 1) * LEN), dx = (gx - T.x) * z, dy = (-(G.loc + 1) * LEN - T.y) * z, x = dx * co - dy * si, y = dx * si + dy * co + cy - s / 2, q = Math.hypot(x, y), k = q > R ? R / q : 1; c.save(); c.translate(s / 2 + x * k, s / 2 + y * k); c.rotate(Math.atan2(y, x)); c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.closePath(); c.fillStyle = '#ff8a2b'; c.strokeStyle = 'rgba(18,20,12,.9)'; c.lineWidth = 2; c.stroke(); c.fill(); c.restore(); }
+    if (!G.hold && (!G.lineBuilt || G.lineBroken)) { const gx = roadX(-(G.loc + 1) * LEN), dx = (gx - T.x) * z, dy = (-(G.loc + 1) * LEN - T.y) * z, x = dx * co - dy * si, y = dx * si + dy * co + cy - s / 2, q = Math.hypot(x, y), k = q > R ? R / q : 1; c.save(); c.translate(s / 2 + x * k, s / 2 + y * k); c.rotate(Math.atan2(y, x)); c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.closePath(); c.fillStyle = '#ff8a2b'; c.strokeStyle = 'rgba(18,20,12,.9)'; c.lineWidth = 2; c.stroke(); c.fill(); c.restore(); }
   }
   /* велика мапа: наступ зліва направо, як на смужці маршруту */
   function drawBig() {
@@ -48,6 +48,6 @@ const mini = (() => {
 let mapOn = false;
 function setMap(v) {
   if (v && (G.state !== 'play' || big || paused)) return; mapOn = v; paused = v; document.body.classList.toggle('mapon', v); if (!v) return; const L = G.loc, T = G.T, left = Math.max(0, Math.round(((L + 1) * LEN + T.y) * K));
-  $('mapTitle').textContent = `${LOCS[L].n}, ${LOCS[L].reg}`; $('mapTxt').innerHTML = G.lineBroken ? `Лінію прорвано, до кінця локації <b>${left} м</b>` : G.lineBuilt ? `Знищено опорних пунктів: <b>${G.objTotal - G.objLeft} з ${G.objTotal}</b>` : `До кінця локації <b>${left} м</b>, лінія оборони перед самою межею`;
+  $('mapTitle').textContent = `${LOCS[L].n}, ${LOCS[L].reg}`; $('mapTxt').innerHTML = G.hold ? `Хвиля ${G.hold.w}, лишилось ворогів: <b>${G.hold.left}</b>` : G.lineBroken ? `Лінію прорвано, до кінця локації <b>${left} м</b>` : G.lineBuilt ? `Знищено опорних пунктів: <b>${G.objTotal - G.objLeft} з ${G.objTotal}</b>` : `До кінця локації <b>${left} м</b>, лінія оборони перед самою межею`;
   $('route').innerHTML = LOCS.map((q, i) => `<li class="${i < L ? 'done' : i === L ? 'now' : ''}"><i></i><span>${q.n.replace(' · МКАД', '')}</span></li>`).join(''); mini.drawBig();
 }

@@ -126,7 +126,13 @@ function syncFoes(dt) {
   for (const [L, c] of [[G.arty, [1, .35, .15]], [G.fires, [.55, .8, 1]]]) for (const a of L) { if (a.dead || a.t > .75) continue; const x = X(a.x), z = X(a.y), h = a.t * 105, s = L === G.fires ? .55 : -.5, y = H(x, z) + h; seg(v3.set(x, y, z), v4.set(x - s * 5, y + 11, z + 3), .18, c, 0); glow(x, y, z, 2.6, c); }
   for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP, truckP, depotP]) p.instanceMatrix.needsUpdate = true;
 }
+let postM = null;
+function syncPost() {
+  if (!G.post || G.post.dead) { if (postM) postM.visible = false; return; } const x = X(G.post.x), z = X(G.post.y); if (!postM) { postM = new T3.Mesh(postG, M); postM.castShadow = postM.receiveShadow = true; scene.add(postM); }
+  postM.visible = true; postM.position.set(x, H(x, z), z); if (G.post._n !== G.loc) { G.post._n = G.loc; near(x, z, 7, it => { it.st = 9; it.gone = 0; it.s = .001; decKey = null; }); } if (G.post.hp < G.post.mhp * .5 && Math.random() < .12) soft.add({ x, y: postM.position.y + 2.6, z, vy: 2, r: 1.2, l: 1.9, c: [.2, .19, .18], a: .5 });
+}
 function syncAllies(dt) {
+  syncPost();
   const live = new Set(); for (const a of G.allies) { if (a.dead) continue; live.add(a.id); let r = rigs.get(a.id); if (!r) { r = new Rig(ALLY_MODEL[a.type]()); rigs.set(a.id, r); } const rc = r.cd !== undefined && a.cd > r.cd + 1 ? 1 : Math.max(0, (r.rc || 0) - dt * 4); r.cd = a.cd; r.rc = rc; r.update(a.x, a.y, a.hull, a.tur, a.v, dt, a.type === 'aa' || a.type === 'ifv' ? 0 : rc); if (a.hp < a.mhp * .5 && Math.random() < dt * 5) soft.add({ x: r.g.position.x, y: r.g.position.y + 2.4, z: r.g.position.z, vy: 2, r: 1, l: 1.7, c: [.25, .23, .22], a: .45 }); if (a.type === 'aa') r.t.children[0].rotation.y = 0; }
   for (const [id, r] of rigs) if (!live.has(id)) { r.drop(); rigs.delete(id); }
 }
@@ -179,7 +185,7 @@ function marks() {
     if (e.type === 'drone' || e.type === 'heli' || (e.type === 'atgm' && e.state === 1)) { proj(x, H(x, z) + 2, z, p1); if (p1.off) arrow(p1, e.type === 'drone' ? '#ff9a40' : '#ff3b2f', e.type === 'drone' ? .85 : 1.15); }
   }
   if (nb && !G.lineBroken) { const x = X(nb.x), z = X(nb.y); proj(x, H(x, z) + 2, z, p1); if (p1.off) arrow(p1, '#ffd23f'); }
-  for (const a of G.allies) if (!a.dead && a.hp < a.mhp) { const x = X(a.x), z = X(a.y); proj(x, H(x, z) + 4.2, z, p1); if (!p1.off) bar(p1.x, p1.y, 36, a.hp / a.mhp, a.hp / a.mhp > .5 ? '#8fdc62' : a.hp / a.mhp > .25 ? '#ffb83d' : '#ff5a3a'); }
+  for (const a of friends()) if (!a.dead && (a.isPost || a.hp < a.mhp)) { const x = X(a.x), z = X(a.y); proj(x, H(x, z) + 4.2, z, p1); if (!p1.off) bar(p1.x, p1.y, 36, a.hp / a.mhp, a.hp / a.mhp > .5 ? '#8fdc62' : a.hp / a.mhp > .25 ? '#ffb83d' : '#ff5a3a'); }
   if (G.state === 'play') {
     const rl = T.reload > 0 ? 1 - T.reload / S.reload : 1;
     if (autoGun && G.at && !G.at.e.dead && !input.fire) { const e = G.at.e, x = X(e.x), z = X(e.y), y = H(x, z) + 1.2; proj(x, y, z, p1); proj(x, y + e.r * K + .5, z, p2); if (!p1.off) { const r = clamp(Math.abs(p2.y - p1.y) * 1.25, 11, 60), q = r * .5; hx.strokeStyle = '#ffb347'; hx.lineWidth = 2.5; hx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { hx.moveTo(p1.x + a * r, p1.y + b * (r - q)); hx.lineTo(p1.x + a * r, p1.y + b * r); hx.lineTo(p1.x + a * (r - q), p1.y + b * r); } hx.stroke(); } }
@@ -223,7 +229,7 @@ function frame3(dt) {
   if (skyline.visible) skyline.position.set(roadW(X(G.T.y) - 160) * .5 + 8, -6, X(G.T.y) - 430);
   camera(dt); if (shN) { ren.shadowMap.autoUpdate = false; if (shI++ % shN === 0) ren.shadowMap.needsUpdate = true; } ren.setViewport(0, 0, W, Hh); ren.clear(); ren.render(scene, eye);
   const box = $('cutBox'); if (!box.offsetParent) { /* сховано */ } else cut.draw(box.getBoundingClientRect(), document.body.classList.contains('big'), clock, dt);
-  marks(); snd.tick(G.state === 'play' && !paused, clamp(Math.abs(T.v) / 105, 0, 1), clamp(Math.abs(T.v) / 105 + (T.v ? .1 : 0), 0, 1), G.lineBuilt && !G.lineBroken ? 1 : G.enemies.some(e => e.type === 'heli') ? .7 : .2, G.state === 'play' ? 'war' : G.state === 'over' ? '' : 'hq', G.loc);
+  marks(); snd.tick(G.state === 'play' && !paused, clamp(Math.abs(T.v) / 105, 0, 1), clamp(Math.abs(T.v) / 105 + (T.v ? .1 : 0), 0, 1), (G.lineBuilt && !G.lineBroken) || (G.hold && G.hold.w % 5 === 0) ? 1 : G.hold ? .6 : G.enemies.some(e => e.type === 'heli') ? .7 : .2, G.state === 'play' ? 'war' : G.state === 'over' ? '' : 'hq', G.loc);
   { let d = 999; for (const o of helis.values()) d = Math.min(d, o.g.position.distanceTo(eye.position)); snd.heli = d < 110 ? .34 * (1 - d / 110) : 0; }
 }
 const charM = wmat({ color: 0x2c2724 }, '', '', 'char');

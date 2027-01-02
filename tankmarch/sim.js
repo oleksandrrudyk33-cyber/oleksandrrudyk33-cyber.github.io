@@ -139,7 +139,7 @@ function newCrew(role,lvl){const used=G&&G.T?G.T.crew.map(c=>c.cs):[];const free
 function newGame(state){
  G={state:state||'play',t:0,loc:0,up:{},enemies:[],proj:[],fx:[],crates:[],mines:[],smokes:[],arty:[],decals:[],msgs:[],kills:0,shots:0,shake:0,banner:null,
   spawnT:3,artyT:15,bossSpawned:false,bossDead:false,endT:0,warnT:0,minesSeen:false,aim:{x:0,y:-300},locKills:0,locStart:0,lastCall:{},S:null,dist:0,at:null,atT:0,
-  allies:[],fires:[],drones:[],ab:{mlrs:0,fpv:0},credits:250,fh:-Math.PI/2,lineBuilt:false,lineBroken:false,lineObjs:[],lineEndY:-LEN+90,objTotal:0,objLeft:0,mlrsCd:0,nextLoc:0,tab:0,restNotes:[],run:newRun(),replay:false,plus:0,day:null};
+  allies:[],fires:[],drones:[],ab:{mlrs:0,fpv:0},credits:250,fh:-Math.PI/2,lineBuilt:false,lineBroken:false,lineObjs:[],lineEndY:-LEN+90,objTotal:0,objLeft:0,mlrsCd:0,nextLoc:0,tab:0,restNotes:[],run:newRun(),replay:false,plus:0,day:null,hold:null,post:null};
  for(const k in UPG)G.up[k]=0;
  const T=G.T={isP:true,r:24,x:0,y:0,v:0,hull:-Math.PI/2,tur:-Math.PI/2,kind:'t64',crew:[],mod:{},ammo:[0,0],shell:0,reload:0,fuel:100,fire:0,era:{f:0,s:0},wear:{f:1,s:1,r:1,t:1},smoke:0,smokeCd:0,kazCd:0,rwsCd:0,fl:[],recoil:0,stopT:0,cap:null};
  for(const r of ['commander','gunner','driver'])T.crew.push(newCrew(r)); // у 2D позивні часом повторювались
@@ -193,7 +193,7 @@ function bigBoom(x,y,r){SFX.boom();fxExp(x,y,r,'#ffb040');fxExp(x,y,r*.6,'#fff2a
 
 /* ================= ворог ================= */
 function spawnEnemy(type,x,y,o){
- const c=EN[type],sc=(1+G.loc*.14)*(1+.3*G.plus)*dm('hp',1);
+ const c=EN[type],sc=(1+(G.hold?Math.min(9,G.hold.w*.45):G.loc)*.14)*(1+.3*G.plus)*dm('hp',1);
  const e={id:++uid,type,x:clamp(x,-620,620),y,r:c.r,hp:c.hp*((type==='tank'||type==='bunker'||type==='cp')?sc:1+.3*G.plus),cd:rnd(1,3),t:0,hull:0,tur:0,state:0,lock:0,fl:0,dead:false,vx:0,vy:0,ph:rnd(0,TAU)};
  e.mhp=e.hp;
  if(type==='tank'||type==='boss'){e.hull=e.tur=Math.atan2(G.T.y-y,G.T.x-x);}
@@ -356,7 +356,7 @@ function updatePlayer(dt,S){
   if(Math.random()<dt*14){const bx=T.x-Math.cos(T.hull)*30,by=T.y-Math.sin(T.hull)*30;fxPuff(bx,by,rnd(-10,10),rnd(-10,10),rnd(6,11),.9,'#8a7d5a');}}
  const use=(Math.abs(T.v)>5?.7:.1)*K.fuelUse*(T.mod.fuel.hp<=0?4:1)*(sk('driver','econ')?.67:1);T.fuel=Math.max(0,T.fuel-use*dt);
  if(T.fuel<=0&&G.t-(G.lastCall.nofuel||-20)>12){G.lastCall.nofuel=G.t;banner('ПАЛИВО ВИЧЕРПАНО!','#ff6040');}
- T.x=clamp(T.x,-640,640);T.y=Math.min(T.y,-G.loc*LEN+150);
+ T.x=clamp(T.x,-640,640);T.y=Math.min(T.y,G.hold?G.hold.y+230:-G.loc*LEN+150);if(G.post){const p=G.post,d=dist(T.x,T.y,p.x,p.y),m=p.def.r+24;if(d<m&&d>.1){T.x+=(T.x-p.x)/d*(m-d);T.y+=(T.y-p.y)/d*(m-d);T.v*=.6;}}
  if(!G.lineBroken)T.y=Math.max(T.y,G.lineEndY);
  for(const e of G.enemies){if(e.dead)continue;if(e.type==='hog'||e.type==='tank'||e.type==='boss'||e.type==='bunker'||e.type==='cp'){const d=dist(T.x,T.y,e.x,e.y),m=e.r+22;if(d<m&&d>.1){const nx=(T.x-e.x)/d,ny=(T.y-e.y)/d;T.x+=nx*(m-d);T.y+=ny*(m-d);T.v*=.6;}}
   else if(e.type==='truck'&&Math.abs(T.v)>25&&dist(T.x,T.y,e.x,e.y)<e.r+22){killEnemy(e,'driver');G.shake=Math.max(G.shake,8);T.v*=.5;}
@@ -397,7 +397,7 @@ function updateFire(dt){
 }
 
 /* ================= вороги: ШІ ================= */
-function pickFriend(e){const T=G.T;let best=T,bd=dist(e.x,e.y,T.x,T.y)*.85;for(const a of G.allies){if(a.dead)continue;const d=dist(e.x,e.y,a.x,a.y);if(d<bd){bd=d;best=a;}}return best;}
+function pickFriend(e){const T=G.T;let best=T,bd=dist(e.x,e.y,T.x,T.y)*.85;for(const a of G.allies){if(a.dead)continue;const d=dist(e.x,e.y,a.x,a.y);if(d<bd){bd=d;best=a;}}if(G.post&&!G.post.dead&&dist(e.x,e.y,G.post.x,G.post.y)*(e.type==='drone'||e.id%3===0?.6:1.05)<bd)best=G.post;return best;}
 function updateEnemies(dt,S){
  const T=G.T,smT=inSmoke(T.x,T.y);
  for(const e of G.enemies){
@@ -494,7 +494,7 @@ function updateProj(dt,S){
       p.dead=true;break;}}
    }else if(dist(p.x,p.y,T.x,T.y)<22){
     p.dead=true;hitPlayer({src:p.src,kind:p.kind,dmg:p.dmg,pen:p.pen,tandem:p.tandem,fx:p.x-p.vx*.1,fy:p.y-p.vy*.1});
-   }else{for(const a of G.allies){if(!a.dead&&dist(p.x,p.y,a.x,a.y)<a.def.r+3){p.dead=true;fxExp(p.x,p.y,16,'#ffb050');SFX.hit();hurtAlly(a,p.dmg,p.src);break;}}}
+   }else{for(const a of friends()){if(!a.dead&&dist(p.x,p.y,a.x,a.y)<a.def.r+3){p.dead=true;fxExp(p.x,p.y,16,'#ffb050');SFX.hit();hurtAlly(a,p.dmg,p.src);break;}}}
   }
   if(p.dead)continue;
   p.life-=dt;
@@ -525,7 +525,7 @@ function updateArty(dt){
  for(const a of G.arty){a.t-=dt;if(a.t<=0&&!a.dead){a.dead=true;bigBoom(a.x,a.y,a.r*.7);decal(a.x,a.y,a.r*.45,'crater');
   const d=dist(T.x,T.y,a.x,a.y);if(d<a.r+16)hitPlayer({src:'arty',kind:'blast',dmg:60,pen:650,sector:'t',falloff:1-.5*clamp(d/(a.r+16),0,1),fx:a.x,fy:a.y});
   else if(d<a.r*2)G.shake=Math.max(G.shake,5);
-  for(const al of G.allies){if(al.dead)continue;const dd=dist(al.x,al.y,a.x,a.y);if(dd<a.r+al.def.r)hurtAlly(al,60*(1-.5*clamp(dd/(a.r+al.def.r),0,1)),'arty');}}}
+  for(const al of friends()){if(al.dead)continue;const dd=dist(al.x,al.y,a.x,a.y);if(dd<a.r+al.def.r)hurtAlly(al,60*(1-.5*clamp(dd/(a.r+al.def.r),0,1)),'arty');}}}
  G.arty=G.arty.filter(a=>!a.dead);
 }
 function updateCrates(dt){
@@ -563,6 +563,7 @@ function buildLine(L){
 /* ================= колона й засоби ураження ================= */
 function hurtAlly(a,dmg,src){
  if(a.dead)return;const d=dmg*a.def.arm;a.hp-=d;a.fl=.2;
+ if(a.isPost){if(a.hp<=0){a.dead=true;bigBoom(a.x,a.y,90);gameOver('Блокпост знищено');}else if(a.hp<a.mhp*.5)say(cmdr(),'Блокпост довго не протримається! Відтягни вогонь на себе!','w','post');return;}
  if(a.hp<=0){a.dead=true;G.run.lost++;bigBoom(a.x,a.y,42);decal(a.x,a.y,26,'wreck');say('Колона',`Втрачено: ${a.def.n}!`,'w');banner('ВТРАТА: '+a.def.short,'#ff6040');}
 }
 function addAlly(type){
@@ -670,6 +671,7 @@ function updateDrones(dt){
 /* ================= директор ================= */
 function aheadPos(dmin,dmax,spread){const T=G.T,a=-Math.PI/2+rnd(-spread,spread),d=rnd(dmin,dmax);return{x:clamp(T.x+Math.cos(a)*d,-600,600),y:T.y+Math.sin(a)*d};}
 function updateDirector(dt){
+ if(G.hold){holdTick(dt);return;}
  const L=G.loc,T=G.T;
  if(!G.lineBuilt&&-T.y>=(L+1)*LEN-2200)buildLine(L);
  G.spawnT-=dt;
@@ -697,7 +699,7 @@ function updateDirector(dt){
 }
 function checkProgress(dt){
  const T=G.T;
- if(G.state!=='play')return;
+ if(G.state!=='play'||G.hold)return;
  const R=G.run;if(!G.lineBroken){R.t+=dt;TASKS[G.loc].forEach((q,i)=>{const o=q.ok(R);if(o!==null&&!R.said[i]){R.said[i]=1;if(o)fxTxt(T.x,T.y-60,'★ завдання виконано','#ffe070',1.8);say('Завдання',q.t+(o?': виконано!':': не вийшло.'),o?'g':'y');}});}
  if(G.loc<NLOC-1&&G.lineBroken&&-T.y>=(G.loc+1)*LEN){openRest();}
  if(G.loc===NLOC-1&&G.lineBroken){G.endT-=dt;if(G.endT<=0)victory();}
@@ -753,6 +755,7 @@ const MEDALS=[
  ['depot','Феєрверк','Підірвати 10 складів боєприпасів',()=>S_('depot'),10],
  ['keep','Усі додому','Пройти 10 локацій без втрат у колоні',()=>S_('keep'),10],
  ['crew','Залізний екіпаж','Пройти 10 локацій, не втративши нікого з екіпажу',()=>S_('crew'),10],
+ ['hold','Стояти на смерть','Відбити 10 хвиль у режимі «Оборона»',()=>(META.hold||{}).best||0,10],
  ['lap','Другий виток','Пройти всі сім локацій двічі',()=>META.wins||0,2],
  ['day','Щоденна служба','Пройти рейд дня сім разів',()=>(META.day||{}).days||0,7]
 ];
@@ -822,6 +825,38 @@ const maxLoc=()=>{let m=META.max||0;for(const k in META.s)m=Math.max(m,+k+(META.
 function startRaid(L,day){
  newGame();G.replay=true;G.day=day||null;G.state='rest';G.nextLoc=L;G.T.y=-L*LEN;G.credits=Math.round(RAID[L]*dm('cr',1));for(const c of G.T.crew)c.lvl=Math.min(5,1+Math.round(L*.67));
  G.shopSnap=snapshot();restoreSnap(G.shopSnap);G.state='rest';showShop(L===0,true);
+}
+/* оборона: блокпост на дорозі й хвилі ворога без кінця; між хвилями штаб */
+const friends=()=>G.post&&!G.post.dead?[...G.allies,G.post]:G.allies;
+const WN={inf:'піхота',drone:'дрони',atgm:'ракетні розрахунки',tank:'танки',heli:'вертоліт',boss:'«Армата»',arty:'арта'};
+function makeWave(w){
+ const q=[];let p=7+w*3.2+w*w*.16;if(w%5===0){q.push('boss');p*=.55;}if(w>=4&&w%5!==0&&w%2===0){q.push('heli');p-=5;}
+ const W=[['inf',5,1],['drone',3+(w%3===2?5:0),.8],['atgm',w>1?2.2:0,3],['tank',w>2?2.4+(w%4===3?4:0):0,4.5]];let n=0,at=0;
+ while(p>0&&n++<60){let r=Math.random()*W.reduce((a,b)=>a+b[1],0),t=W[0];for(const x of W){r-=x[1];if(r<=0){t=x;break;}}if(t[0]==='atgm'&&++at>2+w/6)continue;q.push(t[0]);p-=t[2];if(t[2]<1.1){q.push(t[0]);p-=t[2];}}
+ return{w,q:q.sort(()=>Math.random()-.5),arty:w>=4?Math.max(7,17-w*.5):0};
+}
+function startHold(){
+ newGame();const L=rint(0,maxLoc()),y=-L*LEN-LEN*.45;G.replay=true;G.nextLoc=L;G.T.y=y;G.T.x=roadX(y);enterLoc(L);G.msgs=[];G.banner=null;G.credits=420;for(const c of G.T.crew)c.lvl=2;
+ G.hold={w:0,y,n:0,tot:0,left:0,t:0,cur:null,next:makeWave(1)};G.lineEndY=y-620;
+ const py=y-95;G.post={isPost:true,def:{r:34,arm:1,n:'Блокпост',short:'ПОСТ'},x:roadX(py)-112,y:py,hp:800,mhp:800,dead:false,v:0,hull:0};cam.x=G.T.x;cam.y=y-80;
+ G.state='rest';G.tab=0;showShop(true,true);
+}
+function holdGo(){const H=G.hold;H.cur=H.next;H.w=H.cur.w;H.tot=H.cur.q.length;H.t=2.5;H.art=H.cur.arty;G.run=newRun();G.state='play';banner('ХВИЛЯ '+H.w,'#e8f0a0');say(cmdr(),H.w%5===0?'Іде «Армата»! Тримаймося!':'Вони йдуть дорогою й полями. Тримаймо блокпост!','w');SFX.warn();}
+function holdTick(dt){
+ const H=G.hold,T=G.T,C=H.cur,live=G.enemies.filter(e=>!e.dead&&e.w).length;H.left=C.q.length+live;
+ if(H.left===0&&H.t<0){H.t=0;waveDone();return;}
+ if((H.t-=dt)<=0&&C.q.length&&live<10+H.w){const t=C.q.pop(),y=H.y-rnd(700,800),x=rnd(-420,420);H.t=Math.max(.55,2.6-H.w*.09);
+  if(t==='heli'){const a=-Math.PI/2+rnd(-.8,.8);spawnEnemy('heli',T.x+Math.cos(a)*820,T.y+Math.sin(a)*820,{w:1,ev:1,p0:rnd(0,6),dir:Math.random()<.5?-1:1,cd:4,hull:-a});banner('ВЕРТОЛІТ!','#ff6040');SFX.warn();}
+  else if(t==='atgm')spawnEnemy('atgm',x,H.y-rnd(480,610),{w:1});
+  else if(t==='boss'){spawnEnemy('boss',roadX(y),y,{w:1,sum:9});const b=G.enemies.at(-1);b.hp*=.3+H.w*.045;banner('«АРМАТА»!','#ff6040');}
+  else spawnEnemy(t,t==='tank'?clamp(x,-330,330):x,y+rnd(0,40),{w:1});}
+ else if(!C.q.length&&H.t>-1)H.t=-.01;
+ if(H.art&&(H.art-=dt)<=0){H.art=C.arty;const n=2+Math.min(3,Math.floor(H.w/5));for(let i=0;i<n;i++)G.arty.push({x:clamp(T.x+rnd(-130,130),-620,620),y:T.y+rnd(-130,130),t:1.7+i*.35,r:85});say(cmdr(),'Арта! Вивалюймо з-під обстрілу!','w','arty');banner('АРТОБСТРІЛ!','#ff6040');SFX.warn();}
+}
+function waveDone(){
+ const H=G.hold,b=60+16*H.w,M=META.hold||(META.hold={best:0,n:0});G.credits+=b;const rec=H.w>M.best;M.best=Math.max(M.best,H.w);stat('wave');saveMeta();
+ G.restNotes=[`Хвилю ${H.w} відбито${rec&&H.w>1?', це ваш рекорд':''}. Премія ${b} кр.`,...repairAll()];G.post.hp=Math.min(G.post.mhp,G.post.hp+G.post.mhp*.3);
+ H.next=makeWave(H.w+1);G.state='rest';G.T.v=0;input.fire=false;input.joy=null;G.enemies=[];G.proj=[];G.arty=[];G.fires=[];G.T.x=roadX(H.y);G.T.y=H.y;G.T.hull=-Math.PI/2;formUp();SFX.win(0);G.tab=0;showShop(false,true);
 }
 /* порадник купує сам: спершу колона, далі захист і вогонь по черзі */
 const PLAN=['unit:tank','up:net','unit:ifv','up:side','evo','up:front','up:kaz','unit:aa','up:era','abil:fpv','up:reload','unit:rem','abil:mlrs','up:shells','up:kaz','up:net','up:side','up:front','up:fire','up:smoke','up:optics','up:rws','up:engine','up:repair','up:reload','up:reb','up:ammo','up:era','up:shells','abil:fpv','abil:mlrs','up:fuel'];
