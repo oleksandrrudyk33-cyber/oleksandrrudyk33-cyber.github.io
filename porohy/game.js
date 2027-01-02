@@ -36,6 +36,7 @@ function turb(s) {
   for (const l of ledges) { const d = s - l.s; if (d < -3) break; if (d < 90) t += l.pow * Math.exp(-Math.max(d, 0) / 13) * sst(-2, 2, d); }
   return Math.min(t, 1);
 }
+let isles = []; const IL = 13, IW = 3.3, isleW = d => Math.abs(d) < IL ? IW * Math.sqrt(1 - d * d / IL / IL) : 0; // острови ділять тихий плин: {s, f: бік бистрини}
 let hell = null; // {s, o}: великий вир «Пекло» наприкінці Ненаситця
 const HR = 8.6, hellY = (x, s) => { if (!hell) return 0; const d2 = ((x - cx(hell.s) - hell.o) ** 2 + (s - hell.s) ** 2) / (HR * HR * .42); return d2 > 9 ? 0 : -3.1 * Math.exp(-d2); };
 function wave(x, s, t, amp) {
@@ -104,7 +105,7 @@ function pathAt(s) {
 }
 const fleet = []; // кочерми: {s, o, v, hp, ...}
 function buildSea(seed) {
-  const R = rng(seed), r = (a, b) => a + R() * (b - a); ledges = []; hell = null; ents = []; fleet.length = 0; path = [{ s: -60, o: 0 }, { s: 40, o: 0 }]; let s = 40, o = 0; while (s < SEA_L + 60) { s += r(34, 52); o = clamp(o + r(-11, 11), -15, 15); path.push({ s, o }); } path.push({ s: s + 200, o: 0 });
+  const R = rng(seed), r = (a, b) => a + R() * (b - a); ledges = []; isles = []; hell = null; ents = []; fleet.length = 0; path = [{ s: -60, o: 0 }, { s: 40, o: 0 }]; let s = 40, o = 0; while (s < SEA_L + 60) { s += r(34, 52); o = clamp(o + r(-11, 11), -15, 15); path.push({ s, o }); } path.push({ s: s + 200, o: 0 });
   const add = (k, s, o, r, x = {}) => ents.push(Object.assign({ k, s, o, r, v: ents.length, a: R() * TAU, h: 1, dead: 0 }, x));
   for (let q = 60; q < SEA_L - 20; q += r(46, 62)) { const k = r(-3, 3); for (let j = 0; j < 7; j++) add('coin', q + j * 2.6, pathAt(q + j * 2.6) + Math.sin(j / 6 * PI) * k, .8); }
   for (let q = 150; q < SEA_L; q += r(38, 64) - lap * 6) { const c = (R() < .5 ? pathAt(q) + (R() < .5 ? -1 : 1) * r(6, 11) : r(-24, 24)), n = 1 + (R() * 3 | 0); for (let j = 0; j < n; j++) { const oo = clamp(c + r(-3.4, 3.4), -27, 27), qq = q + r(-4, 4), rr = r(1.1, 2.4); if (Math.abs(oo - pathAt(qq)) > 3.2 + rr) add('rock', qq, oo, rr, { h: r(.6, 1.2) }); } }
@@ -123,7 +124,7 @@ const VOY = [
 function seaAdd(R) { return (k, s, o, r, x = {}) => ents.push(Object.assign({ k, s, o, r, v: ents.length, a: R() * TAU, h: 1, dead: 0 }, x)); }
 const ship = (q, o0, x) => Object.assign({ s: q, o: o0, o0, A: 0, w: .5, ph: 0, v: 0, hp: 2, max: 2, big: 0, t: 0, cd: 1.5, done: 0, yaw: 0, sail: 1 }, x);
 function buildNight(seed) {
-  const R = rng(seed), r = (a, b) => a + R() * (b - a), L = VL[2], add = seaAdd(R); ledges = []; hell = null; ents = []; fleet.length = 0; path = [{ s: -60, o: 0 }, { s: 40, o: 0 }]; let s = 40, o = 0; while (s < L + 60) { s += r(34, 50); o = clamp(o + r(-8, 8), -8, 8); path.push({ s, o }); } path.push({ s: s + 300, o: 0 });
+  const R = rng(seed), r = (a, b) => a + R() * (b - a), L = VL[2], add = seaAdd(R); ledges = []; isles = []; hell = null; ents = []; fleet.length = 0; path = [{ s: -60, o: 0 }, { s: 40, o: 0 }]; let s = 40, o = 0; while (s < L + 60) { s += r(34, 50); o = clamp(o + r(-8, 8), -8, 8); path.push({ s, o }); } path.push({ s: s + 300, o: 0 });
   for (let q = 60; q < L - 20; q += r(50, 66)) for (let j = 0; j < 6; j++) add('coin', q + j * 2.6, pathAt(q + j * 2.6), .8);
   for (let q = 120; q < L - 40; q += r(36, 58)) { const sd = R() < .5 ? -1 : 1, rr = r(1.1, 2), oo = pathAt(q) + sd * r(6.5, 11); if (Math.abs(oo) < 16) add('rock', q, oo, rr, { h: r(.5, 1) }); }
   for (let i = 0, q = 130; q < L - 90; i++, q += r(66, 84) - lap * 5 - i * 1.2) { const c = clamp(pathAt(q) + r(-3, 3), -7, 7), sd = R() < .5 ? -1 : 1; fleet.push(ship(q, clamp(c + sd * r(8, 11), -16, 16), { guard: 1, v: r(1.5, 3), A: 1, w: .4, ph: R() * TAU, c, W: r(5.5, 8.5), om: r(.75, 1.15) + lap * .12, r: 4.7 + (i > 5 ? .5 : 0), lx: 0, ls: 0 })); }
@@ -132,7 +133,7 @@ function buildNight(seed) {
   castle.position.set(cx(735) + 58, riverH(0, 735), -735); castle.rotation.y = -.5; ents.sort((a, b) => a.s - b.s);
 }
 function buildKafa(seed) { // до гавані веде ескадра, решту додаємо після бою
-  const R = rng(seed), r = (a, b) => a + R() * (b - a), add = seaAdd(R); ledges = []; hell = null; ents = []; fleet.length = 0; hb = 0; path = [{ s: -60, o: 0 }, { s: 40, o: 0 }]; let s = 40, o = 0; while (s < 3000) { s += r(34, 52); o = clamp(o + r(-10, 10), -12, 12); path.push({ s, o }); }
+  const R = rng(seed), r = (a, b) => a + R() * (b - a), add = seaAdd(R); ledges = []; isles = []; hell = null; ents = []; fleet.length = 0; hb = 0; path = [{ s: -60, o: 0 }, { s: 40, o: 0 }]; let s = 40, o = 0; while (s < 3000) { s += r(34, 52); o = clamp(o + r(-10, 10), -12, 12); path.push({ s, o }); }
   for (let j = 0; j < 12; j++) add('coin', 50 + j * 2.6, pathAt(50 + j * 2.6), .8); add('keg', 104, pathAt(104) + 3, 1);
 }
 function harbour() {
@@ -210,6 +211,13 @@ function build(seed) {
     ents = ents.filter(e => !(Math.abs(e.s - q) < 30 && (e.k === 'coin' || Math.hypot(e.s - q, e.o - hell.o) < HR + 3 + e.r || Math.abs(e.o - pathAt(e.s)) < 3.6 + e.r)));
     for (let j = 0; j < 14; j++) { const a = -1.25 + 2.5 * j / 13; add('coin', q + Math.sin(a) * (HR - 1.2), hell.o - sd * Math.cos(a) * (HR - 1.2), .8); } add('whirl', q, hell.o, HR, { hell: 1 });
   }
+  // острови: з одного боку тихо, з другого бистрина з дукатами
+  isles = []; { const Q = rng(seed + 771), c = [1, 2, 3, 4, 5, 6, 7, 8]; while (c.length > 4 + Math.min(lap, 2)) c.splice(Math.floor(Q() * c.length), 1);
+    for (const i of c) { const q = STAGES[i].s0 + 40, f = Q() < .5 ? -1 : 1, oc = (IW + hw(q) - .7) / 2, z = Q() < .5 ? -1 : 1; isles.push({ s: q, f, i });
+      path = path.filter(p => Math.abs(p.s - q) > IL + 11); path.push({ s: q - IL + 1, o: -f * oc }, { s: q + IL - 1, o: -f * oc }); path.sort((a, b) => a.s - b.s); ents = ents.filter(e => Math.abs(e.s - q) > IL + 10);
+      for (let j = 0; j < 6; j++) add('coin', q - 6.5 + j * 2.6, -f * oc, .8, { f: 1 });
+      [-9, 1, 11].slice(0, i > 4 || lap ? 3 : 2).forEach((d, j) => { const k = j % 2 ? -z : z; add('rock', q + d, f * (oc + k * 2.5), 1.25 + Q() * .5, { h: .7 + Q() * .5 }); for (let n = -2; n < 3; n++) add('coin', q + d + n * 2, f * (oc - k * 1.9), .8, { f: 1 }); });
+      add(i % 3 === 2 ? 'charm' : 'keg', q + IL + 6, f * oc * .8, 1); } }
   // скарб кожного порога лежить осторонь спокійного шляху
   STAGES.forEach((g, i) => { for (let t = 0; t < 60; t++) { const q = r2(g.s1 + g.L * .25, g.s1 + g.L * .85), o = pathAt(q) + (R() < .5 ? -1 : 1) * r2(4.6, 7); if (Math.abs(o) > hw(q) - 3 || (t < 50 && !clear(q, o, 4.5, 1.5)) || ledges.some(l => Math.abs(l.s - q) < 5)) continue; if (t >= 50) ents = ents.filter(e => !(['rock', 'log'].includes(e.k) && Math.abs(e.s - q) < 4 + e.r && Math.abs(e.o - o) < 2 + e.r)); add('find', q, o, 1, { i }); break; } });
   ents.sort((a, b) => a.s - b.s);
@@ -277,9 +285,11 @@ const QUESTS = [
   { t: 'Визвольте в морі 20 бранців', k: 'free', n: 20, r: 250 },
   { t: 'Здолайте галеру капудан-паші', k: 'kap', n: 1, r: 800, one: 1 },
   { t: 'Прослизніть повз 8 вартових', k: 'sneak', n: 8, r: 220 },
-  { t: 'Візьміть 4 бастіони Кафи за похід', k: 'bast', n: 4, r: 600, one: 1 }
+  { t: 'Візьміть 4 бастіони Кафи за похід', k: 'bast', n: 4, r: 600, one: 1 },
+  { t: 'Пройдіть цілими 3 бистрини біля островів', k: 'fork', n: 3, r: 120 },
+  { t: 'Пройдіть 4 бистрини за один похід', k: 'fork', n: 4, r: 260, one: 1 }
 ];
-const QORD = [0, 1, 2, 33, 3, 25, 4, 5, 6, 7, 8, 26, 9, 10, 11, 12, 34, 27, 36, 13, 37, 35, 14, 28, 15, 16, 17, 18, 19, 20, 31, 38, 29, 21, 22, 30, 32, 39, 40, 41, 23, 24];
+const QORD = [0, 1, 2, 42, 33, 3, 25, 4, 5, 6, 7, 8, 26, 9, 10, 11, 12, 34, 27, 36, 13, 37, 35, 14, 28, 43, 15, 16, 17, 18, 19, 20, 31, 38, 29, 21, 22, 30, 32, 39, 40, 41, 23, 24];
 const starSum = () => save.stars.reduce((a, b) => a + b, 0);
 let run = {};
 const qVal = i => { const q = QUESTS[i]; return Math.min(q.n, save.qp[i] === -1 ? q.n : q.k === 'stars' ? starSum() : q.one ? run[q.k] || 0 : save.qp[i] || 0); };
@@ -534,6 +544,9 @@ const DEC = {
   church: [1, M, [[Box(3.4, 3.2, 3.4), 0x8a623f, TR(0, 1.6, 0), .09], [Box(2.4, 2.6, 2.6), 0x80593a, TR(0, 1.3, 2.8), .09], [Box(2.4, 2.6, 2.6), 0x80593a, TR(0, 1.3, -2.8), .09], [Cone(2.7, 1.3, 4), 0x5b4431, TR(0, 3.8, 0, 0, PI / 4), .08], [Cyl(1.1, 1.3, 1.7, 8), 0x8a623f, TR(0, 5, 0), .08], [Ball(1.3, 2), 0x3f7f8f, TR(0, 6.5, 0, 0, 0, 0, 1, 1.05, 1), .05], [Cone(.4, 1.1, 8), 0x3f7f8f, TR(0, 8, 0)], ...[2.8, -2.8].flatMap(z => [[Cone(1.9, 1, 4), 0x5b4431, TR(0, 3, z, 0, PI / 4), .08], [Cyl(.65, .75, 1, 8), 0x8a623f, TR(0, 3.8, z)], [Ball(.78, 1), 0x3f7f8f, TR(0, 4.7, z)], [Cone(.25, .7, 6), 0x3f7f8f, TR(0, 5.6, z)], [Box(.07, .8, .07), 0xffd95a, TR(0, 6.2, z), 0], [Box(.45, .07, .07), 0xffd95a, TR(0, 6.3, z), 0]]), [Box(.1, 1.3, .1), 0xffd95a, TR(0, 9, 0), 0], [Box(.75, .1, .1), 0xffd95a, TR(0, 9.2, 0), 0], [Box(.8, 1.5, .1), 0x3a2a20, TR(1.72, .8, 0, 0, PI / 2)], [Box(.45, .7, .1), 0xffd98a, TR(1.72, 1.9, 1, 0, PI / 2), 0], [Box(.45, .7, .1), 0xffd98a, TR(1.72, 1.9, -1, 0, PI / 2), 0]]],
   mill: [1, M, [[Cyl(1.15, 1.7, 4.2, 8), 0x8a6a4c, TR(0, 2.1, 0), .1], [Cone(1.5, 1.5, 8), 0xb08d4d, TR(0, 4.9, 0), .1], [Box(.6, 1.2, .1), 0x4a3526, TR(0, .6, 1.62)], [Cyl(.12, .12, 1.2, 6), 0x4a3526, TR(0, 4.1, 1.5, PI / 2)]]]
 };
+const isleM = pool((() => { const at = (k, x, y, z, a, c) => DEC[k][2].map(([g, col, m, j]) => [g, col, TR(x, y, z, 0, a, 0, c).multiply(m || new T.Matrix4()), j]), sand = (x, y, z, i) => mixc(rgb(0xcdb78a), rgb(0xb59a70), hash(i, 2));
+  return model([[Ball(1, 2), sand, TR(0, -.7, 0, 0, 0, 0, IW + .5, 1.35, IL + .5), .05], [boulder(37, 2, 9), (x, y, z, i) => mixc(rgb(0x7c9544), rgb(0xa9ad55), hash(i, 2)), TR(0, -.1, -.5, 0, 0, 0, 2.5, 1.55, 9.4), .05], ...at('oak', -.3, 1, -1.5, 1, 1.35), ...at('oak', .6, .9, -6, 2.4, 1), ...at('bush', -.9, 1, 3, 1, 1.1), ...at('bush', 1.1, .9, 1.6, 4, .9), ...at('reed', -2.4, .2, 6.6, 0, .8), ...at('reed', 2.5, .2, 5, 1, .75), ...at('reed', 1.8, .2, -9, 2, .8), [boulder(63, 1, 8), rockCol, TR(.5, .1, 11.9, 0, 0, 0, 1.5, .9, 1.5)], [boulder(64, 1, 8), rockCol, TR(-2.3, .1, 8.6, 0, 0, 0, 1, .7, 1.1)], [boulder(65, 1, 8), rockCol, TR(2.6, .1, -6.4, 0, 0, 0, 1.1, .8, 1.3)]]); })(), MTree, 3);
+const isleF = pool(model([[Cyl(.07, .1, 5, 5), 0x6a4630, TR(0, 3, 10.4)], [(() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, .75, 0, 0, -.75, 0, 2.9, 0, 0], 3)); return g; })(), 0xd02a3c, TR(.05, 4.7, 10.4), 0]]), MD, 3, false);
 const LOW = { // далекі дерева й тіні: учетверо менше граней
   poplar: [[Cyl(.16, .24, 1.6, 3, true), bark, TR(0, .7, 0)], [Ball(1, 0), leaf(0x4f7337, 0x86a24a), TR(0, 4.1, 0, 0, 0, 0, 1.05, 3.5, 1.05)], [Ball(1, 0), leaf(0x466a35, 0x7c9a46), TR(.25, 2.6, .1, 0, 1, 0, .9, 1.8, .9)]],
   oak: [[Cyl(.22, .36, 1.8, 3, true), bark, TR(0, .8, 0)], [boulder(41, 0, 6), leaf(0x5a7a35, 0x9aa94a), TR(0, 2.9, 0, 0, 0, 0, 1.9, 1.5, 1.8)], [boulder(42, 0, 6), leaf(0x4d6e33, 0x8a9d45), TR(.95, 2.4, .5, 0, 1, 0, 1.25, 1.1, 1.25)], [boulder(43, 0, 6), leaf(0x547435, 0x93a548), TR(-.9, 2.5, -.4, 0, 2, 0, 1.3, 1.1, 1.25)]],
@@ -828,7 +841,7 @@ function start(stage = 0, keep = false, day = false) {
   sheet(null); if (!keep) G.day = day;
   if (!keep) lap = day ? [...today()].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 3 & 1 : Math.min(save.seas, 2); sea = stage > 9 ? stage - 9 : 0; hb = 0; seaMode(); setSeason(sea ? 0 : lap); [build, buildSea, buildNight, buildKafa][sea](20 + lap * 7 + (keep ? 0 : day ? 9000 + ([...today()].reduce((a, c) => a * 33 + c.charCodeAt(0) | 0, 5) >>> 1) % 90000 : Math.floor(Math.random() * 5000)));
   const gs = stage === 9; if (gs) stage = 8; B = null; gal.visible = false; shots.length = 0; G.ks = gs; const s = sea ? 8 : gs ? END - 12 : stage ? STAGES[stage].s0 - 6 : 8;
-  if (!keep) run = {}; save.runs++; stageCoins = STAGES.map(g => ents.filter(e => e.k === 'coin' && e.s >= g.s0 && e.s < g.s2).length); G.max = 4 + save.up.hull;
+  if (!keep) run = {}; save.runs++; stageCoins = STAGES.map(g => ents.filter(e => e.k === 'coin' && !e.f && e.s >= g.s0 && e.s < g.s2).length); G.max = 4 + save.up.hull;
   som = null; gshots.length = 0; Object.assign(G, { al: 0, sp: 0, bs: 0, sg: 1, ts: -1, hw: 0, hh: 0, saved: 0, gt: 2, ch: 0, kb: 0, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
   if (!keep) Object.assign(G, { score: 0, coins: 0, near: 0, hits: 0 });
   inp.ax = 0; inp.pid = null; trail.length = 0; camI = 0; for (const l of landGeo) l.c = null; warm = true; updLand(s); warm = false; fortC = null; for (const p of parts) p.l = 0; show('play'); { const k = sea ? 19 + sea : gs ? 9 : stage, n = !keep && !day && save.fail[0] === k ? Math.min(save.fail[1] - 1, 3) : 0; if (n > 0 && (k || save.fail[1] > 2)) { G.hull = Math.min(8, G.hull + n); setTimeout(() => G.mode === 'play' && pop(`Кошовий прислав теслярів: +${n} до міцності`, 1), 1500); } } if (sea) { card(VOY[sea - 1].n, VOY[sea - 1].c, 4600); snd.card(); }
@@ -919,6 +932,13 @@ const HINTS = [[() => G.t > .8 && G.s < 200, () => touch ? 'Ведіть пал�
 function hints(dt) { const h = HINTS[save.hint], on = h[0](); once('hint', on ? save.hint : -1, v => { if (v >= 0) $('hint').textContent = h[1](); $('hint').classList.toggle('on', v >= 0); }); if (on && ((hintT += dt) > 7 || (hintT > 1.2 && h[2]()))) { hintT = 0; save.hint++; once('hint', -1, () => $('hint').classList.remove('on')); } }
 const raftO = e => e.A * Math.sin(e.ph + e.w * clock);
 function botSteer() { if (sea === 2) { let o = pathAt(G.s + 10); for (const q of fleet) { const ds = q.ls - G.s; if (ds < -6 || ds > 34) continue; const lx = lightAt(q, clock + Math.max(ds, 0) / Math.max(G.v, 8)), m = q.r + 3.2; if (Math.abs(lx - o) < m) { const a = lx + m, b = lx - m; o = a > 15 ? b : b < -15 ? a : Math.abs(a - G.o) < Math.abs(b - G.o) ? a : b; } if (Math.abs(q.o - o) < 4 && q.s - G.s < 20 && q.s > G.s - 7) o = q.o + (G.o > q.o ? 4.5 : -4.5); } for (const e of ents) { if (e.s < G.s - 2) continue; if (e.s > G.s + 18) break; if (e.dead || !(e.k === 'rock' || e.k === 'strike') || (e.k === 'strike' && e.t === undefined)) continue; const m = e.r + 2.2; if (Math.abs(e.o - o) < m) o = e.o + (G.o > e.o ? m : -m); } return clamp((o - G.o - G.yaw * G.v * .12) * .55, -1, 1); } if (sea && !B) { let o = pathAt(G.s + 12); const q = fleet.find(q => !q.done && q.s > G.s + 15 && q.s < G.s + 60); if (q) o = q.o; for (const q of fleet) if (q.s > G.s - 7 && q.s < G.s + 16 && Math.abs(q.o - o) < (q.bas ? 7 : 5)) o = q.o + (G.o > q.o ? 1 : -1) * (q.bas ? 7 : 5); for (const e of ents) { if (e.s < G.s - 2) continue; if (e.s > G.s + 20) break; if (e.dead || !(e.k === 'rock' || e.k === 'strike' || e.k === 'whirl') || (e.k === 'strike' && e.t === undefined)) continue; const m = e.r + 2.4; if (Math.abs(e.o - o) < m) o = e.o + (G.o > e.o ? m : -m); } return clamp((o - G.o - G.yaw * G.v * .12) * .55, -1, 1); } let o = B ? sea ? B.o : clamp(B.o, -7, 7) : pathAt(G.s + G.v * .42 + 2); for (const e of ents) { if (e.s < G.s - 2) continue; if (e.s > G.s + 24) break; if (e.dead || (e.k !== 'strike' && e.k !== 'raft')) continue; if (e.k === 'strike' && e.t === undefined) continue; const eo = e.k === 'raft' ? e.A * Math.sin(e.ph + e.w * (clock + (e.s - G.s) / G.v)) : e.o, m = e.k === 'raft' ? 4.9 : 4; if (Math.abs(eo - o) < m) { const a = eo + m, b = eo - m, L = hw(e.s) - 2.2; o = b < -L || (a < L && Math.abs(a - G.o) < Math.abs(b - G.o)) ? a : b; } } return clamp((o - G.o - (G.yaw * G.v * .12)) * .55, -1, 1); }
+function island(q, fast, dt) {
+  const d = G.s - q.s; if (!q.h && d > -40) { q.h = 1; pop((q.f < 0 ? '← ' : '') + 'Бистрина ' + (q.f < 0 ? 'ліворуч' : 'праворуч') + (q.f > 0 ? ' →' : ''), 1); snd.kobza(); }
+  let push = 0, nose = 0; for (const k of [-2.4, 0, 2.7]) { const w = isleW(d + k); if (!w) continue; const px = G.o + k * Math.sin(G.yaw), over = w + .95 - Math.abs(px); if (over > push) { push = over; nose = k > 0 && d < -IL * .45; q.sd = Math.sign(G.o + Math.sin(G.yaw) * 2.7 || 1); } }
+  if (push > 0) { if (nose && push > .75 && G.inv <= 0) { hurt(cx(G.s) + G.o * .5, G.y, -G.s - 3, 'Острів!'); G.o += q.sd * 2.2; G.yaw = q.sd * .4; } else { G.o += q.sd * Math.min(push, 9 * dt); G.slow = Math.max(G.slow, .35); G.shake = Math.max(G.shake, .2); if (Math.random() < .4) splash(cx(G.s) + G.o - q.sd, G.y, -G.s + rnd(2), 2, 4); } }
+  if (fast) { if (!q.in) { q.in = 1; q.hit = G.hits; G.pw = 1; snd.splash(.8); } if (Math.random() < .35) splash(cx(G.s) + G.o + rnd(3), G.y, -G.s - 3, 2, 4, -G.v * .4); }
+  if (!q.out && d > IL + 2) { q.out = 1; if (q.in) { if (q.hit === G.hits) { const p = 150 * G.combo; G.score += p; save.bank += 20; addCombo(); track('fork'); pop('Бистриною! +' + p, 1); snd.charm(); } } }
+}
 function step(dt) {
   G.t += dt; const play = G.mode === 'play', auto = G.mode === 'title' || G.mode === 'win' || window.__bot;
   let want = auto ? botSteer() : clamp(inp.r - inp.l + inp.ax + inp.gx, -1, 1); if (G.mode === 'sink' || G.mode === 'over') want = 0;
@@ -926,7 +946,8 @@ function step(dt) {
   const i = sea ? -1 : STAGES.findIndex(g => G.s < g.s2), stg = sea ? 3 : i < 0 ? 8 : i, tb = turb(G.s), dashK = play && (inp.dash || inp.bdash || inp.gd || (window.__bot && window.__botDash)) && G.pw > .02;
   G.dash = dashK; G.pw = clamp(G.pw + (dashK ? -dt * .42 * (1 - .13 * save.up.oar) : dt * .13 * (1 + .15 * save.up.oar)));
   G.slow = Math.max(0, G.slow - dt * .9);
-  let tv = (14.4 + stg * .95 + lap * 3 + tb * 2.4) * (dashK ? 1.42 : 1) * (1 - G.slow * .55); if (B) tv = (15 + lap * 1.5) * (dashK ? 1.3 : 1) * (1 - G.slow * .4); if (G.mode === 'title') tv = 10; if (G.mode === 'win') tv = 7; if (G.mode === 'sink' || G.mode === 'over') tv = 1.6;
+  const isl = isles.find(q => Math.abs(G.s - q.s) < 46), fast = isl && Math.abs(G.s - isl.s) < IL + 3 && G.o * isl.f > 0;
+  let tv = (14.4 + (fast ? 4.5 : 0) + stg * .95 + lap * 3 + tb * 2.4) * (dashK ? 1.42 : 1) * (1 - G.slow * .55); if (B) tv = (15 + lap * 1.5) * (dashK ? 1.3 : 1) * (1 - G.slow * .4); if (G.mode === 'title') tv = 10; if (G.mode === 'win') tv = 7; if (G.mode === 'sink' || G.mode === 'over') tv = 1.6;
   G.v = damp(G.v, tv, dashK ? 3.2 : 2, dt);
   const kl = 1 + .08 * save.up.keel; G.yaw = damp(G.yaw, G.st * .6 * (1 + .05 * save.up.keel), 6.5 * kl, dt); let vo = Math.sin(G.yaw) * G.v * .92 + G.st * 2.6 * kl;
   // вири тягнуть до себе
@@ -936,6 +957,7 @@ function step(dt) {
   G.s += G.v * Math.cos(G.yaw * .7) * dt; G.o += vo * dt;
   // береги
   const lim = hw(G.s) - 1.35; if (Math.abs(G.o) > lim) { const sd = Math.sign(G.o); G.o = sd * lim; if (play && !sea) { G.slow = Math.max(G.slow, .45); G.wallT += dt; G.shake = Math.max(G.shake, .25); if (Math.random() < .5) splash(cx(G.s) + G.o + sd, G.y, -G.s + rnd(2), 2, 4); if (G.wallT > .55) { hurt(cx(G.s) + G.o + sd, G.y, -G.s, 'Мілина біля берега'); G.wallT = 0; } } } else G.wallT = Math.max(0, G.wallT - dt * .7);
+  if (play && isl) island(isl, fast, dt);
   G.inv = Math.max(0, G.inv - dt); G.shake = Math.max(0, G.shake - dt * 2.4); if (G.combo > 1 && (G.comboT -= dt) < 0) { G.combo = 1; }
   // вертикаль: плавучість і стрибки з уступів
   const x = cx(G.s) + G.o, at = d => { const s = G.s + d; return riverH(G.o, s) + wave(cx(s) + G.o, s, clock, ampOf(turb(s))); }, a = at(2.4), b = at(-2.4), c = at(0), wy = (a + b + c) / 3 + .12;
@@ -1004,6 +1026,7 @@ function frame(dt) {
   U.uAmb.value.set(pal.sky[0], pal.sky[1], pal.sky[2]).multiplyScalar(pal.ai[0]); U.uLight.value.set(pal.light[0], pal.light[1], pal.light[2]).multiplyScalar(pal.li[0]); const lm = mixc(pal.sky, pal.light, .45); U.uBank.value.set(lm[0] * .5, lm[1] * .47, lm[2] * .4).multiplyScalar(pal.ai[0] * .7 + pal.li[0] * .3);
   foamC = [pal.foam[0] * (.25 + .5 * pal.ai[0] + .3 * pal.li[0]), pal.foam[1] * (.25 + .5 * pal.ai[0] + .3 * pal.li[0]), pal.foam[2] * (.25 + .5 * pal.ai[0] + .3 * pal.li[0])].map(v => Math.min(v, 1));
   U.uSwell.value = swell; { let n = 0; if (sea) for (const q of fleet) { const ds = q.s - S; if (q.bas || ds < -24 || ds > 190 || n >= 6) continue; const X = cx(q.s) + q.o, w = wave(X, q.s, t, .3), e = .9; const sl = (wave(X, q.s + 3, t, .2) - wave(X, q.s - 3, t, .2)) / 6, k = q.big ? 1.25 : 1; m4.compose(v1.set(X, riverH(0, q.s) + w * .9 + .15, -q.s), qt.setFromEuler(eu.set(sl, -Math.atan((cx(q.s + 1) - cx(q.s - 1)) / 2) - q.yaw, Math.sin(t * .8 + q.ph) * .06, 'YXZ')), v2.set(k, k, k)); hullK.setMatrixAt(n, m4); m4.multiply(cM.makeScale(1, q.sail, 1)); sailK.setMatrixAt(n, m4); sailK.setColorAt(n++, tcol.set(q.done ? 0xf4f4f0 : q.guard ? 0x8a93a8 : q.big ? 0xd0463a : 0xe9d9b0)); } setN(hullK, n); sent(hullK, n); setN(sailK, n); sent(sailK, n); if (n) sailK.instanceColor.needsUpdate = true; eu.order = 'XYZ'; }
+  { let n = 0; for (const q of isles) { if (n > 2 || q.s < S - 40 || q.s > S + 210) continue; const X = cx(q.s), a = Math.atan((cx(q.s + 10) - cx(q.s - 10)) / 20); m4.compose(v1.set(X, riverH(0, q.s), -q.s), qt.setFromEuler(eu.set(-SLOPE, -a, 0)), v2.set(1, 1, 1)); isleM.setMatrixAt(n, m4); m4.compose(v1, qt, v2.set(q.f, 1, 1)); isleF.setMatrixAt(n++, m4); } setN(isleM, n); sent(isleM, n); setN(isleF, n); sent(isleF, n); }
   if (sea > 1) {
     let nb = 0, n = 0; guardGlow.length = 0; for (const q of fleet) { const ds = q.s - S; if (ds < -26 || ds > 200) continue; const X = cx(q.s) + q.o;
       if (q.bas && nb < 4) { m4.compose(v1.set(X, riverH(0, q.s), -q.s), qt.identity(), v2.set(1, 1, 1)); bastM.setMatrixAt(nb, m4); bastF.setMatrixAt(nb, m4); bastF.setColorAt(nb++, tcol.set(q.done ? 0xffffff : 0xb02a34)); }
@@ -1025,7 +1048,8 @@ function frame(dt) {
   { let n = 0; for (const q of fish) { if (n >= 6) break; const a = (q.t - .5) * 2.4; m4.compose(v1.set(cx(q.s) + q.o + q.d * 2.6 * q.t, riverH(q.o, q.s) + Math.sin(q.t * PI) * 2.1, -q.s), qt.setFromEuler(eu.set(0, q.d < 0 ? PI : 0, -a)), v2.set(1.25, 1.25, 1.25)); fishM.setMatrixAt(n++, m4); } setN(fishM, n); sent(fishM, n); }
   somM.visible = !!som; if (som) { const a = (som.t - .5), y = riverH(som.o, som.s); somM.position.set(cx(som.s) + som.o + som.d * a * 9, y - 1.6 + Math.sin(som.t * PI) * 4.6, -som.s); somM.rotation.set(0, som.d > 0 ? -PI / 2 : PI / 2, 0); somM.rotateX(-a * 2.3); somM.rotateZ(Math.sin(som.t * 9) * .18); const q = 1.15; somM.scale.set(q, q, q); }
   for (const q of gshots) { m4.compose(v1.set(lerp(q.x, cx(q.e.s) + q.e.o, q.t), G.y + 1.3 + Math.sin(q.t * PI) * .7, -lerp(q.s, q.e.s, q.t)), qt.identity(), v2.set(.6, .6, .6)); if (bn2 < 24) balls.setMatrixAt(bn2++, m4); }
-  let nf2 = 0; qn = 0; if (sea) for (const q of fleet) { const ds = q.s - S; if (ds > -20 && ds < 118) { const X = cx(q.s) + q.o; if (q.bas) { quad(X, q.s, 7, 7, 1, .8); continue; } quad(X, q.s, 2.7, 6, 1, .75); quad(X, q.s - 7, 1.9, 4.5, 1, .5); quad(X, q.s, 2.4, 5.6, 3, .8); } } if (som) { quad(cx(som.s) + som.o - som.d * 4, som.s, 3, 3, 1, .9 * (1 - som.t)); } if (B && gal.visible) { const z = S + B.d, x = cx(z) + B.o; quad(x, z, 4.2, 10.5, 1, .8); quad(x, z - 12, 3, 7, 1, .55); quad(x, z, 3.6, 9.6, 3, .8); } const cnt = rocks.map(() => 0), cnN = rocks.map(() => 0), cnF = [0, 0]; let nl = 0, nc = 0, nk = 0, nr = 0, nh = 0, nz = 0, nm = 0, na = 0, ng = 0; const mo = U.uMapO.value.set(Math.round((cx(S + 26) * .5 + cx(S) * .5) * 4) / 4, S - 13);
+  let nf2 = 0; qn = 0; for (const q of isles) { const ds = q.s - S; if (ds < -40 || ds > 130) continue; const X = cx(q.s), oc = q.f * (IW + hw(q.s)) / 2; quad(X, q.s, IW + 1.6, IL + 2, 1, .8, 0); for (const [d, x, l] of [[-11, -2.6, 7], [-6, 2.4, 8], [1, -1, 8], [7, 2.8, 7], [12, -2, 7]]) quad(cx(q.s + d) + oc + x, q.s + d, 1.5, l, 0, .8); }
+  if (sea) for (const q of fleet) { const ds = q.s - S; if (ds > -20 && ds < 118) { const X = cx(q.s) + q.o; if (q.bas) { quad(X, q.s, 7, 7, 1, .8); continue; } quad(X, q.s, 2.7, 6, 1, .75); quad(X, q.s - 7, 1.9, 4.5, 1, .5); quad(X, q.s, 2.4, 5.6, 3, .8); } } if (som) { quad(cx(som.s) + som.o - som.d * 4, som.s, 3, 3, 1, .9 * (1 - som.t)); } if (B && gal.visible) { const z = S + B.d, x = cx(z) + B.o; quad(x, z, 4.2, 10.5, 1, .8); quad(x, z - 12, 3, 7, 1, .55); quad(x, z, 3.6, 9.6, 3, .8); } const cnt = rocks.map(() => 0), cnN = rocks.map(() => 0), cnF = [0, 0]; let nl = 0, nc = 0, nk = 0, nr = 0, nh = 0, nz = 0, nm = 0, na = 0, ng = 0; const mo = U.uMapO.value.set(Math.round((cx(S + 26) * .5 + cx(S) * .5) * 4) / 4, S - 13);
   for (const e of ents) {
     if (e.s < S - 22) continue; if (e.s > S + 235) break; const X = cx(e.s) + e.o, Y = riverH(e.o, e.s), inMap = e.s < S + 124;
     if (e.k === 'rock') { if (e.dead) continue; const j = e.v % 5, r = e.r; if (e.s > S + 84 && save.gfx !== 2) { const q = e.v & 1; if (cnF[q] < 90) { m4.compose(v1.set(X, Y - r * .1, -e.s), qt.setFromEuler(eu.set(0, e.a, 0)), v2.set(r, r * e.h, r)); rocksF[q].setMatrixAt(cnF[q]++, m4); } } else if (cnt[j] < 70) { m4.compose(v1.set(X, Y - r * .1, -e.s), qt.setFromEuler(eu.set(0, e.a, 0)), v2.set(r, r * e.h, r)); rocks[j].setMatrixAt(cnt[j]++, m4); if (e.s < S + 66) cnN[j] = cnt[j]; } if (inMap) quad(X, e.s + r * 2.75, r * 3, r * 5, 0, .75 + turb(e.s) * .4, 0); }
@@ -1179,6 +1203,6 @@ function tune(raw) { // підлаштування якості під прис�
 }
 let last = 0;
 function loop(now) { requestAnimationFrame(loop); pad(); const raw = (now - last) / 1000; last = now; if (G.mode === 'pause' || document.hidden) return; frame(clamp(raw, .001, .05)); tune(raw); }
-if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish, hurt, FINDS, HELS, get som() { return som; }, gshots, fleet, get sea() { return sea; }, get swell() { return swell; }, SEA_L, VL, get hb() { return hb; }, lightAt, castle, alarm, shipHit, get hell() { return hell; }, wave, tune, smooth, Q, get landC() { return landGeo.map(l => l.c); }, get gen() { return gen; } });
+if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish, hurt, FINDS, HELS, get som() { return som; }, gshots, fleet, get sea() { return sea; }, get swell() { return swell; }, SEA_L, VL, get isles() { return isles; }, get path() { return path; }, get hb() { return hb; }, lightAt, castle, alarm, shipHit, get hell() { return hell; }, wave, tune, smooth, Q, get landC() { return landGeo.map(l => l.c); }, get gen() { return gen; } });
 else { wakeOk = true; requestAnimationFrame(n => { last = n; loop(n); }); }
 })();
