@@ -82,13 +82,14 @@ let salT = 0; function salute(dt) { if ((salT -= dt) > 0) return; salT = rnd(.25
 const flag = (() => { const g = new T3.PlaneGeometry(1.15, .72, 10, 4), n = g.attributes.position.count, c = []; for (let i = 0; i < n; i++) { const q = g.attributes.position.getY(i) > -.01 ? [.16, .43, .82] : [1, .82, .2]; c.push(...q); } g.setAttribute('color', new T3.Float32BufferAttribute(c, 3)); g.translate(.58, 0, 0); const m = new T3.Mesh(g, wmat({ side: T3.DoubleSide, flatShading: false, emissive: 0x1a1a1a }, 'transformed.z+=sin(position.x*5.-uT*9.)*.13*position.x; transformed.y-=position.x*.06;', '', 'flag')); m.position.set(1, 3.65, 1.65); m.rotation.y = -1; m.castShadow = true; return m; })();
 const mBob = (e, sp) => Math.abs(Math.sin(clock * 9 + e.id)) * (sp > 4 ? .16 : .02);
 function syncFoes(dt) {
-  for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP, truckP, depotP]) p.count = 0;
+  for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP, truckP, depotP, motoP]) p.count = 0;
   const T = G.T, now = new Map(), live = new Set();
   for (const e of G.enemies) {
     if (e.dead) continue; const x = X(e.x), z = X(e.y); if (z < X(T.y) - 175) continue; const y = H(x, z);
     if (e.type === 'inf') { const sp = Math.hypot(e.vx, e.vy); now.set(e.id, { x, y: y + (e.hold ? -.1 : 0), z, a: phi(e.tur) }); put(infP, m4.compose(v1.set(x, y + mBob(e, sp) + (e.hold ? -.1 : 0), z), qt.setFromEuler(eu.set(sp > 4 ? -.14 : 0, phi(e.tur), Math.sin(clock * 9 + e.id) * (sp > 4 ? .08 : 0))), v2.setScalar(1.3))); }
     else if (e.type === 'atgm') { put(atgmP, m4.compose(v1.set(x, y, z), qt.setFromEuler(eu.set(0, phi(e.tur), 0)), v2.setScalar(1.35))); if (e.state === 1) { const p = .5 + .5 * Math.sin(clock * 22); seg(v3.set(x, y + 1.6, z), S2W(T.x, T.y, 1.7, v4), .05, [1 * (.5 + p * .5), .12, .08]); glow(x, y + 1.6, z, 2.2, [1, .15, .1], .7 + p * .3); } }
     else if (e.type === 'drone') { const d = dist(e.x, e.y, T.x, T.y) * K, h = e._h = damp(e._h === undefined ? 8 : e._h, d < 13 ? 2.2 : 6.5, 2.4, dt), bk = Math.sin(e.ph) * .3; put(droneP, m4.compose(v1.set(x, y + h, z), qt.setFromEuler(eu.set(-.42, phi(e.tur), bk, 'YXZ')), v2.setScalar(1.35))); eu.order = 'XYZ'; glow(x, y + h - .1, z, .9 + .5 * Math.sin(clock * 20 + e.id), [1, .2, .12]); }
+    else if (e.type === 'moto') { put(motoP, m4.compose(v1.set(x, y + Math.abs(Math.sin(clock * 17 + e.id)) * .06, z), qt.setFromEuler(eu.set(0, phi(e.hull), Math.sin(e.t * 2.6 + e.id) * .25, 'YXZ')), v2.setScalar(1.2))); eu.order = 'XYZ'; }
     else if (e.type === 'truck') { gradH(x, z, gr, 3); const p = Math.atan(gr[0] * Math.cos(e.hull) + gr[1] * Math.sin(e.hull)); put(truckP, m4.compose(v1.set(x, y + Math.sin(clock * 23 + e.id) * .03, z), qt.setFromEuler(eu.set(p, phi(e.hull), 0, 'YXZ')), v2.setScalar(1))); eu.order = 'XYZ'; }
     else if (e.type === 'depot') { put(depotP, m4.compose(v1.set(x, y, z), qt.identity(), v2.setScalar(1))); if (!e._n) { e._n = 1; near(x, z, 6, it => { it.st = 9; it.gone = 0; it.s = .001; decKey = null; }); } }
     else if (e.type === 'heli') {
@@ -125,7 +126,7 @@ function syncFoes(dt) {
   }
   // те, що падає з неба
   for (const [L, c] of [[G.arty, [1, .35, .15]], [G.fires, [.55, .8, 1]]]) for (const a of L) { if (a.dead || a.t > .75) continue; const x = X(a.x), z = X(a.y), h = a.t * 105, s = L === G.fires ? .55 : -.5, y = H(x, z) + h; seg(v3.set(x, y, z), v4.set(x - s * 5, y + 11, z + 3), .18, c, 0); glow(x, y, z, 2.6, c); }
-  for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP, truckP, depotP]) p.instanceMatrix.needsUpdate = true;
+  for (const p of [infP, atgmP, droneP, ownP, hogP, mineP, crateP.ammo, crateP.fuel, crateP.repair, shellP, deadP, truckP, depotP, motoP]) p.instanceMatrix.needsUpdate = true;
 }
 let trainM = [];
 function syncTrain(dt) {
@@ -136,13 +137,19 @@ function syncTrain(dt) {
     if (!e.gone && (e.dead || e.hp < e.mhp * .5) && Math.random() < dt * (e.dead ? 7 : 4)) soft.add({ x: X(e.x) + rnd(-2, 2), y: RB + 3, z: RZ, vy: 3, r: 1.5, l: 2.4, c: [.17, .16, .16], a: .55 });
     if (e.sub === 'loco' && !e.dead && Math.random() < dt * 9) soft.add({ x: X(e.x), y: RB + 4.7, z: RZ, vx: -R.v * K * .3, vy: 3.4, r: .9, dr: 1.2, l: 2, c: [.3, .3, .3], a: .4 }); }
 }
+let sosR = null, sosO = null;
+function syncSos(dt) {
+  const O = G.sos; if (!O || !O.on || O.dead || O.saved) { if (sosR) { sosR.drop(); sosR = null; } return; } if (sosO !== O && sosR) { sosR.drop(); sosR = null; }
+  if (!sosR) { sosO = O; sosR = new Rig(ALLY_MODEL.ifv()); near(X(O.x), X(O.y), 5, it => { it.st = 9; it.gone = 0; it.s = .001; decKey = null; }); } sosR.update(O.x, O.y, O.hull, O.hull + Math.sin(clock * .8) * .7, 0, dt, 0);
+  if (Math.random() < dt * 7) soft.add({ x: X(O.x), y: H(X(O.x), X(O.y)) + 2.2, z: X(O.y) + .8, vy: 2.6, r: .9, l: 2.2, c: [.16, .15, .15], a: .5 }); glow(X(O.x), H(X(O.x), X(O.y)) + 6.5, X(O.y), 2 + Math.sin(clock * 5) * .7, [.3, .65, 1]);
+}
 let postM = null;
 function syncPost() {
   if (!G.post || G.post.dead) { if (postM) postM.visible = false; return; } const x = X(G.post.x), z = X(G.post.y); if (!postM) { postM = new T3.Mesh(postG, M); postM.castShadow = postM.receiveShadow = true; scene.add(postM); }
   postM.visible = true; postM.position.set(x, H(x, z), z); if (G.post._n !== G.loc) { G.post._n = G.loc; near(x, z, 7, it => { it.st = 9; it.gone = 0; it.s = .001; decKey = null; }); } if (G.post.hp < G.post.mhp * .5 && Math.random() < .12) soft.add({ x, y: postM.position.y + 2.6, z, vy: 2, r: 1.2, l: 1.9, c: [.2, .19, .18], a: .5 });
 }
 function syncAllies(dt) {
-  syncPost();
+  syncPost(); syncSos(dt);
   const live = new Set(); for (const a of G.allies) { if (a.dead) continue; live.add(a.id); let r = rigs.get(a.id); if (!r) { r = new Rig(ALLY_MODEL[a.type]()); rigs.set(a.id, r); } const rc = r.cd !== undefined && a.cd > r.cd + 1 ? 1 : Math.max(0, (r.rc || 0) - dt * 4); r.cd = a.cd; r.rc = rc; r.update(a.x, a.y, a.hull, a.tur, a.v, dt, a.type === 'aa' || a.type === 'ifv' ? 0 : rc); if (a.hp < a.mhp * .5 && Math.random() < dt * 5) soft.add({ x: r.g.position.x, y: r.g.position.y + 2.4, z: r.g.position.z, vy: 2, r: 1, l: 1.7, c: [.25, .23, .22], a: .45 }); if (a.type === 'aa') r.t.children[0].rotation.y = 0; }
   for (const [id, r] of rigs) if (!live.has(id)) { r.drop(); rigs.delete(id); }
 }
@@ -203,6 +210,7 @@ function marks() {
     const x = X(T.x + Math.cos(T.tur) * scope.r), z = X(T.y + Math.sin(T.tur) * scope.r); proj(x, H(x, z) + .8, z, p1); const ok = Math.abs(angDiff(T.tur, scope.a)) < .03 && T.reload <= 0; if (!p1.b) { hx.strokeStyle = ok ? '#a4e36f' : '#ffab4a'; hx.lineWidth = 3; hx.beginPath(); hx.arc(p1.x, p1.y, 24, 0, TAU); hx.stroke(); }
     hx.fillStyle = 'rgba(12,14,9,.6)'; hx.fillRect(W / 2 - 70, Hh * .69, 140, 5); hx.fillStyle = '#ffcf4a'; hx.fillRect(W / 2 - 70, Hh * .69, 140 * scope.t / scope.max, 5);
   }
+  const O = G.sos; if (O && O.on && !O.dead && !O.saved) { const x = X(O.x), z = X(O.y); proj(x, H(x, z) + 4.6, z, p1); if (p1.off) arrow(p1, '#7fd0ff', 1.15); else { hx.textAlign = 'center'; hx.textBaseline = 'middle'; hx.font = F(16); hx.lineWidth = 3; hx.strokeStyle = 'rgba(12,14,9,.85)'; const t = O.k > 0 ? 'Тримайтесь поруч' : 'Свої! Під’їдьте впритул'; const lx = clamp(p1.x, p1.y < 150 ? Math.min(300, W * .5) : 95, W - 95), ly = Math.max(p1.y - 26, 62); hx.strokeText(t, lx, ly); hx.fillStyle = '#a6e0ff'; hx.fillText(t, lx, ly); if (O.k > 0) bar(p1.x, p1.y - 12, 60, O.k / 3, '#7fd0ff'); } }
   if (G.state === 'play') {
     const rl = T.reload > 0 ? 1 - T.reload / S.reload : 1;
     if (autoGun && G.at && !G.at.e.dead && !input.fire) { const e = G.at.e, x = X(e.x), z = X(e.y), y = H(x, z) + 1.2; proj(x, y, z, p1); proj(x, y + e.r * K + .5, z, p2); if (!p1.off) { const r = clamp(Math.abs(p2.y - p1.y) * 1.25, 11, 60), q = r * .5; hx.strokeStyle = '#ffb347'; hx.lineWidth = 2.5; hx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { hx.moveTo(p1.x + a * r, p1.y + b * (r - q)); hx.lineTo(p1.x + a * r, p1.y + b * r); hx.lineTo(p1.x + a * (r - q), p1.y + b * r); } hx.stroke(); } }

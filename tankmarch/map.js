@@ -22,6 +22,7 @@ const mini = (() => {
     for (const k of G.crates) { g.fillStyle = k.kind === 'ammo' ? '#ffd23f' : k.kind === 'fuel' ? '#ff9a3c' : '#6be07a'; g.fillRect(k.x - r * .5, k.y - r * .5, r, r); }
     for (const e of G.enemies) { if (e.dead) continue; if (e.type === 'hog') { g.fillStyle = 'rgba(30,24,18,.75)'; g.fillRect(e.x - r * .25, e.y - r * .25, r * .5, r * .5); continue; } if (e.obj) continue; if (!far && dist(e.x, e.y, T.x, T.y) > 1100) continue; if (e.type === 'tank' || e.type === 'boss' || e.type === 'heli') tri(e, r * (e.type === 'heli' ? 1.05 : .85), e.type === 'heli' ? '#ff3ba0' : '#ff4a2e'); else if (e.type === 'depot' || e.type === 'truck') { g.fillStyle = e.type === 'depot' ? '#ff8a2b' : '#ffb26b'; g.fillRect(e.x - r * .45, e.y - r * .45, r * .9, r * .9); } else dot(e.x, e.y, e.type === 'drone' ? r * .4 : r * .46, e.type === 'drone' ? '#ffa64d' : '#ff4a2e'); }
     for (const a of G.allies) if (!a.dead) tri(a, r * .62, '#6fb6ff'); if (G.post) { g.fillStyle = '#6fb6ff'; g.strokeStyle = '#12140c'; g.lineWidth = r * .15; g.fillRect(G.post.x - r * .8, G.post.y - r * .8, r * 1.6, r * 1.6); g.strokeRect(G.post.x - r * .8, G.post.y - r * .8, r * 1.6, r * 1.6); }
+    if (G.sos && G.sos.on && !G.sos.dead && !G.sos.saved) { dot(G.sos.x, G.sos.y, r * .95, 'rgba(20,24,14,.9)'); dot(G.sos.x, G.sos.y, r * .7, Math.sin(Date.now() / 160) > 0 ? '#7fd0ff' : '#ffffff'); }
     for (const d of G.drones) dot(d.x, d.y, r * .35, '#a6dcff');
     tri(T, r * .95, '#fff6e0');
   }
