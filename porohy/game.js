@@ -338,7 +338,7 @@ function quad(x, s, w, l, kind, gain, rot = 0) { if (qn >= QMAX) return; const i
 /* ---------- вода ---------- */
 const rowsAt = []; { let z = -14; while (z < 56) { rowsAt.push(z); z += 1; } while (z < 116) { rowsAt.push(z); z += 2; } while (z < 300) { rowsAt.push(z); z += 6; } }
 const water = (() => {
-  const C = 34, pos = [], idx = [];
+  const C = touch ? 28 : 34, pos = [], idx = [];
   rowsAt.forEach((z, j) => { for (let i = 0; i <= C; i++) { pos.push(i / C * 2 - 1, 0, z); if (j && i) { const a = j * (C + 1) + i, b = a - C - 1; idx.push(b - 1, b, a, b - 1, a, a - 1); } } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
   const m = new T.ShaderMaterial({
@@ -448,13 +448,16 @@ function boulder(seed, det = 2, cuts = 13) {
 const GR = [0xa8918a, 0x968a86, 0xb29c90, 0x877f7e].map(rgb), MOSS = rgb(0x8f9150);
 const rockCol = (x, y, z, i) => { let c = GR[Math.floor(hash(i, 3) * 4)]; if (y > .45 && hash(i, 9) > .72) c = mixc(c, MOSS, .5); if (y < .17) c = mixc(c, rgb(0x3b3838), sst(.17, -.02, y) * .85); return mixc(c, [1, 1, 1], clamp(y) * .13); };
 function fullN() { this.count = this.full; }
-function setN(m, n, near = n) { m.full = n; m.count = m.castShadow ? near : n; m.visible = n > 0; } // near — скільки перших потрапляє в карту тіней
+function setN(m, n, near = n) { m.full = n; m.count = m.castShadow ? near : n; m.visible = n > 0; if (m.shade) { m.shade.count = near; m.shade.full = 0; m.shade.visible = near > 0 && sun.castShadow; } } // near — скільки перших потрапляє в карту тіней
 function sent(m, n) { if (n) { m.instanceMatrix.updateRange.count = n * 16; m.instanceMatrix.needsUpdate = true; } }
+function shadowPool(src, geo) { // простіша подоба, яка лише кидає тінь: матриці спільні з видимою
+  const m = new T.InstancedMesh(geo, src.material, 1); m.instanceMatrix = src.instanceMatrix; m.count = m.full = 0; m.onBeforeRender = fullN; m.frustumCulled = false; m.castShadow = true; m.visible = false; src.castShadow = false; src.shade = m; scene.add(m); return m;
+}
 function pool(geo, mat, n, sh = true) { const m = new T.InstancedMesh(geo, mat, n); m.count = m.full = 0; m.onBeforeRender = fullN; m.frustumCulled = false; m.castShadow = sh; m.receiveShadow = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); return m; }
-const MR = wmat(); const rocks = [1, 2, 3, 4, 5].map(i => pool(model([[boulder(i * 77 + 4), rockCol, null, .07]]), MR, 70));
+const MR = wmat(); const rockLow = [1, 2, 3, 4, 5].map(i => model([[boulder(i * 77 + 4, 1), rockCol, null, .07]])); const rocks = [1, 2, 3, 4, 5].map(i => pool(model([[boulder(i * 77 + 4), rockCol, null, .07]]), MR, 70)), rocksF = [0, 1].map(i => pool(rockLow[i], MR, 90, false)); rocks.forEach((m, i) => shadowPool(m, rockLow[i]));
 const WOOD = 0x6b4a32, bark = (x, y, z, i) => mixc(rgb(0x7a563a), rgb(0x4c3628), hash(i, 2));
 const logs = pool(model([[Cyl(.42, .5, 4.8, 8), bark, TR(0, .1, 0, 0, 0, PI / 2)], [Cyl(.4, .4, .06, 8), 0xd9b382, TR(2.42, .1, 0, 0, 0, PI / 2)], [Cyl(.48, .48, .06, 8), 0xd9b382, TR(-2.42, .1, 0, 0, 0, PI / 2)], [Cyl(.1, .16, .9, 5), bark, TR(.7, .65, .1, .3, 0, -.5)], [Cyl(.07, .13, .7, 5), bark, TR(-1, .55, -.1, -.4, 0, .4)]]), M, 14);
-const coins = pool(model([[Cyl(.62, .62, .14, 18), 0xffc63a, TR(0, 0, 0, PI / 2), .02], [new T.TorusGeometry(.58, .09, 6, 18), 0xffe07a, null, .02], [Box(.12, .62, .2), 0xfff0b0, null, 0], [Box(.42, .12, .2), 0xfff0b0, TR(0, .1, 0), 0]]), wmat({ emissive: 0x6a4300 }), 90);
+const coins = pool(model([[Cyl(.62, .62, .14, 14), 0xffc63a, TR(0, 0, 0, PI / 2), .02], [new T.TorusGeometry(.58, .09, 4, 14), 0xffe07a, null, .02], [Box(.12, .62, .2), 0xfff0b0, null, 0], [Box(.42, .12, .2), 0xfff0b0, TR(0, .1, 0), 0]]), wmat({ emissive: 0x6a4300 }), 90);
 const kegs = pool(model([[new T.CylinderGeometry(.55, .55, 1.3, 10, 1), 0x9a6233, null, .1], [Cyl(.62, .62, .5, 10), 0x9a6233, null, .1], [Cyl(.63, .63, .1, 10), 0x2d2a2a, TR(0, .3, 0)], [Cyl(.63, .63, .1, 10), 0x2d2a2a, TR(0, -.3, 0)], [Cyl(.5, .5, .04, 10), 0x1c1614, TR(0, .66, 0)], [Box(.16, .03, .6), 0xffffff, TR(0, .69, 0), 0], [Box(.6, .03, .16), 0xffffff, TR(0, .69, 0), 0]]), wmat({ emissive: 0x2a1608 }), 4);
 
 const rafts = pool(model([...[-1.5, -.9, -.3, .3, .9, 1.5].map((z, i) => [Cyl(.3, .33, 5.2, 7), bark, TR((i % 2) * .25, .12, z, 0, 0, PI / 2)]), ...[-1.6, 1.6].map(x => [Box(.16, .12, 3.7), 0xc9a06a, TR(x, .46, 0)]), [Cyl(.05, .05, 2.4, 5), WOOD, TR(-.3, 1.5, 0)], [Box(.05, .7, 1), 0xe8dcc0, TR(-.3, 2.3, .5), .02], [Box(.9, .5, .8), 0xa8743f, TR(1.2, .7, -.4)], [Cyl(.3, .3, .7, 8), 0x9a6233, TR(.6, .8, .8)]]), M, 8);
@@ -486,7 +489,7 @@ const DEC = {
   poplar: [16, MTree, [[Cyl(.16, .24, 1.6, 5), bark, TR(0, .7, 0)], [Ball(1, 1), leaf(0x4f7337, 0x86a24a), TR(0, 4.1, 0, 0, 0, 0, .95, 3.3, .95)], [Ball(1, 1), leaf(0x466a35, 0x7c9a46), TR(.25, 2.6, .1, 0, 1, 0, .8, 1.7, .8)]]],
   oak: [16, MTree, [[Cyl(.22, .36, 1.8, 6), bark, TR(0, .8, 0)], [boulder(41, 1, 6), leaf(0x5a7a35, 0x9aa94a), TR(0, 2.9, 0, 0, 0, 0, 1.7, 1.35, 1.6)], [boulder(42, 1, 6), leaf(0x4d6e33, 0x8a9d45), TR(.95, 2.4, .5, 0, 1, 0, 1.1, .95, 1.1)], [boulder(43, 1, 6), leaf(0x547435, 0x93a548), TR(-.9, 2.5, -.4, 0, 2, 0, 1.15, 1, 1.1)]]],
   bush: [26, MTree, [[boulder(51, 1, 6), leaf(0x68803a, 0xa8ad55), TR(0, .3, 0, 0, 0, 0, .9, .65, .8)], [boulder(52, 1, 6), leaf(0x5d7737, 0x9ba54c), TR(.6, .2, .3, 0, 0, 0, .55, .45, .55)]]],
-  reed: [30, MTree, [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => { const a = i * 2.4, r = .1 + i * .07, h = 1.5 + hash(i, 4) * 1.1; return [[Cyl(.015, .05, h, 3, true), 0x9aa050, TR(Math.cos(a) * r, h / 2, Math.sin(a) * r, Math.sin(a) * .16, 0, -Math.cos(a) * .16)], [Cyl(.06, .06, .34, 4, true), 0x6b4426, TR(Math.cos(a) * r * 1.6, h * .98, Math.sin(a) * r * 1.6)]]; })],
+  reed: [30, MTree, [0, 1, 2, 3, 4, 5, 6].flatMap(i => { const a = i * 2.4, r = .1 + i * .07, h = 1.5 + hash(i, 4) * 1.1; return [[Cyl(.015, .05, h, 3, true), 0x9aa050, TR(Math.cos(a) * r, h / 2, Math.sin(a) * r, Math.sin(a) * .16, 0, -Math.cos(a) * .16)], [Cyl(.065, .065, .34, 3, true), 0x6b4426, TR(Math.cos(a) * r * 1.6, h * .98, Math.sin(a) * r * 1.6)]]; })],
   stone: [16, MR, [[boulder(61, 1, 9), (x, y, z, i) => rockCol(x, y + .5, z, i), null, .07]]],
   hut: [2, M, [[Box(3.6, 1.7, 2.6), 0xf4eee0, TR(0, .85, 0), .02], [Box(3.7, .3, 2.7), 0x5a7fa8, TR(0, .15, 0)], [Cone(3.1, 1.9, 4), 0xc9a253, TR(0, 2.6, 0, 0, PI / 4, 0, 1, 1, .8), .09], [Box(.6, 1.15, .1), 0x4b6f8f, TR(.2, .6, 1.31)], [Box(.55, .5, .1), 0x39424c, TR(-1.05, .95, 1.31)], [Box(.55, .5, .1), 0x39424c, TR(1.2, .95, 1.31)], [Box(.4, 1, .4), 0xece4d2, TR(.8, 3, 0)]]],
   stack: [4, M, [[Ball(1, 1), 0xd8b45a, TR(0, .7, 0, 0, 0, 0, 1, 1.25, 1), .1], [Cyl(.05, .05, 1, 4), WOOD, TR(0, 2.1, 0)]]],
@@ -495,16 +498,22 @@ const DEC = {
   church: [1, M, [[Box(3.4, 3.2, 3.4), 0x8a623f, TR(0, 1.6, 0), .09], [Box(2.4, 2.6, 2.6), 0x80593a, TR(0, 1.3, 2.8), .09], [Box(2.4, 2.6, 2.6), 0x80593a, TR(0, 1.3, -2.8), .09], [Cone(2.7, 1.3, 4), 0x5b4431, TR(0, 3.8, 0, 0, PI / 4), .08], [Cyl(1.1, 1.3, 1.7, 8), 0x8a623f, TR(0, 5, 0), .08], [Ball(1.3, 2), 0x3f7f8f, TR(0, 6.5, 0, 0, 0, 0, 1, 1.05, 1), .05], [Cone(.4, 1.1, 8), 0x3f7f8f, TR(0, 8, 0)], ...[2.8, -2.8].flatMap(z => [[Cone(1.9, 1, 4), 0x5b4431, TR(0, 3, z, 0, PI / 4), .08], [Cyl(.65, .75, 1, 8), 0x8a623f, TR(0, 3.8, z)], [Ball(.78, 1), 0x3f7f8f, TR(0, 4.7, z)], [Cone(.25, .7, 6), 0x3f7f8f, TR(0, 5.6, z)], [Box(.07, .8, .07), 0xffd95a, TR(0, 6.2, z), 0], [Box(.45, .07, .07), 0xffd95a, TR(0, 6.3, z), 0]]), [Box(.1, 1.3, .1), 0xffd95a, TR(0, 9, 0), 0], [Box(.75, .1, .1), 0xffd95a, TR(0, 9.2, 0), 0], [Box(.8, 1.5, .1), 0x3a2a20, TR(1.72, .8, 0, 0, PI / 2)], [Box(.45, .7, .1), 0xffd98a, TR(1.72, 1.9, 1, 0, PI / 2), 0], [Box(.45, .7, .1), 0xffd98a, TR(1.72, 1.9, -1, 0, PI / 2), 0]]],
   mill: [1, M, [[Cyl(1.15, 1.7, 4.2, 8), 0x8a6a4c, TR(0, 2.1, 0), .1], [Cone(1.5, 1.5, 8), 0xb08d4d, TR(0, 4.9, 0), .1], [Box(.6, 1.2, .1), 0x4a3526, TR(0, .6, 1.62)], [Cyl(.12, .12, 1.2, 6), 0x4a3526, TR(0, 4.1, 1.5, PI / 2)]]]
 };
-for (const k in DEC) { const [n, mat, parts] = DEC[k]; const p = pool(model(parts), mat, n * SLOTS, k !== 'reed'); decor[k] = { n, p, l: Array.from({ length: SLOTS }, () => []) }; }
+const LOW = { // далекі дерева й тіні: учетверо менше граней
+  poplar: [[Cyl(.16, .24, 1.6, 3, true), bark, TR(0, .7, 0)], [Ball(1, 0), leaf(0x4f7337, 0x86a24a), TR(0, 4.1, 0, 0, 0, 0, 1.05, 3.5, 1.05)], [Ball(1, 0), leaf(0x466a35, 0x7c9a46), TR(.25, 2.6, .1, 0, 1, 0, .9, 1.8, .9)]],
+  oak: [[Cyl(.22, .36, 1.8, 3, true), bark, TR(0, .8, 0)], [boulder(41, 0, 6), leaf(0x5a7a35, 0x9aa94a), TR(0, 2.9, 0, 0, 0, 0, 1.9, 1.5, 1.8)], [boulder(42, 0, 6), leaf(0x4d6e33, 0x8a9d45), TR(.95, 2.4, .5, 0, 1, 0, 1.25, 1.1, 1.25)], [boulder(43, 0, 6), leaf(0x547435, 0x93a548), TR(-.9, 2.5, -.4, 0, 2, 0, 1.3, 1.1, 1.25)]],
+  bush: [[boulder(51, 0, 6), leaf(0x68803a, 0xa8ad55), TR(0, .3, 0, 0, 0, 0, 1, .75, .9)], [boulder(52, 0, 6), leaf(0x5d7737, 0x9ba54c), TR(.6, .2, .3, 0, 0, 0, .62, .5, .62)]],
+  stone: [[boulder(61, 0, 9), (x, y, z, i) => rockCol(x, y + .5, z, i), TR(0, 0, 0, 0, 0, 0, 1.08), .07]]
+};
+for (const k in DEC) { const [n, mat, parts] = DEC[k]; const p = pool(model(parts), mat, n * SLOTS, k !== 'reed'); decor[k] = { n, p, l: Array.from({ length: SLOTS }, () => []) }; if (LOW[k]) { const g = model(LOW[k]); decor[k].f = pool(g, mat, n * SLOTS, false); shadowPool(p, g); } }
 let decoDirty = true; const ordC = []; function packDecor() {
   decoDirty = false; const o = landGeo.map((l, k) => [l.c, k]).filter(q => q[0] !== null).sort((a, b) => a[0] - b[0]); ordC.length = 0; for (const q of o) ordC.push(q[0]);
-  for (const k in decor) { const D = decor[k]; let c = 0; D.cum = [0]; for (const q of o) { for (const m of D.l[q[1]]) D.p.setMatrixAt(c++, m); D.cum.push(c); } sent(D.p, c); }
+  for (const k in decor) { const D = decor[k]; let c = 0; D.cum = [0]; for (const q of o) { for (const m of D.l[q[1]]) D.p.setMatrixAt(c++, m); D.cum.push(c); } sent(D.p, c); D.all = c; if (D.f) { let i = 0; for (let j = o.length - 1; j >= 0; j--) for (const m of D.l[o[j][1]]) D.f.setMatrixAt(i++, m); sent(D.f, i); } } // далекі лежать навпаки: від найдальших
 }
 const chunksTo = s => { let n = 0; while (n < ordC.length && ordC[n] * CL < s) n++; return n; };
 function cullDecor(S) { // далі за туман не малюємо, тінь лише від близького
-  if (sea) { for (const k in decor) setN(decor[k].p, 0); setN(mills, 0); fort.visible = false; return; } setN(mills, SLOTS);
-  const a = chunksTo(S + 1.5 / U.uFogD.value), n = chunksTo(S + 66), q = chunksTo(S + 130);
-  for (const k in decor) { const D = decor[k]; setN(D.p, D.cum[k === 'reed' ? Math.min(a, q) : a], D.cum[n]); }
+  if (sea) { for (const k in decor) { setN(decor[k].p, 0); if (decor[k].f) setN(decor[k].f, 0); } setN(mills, 0); fort.visible = false; return; } setN(mills, SLOTS);
+  const a = chunksTo(S + 1.5 / U.uFogD.value), n = chunksTo(S + 66), q = chunksTo(S + 62), lod = save.gfx !== 2;
+  for (const k in decor) { const D = decor[k]; if (D.f) { const e = lod ? Math.min(a, q) : a; setN(D.p, D.cum[e], D.cum[n]); setN(D.f, lod ? D.all - D.cum[e] : 0); } else setN(D.p, D.cum[k === 'reed' ? Math.min(a, q + 1) : a], D.cum[n]); }
   for (const l of landGeo) l.m.castShadow = l.c * CL < S + 66; fort.visible = fortC > S - 60 && fortC < S + 340; fort.castShadow = fortC < S + 110;
 }
 const sailGeo = model([0, 1, 2, 3].flatMap(i => { const r = i * PI / 2; return [[Box(.1, 3.1, .08), WOOD, new T.Matrix4().makeRotationZ(r).multiply(TR(0, 1.6, 0))], [Box(.62, 2.3, .03), 0xf1e6cc, new T.Matrix4().makeRotationZ(r).multiply(TR(.34, 1.9, .02, 0, .16)), .03]]; }));
@@ -946,10 +955,10 @@ function frame(dt) {
   { let n = 0; for (const q of fish) { if (n >= 6) break; const a = (q.t - .5) * 2.4; m4.compose(v1.set(cx(q.s) + q.o + q.d * 2.6 * q.t, riverH(q.o, q.s) + Math.sin(q.t * PI) * 2.1, -q.s), qt.setFromEuler(eu.set(0, q.d < 0 ? PI : 0, -a)), v2.set(1.25, 1.25, 1.25)); fishM.setMatrixAt(n++, m4); } setN(fishM, n); sent(fishM, n); }
   somM.visible = !!som; if (som) { const a = (som.t - .5), y = riverH(som.o, som.s); somM.position.set(cx(som.s) + som.o + som.d * a * 9, y - 1.6 + Math.sin(som.t * PI) * 4.6, -som.s); somM.rotation.set(0, som.d > 0 ? -PI / 2 : PI / 2, 0); somM.rotateX(-a * 2.3); somM.rotateZ(Math.sin(som.t * 9) * .18); const q = 1.15; somM.scale.set(q, q, q); }
   for (const q of gshots) { m4.compose(v1.set(lerp(q.x, cx(q.e.s) + q.e.o, q.t), G.y + 1.3 + Math.sin(q.t * PI) * .7, -lerp(q.s, q.e.s, q.t)), qt.identity(), v2.set(.6, .6, .6)); if (bn2 < 24) balls.setMatrixAt(bn2++, m4); }
-  let nf2 = 0; qn = 0; if (sea) for (const q of fleet) { const ds = q.s - S; if (ds > -20 && ds < 118) { const X = cx(q.s) + q.o; quad(X, q.s, 2.7, 6, 1, .75); quad(X, q.s - 7, 1.9, 4.5, 1, .5); quad(X, q.s, 2.4, 5.6, 3, .8); } } if (som) { quad(cx(som.s) + som.o - som.d * 4, som.s, 3, 3, 1, .9 * (1 - som.t)); } if (B && gal.visible) { const z = S + B.d, x = cx(z) + B.o; quad(x, z, 4.2, 10.5, 1, .8); quad(x, z - 12, 3, 7, 1, .55); quad(x, z, 3.6, 9.6, 3, .8); } const cnt = rocks.map(() => 0), cnN = rocks.map(() => 0); let nl = 0, nc = 0, nk = 0, nr = 0, nh = 0, nz = 0, nm = 0, na = 0, ng = 0; const mo = U.uMapO.value.set(Math.round((cx(S + 26) * .5 + cx(S) * .5) * 4) / 4, S - 13);
+  let nf2 = 0; qn = 0; if (sea) for (const q of fleet) { const ds = q.s - S; if (ds > -20 && ds < 118) { const X = cx(q.s) + q.o; quad(X, q.s, 2.7, 6, 1, .75); quad(X, q.s - 7, 1.9, 4.5, 1, .5); quad(X, q.s, 2.4, 5.6, 3, .8); } } if (som) { quad(cx(som.s) + som.o - som.d * 4, som.s, 3, 3, 1, .9 * (1 - som.t)); } if (B && gal.visible) { const z = S + B.d, x = cx(z) + B.o; quad(x, z, 4.2, 10.5, 1, .8); quad(x, z - 12, 3, 7, 1, .55); quad(x, z, 3.6, 9.6, 3, .8); } const cnt = rocks.map(() => 0), cnN = rocks.map(() => 0), cnF = [0, 0]; let nl = 0, nc = 0, nk = 0, nr = 0, nh = 0, nz = 0, nm = 0, na = 0, ng = 0; const mo = U.uMapO.value.set(Math.round((cx(S + 26) * .5 + cx(S) * .5) * 4) / 4, S - 13);
   for (const e of ents) {
     if (e.s < S - 22) continue; if (e.s > S + 235) break; const X = cx(e.s) + e.o, Y = riverH(e.o, e.s), inMap = e.s < S + 124;
-    if (e.k === 'rock') { if (e.dead) continue; const j = e.v % 5, r = e.r; if (cnt[j] < 70) { m4.compose(v1.set(X, Y - r * .1, -e.s), qt.setFromEuler(eu.set(0, e.a, 0)), v2.set(r, r * e.h, r)); rocks[j].setMatrixAt(cnt[j]++, m4); if (e.s < S + 66) cnN[j] = cnt[j]; } if (inMap) quad(X, e.s + r * 2.75, r * 3, r * 5, 0, .75 + turb(e.s) * .4, 0); }
+    if (e.k === 'rock') { if (e.dead) continue; const j = e.v % 5, r = e.r; if (e.s > S + 84 && save.gfx !== 2) { const q = e.v & 1; if (cnF[q] < 90) { m4.compose(v1.set(X, Y - r * .1, -e.s), qt.setFromEuler(eu.set(0, e.a, 0)), v2.set(r, r * e.h, r)); rocksF[q].setMatrixAt(cnF[q]++, m4); } } else if (cnt[j] < 70) { m4.compose(v1.set(X, Y - r * .1, -e.s), qt.setFromEuler(eu.set(0, e.a, 0)), v2.set(r, r * e.h, r)); rocks[j].setMatrixAt(cnt[j]++, m4); if (e.s < S + 66) cnN[j] = cnt[j]; } if (inMap) quad(X, e.s + r * 2.75, r * 3, r * 5, 0, .75 + turb(e.s) * .4, 0); }
     else if (e.k === 'log') { if (e.dead || nl >= 14) continue; const w = wave(X, e.s, t, ampOf(turb(e.s))); m4.compose(v1.set(X, Y + w, -e.s), qt.setFromEuler(eu.set(Math.sin(t + e.a) * .2, e.a, w * .15)), v2.set(1, 1, 1)); logs.setMatrixAt(nl++, m4); if (inMap) { quad(X, e.s, 3.1, 1.3, 1, .75, e.a); quad(X, e.s, 2.8, .9, 3, .6, e.a); } }
     else if (e.k === 'coin') { if (e.dead || nc >= 90 || e.s > S + 150) continue; m4.compose(v1.set(X, Y + 1.25 + Math.sin(t * 2.4 + e.s) * .16, -e.s), qt.setFromEuler(eu.set(0, t * 2.6 + e.s * .35, 0)), v2.set(1, 1, 1)); coins.setMatrixAt(nc++, m4); if (inMap) quad(X, e.s, .9, .9, 3, .35); }
     else if (e.k === 'keg') { if (e.dead || nk >= 4) continue; m4.compose(v1.set(X, Y + .55 + Math.sin(t * 2 + e.s) * .12, -e.s), qt.setFromEuler(eu.set(.25 + Math.sin(t * 1.6) * .15, t * .5, .2)), v2.set(1.15, 1.15, 1.15)); kegs.setMatrixAt(nk++, m4); if (inMap) { quad(X, e.s, 1.9, 1.9, 1, .6); } }
@@ -964,7 +973,7 @@ function frame(dt) {
     else if (e.k === 'whirl' && e.hell) { if (inMap) { quad(X, e.s, 10.4, 10.4, 2, 1); quad(X, e.s, 6, 6, 2, 1); quad(X, e.s, 4.2, 4.2, 3, 1.1); } }
     else if (e.k === 'whirl' && inMap) { quad(X, e.s, e.r * 1.35, e.r * 1.35, 2, 1); }
   }
-  rocks.forEach((m, i) => { setN(m, cnt[i], cnN[i]); sent(m, cnt[i]); });
+  rocks.forEach((m, i) => { setN(m, cnt[i], cnN[i]); sent(m, cnt[i]); }); rocksF.forEach((m, i) => { setN(m, cnF[i]); sent(m, cnF[i]); });
   for (const [m, n] of [[logs, nl], [coins, nc], [kegs, nk], [rafts, nr], [charms, nh], [kobzas, nz], [men, nm], [arrows, na], [rings, ng], [balls, bn2], [powders, np], [chests, nf2]]) { setN(m, n); sent(m, n); } if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
   for (const q of trail) if (q.a) { const f = Math.max(0, 1 - q.l / 3.2), w = .85 + q.l * .85; quad(q.x, q.s, w, 1.3, 1, f * .5); }
   const f3 = G.air > .05 ? .15 : 1; quad(x, S, 2.1, 4.6, 1, .55 * f3, -(G.yaw + tan)); quad(x + .35, S - .2, 1.9, 4.5, 3, .7, -(G.yaw + tan)); qGeo.instanceCount = qn; qA.needsUpdate = qB.needsUpdate = true;
