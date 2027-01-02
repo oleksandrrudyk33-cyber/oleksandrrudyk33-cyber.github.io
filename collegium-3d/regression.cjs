@@ -21,6 +21,36 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+floor(){
+const {run,click}=createGame()
+run(`fresh(true);p.talk=true;p.herbs=p.wood=15;go('work')
+function approachCraft(){
+ const dest=activeTool()
+ assert(dest&&route()[0]===dest)
+ let n=0
+ for(;near!==dest&&n<850;n++){
+  if(n%12===0){
+   const path=findPath(dest),next=path.find(point=>dist(point,p)>.44)||dest
+   angle=Math.atan2(p.x-next.x,p.z-next.z)
+  }
+  joy=[0,-1];advance(1)
+ }
+ joy=[0,0];assert(near===dest,'stuck at '+p.job+' '+p.x+','+p.z+' going to '+dest.name)
+ paint();interact()
+}`)
+for(let j=0;j<7;j++){
+ run('orderCard('+j+')');click('Виготовити в 3D')
+ run(`const startStock${j}=[p.wood,p.herbs];approachCraft();assert(unpack(bundle(p)).work3D&&workDone(${j})===1)
+ approachCraft();assert(workDone(${j})===2);approachCraft();assert(p.packed&&!p.work3D)
+ assert(p.wood===startStock${j}[0]-guild[${j}][1]&&p.herbs===startStock${j}[1]-guild[${j}][2])`)
+ click('Вести до лавки')
+ run("leave();go('store');p.x=station.x;p.z=station.z+1.3;delivery()")
+ click('Віддати пакунок');click('До гри');run("leave();go('work')")
+}
+run("assert(isMaster()&&unpack(bundle(p)).seals.length===7)")
+console.log('PASS walking to 21 physical recipe steps, seven deliveries and mastery')
+
+},
 apples(){
 const {run,click}=createGame()
 run(`fresh(true);p.talk=true;const origApple=[p.x,p.z,p.coins,p.pots,p.herbs];journal()`)
