@@ -2063,7 +2063,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=162;
+const gameVersion=163;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2192,6 +2192,7 @@ function validState(raw){
   if(a.examPaid!=null&&(typeof a.examPaid!=='boolean'||a.examPaid&&!examReady(a)))return null;
   if(a.mirrorWon!=null&&(typeof a.mirrorWon!=='boolean'||a.mirrorWon&&!a.vault.prize))return null;
   if(a.orbit!=null&&(!Array.isArray(a.orbit)||a.orbit.length!==3||a.orbit.some(n=>![0,1,2].includes(n))))return null;
+  if(a.glideBest!=null&&(!Number.isSafeInteger(a.glideBest)||a.glideBest<4))return null;
   if(a.jumpBest!=null&&(!Number.isSafeInteger(a.jumpBest)||a.jumpBest<4))return null;
   if(a.work3D!=null&&(a.work3D!==true||a.job<0||a.packed))return null;
   if(a.appleBest!=null&&(!Number.isSafeInteger(a.appleBest)||a.appleBest<0||a.appleBest>7))return null;
@@ -2253,7 +2254,7 @@ function unpack(text){
   if(!['story','post','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='work3D appleBest sparkWon falcon workSteps bellBest post relayWon jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='work3D appleBest sparkWon falcon workSteps bellBest post relayWon glideBest jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -2513,7 +2514,7 @@ const lessons=[
  ['Стрільбище Яреми','Влуч у мішень','Ярема позичить арбалет. Стій за 5–13 метрів від мішені. Стріляй кнопкою «Постріл» або J. Після першого влучання мішень поїде вбік. Дочекайся підказки «Стріляй!» біля розвороту. Потрібно п’ять влучань, спроби необмежені.',5]
 ];
 function jumpCard(){
- modal('Стежка над двором','Лука розставив чотири ящики. Стрибай на них за порядком золотих кілець. У польоті маленьке коло показує місце приземлення. Коли в ньому з’являється бірюзова крапка, тримай той самий напрямок.<br><br>Без таймера. Падіння не скидає пройдені точки. Мета · чотири стрибки.'+(p.jumpBest?'<br>Рекорд · '+p.jumpBest:'<br>Перше проходження · 20 монет.'),[['Почати стрибки',startJumps],['До гри',resume]])
+ modal('Стежка над двором','Лука розставив чотири ящики. Стрибай на них за порядком золотих кілець. У польоті маленьке коло показує місце приземлення. Коли в ньому з’являється бірюзова крапка, тримай той самий напрямок.<br><br>Без таймера. Падіння не скидає пройдені точки. Мета · чотири стрибки.'+(p.jumpBest?'<br>Рекорд · '+p.jumpBest:'<br>Перше проходження · 20 монет.'),[['Почати стрибки',()=>startJumps()],[(p.glideBest?'✓ ':'')+'На крилах вітру · рухомі платформи',glideCard],['До гри',resume]])
 }
 function falconCard(){
  modal('Сокіл над двором','Лука виставив два опудала на краю ударної хвилі. Стоячи на ящику, стрибни на місці. На екрані торкнися «Стрибок», а потім тієї самої кнопки, коли обидва кільця стануть золотими. На клавіатурі натисни C, потім J. Потрібно зачепити обидві цілі одним ударом.<br><br>'+(p.falcon?'Нагороду вже отримано.':'Перший успіх · 25 монет.'),[['На поміст',beginFalcon],['До гри',resume]])
@@ -2597,26 +2598,41 @@ function finishBells(won=false){
  if(!save())return menuAfterError();
  modal(won?'Третій дзвін':'Повернення до двору',won?'Ударів · '+misses+'　Найкраще · '+p.bellBest+(reward?'<br>Нагорода · '+reward+' монет.':'')+(misses?'':'<br>У спорядженні доступний плащ «Тиша бронзи».'):'Спробу завершено.',[['До гри',resume],['Повторити',startBells]])
 }
-function startJumps(){
+function glideCard(){
+ modal('На крилах вітру','Чотири платформи ковзають упоперек двору. Стій на дошках, щоб їхати разом з ними. Стрибай трохи наперед. Бірюзова крапка враховує рух цілі до приземлення.<br><br>'+(p.glideBest?'Рекорд · '+p.glideBest+' стрибків':'Перше проходження · 25 монет'),[['На платформи',()=>startJumps(true)],['Назад',jumpCard]])
+}
+function glideX(n,t){
+ return (.62+.11*n)*sin(t*(1.07+n*.08)+n*2.35)
+}
+function moveRails(dt){
+ const rider=!airborne&&altitude>=crateTop?support():null;
+ training.railTime+=dt;
+ for(const c of crates){
+  const next=glideX(c.n,training.railTime);
+  if(c===rider)p.x+=next-c.x;
+  c.x=next
+ }
+}
+function startJumps(glide=false){
  if(training||room||p.below||memoryTrip)return;
  if(!save())return menuAfterError();
- training={origin:p,yaw:angle,j:0,course:true,hits:0,jumps:0};
+ training={origin:p,yaw:angle,j:0,course:true,hits:0,jumps:0,glide,railTime:0};
  p=JSON.parse(JSON.stringify(p));
  Object.assign(p,{i:1,talk:true,track:'story',done:[0,1,2],dead:[0,1,2],trail:3,restFox:true,weapon:'',crateChapter:1,crateLife:[3,3,3,3]});
  p.vault.prize=false;enter();
  enemies.forEach(e=>e.hidden=true);
- p.x=0;p.z=4.35;inv=0;resume();paint();tell('Стрибай у золоте коло')
+ p.x=0;p.z=4.35;inv=0;if(glide)moveRails(0);resume();paint();tell('Стрибай у золоте коло')
 }
 function endJumps(win=false){
  if(!training?.course)return;
- const {origin,yaw,jumps}=training;
+ const {origin,yaw,jumps,glide}=training;
  training=null;p=origin;
- const first=win&&!p.jumpBest;
- if(win)p.jumpBest=Math.min(p.jumpBest||jumps,jumps);
- if(first)p.coins+=20;
+ const key=glide?'glideBest':'jumpBest',first=win&&!p[key],reward=glide?25:20;
+ if(win)p[key]=Math.min(p[key]||jumps,jumps);
+ if(first)p.coins+=reward;
  const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
  if(!save())return menuAfterError();
- modal(win?'Стежку пройдено':'Назад до Колегії',(win?'Стрибків · '+jumps+'　Рекорд · '+p.jumpBest:'Спробу завершено.')+(first?'<br>Лука вручає тобі 20 монет.':'')+(win&&jumps===4?'<br>Чотири з чотирьох! Відкрито барву «Крила ластівки».':''),[['До гри',resume],['Повторити',startJumps]])
+ modal(win?'Стежку пройдено':'Назад до Колегії',(win?'Стрибків · '+jumps+'　Рекорд · '+p[key]:'Спробу завершено.')+(first?'<br>Лука вручає тобі '+reward+' монет.':'')+(!glide&&win&&jumps===4?'<br>Чотири з чотирьох! Відкрито барву «Крила ластівки».':''),[['До гри',resume],['Повторити',()=>startJumps(glide)]])
 }
 function trainingBook(){
  const done=p.lessons||[];
@@ -2749,7 +2765,7 @@ function trainingMenu(){
  if(training.drill)return modal('Синя іскра','Перехоплено · '+training.hits+'/3　Випущено · '+training.fired+'/5',[['Продовжити',resume],['Завершити спробу',()=>endDrill()]]);
  if(training.falcon)return modal('Сокіл над двором','Зачепи дві цілі одним ударом згори.',[['Продовжити',resume],['Завершити спробу',()=>finishFalcon()]]);
  if(training.bells)return modal('Хід маятників','Пройдено · '+training.hits+'/3　Ударів · '+training.misses,[['Продовжити',resume],['Вийти з випробування',()=>finishBells()]]);
- if(training.course)return modal('Стежка над двором','Пройдено · '+training.hits+'/4　Стрибків · '+training.jumps,[['Продовжити',resume],['Завершити спробу',()=>endJumps()]]);
+ if(training.course)return modal(training.glide?'На крилах вітру':'Стежка над двором','Пройдено · '+training.hits+'/4　Стрибків · '+training.jumps,[['Продовжити',resume],['Завершити спробу',()=>endJumps()]]);
  if(training.windTrial)return modal('Поперечний вітер','Влучань · '+training.hits+'/5 · залишилось болтів · '+(8-training.shots),[['Продовжити',resume],['Завершити спробу',()=>leaveLesson()]]);
  modal(lessons[j][0],lessons[j][2],[['Продовжити',resume],['Почати вправу заново',()=>{angle=training.yaw;p=training.origin;training=null;beginLesson(j)}],['Вийти з тренування',()=>leaveLesson()]])
 }
@@ -3903,6 +3919,16 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    }
    box('bb893f',0,.74,s*.61,[.36,.32,.04],a);
    box('ffd77a',0,.74,s*.64,[.065,.21,.02],a)
+  }
+  if(training?.glide){
+   const limit=.62+.11*n+.73;
+   for(const s of [-1,1]){
+    box('344452',0,.104,z+s*.41,[limit*2,.096,.125]);
+    box('e7b465',0,.158,z+s*.41,[limit*2,.022,.048]);
+    box('694326',s*limit,.128,z,[.14,.155,1.12]);
+    box('54c7c1',0,1.29,s*.663,[1.04,.072,.042],a);
+    box('54c7c1',s*.663,1.29,0,[.042,.072,1.04],a)
+   }
   }
   return a
  });
@@ -5270,19 +5296,22 @@ function forecastJump(){
  if(!training?.course||!airborne)return null;
  const [vx,vz]=movementInput(),rate=sprinting()?6.55:4.55,dt=1/90;
  let x=p.x,z=p.z,y=altitude,u=speedX,v=speedZ,dy=rise;
+ const boxes=training.glide?crates.map(c=>({...c})):crates;
+ const under=()=>boxes.find(c=>!c.hidden&&Math.abs(c.x-x)<.78&&Math.abs(c.z-z)<.78);
  for(let frame=0;frame<112;frame++){
-  const k=1-Math.exp(-airDrag(vx||vz,y>=crateTop&&support(x,z))*dt);
+  if(training.glide)for(const c of boxes)c.x=glideX(c.n,training.railTime+(frame+1)*dt);
+  const k=1-Math.exp(-airDrag(vx||vz,y>=crateTop&&under())*dt);
   u+=(vx*rate-u)*k;v+=(vz*rate-v)*k;
   x+=u*dt;z+=v*dt;
-  if(y<crateTop)for(const c of crates){
+  if(y<crateTop)for(const c of boxes){
    if(c.hidden||Math.abs(x-c.x)>=.96||Math.abs(z-c.z)>=.96)continue;
    if(Math.abs(x-c.x)>Math.abs(z-c.z)){x=c.x+(Math.sign(x-c.x)||1)*.96;u=0}
    else{z=c.z+(Math.sign(z-c.z)||1)*.96;v=0}
   }
   if(Math.abs(x)>4.97||z>4.7||z< -10)return null;
-  const box=y>=crateTop&&support(x,z);
+  const box=y>=crateTop&&under();
   y+=dy*dt-10*dt*dt;dy-=20*dt;
-  if(y<=(box?crateTop:0))return {x,z,h:box?crateTop:0,onTarget:box===crates[training.hits]}
+  if(y<=(box?crateTop:0))return {x,z,h:box?crateTop:0,onTarget:box===boxes[training.hits]}
  }
  return null
 }
@@ -6130,6 +6159,7 @@ function move(dt){
   if(training.regroup<=0){echoDrillSetup();tell('Другий раунд · дочекайся обох')}
   return
  }
+ if(training?.glide)moveRails(dt);
  if(training&&!training.siege)p.mp=100;
  ticks+=dt;focusTime-=dt;bonus-=dt;recoil-=dt;queued-=dt;
  for(let a of motes){a.age+=dt;a.vy-=14*dt;a.x+=a.vx*dt;a.z+=a.vz*dt;a.y+=a.vy*dt}
