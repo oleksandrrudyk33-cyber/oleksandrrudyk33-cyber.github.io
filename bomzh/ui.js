@@ -460,9 +460,11 @@ function drawLife(){
     for(const i of ITEMS.filter(x=>x.tier===t)){const has=S.owned[i.id];h+=`<div class="card row ${has?'owned':open?'':'locked'}" data-card="${i.id}"><div class="pic">${ITEM_ICO[i.id]}</div><div><div class="r2"><h3>${i.name}</h3><span class="tag">+${fmt(i.inc)} ₴/с</span></div><p>${i.desc}</p></div>${has?'':`<div class="act">${costs(i.cost)}${open?`<button class="btn sm" data-item="${i.id}" ${afford(S,i.cost)?'':'disabled'}>Купити</button>`:''}</div>`}</div>`;}}
   $('#s-life').innerHTML=h;if(yx>=0)$('#yard').scrollLeft=yx;else scrollYard((Math.max(1,tier(S))-.5)*YW);
   $('#bubs').onclick=e=>{const b=e.target.closest('[data-till]');if(b)takeTill([b.dataset.till]);};$('#take').onclick=()=>takeTill(tills().map(x=>x[0].id));$('#ward').onclick=wardrobe;drawTills();
+  yardHello();
 }
 $('#s-life').addEventListener('click',async e=>{
   if(e.target.closest('[data-tree]'))return openTree();
+  const fg=e.target.closest('[data-fig]');if(fg)return yardTalk(fg.dataset.fig,fg);
   const y_=e.target.closest('[data-y]');if(y_){const i=ITEMS.find(x=>x.id===y_.dataset.y);if(S.owned[i.id]){hitEl2(y_,'jig');Snd.sfx('tap');toast(i.name+': +'+fmt(i.inc)+' ₴/с');}else{const c=$(`[data-card="${i.id}"]`);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});hitEl2(c,'jig');}}return;}
   const b=e.target.closest('[data-item]');if(!b)return;const i=ITEMS.find(x=>x.id===b.dataset.item);if(!i||S.owned[i.id]||!afford(S,i.cost))return;const t0=tier(S),r=b.getBoundingClientRect();
   for(const[k,v]of Object.entries(i.cost))S[k]-=v;S.owned[i.id]=1;S.till[i.id]=Date.now();count(S,'buy');if(i.id==='partner'){S.helpers.wife=Math.max(1,S.helpers.wife||0);if(!S.helper)S.helper='wife';}

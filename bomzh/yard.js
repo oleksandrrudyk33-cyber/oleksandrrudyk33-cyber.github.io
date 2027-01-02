@@ -59,8 +59,8 @@ function yardSvg(S,zones){
   for(let z=1;z<=zones;z++)s+=YARD.back(z);
   for(const i of ITEMS){const p=YARD.P[i.id];if(!p||i.tier>zones)continue;const has=S.owned[i.id];s+=`<g data-y="${i.id}" ${has?'':'class="ghost"'}>${p[2]}</g>`;}
   const t=Math.max(1,Math.min(zones,tier(S)||1)),hx=(t-1)*YW+[120,212,308,186,250,186,172,190][t-1];
-  const team=Object.keys(YARD.FIG).filter(h=>S.helpers[h]);team.forEach((h,k)=>{s+=YARD.FIG[h](hx+(k%2?-1:1)*(54+(k>>1)*42)+(h==='dog'?8:0));});
-  s+=`<svg x="${hx-44}" y="${GY-70}" width="88" height="101" viewBox="0 0 200 230">${char(tier(S),{bare:1})}</svg>`;
+  const team=Object.keys(YARD.FIG).filter(h=>S.helpers[h]);team.forEach((h,k)=>{s+=`<g data-fig="${h}">${YARD.FIG[h](hx+(k%2?-1:1)*(54+(k>>1)*42)+(h==='dog'?8:0))}</g>`;});
+  s+=`<g data-fig="me"><svg x="${hx-44}" y="${GY-70}" width="88" height="101" viewBox="0 0 200 230">${char(tier(S),{bare:1})}</svg></g>`;
   if(typeof xmasState==='function'&&xmasState()){const X=[372,232,30,372,376,40,352,368][t-1]+(t-1)*YW;s+=`<path d="M0 ${GY+1} H${zones*YW} V${GY+9} ${Array.from({length:zones*10},(_,i)=>`q-20 ${i%2?9:4} -40 0`).join(' ')}Z" fill="#fff" opacity=".92"/><g data-tree="1"><svg x="${X-42}" y="${GY-72}" width="84" height="102" viewBox="0 4 200 244">${treeSvg(S.xm.n,S.xm.got,true)}</svg></g>`;}
   return s+'</svg>';
 }
