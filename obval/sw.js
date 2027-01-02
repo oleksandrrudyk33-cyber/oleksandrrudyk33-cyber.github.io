@@ -1,5 +1,5 @@
 // Гра без мережі. Кеш лише для /obval/, інші ігри сайту не чіпає. VERSION міняйте разом із ?v= у index.html.
-const VERSION = 14, NAME = 'obval-v' + VERSION;
+const VERSION = 15, NAME = 'obval-v' + VERSION;
 const F = ['dela-gothic-one-cyrillic-400-normal', 'dela-gothic-one-latin-400-normal', 'golos-text-cyrillic-wght-normal', 'golos-text-latin-wght-normal'].map(f => 'fonts/' + f + '.woff2');
 const X = ['wood_tap_0', 'wood_tap_1', 'wood_break_0', 'wood_break_1', 'clay_tap_0', 'clay_tap_1', 'clay_break_0', 'clay_break_1', 'stone_tap_0', 'stone_tap_1', 'stone_break_0', 'stone_break_1', 'collapse', 'soil'].map(f => 'sfx/' + f + '.mp3');
 const ALL = ['./', 'game.js?v=' + VERSION, 'icon.svg', 'obval.webmanifest', 'icon-192.png', 'icon-512.png', ...F, ...X];

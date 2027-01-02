@@ -23,7 +23,7 @@ const CH = { wood: ['splint', 'box'], thatch: ['splint', 'splint'], clay: ['spli
 
 export class Stage3D {
   constructor(scene) { this.scene = scene; this.mat = pieceMaterial(); U.uDet.value = detailTexture(); this.root = new T.Group(); scene.add(this.root); this.bodies = []; this.rub = new Float32Array(32 * 26); this.lim = 1; }
-  clear() { this.scene.remove(this.root); this.root.traverse(o => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } }); this.root = new T.Group(); this.scene.add(this.root); this.bodies = []; this.rub.fill(0); this.active = 0; }
+  clear() { this.scene.remove(this.root); this.root.traverse(o => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } }); this.root = new T.Group(); this.scene.add(this.root); this.bodies = []; this.revs = []; this.rub.fill(0); this.active = 0; }
   load(parts, world) {
     this.clear(); this.parts = parts; this.world = world; const cnt = {}; parts.forEach(p => cnt[p.g] = (cnt[p.g] || 0) + 1);
     this.pool = {}; for (const k in cnt) this.pool[k] = new Pool(k, cnt[k], this.mat, this.root);
@@ -43,6 +43,11 @@ export class Stage3D {
   jolt(i, k = 1) { const o = this.P[i]; if (o.live) o.jolt = .16 * k; this.jolts = true; }
   // деталь падає цілою
   drop(i, vel, spin, delay = 0) { const o = this.P[i]; o.live = false; o.hot = 0; o.dmg = clampD(o.dmg); this.sync(o); o.v = vel.clone(); o.w = spin.clone(); o.delay = delay; o.rest = 0; o.whole = true; o.hits = 0; this.bodies.push(o); this.wake(); }
+  // муляри повертають деталь: звідти, де лежить, або з землі перед спорудою, летить на своє місце
+  revive(i, dmg) {
+    const o = this.P[i], p = this.parts[i], k = this.bodies.indexOf(o), b = new V(...p.p), qb = new Q().setFromEuler(new T.Euler(...p.r)); if (k >= 0) this.bodies.splice(k, 1);
+    const lies = k >= 0 && o.p.y > -3, a = lies ? o.p.clone() : new V(b.x + rnd(-.8, .8), .15, 1); if (!lies) o.q.copy(qb); o.p.copy(a); o.live = true; o.sleep = o.wet = false; o.hot = 0; o.jolt = 0; o.dmg = dmg; this.sync(o); o.rev = { t: 0, a, q: o.q.clone(), b, qb }; this.revs.push(o); this.wake();
+  }
   hideNow(i) { const o = this.P[i]; o.live = false; o.pool.hide(o.s); }
   chunk(src, name, p, sc, vel, spin, dmg = .3) {
     const pool = this.ch[name], s = pool.n; if (pool.m.count <= s) pool.m.count = s + 1; pool.n = (pool.n + 1) % pool.cap; const old = pool.own[s]; if (old) old.dead = true;
@@ -64,6 +69,7 @@ export class Stage3D {
   addRub(x, z, h) { const i = Math.floor((x + 3.6) / .23), j = Math.floor((z + 4.1) / .23); if (i < 0 || j < 0 || i > 31 || j > 25) return; const k = j * 32 + i; this.rub[k] = Math.min(.5, this.rub[k] + h); }
   step(dt, on) {
     let act = 0; const B = this.bodies, g = -11.5;
+    if (this.revs.length) { act++; this.revs = this.revs.filter(o => { const r = o.rev; if (!o.live) return false; r.t = Math.min(1, r.t + dt / .62); const k = r.t * r.t * (3 - 2 * r.t); o.p.lerpVectors(r.a, r.b, k); o.p.y += Math.sin(Math.PI * k) * .55; o.q.copy(r.q).slerp(r.qb, k); if (r.t >= 1) { o.p.copy(r.b); o.q.copy(r.qb); } o.pool.set(o.s, o.p, o.q, o.sc); if (r.t >= 1) on.built(o); return r.t < 1; }); }
     if (this.jolts) { let any = false; for (const o of this.P) if (o.jolt > 0 && o.live) { o.jolt -= dt; const k = Math.max(0, o.jolt) * .22; v1.copy(o.p); v1.x += Math.sin(o.jolt * 90) * k; v1.y += Math.cos(o.jolt * 77) * k * .5; o.pool.set(o.s, o.jolt > 0 ? v1 : o.p, o.q, o.sc); any = true; } this.jolts = any; act += any ? 1 : 0; }
     for (let n = B.length - 1; n >= 0; n--) {
       const o = B[n]; if (o.dead) { B.splice(n, 1); continue; } if (o.sleep) continue; act++;
