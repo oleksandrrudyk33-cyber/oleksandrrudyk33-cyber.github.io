@@ -26,6 +26,16 @@
 #panel .note{display:block;font-size:13px;line-height:1.5;margin:8px 0;color:#abc8df}
 #panel button.section{display:inline-block;width:calc(25% - 3px);margin:10px 3px 3px 0;text-align:center;vertical-align:top;font-size:clamp(12px,3.3vw,14px);border-color:#507687;min-height:48px;padding:4px 0;color:#d4e6eb;background:#112739;touch-action:pan-y}
 #panel button.section[aria-pressed=true]{background:#18505c;border-color:#88e5e0;color:white;box-shadow:inset 0 -3px #88e5e0}
+#panel.journal{padding:14px 16px;scroll-padding-top:57px}
+#panel.journal h1{font-size:24px;margin:5px 0 10px}
+#panel.journal p{margin:7px 0}
+#panel.journal .note{margin:2px 0 4px}
+#panel.journal .journalKey{font-size:13px;color:#c8dbed;line-height:1.5}
+#panel.journal summary{color:#fbd589;cursor:pointer;padding:8px 0}
+#panel.journal button.section{position:sticky;top:0;z-index:2;box-shadow:0 -14px 0 #0d1c2e,0 4px 8px #0a1929}
+#panel.journal button.section[aria-pressed=true]{box-shadow:0 -14px 0 #0d1c2e,inset 0 -3px #88e5e0}
+#panel.journalList canvas,#panel.journalList .journalKey,#panel.journalList p{display:none}
+@media(max-height:450px){#panel.journal>small,#panel.journalList h1{display:none}#panel.journal canvas{max-height:36dvh;width:auto;max-width:100%;margin:auto}}
 #panel button.section small{display:block;color:inherit;letter-spacing:0;font-size:11px}
 #panel .track{border-color:#64ccce;background:#11384a;color:#c0fff4}
 @media(max-height:480px) and (max-width:660px){#goal{max-width:44vw;font-size:11px}#goal small{display:none}#top{width:40vw}}
@@ -2046,15 +2056,23 @@ function journal(){
   const rows=Array.from(panel.querySelectorAll('button'));
   tabs.forEach((_,i)=>rows[i+1].setAttribute('aria-pressed',String(n===i)));
   groups.forEach((group,i)=>rows[1+tabs.length+i].hidden=n!==0&&n!==group);
+  panel.classList.toggle('journalList',n!==0);
+  panel.scrollTop=0;
   if(controller.menuIndex>=0)controller.menuIndex=n+1
  }
  modal('Журнал · '+(p.i+1)+'/13','<b>'+captionNow+'</b> · '+Math.round(dist(p,goal))+' м'+
- '<span class="note">Стрілка — ти · кільце — ціль · червоні — вороги · блакитні — знаки · золоті — місця й люди · квадрати — ящики</span>'+
- (done.length?'✓ '+done.join(' · ')+'<br>':'')+
- 'Дотик до мінімапи відкриває журнал. Зелені точки — трави, мідні квадрати — деревина. Торкнися позначки, щоб прокласти шлях. Після прибуття знову побачиш ціль завдання.',[['Повернутися до гри',resume],...tabs,...entries]);
+ '<span class="note">Торкнися позначки, щоб прокласти шлях.</span>',[['Повернутися до гри',resume],...tabs,...entries]);
  journalOpen=true;
  const panel=$('panel'),plan=document.createElement('canvas');
+ panel.classList.add('journal');
  panel.insertBefore(plan,panel.querySelector('p'));drawPlan(plan,goal);
+ const legend=document.createElement('details');
+ legend.className='journalKey';
+ legend.innerHTML='<summary>Умовні позначення'+(done.length?' · завершено '+done.length:'')+'</summary>'+
+  '<span class="note">Стрілка — ти · кільце — ціль · червоні — вороги · блакитні — знаки · золоті — місця й люди. Зелені точки — трави, мідні квадрати — деревина.'+
+  (hasBrook()?' Блакитна смуга — чиста вода, оливкова — забруднена.':'')+
+  ' Після прибуття мітка поступиться цілі завдання.</span>'+(done.length?'✓ '+done.join(' · '):'');
+ panel.insertBefore(legend,panel.querySelector('button'));
  const tabButtons=panel.querySelectorAll('button');
  tabs.forEach(([name],i)=>{
   const b=tabButtons[i+1],count=i?groups.filter(g=>g===i).length:entries.length;
@@ -2188,7 +2206,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=175;
+const gameVersion=176;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -3037,6 +3055,7 @@ function tell(s){$('msg').textContent=s;notice=2}
 function resume(){pacing.slowest=pacing.elapsed=pacing.frames=0;pacing.skip=5;document.body?.classList?.toggle('inTitle',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;$("ui").hidden=false;paused=false;$('overlay').hidden=true;last=performance.now()}
 let journalOpen=false;
 function modal(title,desc,items){
+ $('panel').classList.remove('journal','journalList');
  document.body?.classList?.toggle('inTitle',false);
  $('panel').classList.toggle('heroes',false);rhythm=null;$('panel').classList.toggle('drumming',false);draft=null;journalOpen=false;releaseInputs();
  paused=true;held={};joy=[0,0];$('stick').style.transform='';$('overlay').hidden=false;
