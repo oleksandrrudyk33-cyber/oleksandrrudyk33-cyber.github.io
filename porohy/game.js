@@ -182,7 +182,7 @@ function build(seed) {
 }
 
 /* ---------- збереження, верф і накази ---------- */
-const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], hel: 0, hels: [0], finds: [], rec: [], seaW: 0, seaB: 0, free: 0, seas: 0, gfx: 0, lv: -1, day: '', dayBest: 0, runs: 0, wins: 0, hint: 0 };
+const save = { v: 1, bank: 0, up: { hull: 0, oar: 0, keel: 0, luck: 0, tar: 0, gun: 0 }, max: 0, stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sunk: 0, q: [0, 1, 2], qn: 3, qp: {}, qd: 0, look: 0, looks: [0], hel: 0, hels: [0], finds: [], rec: [], seaW: 0, seaB: 0, free: 0, fail: [0, 0], seas: 0, gfx: 0, lv: -1, day: '', dayBest: 0, runs: 0, wins: 0, hint: 0 };
 try { const o = JSON.parse(localStorage.getItem('porohy-save') || 'null'); if (o && o.v === 1) { const up = Object.assign({}, save.up, o.up); Object.assign(save, o); save.up = up; while (save.stars.length < 10) save.stars.push(0); } } catch (e) { }
 const persist = () => { try { localStorage.setItem('porohy-save', JSON.stringify(save)); } catch (e) { } };
 const UP = [
@@ -218,7 +218,10 @@ const LOOKS = [
   { n: 'Синьо-жовта', c: 150, f: 0x2460b0, e: 0xffd23c, s: 0xffd23c, h: 0x2f6fc0 },
   { n: 'Біла січова', c: 300, f: 0xf4efe2, e: 0xb01d38, s: 0xb01d38, h: 0xe9e2d0 },
   { n: 'Характерницька', c: 450, f: 0x1d1b22, e: 0x7fd4c0, s: 0x9df0da, h: 0x25323a },
-  { n: 'Гетьманська', c: 800, f: 0xe0a92e, e: 0xb01d38, s: 0xfff3c4, h: 0xd69a28 }
+  { n: 'Гетьманська', c: 800, f: 0xe0a92e, e: 0xb01d38, s: 0xfff3c4, h: 0xd69a28 },
+  { n: 'Скарбова', c: 0, f: 0x5a2a78, e: 0xffd24a, s: 0xffd24a, h: 0xf0c040, need: () => save.finds.length >= 9, why: 'За 9 скарбів' },
+  { n: 'Морська', c: 0, f: 0x0f6f8c, e: 0xf4efe2, s: 0xfff8ea, h: 0x12a0b0, need: () => save.seaW > 0, why: 'За перемогу в морі' },
+  { n: 'Зоряна', c: 0, f: 0x16224a, e: 0xc8d4f0, s: 0xffe9a0, h: 0x24386e, need: () => starSum() >= 30, why: 'За 30 зірок' }
 ];
 // накази: k — лічильник, n — скільки, r — винагорода, one — за один похід
 const QUESTS = [
@@ -708,6 +711,8 @@ const snd = (() => {
     smash: on(() => { tone(170, 45, .3, .6); hiss(.35, 900, .9, .7); }),
     gun: on(() => { tone(150, 42, .28, .5); hiss(.22, 1500, .7, .6); }),
     cannon: on(() => { tone(85, 30, .5, .55); hiss(.5, 500, .8, .5); }),
+    gull: on(v => { const t = A.currentTime, n = 2 + (Math.random() * 2 | 0), f = rnd(1050, 1350); for (let i = 0; i < n; i++) tone(f * 1.25, f * .78, .24, .035 * v, 'triangle', t + i * .3); }),
+    bell: on(v => { for (const [m, g, l] of [[1, .1, 2.6], [2.02, .05, 1.8], [2.76, .035, 1.2], [5.4, .012, .6]]) tone(196 * m, 195 * m, l, g * v); }),
     thunder: on(() => { hiss(2.6, 110, 2.2, .4); hiss(.4, 900, .5, .4); }),
     boom: on(() => { tone(95, 30, .6, .6); hiss(.8, 1200, .25, .4); }),
     card: on(() => { tone(82, 52, .7, .55); tone(82, 52, .7, .45, 'sine', A.currentTime + .28); [0, 4, 7].forEach((k, i) => pluck(k, A.currentTime + .1 + i * .09, .5)); }),
@@ -741,6 +746,7 @@ const uiMem = {}; const once = (k, v, f) => { if (uiMem[k] !== v) { uiMem[k] = v
 function hud() {
   once('score', Math.round(G.score), v => ui.score.textContent = fmt(v)); once('combo', G.combo, v => { ui.combo.textContent = '×' + v; ui.combo.classList.toggle('on', v > 1); });
   once('hull', G.hull + G.max * 10, () => { const v = G.hull; [...ui.hull.children].forEach((e, i) => { e.className = i < v ? '' : 'lost'; e.hidden = i >= Math.max(G.max, v); }); ui.hull.setAttribute('aria-label', 'Міцність човна: ' + v); }); 
+  once('free', sea ? G.men : -1, v => { $('free').textContent = v >= 0 ? 'Бранців визволено: ' + v : ''; });
   once('pw', Math.round(G.pw * 50), v => ui.pw.style.transform = `scaleX(${v / 50})`);
   once('buff', G.ch > 0 ? 'c' + Math.ceil(G.ch * 8) : G.kb > 0 ? 'k' + Math.ceil(G.kb * 8) : '', v => { const b = $('buff'); b.className = v ? 'on ' + v[0] : ''; if (v) { b.firstChild.textContent = v[0] === 'c' ? 'Оберіг' : 'Кобза'; b.lastChild.style.transform = `scaleX(${v[0] === 'c' ? G.ch / G.chM : G.kb / G.kbM})`; } });
   once('boss', B && !B.dead ? B.hp + ':' + B.max : '', v => { $('boss').className = v ? 'on' : ''; ui.beads.style.visibility = v ? 'hidden' : ''; if (v) $('boss').lastChild.style.setProperty('--k', Math.max(0, B.hp / B.max)); });
@@ -766,15 +772,16 @@ function start(stage = 0, keep = false, day = false) {
   if (!keep) run = {}; save.runs++; stageCoins = STAGES.map(g => ents.filter(e => e.k === 'coin' && e.s >= g.s0 && e.s < g.s2).length); G.max = 4 + save.up.hull;
   som = null; gshots.length = 0; Object.assign(G, { sg: 1, ts: -1, hw: 0, hh: 0, saved: 0, gt: 2, ch: 0, kb: 0, men: 0, sh: 0, sc: 0, s, o: pathAt(s), y: riverH(0, s), vy: 0, v: 13, st: 0, yaw: 0, roll: 0, pitch: 0, hull: keep ? Math.min(G.max + 1, G.hull + 1) : G.max, pw: 1, inv: 1, combo: 1, comboT: 0, stage: gs ? 8 : stage - 1, air: 0, shake: 0, spin: 0, from: stage, slow: 0, wallT: 0, sink: 0, t: 0 });
   if (!keep) Object.assign(G, { score: 0, coins: 0, near: 0, hits: 0 });
-  inp.ax = 0; inp.pid = null; trail.length = 0; camI = 0; for (const l of landGeo) l.c = null; warm = true; updLand(s); warm = false; fortC = null; for (const p of parts) p.l = 0; show('play'); if (sea) { card('Чорне море', 'Кочерми везуть бранців. Тримайтеся за кормою: фальконет стріляє сам.', 4600); snd.card(); }
+  inp.ax = 0; inp.pid = null; trail.length = 0; camI = 0; for (const l of landGeo) l.c = null; warm = true; updLand(s); warm = false; fortC = null; for (const p of parts) p.l = 0; show('play'); { const k = sea ? 20 : gs ? 9 : stage, n = !keep && !day && save.fail[0] === k ? Math.min(save.fail[1] - 1, 3) : 0; if (n > 0 && (k || save.fail[1] > 2)) { G.hull = Math.min(8, G.hull + n); setTimeout(() => G.mode === 'play' && pop(`Кошовий прислав теслярів: +${n} до міцності`, 1), 1500); } } if (sea) { card('Чорне море', 'Кочерми везуть бранців. Тримайтеся за кормою: фальконет стріляє сам.', 4600); snd.card(); }
 }
 function finish(win) {
-  const rec = G.score > G.best; if (rec) { G.best = Math.round(G.score); try { localStorage.setItem('porohy-best', G.best); } catch (e) { } }
+  const rec = sea ? G.score > save.seaB : G.score > G.best; if (rec && !sea) { G.best = Math.round(G.score); try { localStorage.setItem('porohy-best', G.best); } catch (e) { } }
   let dayT = ''; if (G.day) { const t = today(), first = save.day !== t; if (first) { save.day = t; save.dayBest = 0; save.bank += 75; } const r = G.score > save.dayBest; if (r) save.dayBest = Math.round(G.score); dayT = `Похід дня, ${dayName()}. ` + (first ? 'Винагорода 75 дукатів. ' : '') + (r ? 'Найкращий результат за сьогодні' : 'Найкращий за сьогодні ' + fmt(save.dayBest)); }
+  if (!win && !G.day) { const k = sea ? 20 : B ? 9 : G.stage; save.fail = save.fail[0] === k ? [k, save.fail[1] + 1] : [k, 1]; } else if (win) save.fail = [0, 0];
   const g = STAGES[clamp(G.stage, 0, 8)]; persist(); $('overTasks').innerHTML = questHtml(); nextQuests(); bankUi();
   if (sea) save.seaB = Math.max(save.seaB, Math.round(G.score)); $('overTitle').textContent = win ? sea ? 'Бранці вільні!' : 'Хортиця вітає!' : 'Чайку розбито';
   $('overText').textContent = sea ? (win ? 'Капудан-пашу розбито, і всі бранці пливуть додому.' : B ? `Галера капудан-паші вистояла: у неї лишилося ${Math.max(1, Math.round(B.hp / B.max * 100))}% міцності.` : 'Море цього разу взяло гору.') : win ? 'Дев’ять порогів позаду, галера на дні. Справжні пороги на початку 1930-х сховала під воду гребля Дніпрогесу.' : B ? `Галера вистояла: у неї лишилося ${Math.max(1, Math.round(B.hp / B.max * 100))}% міцності.` : `Поріг ${g.n} виявився сильнішим.`;
-  $('overScore').textContent = fmt(G.score); $('overBest').textContent = dayT ? dayT : rec ? 'Новий рекорд' : 'Рекорд ' + fmt(G.best); $('overCoins').textContent = fmt(G.coins); $('overMen').textContent = fmt(G.men); $('overNear').textContent = fmt(G.near);
+  $('overScore').textContent = fmt(G.score); $('overBest').textContent = dayT ? dayT : rec ? sea ? 'Новий рекорд моря' : 'Новий рекорд' : (sea ? 'Рекорд моря ' : 'Рекорд ') + fmt(sea ? save.seaB : G.best); $('overCoins').textContent = fmt(G.coins); $('overMen').textContent = fmt(G.men); $('overNear').textContent = fmt(G.near);
   $('again').textContent = sea ? 'Ще раз у море' : G.day ? 'Ще раз похід дня' : win ? ['Осінній похід, швидший', 'Зимовий похід, ще швидший', 'Ще один похід, швидший'][Math.min(lap, 2)] : 'Ще раз';
   $('cont').hidden = sea ? false : win ? false : G.stage < 1 || G.day; $('cont').textContent = sea ? 'До порогів' : win ? 'Спочатку' : B ? 'Ще раз до галери' : `Продовжити: ${g.n}`; G.won = win; G.atB = !!B;
   show(win ? 'win' : 'over');
@@ -987,9 +994,11 @@ function frame(dt) {
   // малювання
   cullDecor(S);
   ren.setRenderTarget(mapRT); ren.setClearColor(0, 0); ren.clear(); ren.render(mapScene, mapCam); ren.setRenderTarget(null); ren.clear(); ren.render(scene, cam);
+  if ((gullT -= dt) < 0) { gullT = sea ? rnd(3, 8) : rnd(9, 22); if (birds.count) snd.gull(sea ? 1 : .6); }
+  if (!sea && (bellT -= dt) < 0) { const b = CHURCH.find(c => c > S - 25 && c < S + 75); bellT = b ? 2.3 : .5; if (b) snd.bell(1 - Math.abs(b - S - 10) / 90); }
   if (G.mode !== 'title') hud(); snd.tick(turb(S), pal.rain[0], G.mode === 'play' ? clamp(.25 + (B ? .35 : 0) + G.stage * .07 + turb(S) * .3 + (G.dash ? .2 : 0)) : 0);
 }
-let rowP = 0, fwT = 0, winT = 0; const halo = [], tcol = new T.Color();
+let gullT = 4, bellT = 0, rowP = 0, fwT = 0, winT = 0; const halo = [], tcol = new T.Color();
 
 /* ---------- верф, накази, вибір порога ---------- */
 let from = 0, sheetOn = null;
@@ -997,7 +1006,7 @@ function questHtml() { return save.q.length ? save.q.map(i => { const q = QUESTS
 function bankUi() {
   for (const e of document.querySelectorAll('.bank')) e.textContent = fmt(save.bank);
   const t = HELS.some((h, j) => !save.hels.includes(j) && h.c <= save.bank) || UP.some(u => save.up[u.k] < u.c.length && u.c[save.up[u.k]] <= save.bank); for (const e of document.querySelectorAll('.toYard')) e.classList.toggle('dot', t);
-  $('day').classList.toggle('new', save.day !== today()); $('day').hidden = save.max < 1; $('pick').hidden = save.max < 1; $('sea').hidden = !save.sunk; $('sea').classList.toggle('new', !save.seaW); document.body.classList.toggle('more', save.max > 0); $('keys').hidden = save.runs > 1 && save.max >= 1; const nS = save.gal ? 10 : 9; if (from !== 9 || !save.gal) from = Math.min(from, save.max);
+  $('day').classList.toggle('new', save.day !== today()); $('day').hidden = save.max < 1; $('pick').hidden = save.max < 1; $('sea').hidden = !(save.sunk || save.max >= 4); $('sea').classList.toggle('new', !save.seaW); document.body.classList.toggle('more', save.max > 0); $('keys').hidden = save.runs > 1 && save.max >= 1; const nS = save.gal ? 10 : 9; if (from !== 9 || !save.gal) from = Math.min(from, save.max);
   $('pickRow').innerHTML = [...STAGES, { n: 'Турецька галера' }].slice(0, nS).map((g, i) => `<button type="button" data-i="${i}" ${i < 9 && i > save.max ? 'disabled' : ''} class="${i === from ? 'on' : ''}" aria-label="${g.n}, зірок: ${save.stars[i]}"><b>${i < 9 ? i + 1 : 'Бій'}</b><span>${i < 9 && i > save.max ? '' : '★'.repeat(save.stars[i]) + '☆'.repeat(3 - save.stars[i])}</span></button>`).join('');
   const sm = save.seaMax || 0; $('seas').hidden = !sm; $('seas').innerHTML = SEAS.map((n, i) => `<button type="button" data-s="${i}" ${i > sm ? 'disabled' : ''} class="${i === save.seas ? 'on' : ''}">${n}${i ? `<small>дукати ×${i === 1 ? '1,5' : '2'}</small>` : '<small>спокійніше</small>'}</button>`).join('');
   $('pickName').textContent = from === 9 ? 'Бій із галерою' : `${STAGES[from].n} поріг`; $('pickBest').textContent = from < 9 && save.rec[from] ? `Найшвидше: ${sec(save.rec[from])}` : ''; $('pickStars').textContent = `★ ${starSum()} з ${nS * 3}`;
@@ -1005,7 +1014,7 @@ function bankUi() {
 function yardUi() {
   $('ups').innerHTML = UP.map((u, j) => { const l = save.up[u.k], full = l >= u.c.length, c = u.c[l]; return `<li><div><b>${u.n}</b><span>${u.d(l)}</span><i>${u.c.map((_, i) => `<u class="${i < l ? 'on' : ''}"></u>`).join('')}</i></div><button type="button" data-u="${j}" ${full || c > save.bank ? 'disabled' : ''} class="${full ? 'full' : ''}">${full ? 'Готово' : `<em>${fmt(c)}</em>`}</button></li>`; }).join('');
   $('hels').innerHTML = HELS.map((h, j) => { const own = save.hels.includes(j), on = save.hel === j; return `<li class="${on ? 'on' : ''}"><div><b>${h.n}</b><span>${h.d}</span></div><button type="button" data-h="${j}" ${on || (!own && h.c > save.bank) ? 'disabled' : ''} class="${on ? 'full' : ''}">${on ? 'За стерном' : own ? 'Обрати' : `<em>${fmt(h.c)}</em>`}</button></li>`; }).join('');
-  $('looks').innerHTML = LOOKS.map((L, j) => { const own = save.looks.includes(j), h = c => '#' + c.toString(16).padStart(6, '0'); return `<button type="button" data-l="${j}" class="${save.look === j ? 'on' : ''}" ${!own && L.c > save.bank ? 'disabled' : ''}><i style="background:${h(L.f)};border-color:${h(L.e)}"></i><span>${L.n}</span>${own ? `<small>${save.look === j ? 'Обрано' : 'Ваша'}</small>` : `<em>${fmt(L.c)}</em>`}</button>`; }).join('');
+  $('looks').innerHTML = LOOKS.map((L, j) => { const own = L.need ? L.need() : save.looks.includes(j), h = c => '#' + c.toString(16).padStart(6, '0'); return `<button type="button" data-l="${j}" class="${save.look === j ? 'on' : ''}" ${!own && (L.need || L.c > save.bank) ? 'disabled' : ''}><i style="background:${h(L.f)};border-color:${h(L.e)}"></i><span>${L.n}</span>${own ? `<small>${save.look === j ? 'Обрано' : 'Ваша'}</small>` : L.need ? `<small>${L.why}</small>` : `<em>${fmt(L.c)}</em>`}</button>`; }).join('');
   bankUi();
 }
 function sheet(id) {
@@ -1016,7 +1025,7 @@ const Q = {}; function qReset() { Object.assign(Q, { n: 0, a: 0, m: 0, slow: 0, 
 const btn = (e, k) => { const b = e.target.closest ? e.target.closest('button') : null; return b && !b.disabled && b.dataset[k] !== undefined ? +b.dataset[k] : -1; };
 $('ups').onclick = e => { const j = btn(e, 'u'); if (j < 0) return; const u = UP[j], l = save.up[u.k]; if (l >= u.c.length || u.c[l] > save.bank) return; save.bank -= u.c[l]; save.up[u.k]++; snd.init(); snd.keg(); persist(); yardUi(); };
 $('hels').onclick = e => { const j = btn(e, 'h'); if (j < 0) return; if (!save.hels.includes(j)) { if (HELS[j].c > save.bank) return; save.bank -= HELS[j].c; save.hels.push(j); snd.init(); snd.keg(); } save.hel = j; helm.geometry = helmG[j]; persist(); yardUi(); };
-$('looks').onclick = e => { const j = btn(e, 'l'); if (j < 0) return; if (!save.looks.includes(j)) { if (LOOKS[j].c > save.bank) return; save.bank -= LOOKS[j].c; save.looks.push(j); snd.init(); snd.keg(); } save.look = j; paint(j); persist(); yardUi(); };
+$('looks').onclick = e => { const j = btn(e, 'l'); if (j < 0) return; const L = LOOKS[j]; if (L.need ? !L.need() : !save.looks.includes(j)) { if (L.need || L.c > save.bank) return; save.bank -= LOOKS[j].c; save.looks.push(j); snd.init(); snd.keg(); } save.look = j; paint(j); persist(); yardUi(); };
 $('seas').onclick = e => { const j = btn(e, 's'); if (j < 0) return; save.seas = j; persist(); setSeason(j); warm = true; updLand(G.s); warm = false; bankUi(); };
 $('pickRow').onclick = e => { const j = btn(e, 'i'); if (j < 0) return; from = j; bankUi(); };
 for (const e of document.querySelectorAll('.toYard')) e.onclick = () => sheet('yard'); for (const e of document.querySelectorAll('.toTasks')) e.onclick = () => sheet('tasks'); for (const e of document.querySelectorAll('.back')) e.onclick = () => sheet(null);
@@ -1036,9 +1045,15 @@ function primary() { if (sheetOn) return; if (G.mode === 'title') go(); else if 
 function pause() { if (G.mode !== 'play') return; persist(); show('pause'); snd.sleep(1); inp.l = inp.r = inp.dash = inp.bdash = inp.ax = 0; }
 function resume() { snd.sleep(0); show('play'); }
 $('go').onclick = primary; $('again').onclick = primary; $('resume').onclick = resume; $('restart').onclick = () => { snd.sleep(0); start(sea ? 10 : 0, false, G.day); }; $('sea').onclick = () => { snd.init(); start(10); }; $('day').onclick = () => { snd.init(); start(0, false, true); };
+async function snapshot() { // кадр гри з написом, щоб похвалитися картинкою
+  hullG.visible = true; ren.setRenderTarget(null); ren.clear(); ren.render(scene, cam); const w = canvas.width, h = canvas.height, side = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 1080; const x = c.getContext('2d'); if (!x) return null;
+  x.drawImage(canvas, (w - side) / 2, clamp((h - side) * .62, 0, h - side), side, side, 0, 0, 1080, 1080); const g = x.createLinearGradient(0, 560, 0, 1080); g.addColorStop(0, 'rgba(9,36,47,0)'); g.addColorStop(1, 'rgba(9,36,47,.94)'); x.fillStyle = g; x.fillRect(0, 560, 1080, 520);
+  try { await document.fonts.load('900 90px Alegreya', 'Дев’ять'); } catch (e) { } x.fillStyle = '#fff8ea'; x.font = '900 78px Alegreya, Georgia, serif'; x.fillText(sea ? 'Похід у Чорне море' : 'Дев’ять порогів', 60, 880); x.fillStyle = '#ffcf5a'; x.font = '900 104px Alegreya, Georgia, serif'; x.fillText(fmt(G.score) + ' очок', 60, 1000);
+  return new Promise(ok => c.toBlob(b => ok(b && new File([b], 'porohy.jpg', { type: 'image/jpeg' })), 'image/jpeg', .88));
+}
 $('share').onclick = async () => {
-  const text = `${G.day ? `Похід дня, ${dayName()}` : '«Дев’ять порогів»'}: ${fmt(G.score)} очок${G.won ? ', галеру потоплено' : ''}. Спробуйте побити!`, url = 'https://oleksandrrudyk33-cyber.github.io/porohy/';
-  try { if (navigator.share) await navigator.share({ title: 'Дев’ять порогів', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'Скопійовано'; setTimeout(() => $('share').textContent = 'Похвалитися', 1800); } } catch (e) { }
+  const text = `${G.day ? `Похід дня, ${dayName()}` : sea ? 'Похід у Чорне море' : '«Дев’ять порогів»'}: ${fmt(G.score)} очок${sea && G.men ? `, визволено бранців: ${G.men}` : G.won ? ', галеру потоплено' : ''}. Спробуйте побити!`, url = 'https://oleksandrrudyk33-cyber.github.io/porohy/';
+  try { if (navigator.share) { const d = { title: 'Дев’ять порогів', text, url }; let f = null; try { f = await snapshot(); } catch (e) { } if (f && navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: d.title, text: text + ' ' + url }); else await navigator.share(d); } else { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'Скопійовано'; setTimeout(() => $('share').textContent = 'Похвалитися', 1800); } } catch (e) { }
 }; $('home').onclick = () => { snd.sleep(0); persist(); nextQuests(); toTitle(); }; $('overHome').onclick = () => toTitle();
 function toTitle() { sea = 0; seaMode(); B = null; gal.visible = false; sheet(null); lap = 0; setSeason(save.seas); build(20); Object.assign(G, { s: 8, o: pathAt(8), y: riverH(0, 8), v: 10, yaw: 0, st: 0, sink: 0, inv: 0, stage: -1, slow: 0, air: 0, vy: 0 }); camI = 0; trail.length = 0; for (const l of landGeo) l.c = null; warm = true; updLand(8); warm = false; from = 0; bankUi(); show('title'); }
 $('cont').onclick = () => { snd.init(); start(sea ? 0 : G.won ? 0 : G.atB ? 9 : clamp(G.stage, 0, 8)); };
