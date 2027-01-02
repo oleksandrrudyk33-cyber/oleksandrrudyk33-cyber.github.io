@@ -1,6 +1,6 @@
 /* «Від бомжа до мільярдера»: файли з ?v= беруться з кешу, сторінка спершу з мережі, без неї теж із кешу */
-const V='14',CACHE='bomzh-'+V,Q='?v='+V;
-const SHELL=['./','manifest.webmanifest','icon-192.png','style.css'+Q].concat(['core','data','art','yard','events','events3','comics','album','season','sound','view','recipe','rush','trip','ui'].map(f=>f+'.js'+Q));
+const V='15',CACHE='bomzh-'+V,Q='?v='+V;
+const SHELL=['./','manifest.webmanifest','icon-192.png','style.css'+Q].concat(['core','data','art','yard','events','events3','comics','album','season','sound','view','recipe','rush','trip','skins','ui'].map(f=>f+'.js'+Q));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>/^bomzh-\d/.test(n)&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
