@@ -80,7 +80,9 @@ h1{font-size:78px}
 em{font-style:normal;font-weight:800;color:var(--gold);white-space:nowrap}
 .bank{font-weight:800;font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums lining-nums}
 .duo{display:flex;gap:10px;margin-top:14px}.duo button{flex:1 1 auto;padding:12px 8px;font-size:18px}#title .duo button{width:auto}#day.new::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#7fe8cd;margin-left:8px;vertical-align:.1em}
-.duo.first{margin-top:0}#title .first button{font-size:20px;padding:14px 10px}#sea{background:#1f6f92;box-shadow:0 4px 0 #134c66}#sea:hover{background:#267fa6}#sea:active{box-shadow:0 1px 0 #134c66}#sea.new::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#7fe8cd;margin-left:8px;vertical-align:.1em}.sea #beads{display:none}#free{position:absolute;left:18px;top:58px;font-weight:800;font-size:18px;color:#9ff5e0}
+.duo.first{margin-top:0}#title .first button{font-size:20px;padding:14px 10px}#sea{background:#1f6f92;box-shadow:0 4px 0 #134c66}#sea:hover{background:#267fa6}#sea:active{box-shadow:0 1px 0 #134c66}#sea.new::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#7fe8cd;margin-left:8px;vertical-align:.1em}.sea #beads{display:none}#voyList li{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid rgba(255,248,234,.14)}#voyList b{display:block;font-weight:800;font-size:21px;line-height:1.15}#voyList span{display:block;color:var(--dim);font-size:16px;line-height:1.25;margin-top:2px}#voyList small{display:block;color:var(--gold);font-size:15px;line-height:1.3;margin-top:4px}#voyList button{width:112px;min-height:50px;padding:10px 8px;font-size:18px}#voyList .shut b{color:var(--dim)}
+#alarm{position:absolute;left:18px;top:58px;width:130px}#alarm b{display:block;font-weight:800;font-size:16px}#alarm div{height:9px;margin-top:3px;border-radius:5px;background:var(--gold);transform-origin:0 50%}#alarm.hot b{color:#ff9a86}#alarm.hot div{background:#e23b5a}
+#free{position:absolute;left:18px;top:58px;font-weight:800;font-size:18px;color:#9ff5e0}
 .toYard.dot::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--gold);margin-left:8px;vertical-align:.1em}
 .bank{white-space:nowrap}.panel h2{line-height:1.05}#pick{margin:0 0 14px}#pick .top{display:flex;align-items:baseline;gap:12px;font-weight:700;margin-bottom:7px}#pickStars{color:var(--gold)}#pick .bank{margin-left:auto}
 #seas{display:flex;gap:6px;margin-bottom:8px}#title #seas button{flex:1;width:auto;min-height:44px;padding:6px 4px;font-size:17px;background:rgba(255,248,234,.14);box-shadow:none;border-radius:5px}#title #seas button.on{background:var(--gold);color:#3a2206}#seas small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:2px}#seas button:disabled{opacity:.4}
@@ -144,6 +146,7 @@ body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba
   <div id="card" aria-live="polite"><h2 id="cardName"></h2><p id="cardText"></p></div>
   <div id="boss"><b>Турецька галера</b><i></i></div>
   <div id="free"></div>
+  <div id="alarm" hidden><b>Тривога</b><div></div></div>
   <div id="buff"><b></b><i></i></div>
   <div id="pops"></div>
   <div id="hint"></div>
@@ -174,9 +177,10 @@ body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba
 </div>
 <section id="yard" class="panel" hidden aria-label="Верф"><header><h2>Верф</h2><span class="bank"></span></header><div class="body"><ul id="ups"></ul><h3>Стерновий</h3><ul id="hels"></ul><h3>Барви човна</h3><div id="looks"></div></div><footer><button class="back" type="button">Назад</button></footer></section>
 <section id="tasks" class="panel" hidden aria-label="Накази кошового"><header><h2>Накази кошового</h2><span class="bank"></span></header><div class="body"><p id="taskSum"></p><ul id="taskList"></ul><h3 id="findSum"></h3><ul id="findList"></ul></div><footer><button class="back" type="button">Назад</button></footer></section>
+<section id="voy" class="panel" hidden aria-label="Морські походи"><header><h2>Чорне море</h2><span class="bank"></span></header><div class="body"><ul id="voyList"></ul></div><footer><button class="back" type="button">Назад</button></footer></section>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
 <script src="three.min.js"></script>
-<script src="game.js?v=14"></script>
+<script src="game.js?v=15"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
