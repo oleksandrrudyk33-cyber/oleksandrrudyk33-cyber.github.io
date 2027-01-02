@@ -163,6 +163,7 @@ function skillMods() {
   for (const id in SKILL) { const r = skillRank(id), s = SKILL[id]; if (r && s.m) for (const k in s.m) m[k] = (m[k] || 0) + s.m[k] * r; }
   for (const b of BUILDINGS) { const r = campLv(b.id); if (r) for (const k in b.m) m[k] = (m[k] || 0) + b.m[k] * r; }
   for (let i = 0; i < wonders(); i++) { m.atkPct = (m.atkPct || 0) + .02; m.hpPct = (m.hpPct || 0) + .02; const q = WONDERS[i].m; for (const k in q) m[k] = (m[k] || 0) + q[k]; }
+  const nf = P.x && P.x.fb | 0; if (nf) m.hpPct = (m.hpPct || 0) + .01 * nf;
   const na = achCount(); if (na) { m.atkPct = (m.atkPct || 0) + .005 * na; m.hpPct = (m.hpPct || 0) + .005 * na; }
   return m;
 }
@@ -261,6 +262,7 @@ const ACH = [];
   A('hu1', 'Мисливець за здобиччю', 'Набери 30 очок за одне полювання', 30, () => P.x && P.x.hb | 0, 1); A('hu2', 'Око сокола', 'Набери 60 очок за одне полювання', 60, () => P.x && P.x.hb | 0, 3);
   A('wd1', 'Будівничий Києва', 'Зведи першу славетну споруду', 1, () => wonders(), 2); A('wd2', 'Мати міст руських', 'Зведи всі славетні споруди Києва', WONDERS.length, () => wonders(), 4);
   A('gl1', 'Слава попереду', 'Пройди 10 нових рівнів поспіль без поразки', 10, () => P.st.ws | 0, 2); A('gl2', 'Непереможний', 'Пройди 20 нових рівнів поспіль без поразки', 20, () => P.st.ws | 0, 4);
+  A('fb1', 'Битий жак', 'Переможи 4 суперників у кулачному бою', 4, () => P.x && P.x.fb | 0, 2); A('fb2', 'Перший кулак Києва', 'Переможи всіх 12 суперників', 12, () => P.x && P.x.fb | 0, 5); A('fb3', 'Не зачепиш', 'Виграй кулачний бій без жодного пропущеного удару', 1, () => P.st.fc | 0, 3);
   A('tr1', 'Триборець', 'Здолай княже триборство 5 разів', 5, () => P.st.tri | 0, 3);
   A('sg1', 'Захисник стіни', 'Відбий 6 хвиль облоги за один раз', 6, () => P.x && P.x.sg | 0, 2); A('sg2', 'Щит Києва', 'Відбий 15 хвиль облоги за один раз', 15, () => P.x && P.x.sg | 0, 4);
   A('rc1', 'Швидкий гонець', 'Проскач 500 м за одні перегони', 500, () => P.x && P.x.rr | 0, 2); A('rc2', 'Вітер степу', 'Проскач 1 500 м за одні перегони', 1500, () => P.x && P.x.rr | 0, 4);
@@ -1685,6 +1687,7 @@ $('btnSpeed').onclick = () => { snd('click'); ui.speed = ui.speed % 3 + 1; P.spe
   /* дотик до поля бою: щит, якщо бос замахнувся, інакше удар */
   $('stage').addEventListener('pointerdown', ev => { if (R && R.cine && !ui.modal) { if (R.cine.t > .3) R.cine.t = Math.max(R.cine.t, R.cine.T - .2); return; } if (ui.modal || !R || R.state !== 'run' || (ev.target.closest && ev.target.closest('button,.pk'))) return; if (winding(R) && skReady('b')) useSkill('b'); else useSkill('s'); }); }
 window.addEventListener('keydown', e => {
+  if (EXT.fistT.f) { const k = { ArrowLeft: 'l', a: 'l', 'ф': 'l', ArrowRight: 'r', d: 'r', 'в': 'r', ArrowDown: 'b', s: 'b', 'і': 'b', ' ': 'p', Enter: 'z', ArrowUp: 'z' }[e.key]; if (k) { e.preventDefault(); if (!e.repeat) EXT.fistT.act(k); return; } }
   if (EXT.siegeT.s) { const S = EXT.siegeT.s; if (S.phase === 'pick' && '123'.includes(e.key)) { EXT.siegeT.pick(S, S.pick[e.key - 1]); return; } if (e.key === 'q' || e.key === 'й') { EXT.siegeT.vol(S); return; } if (e.key === 'e' || e.key === 'у') { EXT.siegeT.oil(S); return; } }
   if (EXT.raceT.r) { const k = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ' ': 'u' }[e.key]; if (k) { e.preventDefault(); EXT.raceT.act(k); return; } }
   if (!ui.modal && R && R.state === 'run' && !e.repeat) { const k = { ' ': 's', q: 's', 'й': 's', w: 'b', 'ц': 'b', e: 'c', 'у': 'c' }[e.key.toLowerCase()]; if (k) { e.preventDefault(); useSkill(k); return; } }

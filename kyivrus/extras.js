@@ -42,7 +42,7 @@ const EXT = (() => {
       o.fort = FORT.some(f => f.id === s.fort) ? s.fort : ''; o.day = String(s.day || '').slice(0, 12); o.wk = String(s.wk || '').slice(0, 12);
       const cq = l => (Array.isArray(l) ? l : []).slice(0, 6).map(q => (QT[q && q.t] ? { t: q.t, need: Math.max(1, Math.min(1e7, Math.round(+q.need || 1))), have: Math.max(0, Math.min(1e7, Math.round(+q.have || 0))), rw: Math.max(0, Math.min(1e9, Math.round(+q.rw || 0))), item: q.item ? 1 : 0, done: q.done ? 1 : 0 } : null)).filter(Boolean);
       o.q = cq(s.q); o.wq = cq(s.wq);
-      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.cw = COMPS.some(c => c.id === s.cw) ? s.cw : ''; o.tri = {}; for (const k of ['siege', 'race', 'hunt', 'arena']) if (s.tri && s.tri[k]) o.tri[k] = 1; o.trc = s.trc ? 1 : 0; o.sg = Math.max(0, Math.min(999, Math.round(+s.sg || 0))); o.rr = Math.max(0, Math.min(1e6, Math.round(+s.rr || 0))); o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena', 'race', 'siege']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
+      o.tries = {}; o.ar = Math.max(0, Math.min(9999, Math.round(+s.ar || 0))); o.cw = COMPS.some(c => c.id === s.cw) ? s.cw : ''; o.tri = {}; for (const k of ['siege', 'race', 'hunt', 'arena', 'fist']) if (s.tri && s.tri[k]) o.tri[k] = 1; o.trc = s.trc ? 1 : 0; o.fb = Math.max(0, Math.min(12, Math.round(+s.fb || 0))); o.sg = Math.max(0, Math.min(999, Math.round(+s.sg || 0))); o.rr = Math.max(0, Math.min(1e6, Math.round(+s.rr || 0))); o.hb = Math.max(0, Math.min(9999, Math.round(+s.hb || 0))); for (const k of ['dice', 'arch', 'fort', 'anvil', 'hunt', 'arena', 'race', 'siege', 'fist']) o.tries[k] = Math.max(0, Math.min(999, Math.round(+(s.tries && s.tries[k]) || 0)));
       o.hc = {}; if (s.hc && typeof s.hc === 'object') { let c = 0; for (const k in s.hc) if (c++ < 200 && s.hc[k] && /^\d{1,3}$/.test(k)) o.hc[k] = 1; }
       o.dr = { ld: Math.max(0, Math.min(1e6, Math.round(+(s.dr && s.dr.ld) || 0))), n: Math.max(0, Math.min(999, Math.round(+(s.dr && s.dr.n) || 0))) };
       o.cm = Math.max(0, Math.min(10, Math.round(+s.cm || 0)));
@@ -463,10 +463,11 @@ const EXT = (() => {
     const t3 = use3d(), no3 = 'Потрібне 3D', n3 = Object.keys(TRI).filter(k => x.tri[k]).length;
     return '<h3>Ігри</h3><div class="gts">' +
       tile('fsiege', 'shield', 'Облога', 'siege', siegeOpen() && t3, siegeOpen() ? no3 : 'Після 5 рівня', 'Рекорд: ' + plw(x.sg | 0)) +
-      tile('frace', 'boot', 'Княжий гонець', 'race', raceOpen() && t3, raceOpen() ? no3 : 'Після 2 рівня', 'Рекорд: ' + fmt(x.rr | 0) + ' м') +
+      tile('ffist', 'might', 'Кулачний бій', 'fist', fistOpen() && t3, fistOpen() ? no3 : 'Після 4 рівня', 'Переможено: ' + (x.fb | 0) + ' з 12') +
+      tile('frace', 'horse', 'Княжий гонець', 'race', raceOpen() && t3, raceOpen() ? no3 : 'Після 2 рівня', 'Рекорд: ' + fmt(x.rr | 0) + ' м') +
       tile('fhunt', 'bow', 'Полювання', 'hunt', 1, '', 'Рекорд: ' + (x.hb | 0) + ' очок') +
       tile('arena', 'banner', 'Герць', 'arena', P.maxStage > 3, 'Після 3 рівня', 'Рекорд: ' + plw(x.ar | 0)) + '</div>' +
-      '<div class="tri"><div><b>Княже триборство ' + Math.min(3, n3) + '/3</b><small>' + (x.trc ? 'Нагороду отримано, завтра нове' : 'Виконай сьогодні три з чотирьох: ' + Object.keys(TRI).map(k => (x.tri[k] ? '<s>' : '') + TRI[k].d + (x.tri[k] ? '</s>' : '')).join(', ')) + '</small></div>' + (n3 > 2 && !x.trc ? '<button class="btn big" data-a="triget">Забрати</button>' : '') + '</div>' +
+      '<div class="tri"><div><b>Княже триборство ' + Math.min(3, n3) + '/3</b><small>' + (x.trc ? 'Нагороду отримано, завтра нове' : 'Виконай сьогодні три з п\'яти: ' + Object.keys(TRI).map(k => (x.tri[k] ? '<s>' : '') + TRI[k].d + (x.tri[k] ? '</s>' : '')).join(', ')) + '</small></div>' + (n3 > 2 && !x.trc ? '<button class="btn big" data-a="triget">Забрати</button>' : '') + '</div>' +
       '<h3>Справи</h3><div class="fun">' +
       '<button class="btn ib" data-a="rank">' + icT('crown') + 'Чин: ' + RANKS[P.rk | 0].n + (canR ? ' <i class="dot"></i>' : '') + '</button>' +
       '<button class="btn ib" data-a="fdr">' + icT('chest') + 'Щоденна нагорода' + (drReady() ? ' <i class="dot"></i>' : '') + '</button>' +
@@ -478,14 +479,14 @@ const EXT = (() => {
       '<button class="btn ib" data-a="ffort">' + icT('rune') + '<span>Гадання волхва<br><small>' + (fortCur ? fortCur.n : triesLeft('fort', 1) ? 'безкоштовно' : 'завтра') + '</small></span></button></div>';
   }
   /* княже триборство: три різні гри за день */
-  const TRI = { siege: { d: 'відбий 4 хвилі облоги', m: 4 }, race: { d: 'проскач 250 м', m: 250 }, hunt: { d: 'набери 15 очок на полюванні', m: 15 }, arena: { d: 'відбий 5 хвиль герцю', m: 5 } };
+  const TRI = { siege: { d: 'відбий 4 хвилі облоги', m: 4 }, race: { d: 'проскач 250 м', m: 250 }, hunt: { d: 'набери 15 очок на полюванні', m: 15 }, arena: { d: 'відбий 5 хвиль герцю', m: 5 }, fist: { d: 'переможи в кулачному бою', m: 1 } };
   const plw = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'хвиля' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 'хвилі' : 'хвиль');
   function triNote(k, v) { const x = ensure(); if (!TRI[k] || x.tri[k] || v < TRI[k].m) return; x.tri[k] = 1; const n = Object.keys(TRI).filter(q => x.tri[q]).length; if (n <= 3 && !x.trc) toast('Княже триборство: <b>' + n + ' з 3</b>' + (n === 3 ? '<br><span class="dim">Нагорода чекає в таборі</span>' : ''), n === 3 ? 'big' : ''); save(); }
   function triGet() {
     const x = ensure(); if (x.trc || Object.keys(TRI).filter(q => x.tri[q]).length < 3) return; x.trc = 1; const ms = pdn(), g = Math.round(150 + 60 * ms); P.gold += g; P.st.gold = (P.st.gold || 0) + g; P.st.tri = (P.st.tri | 0) + 1;
     const it = genItem(ms, { min: 2, boost: 1.2 }); let t = '+' + fmt(g) + ' з.'; if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); t += ' і ' + it.name; } else { P.gold += sellPrice(it); t += ', а дарунок продано: торба повна'; } snd('victory'); save(); checkAch(); toast('Триборство здолано: <b>' + t + '</b>', 'big');
   }
-  const NEWS = [['race', 2, 'Княжий гонець', 1], ['arena', 3, 'Герць', 0], ['siege', 5, 'Облога', 1]];
+  const NEWS = [['race', 2, 'Княжий гонець', 1], ['arena', 3, 'Герць', 0], ['fist', 4, 'Кулачний бій', 1], ['siege', 5, 'Облога', 1]];
   function gameNews() { const x = ensure(); for (const [k, m, n, d3] of NEWS) if (!x.stat['g_' + k] && P.maxStage > m) { x.stat['g_' + k] = 1; if (P.maxStage === m + 1 && !P.ng && (!d3 || use3d())) { toast('Відкрито гру: <b>' + n + '</b><br><span class="dim">Вона чекає в таборі</span>', 'big'); snd('perk'); } } }
   function frame(title, body) { openModal('<div class="invhead"><h2>' + title + '</h2><div class="gold" title="Золото"><b>' + fmt(P.gold) + '</b></div><button class="x" data-a="camp">✕</button></div>' + body, 'invbox'); ui.inv = true; ui.panel = 'fun'; }
   function showQuests() { frame('Завдання князя', questHtml()); }
@@ -773,6 +774,107 @@ const EXT = (() => {
     snd(w >= 6 ? 'perk' : 'coin'); save(); checkAch(); if (ui.panel === 'fun' && $('huntCv')) showSiege(tx); return w;
   }
 
+  /* --- кулачний бій: двобій голіруч, драбина з дванадцяти суперників --- */
+  /* hp: витривалість, a: шкода, wu: час замаху, gap: пауза, seq: найбільше ударів поспіль, k: види ударів, fe: шанс обману, op: вікно для відповіді */
+  const FBR = [
+    { n: 'Івась, учень гончара', d: 'Б\'є повільно й лише збоку.', hp: 95, a: 9, wu: 1.05, gap: 1.5, seq: 1, k: 'lr', op: 1.5, look: { body: 'shirt', bodyMain: 0xd8c8a0, boots: 'lapti', hair: 0xc9a43c }, sc: .94 },
+    { n: 'Микула, пекар', d: 'Полюбляє прямий удар.', hp: 120, a: 10, wu: .98, gap: 1.4, seq: 1, k: 'lroo', op: 1.45, look: { body: 'shirt', bodyMain: 0xf4efe2, boots: 'shoes', hair: 0x8a5a2a, beard: 1 }, sc: 1.02 },
+    { n: 'Дубина, лісоруб', d: 'Важкий удар згори не заблокуєш: ухиляйся.', hp: 160, a: 13, wu: 1, gap: 1.35, seq: 1, k: 'lrh', op: 1.4, look: { body: 'leather', bodyMain: 0x6a7a3a, boots: 'boots', hair: 0x4a2c16, beard: 1, helm: 'cap' }, sc: 1.12 },
+    { n: 'Жданко, скоморох', d: 'Обманює: починає з одного боку, б\'є з іншого.', hp: 150, a: 10, wu: .82, gap: 1.1, seq: 2, k: 'lro', fe: .4, op: 1.3, look: { body: 'shirt', bodyMain: 0xc8503a, boots: 'boots', hair: 0xd8702a, helm: 'cap' }, sc: .96 },
+    { n: 'Гнат, мірошник', d: 'Міцний: довго стоїть на ногах.', hp: 245, a: 12, wu: .88, gap: 1.25, seq: 2, k: 'lroh', op: 1.3, look: { body: 'shirt', bodyMain: 0xb8b0a0, boots: 'boots', hair: 0xd8d4cc, beard: 1 }, sc: 1.12 },
+    { n: 'Путята, конюх', d: 'Швидкі удари парами.', hp: 210, a: 11, wu: .74, gap: 1.05, seq: 2, k: 'lro', fe: .12, op: 1.2, look: { body: 'leather', bodyMain: 0x8a4a2a, boots: 'boots', hair: 0x2a1c14, beard: 1 }, sc: 1.04 },
+    { n: 'Людота, коваль', d: 'Кожен удар як молотом.', hp: 290, a: 17, wu: .84, gap: 1.2, seq: 2, k: 'lhoh', op: 1.2, look: { body: 'leather', bodyMain: 0x4a3a30, boots: 'boots', hair: 0x1e1612, beard: 1 }, sc: 1.14 },
+    { n: 'Гримкель, варяг', d: 'Три удари поспіль, і все з розмаху.', hp: 300, a: 14, wu: .7, gap: 1.1, seq: 3, k: 'lroh', fe: .1, op: 1.15, look: { body: 'chain', bodyMain: 0x3a5a7a, boots: 'boots', hair: 0xe0b85a, beard: 1 }, sc: 1.1 },
+    { n: 'Тугай, степовик', d: 'Дуже швидкий і хитрий.', hp: 280, a: 13, wu: .6, gap: .95, seq: 3, k: 'lro', fe: .3, op: 1.1, look: { body: 'leather', bodyMain: 0x9a3b2c, helm: 'fur', boots: 'boots', hair: 0x1a1210, beard: 1 }, sc: 1 },
+    { n: 'Рогдай, ведмежатник', d: 'Валив ведмедів. Бережися ударів згори.', hp: 385, a: 19, wu: .7, gap: 1.05, seq: 3, k: 'hlhro', op: 1.1, look: { body: 'leather', bodyMain: 0x5a3a22, helm: 'fur', boots: 'boots', hair: 0x6b4423, beard: 1, cloak: 0x4a3526 }, sc: 1.18 },
+    { n: 'Ставр, гридень', d: 'Найкращий боєць княжої дружини.', hp: 370, a: 16, wu: .56, gap: .9, seq: 4, k: 'lroh', fe: .25, op: 1.05, look: { body: 'lamellar', boots: 'iron', hair: 0x3a2a1a, beard: 1, cloak: 0xa8242c }, sc: 1.08 },
+    { n: 'Кирило Кожум\'яка', d: 'Розірвав дванадцять волових шкур. Легенда Києва.', hp: 490, a: 21, wu: .54, gap: .85, seq: 4, k: 'lrohh', fe: .3, op: 1.05, look: { body: 'royal', bodyMain: 0x7a5a34, boots: 'boots', hair: 0x4a3020, beard: 1 }, sc: 1.22 }
+  ];
+  const FIST_TRIES = 3; let fbF = null, fbSel = -1;
+  const fistOpen = () => P.maxStage > 4 || P.ng > 0;
+  function showFist(res) {
+    endFist(); const x = ensure(), won = x.fb | 0, left = Math.max(0, FIST_TRIES - (x.tries.fist | 0)), can = fistOpen() && use3d() && G3.fist, top = Math.min(won, FBR.length - 1); if (fbSel < 0 || fbSel > top) fbSel = top; const o = FBR[fbSel];
+    frame('Кулачний бій', (res || '<p class="flavor">На торзі зібралося коло. Тут б\'ються голіруч: без мечів, без обладунків, лише вправність.</p>') +
+      (can ? '<div class="fbs">' + FBR.map((f, i) => '<button class="btn' + (i === fbSel ? ' on' : '') + '" data-a="fbsel" data-i="' + i + '"' + (i > top ? ' disabled' : '') + ' aria-label="' + (i > top ? 'Закрито' : f.n) + '">' + (i < won ? '★' : i + 1) + '</button>').join('') + '</div><div class="bd2 fbo"><div class="bt"><b>' + o.n + '</b></div><div class="bdesc">' + o.d + '</div></div><div class="btns"><button class="btn big" data-a="fist">До бою!</button><button class="btn" data-a="camp">До табору</button></div>' : '<p class="gold">' + (fistOpen() ? 'Кулачний бій працює лише з 3D-графікою. Увімкни її в меню.' : 'Коло збереться після 4 рівня.') + '</p>') +
+      '<p class="hint">Удар збоку: ухились у протилежний бік. Прямий: у будь-який. Важкий удар згори (червоний) блок не спинить. Після промаху суперник розкритий, тоді бий.</p><p class="hint">Кожен новий переможений суперник додає герою 1% здоров\'я назавжди. Переможено: ' + won + ' з ' + FBR.length + '. Повна нагорода ще ' + left + ' з ' + FIST_TRIES + ' разів сьогодні.</p>');
+  }
+  function endFist() { if (fbF) { fbF.over = 3; fbF = null; } ui.hunt = 0; }
+  function fistNew(i) { const o = FBR[i]; return { i, o, hp: o.hp, max: o.hp, me: 100, st: 'idle', t: 1, wu: 1, ht: .26, a: 'l', left: 0, cnt: 0, pp: 0, pd: .24, ps: 0, dd: 0, dt: 0, dcd: 0, bl: 0, bcd: 0, ph: 0, phs: 1, fh: 0, fs: 1, fb: 0, zap: 0, combo: 0, best: 0, dodges: 0, over: 0, ot: 0, in: 1.6, shake: 0, cheer: 0, ev: [], pops: [], time: 0, hitN: 0, miss: 0, slow: 0 }; }
+  const fbPop = (F, s, c, l) => { F.pops.push({ s, c: c || '#ffe27a', t: 0, l: l || 0 }); if (F.pops.length > 4) F.pops.shift(); };
+  function fbWind(F, quick) { const o = F.o, k = o.k[ri(0, o.k.length - 1)]; F.a = k; F.st = 'wind'; F.wu = F.t = (k === 'h' ? 1.22 : 1) * o.wu * (quick ? .78 : rnd(.92, 1.12)); F.fe = k !== 'h' && o.fe && Math.random() < o.fe ? .5 : 0; }
+  function fistAct(k) {
+    const F = fbF; if (!F || F.over || F.in > 0) return;
+    if (k === 'l' || k === 'r') { if (F.dd || F.dcd > 0) return; F.dd = k === 'l' ? -1 : 1; F.dt = .46; F.bl = 0; F.pp = 0; snd('dodge'); }
+    else if (k === 'b') { if (F.dd || F.bcd > 0) return; F.bl = .62; F.bcd = .8; F.pp = 0; snd('step'); }
+    else if (k === 'p') { if (F.dd || F.bl > .3 || F.pp > .07 || F.ph > .12) { F.buf = .16; return; } F.pp = F.pd; F.ph0 = 0; F.ps = F.ps ? 0 : 1; F.bl = 0; snd('swing'); }
+    else if (k === 'z') { if (F.zap < 100 || F.dd || F.ph > .12) return; F.zap = 0; F.pp = F.pd = .34; F.big = 1; F.ph0 = 0; F.ps = 1; snd('swing'); }
+  }
+  function fbLand(F) {   // наш удар дійшов
+    const big = F.big; F.big = 0; const open = F.st === 'open' || F.st === 'stun', fx0 = { x: 1.15, y: open ? 1.5 : 1.25, z: F.ps ? .12 : -.12, f: 1 };
+    if (big) { F.hp -= 30 + (open ? 8 : 0); F.fh = .22; F.fs = F.ps ? 1 : -1; F.shake = 1.6; F.st = 'stun'; F.t = 1.1; F.cnt = 0; F.slow = .25; F.ev.push(Object.assign(fx0, { n: 26, c: [1, .85, .35], v: 2, s: .2 })); fbPop(F, 'Молодецький удар!', '#ffd84a'); snd('crit'); F.cheer = 1.5; }
+    else if (open) { F.cnt++; F.combo++; F.best = Math.max(F.best, F.combo); const d = 6 + Math.min(4, F.combo * .5); F.hp -= d; F.hitN++; F.fh = .22; F.fs = F.ps ? 1 : -1; F.zap = Math.min(100, F.zap + 6); F.shake = .5; F.ev.push(Object.assign(fx0, { n: 9, c: [1, .92, .7] })); snd('hit'); if (F.combo % 5 === 0) fbPop(F, F.combo + ' поспіль!', '#ffe27a'); if (F.cnt >= 5) { F.st = 'idle'; F.t = F.o.gap * .55; F.fb = .3; } }
+    else if (F.st === 'wind' && 1 - F.t / F.wu < .34 && F.a !== 'h') { F.hp -= 5; F.fh = .22; F.st = 'stun'; F.t = .75; F.cnt = 1; F.zap = Math.min(100, F.zap + 10); F.shake = .8; F.ev.push(Object.assign(fx0, { n: 12, c: [.6, .9, 1] })); fbPop(F, 'Перехопив!', '#9fe0ff'); snd('crit'); }
+    else { F.combo = 0; F.hp -= .5; F.fb = .25; F.ev.push(Object.assign(fx0, { n: 4, c: [.8, .8, .8] })); snd('block'); if (F.st === 'idle' && Math.random() < .35) { F.left = 0; fbWind(F, 1); } }
+    if (F.hp <= 0) { F.hp = 0; F.st = 'down'; F.t = 0; F.over = 1; F.ot = 0; F.slow = .7; F.cheer = 9; fbPop(F, 'Поклав!', '#ffd84a'); snd('victory'); }
+  }
+  function fbImpact(F) {   // удар суперника дійшов
+    const k = F.a, u = F.dd ? .46 - F.dt : 0, ev = F.dd && u > .03 && u < .4 && (k === 'l' ? F.dd > 0 : k === 'r' ? F.dd < 0 : true), o = F.o;
+    if (ev) { F.dodges++; const perf = u < .17; F.zap = Math.min(100, F.zap + (perf ? 18 : 11)); fbPop(F, perf ? 'Чисто ухилився!' : 'Мимо!', perf ? '#9ff0a0' : '#dff4ff'); if (perf) F.cheer = .8; if (F.left > 0) { F.left--; F.next = 1; } else { F.opn = o.op * (perf ? 1.2 : 1); } return; }
+    if (F.bl > 0 && k !== 'h') { const q = F.bl > .44; F.me -= q ? 0 : o.a * .25; F.shake = .5; F.ev.push({ x: .5, y: 1.35, z: -.1, n: 7, c: [.75, .9, 1] }); snd('block'); fbPop(F, q ? 'Міцний блок!' : 'Блок'); F.zap = Math.min(100, F.zap + (q ? 8 : 3)); if (q) { F.opn = o.op * .55; F.left = 0; } else if (F.left > 0) { F.left--; F.next = 1; } }
+    else { const d = o.a * (k === 'h' ? 1.6 : 1) * (F.dd ? 1.1 : 1) * (F.bl > 0 ? .7 : 1); F.me -= d; F.ph = .34; F.phs = k === 'l' ? -1 : 1; F.pp = 0; F.combo = 0; F.miss++; F.shake = k === 'h' ? 2.2 : 1.3; F.ev.push({ x: .15, y: 1.55, z: -.1, n: 14, c: [1, .45, .3], v: 1.3 }); snd('hurt'); if (F.left > 0 && Math.random() < .6) { F.left--; F.next = 1; } else F.left = 0; }
+    if (F.me <= 0) { F.me = 0; F.over = 2; F.ot = 0; F.slow = .6; snd('defeat'); }
+  }
+  function fistStep(F, dt) {
+    if (F.slow > 0) { F.slow -= dt; dt *= .3; } for (const p of F.pops) p.t += dt; F.pops = F.pops.filter(p => p.t < 1); if (F.shake > 0) F.shake = Math.max(0, F.shake - dt * 5); if (F.cheer > 0) F.cheer -= dt; if (F.fh > 0) F.fh -= dt; if (F.fb > 0) F.fb -= dt; if (F.ph > 0) F.ph -= dt;
+    if (F.in > 0) { F.in -= dt; return; } if (F.over) { F.ot += dt; F.t += F.st === 'down' ? dt : 0; if (F.pp > 0) F.pp -= dt; return; } F.time += dt;
+    if (F.dd) { F.dt -= dt; if (F.dt <= 0) { F.dd = 0; F.dcd = .07; } } else if (F.dcd > 0) F.dcd -= dt; if (F.bl > 0) F.bl -= dt; if (F.bcd > 0) F.bcd -= dt;
+    if (F.buf > 0) { F.buf -= dt; if (F.pp <= .07 && !F.dd && F.bl <= 0 && F.ph <= .12) { F.buf = 0; fistAct('p'); } }
+    if (F.pp > 0) { F.pp -= dt; if (!F.ph0 && F.pp < F.pd * .58) { F.ph0 = 1; fbLand(F); if (F.over) return; } if (F.pp <= 0) F.pd = .24; }
+    F.t -= dt;
+    if (F.st === 'wind') { if (F.fe && F.t < F.wu * F.fe) { F.fe = 0; F.a = F.a === 'l' ? 'r' : F.a === 'r' ? 'l' : Math.random() < .5 ? 'l' : 'r'; F.wu = F.t = F.o.wu * .74; fbPop(F, 'Обман!', '#ffb04a'); } else if (F.t <= 0) { F.st = 'hit'; F.t = F.ht; F.done = 0; snd('swing'); } }
+    else if (F.st === 'hit') { if (!F.done && F.t < F.ht * .6) { F.done = 1; fbImpact(F); if (F.over) return; } if (F.t <= 0) { if (F.opn) { F.st = 'open'; F.t = F.opn; F.opn = 0; F.cnt = 0; } else if (F.next) { F.next = 0; fbWind(F, 1); } else { F.st = 'idle'; F.t = F.o.gap * rnd(.7, 1.1); } } }
+    else if (F.st === 'open' || F.st === 'stun') { if (F.t <= 0) { F.st = 'idle'; F.t = F.o.gap * rnd(.5, .9); F.combo = 0; } }
+    else if (F.t <= 0) { F.left = ri(0, F.o.seq - 1); fbWind(F); }
+  }
+  function doFist() {
+    const x = ensure(); if (!fistOpen() || !use3d() || !G3.fist || fbSel < 0 || fbSel > (x.fb | 0)) { showFist(); return; } const full = (x.tries.fist | 0) < FIST_TRIES; save(); const F = fbF = fistNew(fbSel); F.full = full;
+    frame('Кулачний бій', '<div class="huntw"><canvas id="huntCv"></canvas></div><div class="btns sgb fbb"><button class="btn" id="fbL">Ухил<br>ліворуч</button><button class="btn" id="fbB">Блок</button><button class="btn" id="fbR">Ухил<br>праворуч</button></div><div class="btns sgb"><button class="btn big" id="fbZ" disabled>Молодецький удар</button></div>'); ui.hunt = 1;
+    const cv = $('huntCv'), rc = cv.getBoundingClientRect(), coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, q = P.q3 >= 2 ? .9 : Math.min(coarse ? 1.35 : 2, window.devicePixelRatio || 1), asp = Math.max(.8, Math.min(1.2, ((window.innerHeight || 800) - 320) / (rc.width || 420))); const fit = w => { cv.width = w; cv.height = Math.round(w * asp); }; fit(Math.max(200, Math.min(900, Math.round((rc.width || 420) * q))));
+    let p0 = null; cv.addEventListener('pointerdown', e => { e.preventDefault(); p0 = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (z) {} });
+    cv.addEventListener('pointermove', e => { if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return; if (Math.abs(dx) > Math.abs(dy)) fistAct(dx < 0 ? 'l' : 'r'); else if (dy > 0) fistAct('b'); else fistAct('z'); p0 = null; }); cv.addEventListener('pointerup', () => { if (p0) fistAct('p'); p0 = null; }); cv.addEventListener('pointercancel', () => { p0 = null; });
+    for (const [i, k] of [['fbL', 'l'], ['fbB', 'b'], ['fbR', 'r'], ['fbZ', 'z']]) $(i).addEventListener('pointerdown', e => { e.preventDefault(); fistAct(k); });
+    const look = heroLook(); let last = performance.now(), fn = 0, fs = 0, err = 0;
+    const loop = now => {
+      if (fbF !== F) return; if (!document.body.contains(cv)) { endFist(); return; } if (now - last < 10.5) { requestAnimationFrame(loop); return; }
+      const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; if (++fn > 12) fs += dt; if (fn === 52) { if (fs / 40 > .03 && cv.width > 260) fit(Math.round(cv.width * .74)); fn = fs = 0; }
+      if (!document.hidden) { fistStep(F, dt); if (F.over && F.ot > 1.9) { finishFist(F); return; } try { G3.fist(cv, F, look, dt); fistOver(cv, F); } catch (e) { console.warn(e); if (++err > 3) { endFist(); showFist(); return; } } const z = $('fbZ'); if (z && z.disabled !== F.zap < 100) { z.disabled = F.zap < 100; z.classList.toggle('on', F.zap >= 100); } }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function fistOver(cv, F) {   // смужки, стрілки й написи поверх картинки
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = W / 400, f = '"Alegreya Sans","Trebuchet MS",sans-serif'; g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'middle'; g.lineJoin = 'round'; const say = (s, x, y, z, c, al) => { g.font = '800 ' + z * k + 'px ' + f; g.textAlign = al || 'center'; g.lineWidth = 4 * k; g.strokeStyle = 'rgba(10,20,26,.85)'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
+    const bar = (x, y, w, h, u, c) => { g.fillStyle = 'rgba(8,20,26,.75)'; g.fillRect(x - 2 * k, y - 2 * k, w + 4 * k, h + 4 * k); g.fillStyle = c; g.fillRect(x, y, w * Math.max(0, u), h); };
+    bar(12 * k, 30 * k, W - 24 * k, 11 * k, F.hp / F.max, '#e0503a'); say(F.o.n, 12 * k, 17 * k, 17, '#fff0c8', 'left'); bar(12 * k, H - 24 * k, W * .56, 12 * k, F.me / 100, F.me < 30 ? '#ff8a3a' : '#5cc86a'); say('Ти', 12 * k, H - 37 * k, 15, '#fff0c8', 'left'); bar(W * .64, H - 24 * k, W * .36 - 12 * k, 12 * k, F.zap / 100, F.zap >= 100 ? '#ffe27a' : '#d2a94a'); say('Запал', W * .64, H - 37 * k, 15, '#fff0c8', 'left');
+    if (F.in > 0) { say(F.in > .5 ? 'Сходьтеся!' : 'Бій!', W / 2, H * .3, 34, '#ffd84a'); return; }
+    if (F.st === 'wind' && !F.over) { const u = 1 - F.t / F.wu, h = F.a === 'h', s = F.a === 'l' ? -1 : F.a === 'r' ? 1 : 0, c = h ? '255,70,40' : '255,205,80'; g.globalAlpha = .25 + .75 * u; if (s) { const x = s < 0 ? 0 : W, gr = g.createLinearGradient(x, 0, x - s * W * .3, 0); gr.addColorStop(0, 'rgba(' + c + ',.75)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(s < 0 ? 0 : W * .7, 0, W * .3, H); } else { const gr = g.createLinearGradient(0, 0, 0, H * .3); gr.addColorStop(0, 'rgba(' + c + ',.75)'); gr.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H * .3); } g.globalAlpha = 1;
+      if (F.i < 2 || h) { const q = h ? 'Ухились!' : s ? (s < 0 ? 'Ухил праворуч →' : '← Ухил ліворуч') : 'Ухились!'; say(q, W / 2, H * .2, 21, h ? '#ff9a7a' : '#ffe9a0'); } }
+    if ((F.st === 'open' || F.st === 'stun') && !F.over) say('Бий!', W / 2, H * .2, 27 + 3 * Math.sin(F.t * 20), '#9ff0a0');
+    F.pops.forEach((p, i) => { g.globalAlpha = 1 - p.t; say(p.s, W / 2, H * (.34 - p.t * .08) - i * 4 * k, 22, p.c); g.globalAlpha = 1; });
+    if (F.ph > .1) { g.fillStyle = 'rgba(200,20,10,' + F.ph * .7 + ')'; g.fillRect(0, 0, W, H); }
+  }
+  function finishFist(F) {
+    if (fbF === F) fbF = null; ui.hunt = 0; setTimeout(() => { if (!fbF && typeof G3 !== 'undefined' && G3 && G3.dropFist) try { G3.dropFist(); } catch (e) {} }, 30000);
+    const x = ensure(), ms = pdn(), win = F.over === 1; F.over = 3; let tx;
+    if (win) {
+      x.tries.fist = (x.tries.fist | 0) + 1; const first = F.i >= (x.fb | 0), g = Math.round((25 + F.i * 9) * (1 + .3 * ms) * (first ? 1.6 : 1) * (F.full || first ? 1 : .33)); P.gold += g; P.st.gold = (P.st.gold || 0) + g; qEv('fist');
+      tx = '<p class="gold">' + F.o.n + ': переможено за ' + Math.round(F.time) + ' с. Нагорода: +' + fmt(g) + ' з.' + (F.miss ? '' : ' Жодного пропущеного удару!') + '</p>';
+      if (first) { x.fb = F.i + 1; fbSel = Math.min(FBR.length - 1, F.i + 1); tx += '<p class="gold">+1% здоров\'я назавжди.' + (x.fb < FBR.length ? ' Наступний: ' + FBR[x.fb].n + '.' : ' У колі більше нема рівних тобі!') + '</p>'; if (R) refreshStats(true); if (F.i % 3 === 2) { const it = genItem(ms, { min: F.i > 7 ? 3 : 2, boost: 1.2 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += '<p class="gold">Коло дарує: ' + it.name + '</p>'; } else { P.gold += sellPrice(it); tx += '<p class="gold">Дарунок продано: торба повна.</p>'; } } }
+      if (!F.miss) P.st.fc = (P.st.fc | 0) + 1; triNote('fist', 1); snd('perk');
+    } else tx = '<p class="gold">' + F.o.n + ' цього разу сильніший. ' + (F.hp < F.max * .3 ? 'Лишалося зовсім трохи!' : 'Придивися до його замахів і спробуй ще.') + '</p>';
+    save(); checkAch(); if (ui.panel === 'fun' && $('huntCv')) showFist(tx); return win;
+  }
+
   const cmCost = lv => Math.round(250 * Math.pow(1.7, lv));
   const compOf = () => { const x = ensure(); return COMPS.find(c => c.id === x.cw && c.ok()) || COMPS.find(c => c.id === 'guard' && c.ok()) || COMPS.find(c => c.id === 'dog' && c.ok()) || null; };
   const compMul = c => { c = c || compOf(); return c ? c.m + c.l * (ensure().cm | 0) : 0; };
@@ -904,7 +1006,7 @@ const EXT = (() => {
   function install(actions) {
     Object.assign(actions, {
       scn(d) { sceneChoose(+d.i, +d.c); }, scnx() { scenePost(); }, scnr(d) { scenePostFn = () => { closeModal(); showMenu(); }; showScene(+d.i, true); },
-      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, frace() { showRace(); }, race() { doRace(); }, fsiege() { showSiege(); }, siege() { doSiege(); }, sgv() { if (sgS) siegeVolley(sgS); }, sgo() { if (sgS) siegeOil(sgS); }, sgpick(d) { siegePick(sgS, d.id); }, triget() { triGet(); showCamp(); }, cpick(d) { pickComp(d.id); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
+      fqu() { showQuests(); }, fdr() { showDaily(); }, fdrc() { claimDaily(); }, fdice() { showDice(); }, farch() { showArch(true); }, fanvil() { showAnvil(true); }, fhunt() { showHunt(); }, chclaim() { chClaim(); }, fcm() { showComp(); }, frace() { showRace(); }, race() { doRace(); }, fsiege() { showSiege(); }, siege() { doSiege(); }, sgv() { if (sgS) siegeVolley(sgS); }, sgo() { if (sgS) siegeOil(sgS); }, sgpick(d) { siegePick(sgS, d.id); }, triget() { triGet(); showCamp(); }, ffist() { fbSel = -1; showFist(); }, fist() { doFist(); }, fbsel(d) { fbSel = +d.i; showFist(); }, cpick(d) { pickComp(d.id); }, cmup() { upComp(); }, hunt(d) { doHunt(d.k); }, anhit() { doAnvil(); }, ffort() { showFort(); }, fort() { doFort(); },
       qclaim(d) { claim(+d.i, d.w === '1'); showQuests(); },
       droll(d) { doDice(+d.i); }, ashot() { doShot(); },
       tbuy(d) { const o = R.trade && R.trade[+d.i]; if (!o || o.sold || P.gold < o.price) return; P.gold -= o.price; o.sold = 1; R.gold -= 0; giveItem(o.it, R.hero.x + 12); snd('coin'); showTrader(true); },
@@ -923,5 +1025,5 @@ const EXT = (() => {
       }
     });
   }
-  return { siegeT: { get s() { return sgS; }, mk: siegeNew, step: siegeStep, fire: siegeFire, pick: siegePick, vol: siegeVolley, oil: siegeOil, fin: finishSiege, hurt: siegeHurt, hud: siegeHud, U: SGU, set(s) { sgS = s; } }, raceT: { get r() { return race; }, mk: raceNew, step: raceStep, act: raceAct, fin: finishRace, set(r) { race = r; } }, compOf, compNews, triNote, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
+  return { fistT: { get f() { return fbF; }, mk: fistNew, step: fistStep, act: fistAct, fin: finishFist, over: fistOver, R: FBR, set(f) { fbF = f; } }, siegeT: { get s() { return sgS; }, mk: siegeNew, step: siegeStep, fire: siegeFire, pick: siegePick, vol: siegeVolley, oil: siegeOil, fin: finishSiege, hurt: siegeHurt, hud: siegeHud, U: SGU, set(s) { sgS = s; } }, raceT: { get r() { return race; }, mk: raceNew, step: raceStep, act: raceAct, fin: finishRace, set(r) { race = r; } }, compOf, compNews, triNote, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
 })();
