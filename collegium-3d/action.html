@@ -545,7 +545,7 @@ return function draw(state,width,height){
   if(part.watch&&(camZ>4.86||part.seal>=training.seals))continue;
   if(entity?.hidden)continue;
   if(part.fruit&&part.fruit>(training?.hits||0))continue;
-  if(part.wear==='parcel'?!p.packed:part.wear&&part.wear!==(entity===pBlade?(p.weapon||'basic'):p.charm))continue;
+  if(part.wear==='parcel'?!p.packed:part.wear&&part.wear!==(entity===pBlade?(!inspect&&room?handTool():p.weapon||'basic'):p.charm))continue;
   // Cut away foreground walls when the camera backs out of a narrow corner.
   if(id<0&&!entity&&P[1]>.11&&(P[0]-px)*su+(P[2]-pz)*cu>-.35){
    const side=room?4.95:!p.below&&chapters[p.i][4]==='market'?5.39:5.78,front=room?8.85:15.55,rear=room?-4.94:-16.62;
@@ -658,6 +658,11 @@ return function draw(state,width,height){
       const arm=max(0,y-.69*scale);
       x+=arm*flinch.x;z+=arm*flinch.z;y-=arm*flinch.drop
      }
+    }
+    if(pose.forge&&!settings.motion){
+     const t=ticks*6.7+pose.phase;
+     x+=y*.103*sin(t*.73);
+     y*=1+.18*sin(t)+.11*cos(t*1.78)
     }
     if(pose.rollSin){
      const u=x*pose.rollCos-y*pose.rollSin;
@@ -1083,6 +1088,27 @@ const workRoutes=[
  ['fire','bowl','table'],['table','fire','bowl'],['rack','table','rack'],
  ['bowl','table','fire'],['fire','table','bowl'],['rack','table','rack'],['table','bowl','fire']
 ];
+function handTool(){
+ if(!room)return p.weapon||'basic';
+ if(room!=='work')return 'empty';
+ const tool=activeTool();
+ const current=ticks-(station.usedAt??-2)<.48?station.usedTool:tool;
+ if(!current)return 'empty';
+ if(current===station.tools.bowl)return 'ladle';
+ return current===station?'mallet':'empty'
+}
+function workMotion(){
+ const {shuttle,leaves,tools}=station;
+ const t=ticks-(station.usedAt??-2);
+ const moving=!settings.motion&&t>=0&&t<.72,progress=moving?t/.72:1;
+ const winding=moving&&station.usedTool===tools.rack;
+ const stirring=moving&&station.usedTool===tools.bowl;
+ shuttle.z=tools.rack.z+(winding?.424*sin(2*Math.PI*progress):0);
+ 
+ leaves.x=4.76+(stirring?.208*sin(4*Math.PI*progress):0);
+ leaves.z=2.82+(stirring?.208*cos(4*Math.PI*progress):0);
+ leaves.y=1.56+.018*sin(2*Math.PI*progress)
+}
 function activeTool(){
  if(room!=='work'||!p.work3D||p.track!=='guild'||p.packed||!openJob(p.job)||!station.tools)return null;
  const j=p.job,a=guild[j];
@@ -1098,6 +1124,7 @@ function doCraftStep(j,k,atTool){
   const tool=activeTool();
   if(paused||!tool||dist(tool,p)>=(tool===station?2.45:1.94))return;
   near=null;windGuide=null;
+  station.usedAt=ticks;station.usedTool=tool;
   scatter(tool,tool===station.tools.fire?'#ffac61':'#e5cf88',13,1.1)
  }
  if(k<2){
@@ -1105,7 +1132,7 @@ function doCraftStep(j,k,atTool){
   if(!save())return menuAfterError();
   if(!atTool)return workStep(j,k+1);
   const next=activeTool();tell('Крок '+(k+1)+'/3 · далі '+(next===station?'ковадло':next.name.toLowerCase()));
-  if(!settings.motion)guideTo(next);
+  windGuide={goal:next,path:findPath(next),until:ticks+16,last:ticks};
   paint();return
  }
  delete p.work3D;
@@ -2033,7 +2060,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=160;
+const gameVersion=161;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -4381,6 +4408,17 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  for(let j=weaponStart;j<list.length;j++)list[j][12]=true;
  return e});
  let sword={x:0,z:0};pBlade=sword;
+  gearParts('mallet',()=>{
+  cyl('845125',0,.075,0,[.037,.029,.43],sword);
+  box('464856',0,.27,0,[.128,.135,.316],sword);
+  box('caa468',0,.27,0,[.135,.145,.073],sword);
+  box('abb6b8',0,.27,-.156,[.132,.14,.042],sword)
+ });
+ gearParts('ladle',()=>{
+  cyl('bf894b',0,-.146,0,[.025,.029,.54],sword);
+  oval('8e5627',0,-.416,0,.152,.079,.162,sword);
+  oval('b17b42',0,-.39,0,.135,.028,.144,sword)
+ });
  gearParts('basic',()=>{
   if(training?.orchard){
    // The grip is the origin of the hand rig. All contents move with it.
@@ -4616,7 +4654,22 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   box('39221c',0,1.89,9.25,[2.42,3.7,.18]);box(brass,.91,1.63,9.07,[.18,.17,.15]);
   if(work){
    box('302625',0,2.65,-5.94,[2.96,5.6,.95]);box('170f19',0,1.04,-5.34,[2.53,2,.31]);
-   for(let j=-4;j<=4;j++){let h=.59+.46*cos(j*2);cyl('ffc475',j*.23,.64+h*.36,-5,[.26,.01,h+.6])}
+   // Two rows of coals behind the iron grate.
+   for(let j=-4;j<=4;j++){
+    const x=j*.23,h=.63+.39*cos(j*2);
+    const spark={x,z:-5.08+.046*sin(j*4),y:.39,forge:true,phase:j*4.13};
+    cyl('b63616',0,h*.54,0,[.247,.016,h*1.26],spark);
+    cyl('f58022',0,h*.38,.114,[.195,.012,h],spark);
+    cyl('ffc475',0,h*.31,.237,[.13,.011,h*.62],spark);
+    oval(j%2?'ce5627':'ff9b36',x,.37,-4.83,.304,.218,.34)
+   }
+   for(let k=0;k<2;k++)for(let s of [-1,1]){
+    box(k?'48302a':'302526',s*.52,.238+.098*k,-4.86+.19*k,[1.11,.142,.156]);
+    box('956043',s*1.07,.238+.098*k,-4.86+.19*k,[.04,.139,.139])
+   }
+   for(let j=-4;j<=4;j++)box('292331',j*.27,.438,-4.53,[.053,.67,.069]);
+   for(const y of [.236,.635])box('473a36',0,y,-4.52,[2.42,.057,.084]);
+   for(let k=0;k<4;k++)for(let s of [-1,1])box(k%2?'69483b':'825d4a',s*1.375,k*.48+.25,-4.72,[.494,.454,.374]);
    box('8e7666',0,2.13,-5.4,[3.47,.26,1.46]);
    for(let x of [-1.42,1.42])box('837165',x,1,-5.4,[.41,2,1.24])
   }else{
@@ -4636,14 +4689,18 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
      cyl('9f5c2d',x,1.31,z,[.23,.42,.4]);
      cyl('dab571',x,1.51,z,[.44,.44,.074]);
      cyl('55b2be',x,1.55,z,[.381,.381,.028]);
-     for(let j=-1;j<=1;j++)oval('64914d',x+j*.117,1.57,z+.12*sin(j*3.9),.12,.035,.185)
+     desk.leaves={x,y:1.56,z};
+     for(let j=-1;j<=1;j++)oval('64914d',j*.117,.01,.12*sin(j*3.9),.12,.035,.185,desk.leaves)
     }else{
      for(const k of [-1,1]){
       box('9b5d2c',x,1.73,z+.56*k,[.133,1.33,.11]);
       box('dda44e',x,1.76+.45*k,z,[.156,.12,1.27])
      }
      for(let n=-5;n<=5;n++)box(n%2?'c5442d':'e2be81',x,1.76,z+n*.09,[.04,.84,.073]);
-     for(let n=0;n<3;n++)box('f4d67f',x+.03,1.45+n*.28,z,[.05,.059,.98])
+     for(let n=0;n<3;n++)box('f4d67f',x+.03,1.45+n*.28,z,[.05,.059,.98]);
+     desk.shuttle={x:x+.109,y:1.86,z};
+     oval('603b22',0,0,0,.108,.106,.386,desk.shuttle);
+     box('ffd693',0,0,0,[.114,.111,.103],desk.shuttle)
     }
    }
    box('413e46',2,1.49,-1.7,[.71,.57,.57]);box('726e74',2,1.77,-1.7,[1.4,.26,.69]);box(brass,2.93,1.33,-1.4,[.77,.1,.12]);box('3e4655',3.32,1.33,-1.4,[.3,.26,.4])
@@ -6300,6 +6357,7 @@ function paint(){
   station.name=p.packed?'Здати пакунок · '+commission(p.job)+' мон.':'Товари'
  }
  if(room==='work'&&station.samples){
+  workMotion();
   station.samples.forEach((item,n)=>{item.hidden=p.job!==n});
   station.name=p.job<0?'Ковадло':p.packed?'Виріб готовий':trades[p.job]+' · '+workDone(p.job)+'/3'
  }
@@ -6350,6 +6408,15 @@ function paint(){
   pBlade.dir=p.rot;pBlade.tilt=swing>0?.045:-.22;
   pBlade.y=altitude+bodyDip()+(swing>0?1.25:1.05);
   pBlade.x=p.x+.19*cos(p.rot)-.39*sin(p.rot);pBlade.z=p.z-.19*sin(p.rot)-.39*cos(p.rot)
+ }
+ if(room){
+  const time=room==='work'?ticks-(station.usedAt??-1):1;
+  const stroke=settings.motion||time<0||time>.48?0:sin(time/.48*Math.PI);
+  pBlade.x=p.x+.36*cos(p.rot)-(.13+stroke*.26)*sin(p.rot);
+  pBlade.z=p.z-.36*sin(p.rot)-(.13+stroke*.26)*cos(p.rot);
+  pBlade.dir=p.rot;
+  pBlade.y=mainBody.y+.91+.41*stroke-.05*walkWeight*sin(walk);
+  pBlade.tilt=handTool()==='ladle'?.36:-.18-stroke*.98
  }
  let c=chapters[p.i],proj=render([p.x,p.z,viewYaw,p.rot,airborne?.55*Math.min(1,altitude*2):.45*walkWeight*sin(walk),back,training?.duel||training?.storm?2:training?.siege?[1,0,2][training.wave]:p.below?2:room?0:c[6],!p.below&&!room&&p.i>=4&&p.i<=6,p.f,0,0,0],w,h);
  const tags=[],occupied=[],highlight=route()[0];
@@ -6432,6 +6499,16 @@ function paint(){
  }else{label(keeper,keeper.name,2.36);
   const tool=activeTool();
   if(tool){ring(tool,.77,'#ffce62');label(tool,guild[p.job][4+workDone(p.job)],2.86,'#ffdc81')}
+  if(room==='work'&&!settings.motion&&dist(p,station.tools.fire)<10){
+   ctx.save();ctx.lineWidth=1.45;ctx.strokeStyle='#ffbf66';
+   for(let j=0;j<14;j++){
+    const t=(ticks*(.59+.27*cos(j*5.7))+j*.618)%1;
+    const [x,y,d]=proj(.88*sin(j*7.1+t*.64),.71+1.21*t,-4.79);
+    if(d<.5||d>=back&&Math.abs(x-heroX)<unitY*.4&&y>heroY-2*unitY)continue;
+    ctx.globalAlpha=(1-t)*.82;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.72,y+clamp(h*.032/d,1,4));ctx.stroke()
+   }
+   ctx.restore()
+  }
   if(tool!==station)label(station,station.name,station.samples&&p.job>=0?2.86:2.32);}label(exitDoor,"Вихід",2.4);$("danger").hidden=true}else{
  if(!p.below&&p.i===10){
   ctx.save();ctx.lineWidth=2;ctx.strokeStyle='#b1faff';ctx.shadowBlur=8;ctx.shadowColor='#4697ff';
