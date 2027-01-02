@@ -227,3 +227,4 @@ body[data-screen=game] .game{display:flex}body[data-screen=game] .top,body[data-
 #glvl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.gcash{white-space:nowrap;flex:none}
 .sk button{background:#dff3ff}
 .wprev{height:min(158px,20vh)}.wrow button{width:58px;height:58px}.wrows{gap:3px}
+.bossfig.mad{background:#ff4a4a;box-shadow:0 0 0 3px #ff4a4a;animation:mad .5s infinite alternate}.bossfig.mad svg rect:first-child{fill:#ff6b5e}@keyframes mad{to{transform:rotate(2deg) scale(1.04)}}.lite .bossfig.mad{animation:none}

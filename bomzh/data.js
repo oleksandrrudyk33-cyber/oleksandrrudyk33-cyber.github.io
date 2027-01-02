@@ -166,7 +166,7 @@ function levelCfg(L){
 }
 function raidCfg(S){
   const ch=chapterOf(S.level),r=RIVALS[(S.cnt.raid||0)%RIVALS.length];
-  return {L:S.level,kind:'raid',map:MAPS.arenaR,goals:[],colors:5,moves:16,boss:Object.assign({hp:150+ch*12,every:4,tip:'Боротьба за точку'},r)};
+  return {L:S.level,kind:'raid',map:MAPS.arenaR,goals:[],colors:5,moves:16,boss:Object.assign({calm:1,hp:150+ch*12,every:4,tip:'Боротьба за точку'},r)};
 }
 
 /* ---------- економіка ---------- */
@@ -386,8 +386,8 @@ const CHESTS=[12,20,28];
 const chStars=(S,ch)=>{let n=0;for(let L=(ch-1)*PER+1;L<=ch*PER;L++)n+=S.stars[L]||0;return n;};
 const chestReady=(S,ch)=>CHESTS.findIndex((n,i)=>chStars(S,ch)>=n&&!(S.chest[ch+'-'+i]));
 function openChest(S,ch,i){S.chest[ch+'-'+i]=1;const cash=Math.round(reward(ch*PER)*[.4,.7,1.2][i]),b=[['hammer','shuffle'],['rocket','moves'],['hammer','rocket','moves']][i];S.cash+=cash;b.forEach(x=>S.boost[x]++);return{cash,b};}
-/* фора: після двох поразок поспіль на рівні +2 ходи, максимум +6 */
-const mercy=(S,L)=>Math.min(6,Math.max(0,(S.fails[L]||0)-1)*2);
+/* фора: після кожної поразки на рівні +2 ходи, максимум +8 */
+const mercy=(S,L)=>Math.min(8,(S.fails[L]||0)*2);
 /* кураж: перемоги на нових рівнях поспіль дають фішки на старті; поразка гасить */
 const HOT=[[3,'r'],[6,'bomb'],[10,'disco']];
 const hotStart=(S,L)=>L===S.level&&L>4?HOT.filter(h=>(S.hot||0)>=h[0]).map(h=>h[1]):[];

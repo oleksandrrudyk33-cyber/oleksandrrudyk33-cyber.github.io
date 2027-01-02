@@ -32,7 +32,7 @@ const CUSTOMS={n:'Митник',bg:'#b8e0ff',tip:'Шукає зайве в су�
 function tripCfg(run,rnd,lc,maps){
   const d=run.d,p=id=>run.p[id]||0,start=[];let c;
   for(let i=0;i<p('rocket');i++)start.push('r');for(let i=0;i<p('bomb');i++)start.push('bomb');for(let i=0;i<p('bird');i++)start.push('bird');if(p('disco')&&d%2===0)start.push('disco');
-  if(isCustoms(d)){const k=(d+1)/5;c={L:0,kind:'trip',map:maps.arenaR,goals:[],colors:5,moves:12,boss:Object.assign({every:4,atk:['box','chain','debt','press','lure','rock'][(k-1)%6],weak:Math.floor(rnd()*5),hp:Math.round((TRIP_K.bh+k*TRIP_K.bk+k*k*TRIP_K.bq)*(1-.25*p('cop')))},CUSTOMS)};}
+  if(isCustoms(d)){const k=(d+1)/5;c={L:0,kind:'trip',map:maps.arenaR,goals:[],colors:5,moves:12,boss:Object.assign({calm:1,every:4,atk:['box','chain','debt','press','lure','rock'][(k-1)%6],weak:Math.floor(rnd()*5),hp:Math.round((TRIP_K.bh+k*TRIP_K.bk+k*k*TRIP_K.bq)*(1-.25*p('cop')))},CUSTOMS)};}
   else{
     const lo=2+d*4;let L=0,t=0;do{L=Math.max(3,Math.min(119,Math.round(lo+rnd()*9)));if(L>=119)L=70+Math.floor(rnd()*50);c=lc(L);}while((c.boss||c.goals.some(g=>g.k==='bag'))&&t++<40);
     const hard=1+d*TRIP_K.h+d*d*TRIP_K.q,txt=c.map.join('');c.kind='trip';c.goals=c.goals.map(g=>{let n=g.need;if(/^t\d/.test(g.k)){n=n*TRIP_K.g*hard*Math.pow(.92,p('calc'))*(p(g.k)?.5:1);return{k:g.k,need:Math.max(4,Math.round(n))};}
