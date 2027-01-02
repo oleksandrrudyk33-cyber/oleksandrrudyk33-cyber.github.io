@@ -64,10 +64,10 @@ button.go{background:var(--red);box-shadow:0 4px 0 #a5161c}button.alt{background
 #menu>*{width:100%;max-width:560px;margin-inline:auto}
 h1{font-size:clamp(35px,10.6vw,58px);text-shadow:0 4px 0 rgba(8,24,72,.55)}h1 span{display:block}
 #menu header p{font-size:17px;margin-top:10px;text-shadow:0 1px 6px rgba(8,24,72,.9);max-width:27em}
-#shifts{display:grid;gap:9px;margin-bottom:12px}
-.sh{display:flex;align-items:center;gap:12px;text-align:left;background:var(--blue);box-shadow:inset 0 0 0 2px var(--blue),inset 0 0 0 3.5px rgba(255,255,255,.55);padding:11px 15px;min-height:64px}
+#shifts{display:grid;gap:7px;margin-bottom:12px}
+.sh{display:flex;align-items:center;gap:12px;text-align:left;background:var(--blue);box-shadow:inset 0 0 0 2px var(--blue),inset 0 0 0 3.5px rgba(255,255,255,.55);padding:8px 15px;min-height:50px}
 .sh[aria-pressed=true]{background:#fff;color:#0c2f73;box-shadow:0 0 0 3px var(--red)}.sh:active{transform:none}
-.sh div{flex:1}.sh b{font:900 16px/1.15 Unbounded,Rubik,sans-serif;display:block}.sh small{font-weight:500;font-size:14px;line-height:1.3;display:block;margin-top:3px}.sh em{font-style:normal;font-size:19px;letter-spacing:1px;white-space:nowrap}.sh:disabled{opacity:.62}
+.sh div{flex:1}.sh b{font:900 16px/1.15 Unbounded,Rubik,sans-serif;display:block}.sh small{font-weight:500;font-size:14px;line-height:1.3;display:block;margin-top:3px}.sh small:empty{display:none}.sh em{font-style:normal;font-size:19px;letter-spacing:1px;white-space:nowrap}.sh:disabled{opacity:.62}
 #menu .go{width:100%;min-height:60px;font:900 19px/1 Unbounded,Rubik,sans-serif}
 .cr{font-size:13px;color:var(--soft);text-align:center;margin-top:11px}
 .veil{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;background:rgba(9,28,80,.74)}.veil>div{width:100%;max-width:430px}
@@ -105,7 +105,7 @@ h1{font-size:clamp(35px,10.6vw,58px);text-shadow:0 4px 0 rgba(8,24,72,.55)}h1 sp
 <div id="depot" class="veil" hidden><div><h2>Депо</h2><p id="tk"></p><p>Жетони дають за кожну зміну. Покращення діють усюди.</p><div id="dl"></div><div class="row"><button id="px" class="alt" type="button">Назад</button></div></div></div>
 <div id="honors" class="veil" hidden><div><h2>Нагороди</h2><p id="hn"></p><p>За кожну нагороду дають 10 жетонів.</p><div id="hl"></div><div class="row"><button id="hx" class="alt" type="button">Назад</button></div></div></div>
 <div id="fatal" hidden><p>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</p></div>
-<script src="three.min.js"></script><script src="citymap.js?v=5"></script><script src="sim.js?v=5"></script><script src="world.js?v=5"></script><script src="game.js?v=5"></script>
+<script src="three.min.js"></script><script src="citymap.js?v=6"></script><script src="sim.js?v=6"></script><script src="world.js?v=6"></script><script src="game.js?v=6"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

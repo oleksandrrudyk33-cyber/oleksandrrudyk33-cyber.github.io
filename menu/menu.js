@@ -48,8 +48,8 @@
       return ["Рівень " + Math.max(1, m) + " зі 100" + (int(s.ng) ? ", коло " + (int(s.ng) + 1) : ""), m / 100];
     },
     "/vinnytsia-traffic/": function () {
-      var n = Math.min(63, sum(vals(json("vin3d-stars")))); if (!n) return;
-      return [plural(n, "зірка", "зірки", "зірок") + " із 63", n / 63];
+      var n = Math.min(84, sum(vals(json("vin3d-stars")))); if (!n) return;
+      return [plural(n, "зірка", "зірки", "зірок") + " із 84", n / 84];
     },
     "/tankmarch/": function () {
       var s = json("tankmarch3d.save.v1"), m = json("tankmarch3d.stars.v1"), p = s && (s.cur || s.cp || s.shopSnap), n = 0, t;

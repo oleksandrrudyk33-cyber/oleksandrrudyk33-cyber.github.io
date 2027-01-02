@@ -11,4 +11,4 @@ function run(id,si,mode,seed,mul){const c=load(id);let sh=TJ.shiftOf(id,si);if(m
    if(b)s.tap(b);}}
  return {w:s.over,t:Math.round(s.t),score:s.score,jam:Math.round(s.jam),best:s.best,out:s.out,maxc,waves,sv:s.saved};}
 module.exports={run,load};
-if(require.main===module)for(const i of process.argv[3]?[+process.argv[3]]:[0,1,2])for(const m of['none','rnd','slow','ok','good']){const id=process.argv[2]||'centr',r=[1,2,3,4,5,6].map(q=>run(id,i,m,q));console.log(id,i,m,'win',r.filter(x=>x.w>0).length+'/6','t',r.map(x=>x.t).join(),'score',r.map(x=>x.score).join(),'jam',r.map(x=>x.jam).join(),'amb',r.map(x=>x.sv).join(''))}
+if(require.main===module)for(const i of process.argv[3]?[+process.argv[3]]:[0,1,2,3])for(const m of['none','rnd','slow','ok','good']){const id=process.argv[2]||'centr',r=[1,2,3,4,5,6].map(q=>run(id,i,m,q));console.log(id,i,m,'win',r.filter(x=>x.w>0).length+'/6','t',r.map(x=>x.t).join(),'score',r.map(x=>x.score).join(),'jam',r.map(x=>x.jam).join(),'amb',r.map(x=>x.sv).join(''))}
