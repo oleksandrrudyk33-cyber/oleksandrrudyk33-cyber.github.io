@@ -270,6 +270,23 @@ function enemyMotion(e){
   const t=Math.hypot(y,z)||1;
   bones.push([a[0],a[1],a[2],x,y,z,-t/l,x*y/(l*t),x*z/(l*t),0,-z/t,y/t])
  }
+function shieldPose(e){
+ const stagger=e.stagger||0;
+ const k=settings.motion?Number(stagger>0):clamp(Math.min((2.6-stagger)/.19,stagger/.34),0,1);
+ const down=k*k*(3-2*k);
+ const recoil=settings.motion?0:clamp(1-(ticks-(e.blockTime??-1))/.23,0,1);
+ const tilt=-.57*down+.095*recoil;
+ return {x:-.26-.33*down,y:1.03-.384*down,z:-.43+.32*down+.1*recoil,c:cos(tilt),s:sin(tilt)}
+}
+function freeArm(e,shield){
+ const k=e.boss?1.55:1,shoulder=[-.37*k,1.415*k,0];
+ const sway=(e.gait||0)*sin(e.phase||0);
+ const grip=shield?[shield.x,shield.y,shield.z]:[-.424*k,(.735+.06*Math.abs(sway))*k,(-.236-.238*sway)*k];
+ const elbow=solveJoint(shoulder,grip,.422*k,[-1,-.41,.57]);
+ const arm=[];
+ linkBone(arm,shoulder,elbow);linkBone(arm,elbow,grip);
+ return arm
+}
 function guardArm(e,attack){
  const k=e.boss?1.55:1;
  const shoulder=[.37*k,1.415*k,0];
@@ -465,7 +482,7 @@ for(let index=inspect?1:0;index<objects.length;index++){
   bounds={low:low-pad,high:high+pad,radius:Math.sqrt(r2)+pad}
  }
  const axisAligned=bounds&&A[0]>0&&B[1]>0&&C[2]>0&&!A[1]&&!A[2]&&!B[0]&&!B[2]&&!C[0]&&!C[1];
- parts.push({axisBox:axisAligned&&kind==='BoxMesh',closedBall:axisAligned&&(kind==='SphereMesh'||kind==='Crown'),bounds,smooth,stitch,crest,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,guardBone:objects[index][17],fruit:objects[index][16],leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='bark'?8:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ parts.push({axisBox:axisAligned&&kind==='BoxMesh',closedBall:axisAligned&&(kind==='SphereMesh'||kind==='Crown'),bounds,smooth,stitch,crest,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,shieldPart:objects[index][18],guardBone:objects[index][17],fruit:objects[index][16],leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='bark'?8:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky,shade;
 function softwareSky(slot,yaw){
@@ -559,7 +576,7 @@ return function draw(state,width,height){
  if(sunlight){
   if(shade?.length!==W*H)shade=new Uint8Array(W*H);else shade.fill(0)
  }
- let guardOwner=null,armRig=null;
+ let guardOwner=null,armRig=null,shieldRig=null;
  for(const part of parts){
   if(part.ground&&software)continue;
   let {id,V,Q,T,colors,P,r,rgb}=part;
@@ -608,8 +625,9 @@ return function draw(state,width,height){
   if(part.foliage==='grass'&&d>(settings.quality===0?8:16))continue;
   let breeze=part.foliage&&!settings.motion?sin(1.9*ticks+P[2]*.84+P[0]*.6)+.34*sin(3.4*ticks+P[0]):0;
   if(id>=0&&id<10)continue;
-  if(part.guardBone!=null&&guardOwner!==entity){
-   guardOwner=entity;armRig=guardArm(entity,entity.wind>0||entity.follow>0?enemyMotion(entity):null)
+  if((part.shieldPart||part.guardBone!=null)&&guardOwner!==entity){
+   guardOwner=entity;shieldRig=entity.sentry?shieldPose(entity):null;
+   armRig=guardArm(entity,entity.wind>0||entity.follow>0?enemyMotion(entity):null).concat(freeArm(entity,shieldRig))
   }
   const bone=part.guardBone!=null?armRig[part.guardBone]:part.bone!=null?rig[part.bone]:null;
   const pose=inspect?(entity===pBlade?poseWeapon:poseHero):entity;
@@ -652,6 +670,12 @@ return function draw(state,width,height){
     }
     if(entity===pBlade){let a=y*ct-z*st;z=y*st+z*ct;y=a}
     if(entity.max){
+     if(part.shieldPart&&shieldRig){
+      const a=x+.26,b=y-1.03;
+      x=shieldRig.x+a*shieldRig.c-b*shieldRig.s;
+      y=shieldRig.y+b*shieldRig.c+a*shieldRig.s;
+      z+=shieldRig.z+.43
+     }
      const scale=entity.boss?1.55:1;
      if(limb){
       const lower=abs(limb)===2,shoe=abs(limb)===3;
@@ -680,7 +704,7 @@ return function draw(state,width,height){
       }
       z-=attack.lean*max(0.,y-.3*k)
      }
-     if(entity.sentry&&entity.stagger>0&&['c08e45','194456','d6ac5f','f6d886'].includes(part.h)){x-=.33;y-=.4;z+=.32}
+
      if(flinch){
       const arm=max(0,y-.69*scale);
       x+=arm*flinch.x;z+=arm*flinch.z;y-=arm*flinch.drop
@@ -2147,7 +2171,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=171;
+const gameVersion=172;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -4601,13 +4625,14 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  box('ce9951',0,1.045*k,-.327*k,[.17*k,.131*k,.052*k],e);
  box('4b3435',0,1.045*k,-.355*k,[.095*k,.065*k,.034*k],e);
  cyl('191622',0,1.69*k,0,[.31*k,.15*k,.52*k],e);
- for(let s of [-1,1]){box('ff6847',s*.116*k,1.72*k,-.279*k,[.108*k,.04*k,.04*k],e);cyl('817065',s*.28*k,1.93*k,0,[.11*k,.01,k*(boss?.91:.48)],e);if(s<0)cyl('463243',s*.37*k,1.13*k,0,[.1,.14,.79*k],e)}
+ for(let s of [-1,1]){box('ff6847',s*.116*k,1.72*k,-.279*k,[.108*k,.04*k,.04*k],e);cyl('817065',s*.28*k,1.93*k,0,[.11*k,.01,k*(boss?.91:.48)],e)}
  for(let side of [-1,1]){
   oval(e.boss?'ac7241':'525267',side*.34*k,1.43*k,0,.36*k,.31*k,.51*k,e);
-  if(side<0)cyl('1c1c2d',side*.37*k,.89*k,-.14*k,[.115*k,.105*k,.38*k],e)
+
  }
  cyl('613929',0,1.04*k,0,[.325*k,.329*k,.095*k],e);
  if(n===0&&!p.below&&(training?.siege||!training&&(p.plus||i>=4))){
+  const startShield=list.length;
   e.sentry=true;e.dir=Math.PI;e.stagger=0;e.blocks=0;
   oval('c08e45',-.26,1.03,-.51,.99,1.16,.18,e);
   oval('194456',-.26,1.03,-.55,.88,1.05,.19,e);
@@ -4617,11 +4642,16 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    oval('f6d886',-.26+.377*sin(a),1.03+.45*cos(a),-.615,.055,.055,.05,e)
   }
   box('c08e45',-.26,1.03,-.644,[.047,.94,.026],e);
-  box('c08e45',-.26,1.03,-.644,[.79,.046,.026],e)
+  box('c08e45',-.26,1.03,-.644,[.79,.046,.026],e);
+  for(let j=startShield;j<list.length;j++)list[j][18]=true
  }
  const sleeve=(bone,color,mid,r,h)=>{
   cyl(color,0,mid,0,[r*k,r*.94*k,h],e);list[list.length-1][17]=bone
  };
+ sleeve(2,'463243',.51,.121,1.06);
+ sleeve(3,'1c1c2d',.5,.117,.99);
+ sleeve(3,metal,.75,.128,.15);
+ sleeve(3,'392737',.977,.11,.36);
  sleeve(0,'463243',.51,.121,1.06);
  sleeve(1,'1c1c2d',.5,.117,.99);
  sleeve(1,metal,.23,.133,.14);
@@ -5915,7 +5945,7 @@ function hurt(e,n,kind=0){
  if(e.sentry&&e.stagger<=0){
   const front=(e.x-p.x)*sin(e.dir)+(e.z-p.z)*cos(e.dir)>dist(p,e)*.42;
   if(front&&kind<2&&++e.blocks<3){
-   n=Math.max(1,Math.ceil(n*.32));burst(e,'Щит · '+e.blocks+'/3','#ffc883');
+   e.blockTime=ticks;n=Math.max(1,Math.ceil(n*.32));burst(e,'Щит · '+e.blocks+'/3','#ffc883');
    if(e.blocks===1)tell('Щитоносець · обійди, відбий удар або вдар згори')
   }else{
    e.stagger=2.6;e.freeze=1.1;e.wind=0;e.blocks=0;
