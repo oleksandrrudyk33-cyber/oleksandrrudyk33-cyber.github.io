@@ -1873,7 +1873,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=153;
+const gameVersion=154;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -3043,6 +3043,41 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  function shape(kind,color,x,y,z,size,actor){list.push([kind,color,...unit,[x,y,z],size,actor])}
  const box=(...a)=>shape('BoxMesh',...a),cyl=(...a)=>shape('CylinderMesh',...a);
  if(zone==='campus'){
+  // Seven panes above the entrance. Each recovered syllable lights one pane.
+  const glassCenter=6.02;
+  function fanPoint(phi,r){return [r*cos(phi),r*sin(phi),0]}
+  function fanBand(color,from,to,inner,outer,z,steps){
+   const mesh=[];
+   for(let n=0;n<steps;n++){
+    const a=from+(to-from)*n/steps,b=from+(to-from)*(n+1)/steps;
+    const A=fanPoint(a,inner),B=fanPoint(a,outer),C=fanPoint(b,outer),D=fanPoint(b,inner);
+    mesh.push(A,B,C,A,C,D)
+   }
+   shape('Cloth',color,0,glassCenter,z,mesh)
+  }
+  fanBand('302530',0,Math.PI,.002,2.49,-18.22,28);
+  fanBand('a67a40',0,Math.PI,2.23,2.32,-18.05,28);
+  fanBand('c49651',0,Math.PI,.59,.68,-18.05,21);
+  for(let n=0;n<7;n++){
+   const a=(6-n)*Math.PI/7,b=a+Math.PI/7,mid=(a+b)*.5;
+   const lit=n<p.sy;
+   fanBand(lit?'36b4ce':n%2?'244269':'28567b',a+.027,b-.027,.71,2.21,-18.12,4);
+   const tip=fanPoint(mid,2.08),left=fanPoint(mid-.145,1.48),base=fanPoint(mid,.88),right=fanPoint(mid+.145,1.48);
+   shape('Cloth',lit?'fff5b3':'c08e46',0,glassCenter,-18.01,[tip,left,base,tip,base,right]);
+   if(lit)oval('ffc475',1.49*cos(mid),glassCenter+1.49*sin(mid),-17.97,.14,.14,.1)
+  }
+  box('493126',0,6,-18,[4.92,.13,.29]);
+  box('c69656',0,5.91,-17.9,[4.83,.054,.15]);
+  for(const side of [-1,1]){
+   for(const y of [1.12,3.12,5.34]){
+    box('30212a',side*1.95,y,-17.97,[1.04,.155,.1]);
+    for(const dx of [-.38,0,.38])box('e0aa5c',side*(1.95+dx),y,-17.89,[.066,.074,.05])
+   }
+   box('392a26',side*.085,3,-18,[.113,5.84,.12]);
+   box('ba9057',side*.42,2.19,-17.94,[.35,.57,.102]);
+   box('583935',side*.42,2.19,-17.865,[.24,.45,.06]);
+   box('ffd28a',side*.42,2.18,-17.78,[.09,.32,.15]);
+  }
   // Window sills, trailing ivy and geraniums on the original campus façades.
   let vineSeed=287;
   const growth=()=>((vineSeed=(vineSeed*16807)%2147483647)/2147483647);
@@ -3792,6 +3827,14 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
  gate={x:0,z:-16,name:i===12?'Брама вітру':'Брама'};
  if(i!==12&&zone!=='ruin')for(let s of [-1,1]){cyl('534755',s*2,2,-17,[.66,.52,4]);cyl('ffc475',s*2,4.2,-17,[.32,.12,.6])}
  if(i!==12&&zone!=='ruin')box('997750',0,4.65,-17,[5,.48,1]);
+ // Echo the seven panes on the lintels and the broken arch in later chapters.
+ if(!p.below)for(let n=0;n<7;n++){
+  const curved=zone==='ruin',theta=(n-3)*.237,r=i===12?3.62:2.62;
+  const x=curved?r*sin(theta):(n-3)*.572;
+  const y=curved?(i===12?3.97:4.08)+r*cos(theta):4.66,z=curved?-17.01:-16.42;
+  const jewel=(radius,color,d)=>list.push(['BoxMesh',color,[.707,.707,0],[-.707,.707,0],[0,0,1],[x,y,z+d],[radius,radius,.064]]);
+  jewel(.277,'483025',0);jewel(.212,'dca756',.045);jewel(.16,n<p.sy?'ffc475':'233749',.091)
+ }
  // Clothes, embroidery, outerwear and accessories follow each character between chapters.
  function resident(a,role){
   const [coat,trim,hair,skin,style]=[
