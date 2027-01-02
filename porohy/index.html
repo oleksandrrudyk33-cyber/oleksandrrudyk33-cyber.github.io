@@ -61,6 +61,8 @@ button.alt{background:rgba(255,248,234,.14);box-shadow:none}button.alt:hover{bac
 #card{text-shadow:0 2px 4px rgba(6,24,32,.85),0 0 22px rgba(6,24,32,.75);position:absolute;left:20px;right:20px;top:17%;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s}
 #card.show{opacity:1;transform:none}
 #card h2{font-size:62px}#card p{font-size:20px;font-weight:700;margin-top:4px}
+#say{position:absolute;left:50%;bottom:142px;max-width:210px;transform:translate(-50%,6px) scale(.92);padding:5px 14px 7px;border-radius:14px;background:#fff3da;color:#12303b;font-weight:800;font-size:18px;line-height:1.15;white-space:nowrap;opacity:0;transition:opacity .16s,transform .16s}#say::before{content:"";position:absolute;left:50%;top:-7px;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff3da}#say.on{opacity:1;transform:translate(-50%,0)}#say.hot{background:#c41f3e;color:#fff6e6}#say.hot::before{border-bottom-color:#c41f3e}
+@media (min-aspect-ratio:1/1){#say{left:32%;top:74%;bottom:auto}#say::before{left:auto;right:-7px;top:50%;margin:-8px 0 0;border:8px solid transparent;border-right:0;border-left-color:#fff3da}#say.hot::before{border-bottom-color:transparent;border-left-color:#c41f3e}}
 #pops b{position:absolute;top:45%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:25px;color:var(--gold);animation:pop 1.1s ease-out forwards}
 #pops b.big{color:var(--ink);font-size:27px}
 @keyframes pop{0%{opacity:0;margin-top:14px}15%{opacity:1;margin-top:0}70%{opacity:1}100%{opacity:0;margin-top:-52px}}
@@ -146,6 +148,7 @@ body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba
   <div id="card" aria-live="polite"><h2 id="cardName"></h2><p id="cardText"></p></div>
   <div id="boss"><b>Турецька галера</b><i></i></div>
   <div id="free"></div>
+  <div id="say" aria-hidden="true"></div>
   <div id="alarm" hidden><b>Тривога</b><div></div></div>
   <div id="buff"><b></b><i></i></div>
   <div id="pops"></div>
@@ -180,7 +183,7 @@ body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba
 <section id="voy" class="panel" hidden aria-label="Морські походи"><header><h2>Чорне море</h2><span class="bank"></span></header><div class="body"><ul id="voyList"></ul></div><footer><button class="back" type="button">Назад</button></footer></section>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
 <script src="three.min.js"></script>
-<script src="game.js?v=16"></script>
+<script src="game.js?v=17"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

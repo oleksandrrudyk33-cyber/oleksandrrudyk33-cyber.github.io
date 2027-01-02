@@ -292,9 +292,23 @@ const QUESTS = [
 const QORD = [0, 1, 2, 42, 33, 3, 25, 4, 5, 6, 7, 8, 26, 9, 10, 11, 12, 34, 27, 36, 13, 37, 35, 14, 28, 43, 15, 16, 17, 18, 19, 20, 31, 38, 29, 21, 22, 30, 32, 39, 40, 41, 23, 24];
 const starSum = () => save.stars.reduce((a, b) => a + b, 0);
 let run = {};
+/* ---------- вигуки команди: попередження важливіші за радощі ---------- */
+const SAY = {
+  rock: ['Камінь по курсу!', 'Камінь! Убік!', 'Бережись каменя!'], log: ['Колода!', 'Пливе колода!'], raft: ['Пліт упоперек!'], whirl: ['Вир! Обходь!'], arrow: ['Стріли! Тікаймо!'], bolt: ['Зараз ударить!'], ball: ['Ядро летить!', 'Гармата! Убік!'], som: ['Сом під нами!'], isle: ['Острів! Звертай!'], lit: ['Нас видно! У темряву!'],
+  hurt: ['Тримайтеся, хлопці!', 'Борт тріщить!', 'Вичерпуй воду!'], last: ['Ще удар, і потонемо!'], ledge: ['Поріг! Тримайтеся!'],
+  near: ['Ледь розминулися!', 'Отак стерно!'], jump: ['Е-гей!', 'Летимо!'], man: ['Дякую, братці!', 'Ще одне весло!'], keg: ['Смоли не шкодуй!'], fork: ['Оце бистрина!'], free: ['Воля, братці!', 'Вільні!'], smash: ['Трощи каміння!'], sneak: ['Тихо, хлопці...'], hell: ['Саме пекло пройшли!'], find: ['Скарб! Тягни!'], bast: ['Бастіон наш!'], win: ['Слава!']
+}, WARN = { rock: 3, log: 3, raft: 3, whirl: 3, arrow: 3, bolt: 3, ball: 3, som: 3, isle: 3, lit: 3, last: 4, hurt: 2, ledge: 2 }, talk = { t: 9, p: 0, k: '', n: 0, j: 0 };
+function say(k) { // новий вигук перебиває лише слабший або вже сказаний
+  const L = SAY[k], p = WARN[k] || 1; if (!L || G.mode !== 'play' || (talk.t < 1.5 && p <= talk.p) || (talk.t < (p > 2 ? 2.6 : 5) && p <= talk.p) || (k === talk.k && talk.t < 6)) return; talk.t = 0; talk.p = p; talk.k = k; $('say').textContent = L[talk.n++ % L.length]; $('say').className = p > 2 ? 'on hot' : 'on'; if (p < 2) cheer = 1; }
+let cheer = 0; function lookout(dt) { // вперед дивиться той, хто на носі
+  talk.t += dt; if (talk.t > 1.5 && talk.t - dt <= 1.5) $('say').className = ''; if ((talk.j -= dt) > 0) return; talk.j = .15; if (B || G.inv > .4) return;
+  if (sea === 2 && G.al > .35) { say('lit'); return; } for (const l of ledges) { const d = l.s - G.s; if (d > 24) break; if (d > 8 && !l.y) { l.y = 1; if (l.pow > .7) say('ledge'); } }
+  const tg = Math.tan(G.yaw) * .8, far = G.v * 1.5; for (const q of isles) { const d = q.s - IL - G.s; if (d > 2 && d < far && Math.abs(G.o + tg * d) < 2.2) say('isle'); }
+  for (const e of ents) { const d = e.s - G.s; if (d < 5) continue; if (d > far) break; if (e.dead || e.y) continue; const k = e.k === 'strike' ? e.t === undefined ? '' : e.sub : e.k; if (!WARN[k] || (G.ch > 0 && (k === 'rock' || k === 'log'))) continue; if (Math.abs(e.o - G.o - tg * d) < (e.hell ? 9 : e.r + 1)) { e.y = 1; say(k); break; } }
+}
 const qVal = i => { const q = QUESTS[i]; return Math.min(q.n, save.qp[i] === -1 ? q.n : q.k === 'stars' ? starSum() : q.one ? run[q.k] || 0 : save.qp[i] || 0); };
 function track(k, n = 1, abs) { // abs: лічильник не менший за n
-  run[k] = abs ? Math.max(run[k] || 0, n) : (run[k] || 0) + n;
+  say(k); run[k] = abs ? Math.max(run[k] || 0, n) : (run[k] || 0) + n;
   for (const i of save.q) { const q = QUESTS[i]; if (q.k !== k || save.qp[i] === -1) continue; if (!q.one) save.qp[i] = (save.qp[i] || 0) + n; if (qVal(i) >= q.n) { save.qp[i] = -1; save.bank += q.r; save.qd++; pop('Наказ виконано: +' + q.r, 1); snd.keg(); persist(); } }
 }
 function nextQuests() { const tk = []; save.q = save.q.map(i => { if (save.qp[i] !== -1) return i; const nx = QORD.find(j => save.qp[j] !== -1 && !save.q.includes(j) && !tk.includes(j)); if (nx === undefined) return -1; tk.push(nx); return nx; }).filter(i => i >= 0); persist(); }
@@ -826,7 +840,7 @@ function hud() {
 }
 let cardTm = 0, wakeOk = false;
 function card(n, d, ms = 3600) { ui.cn.textContent = n; ui.cd.textContent = d; ui.card.classList.remove('show'); void ui.card.offsetWidth; ui.card.classList.add('show'); clearTimeout(cardTm); cardTm = setTimeout(() => ui.card.classList.remove('show'), ms); }
-function show(m) { G.mode = m; if (m !== 'play' && !save.gfx) shade(LV[save.lv][1]); if (m === 'pause') $('fps').textContent = smooth(); if (wakeOk) keepAwake(m === 'play'); document.body.dataset.mode = m; ui.title.hidden = m !== 'title'; ui.over.hidden = m !== 'over' && m !== 'win'; ui.pause.hidden = m !== 'pause'; ui.hud.hidden = m !== 'play' && m !== 'pause'; }
+function show(m) { G.mode = m; $('say').className = ''; talk.t = 9; if (m !== 'play' && !save.gfx) shade(LV[save.lv][1]); if (m === 'pause') $('fps').textContent = smooth(); if (wakeOk) keepAwake(m === 'play'); document.body.dataset.mode = m; ui.title.hidden = m !== 'title'; ui.over.hidden = m !== 'over' && m !== 'win'; ui.pause.hidden = m !== 'pause'; ui.hud.hidden = m !== 'play' && m !== 'pause'; }
 function setSeason(k) { k = Math.min(k, 2); const c = [[1, 1, 1], [2.05, 1.08, .55], [1.9, 1.5, 2.3]][k], r = [[1, 1, 1], [1.04, .98, .92], [1.3, 1.36, 1.45]][k]; U.uLeaf.value.set(...c); U.uSnow.value = k === 2 ? 1 : 0; MR.color.setRGB(...r); if (k !== season) { season = k; for (const l of landGeo) l.c = null; } }
 let stageCoins = [];
 const sec = t => String(t.toFixed(1)).replace('.', ',') + ' с';
@@ -860,7 +874,7 @@ function finish(win) {
   show(win ? 'win' : 'over');
 }
 function hurt(x, y, z, why) {
-  if (G.ch > 0 || G.inv > 0 || G.mode !== 'play') return; const sv = G.hull <= 1 && save.hel === 0 && !G.saved; if (sv) { G.saved = 1; G.hull++; } G.hull--; G.hits++; G.sh++; G.inv = 1.7 + .5 * save.up.tar; G.combo = 1; G.shake = 1; G.slow = 1; snd.hit(); splash(x, y + .3, z, 34, 8); for (let i = 0; i < 14; i++) spark(x, y + .8, z, rnd(5), rnd(3, 9), rnd(5), rnd(.7, 1.3), rnd(.1, .24), [.55, .38, .24], 1, 16);
+  if (G.ch > 0 || G.inv > 0 || G.mode !== 'play') return; const sv = G.hull <= 1 && save.hel === 0 && !G.saved; if (sv) { G.saved = 1; G.hull++; } G.hull--; G.hits++; G.sh++; G.inv = 1.7 + .5 * save.up.tar; G.combo = 1; G.shake = 1; G.slow = 1; snd.hit(); say(G.hull === 1 ? 'last' : 'hurt'); splash(x, y + .3, z, 34, 8); for (let i = 0; i < 14; i++) spark(x, y + .8, z, rnd(5), rnd(3, 9), rnd(5), rnd(.7, 1.3), rnd(.1, .24), [.55, .38, .24], 1, 16);
   ui.hurt.classList.remove('on'); void ui.hurt.offsetWidth; ui.hurt.classList.add('on'); try { navigator.vibrate && navigator.vibrate(60); } catch (e) { }
   if (G.hull <= 0) { G.mode = 'sink'; document.body.dataset.mode = 'sink'; G.sink = 0; snd.lose(); } else { pop(sv ? 'Лоцман урятував човен!' : why, sv); if (save.hel === 3) G.ch = G.chM = 2.3; }
 }
@@ -957,7 +971,7 @@ function step(dt) {
   G.s += G.v * Math.cos(G.yaw * .7) * dt; G.o += vo * dt;
   // береги
   const lim = hw(G.s) - 1.35; if (Math.abs(G.o) > lim) { const sd = Math.sign(G.o); G.o = sd * lim; if (play && !sea) { G.slow = Math.max(G.slow, .45); G.wallT += dt; G.shake = Math.max(G.shake, .25); if (Math.random() < .5) splash(cx(G.s) + G.o + sd, G.y, -G.s + rnd(2), 2, 4); if (G.wallT > .55) { hurt(cx(G.s) + G.o + sd, G.y, -G.s, 'Мілина біля берега'); G.wallT = 0; } } } else G.wallT = Math.max(0, G.wallT - dt * .7);
-  if (play && isl) island(isl, fast, dt);
+  if (play) { if (isl) island(isl, fast, dt); lookout(dt); }
   G.inv = Math.max(0, G.inv - dt); G.shake = Math.max(0, G.shake - dt * 2.4); if (G.combo > 1 && (G.comboT -= dt) < 0) { G.combo = 1; }
   // вертикаль: плавучість і стрибки з уступів
   const x = cx(G.s) + G.o, at = d => { const s = G.s + d; return riverH(G.o, s) + wave(cx(s) + G.o, s, clock, ampOf(turb(s))); }, a = at(2.4), b = at(-2.4), c = at(0), wy = (a + b + c) / 3 + .12;
@@ -1039,7 +1053,7 @@ function frame(dt) {
   // човен
   const x = cx(S) + G.o, tan = Math.atan((cx(S + 1) - cx(S - 1)) / 2); boat.position.set(x, G.y - (G.mode === 'sink' || G.mode === 'over' ? Math.min(G.sink, 3) * .5 : 0), -S); const spin = G.spin * Math.sin(t * 9) * .22; boat.rotation.set(0, 0, 0); boat.rotation.order = 'YXZ'; boat.rotation.y = -(G.yaw + tan + spin); boat.rotation.x = G.pitch; boat.rotation.z = -G.roll + (G.mode === 'sink' || G.mode === 'over' ? Math.min(G.sink, 3) * .28 : 0);
   hullG.visible = !(G.inv > 0 && G.mode === 'play' && G.t > 1.1 && Math.floor(t * 14) % 2 === 0);
-  const rate = G.dash ? 11 : G.mode === 'win' ? 3 : 5.2 + G.v * .08; rowP += rate * dt; for (let i = 0; i < 10; i++) { const ph = rowP + (i >> 1) * .1, cth = Math.sin(ph), lift = Math.max(0, Math.cos(ph)); crew[i].rotation.x = -.12 - cth * .3; oars[i].o.rotation.set(0, oars[i].sd * cth * .45, -.34 + lift * .42); if (lift < .05 && cth > .0 && G.air < .05 && Math.random() < dt * 5) spark(x + oars[i].sd * 2.9, G.y + .1, -S + rnd(1.5), rnd(1), rnd(1, 2.6), rnd(1), .4, .1, foamC, .7); }
+  const rate = G.dash ? 11 : G.mode === 'win' ? 3 : 5.2 + G.v * .08; rowP += rate * dt; cheer = G.mode === 'win' ? .8 + .2 * Math.sin(t) : Math.max(0, cheer - dt); for (let i = 0; i < 10; i++) { const ph = rowP + (i >> 1) * .1, cth = Math.sin(ph), lift = Math.max(0, Math.cos(ph)); crew[i].rotation.x = -.12 - cth * .3; crew[i].position.y = .38 + (cheer > 0 ? Math.abs(Math.sin(cheer * 9 + (i >> 1) * .7)) * .22 * Math.min(cheer * 2, 1) : 0); oars[i].o.rotation.set(0, oars[i].sd * cth * .45, -.34 + lift * .42); if (lift < .05 && cth > .0 && G.air < .05 && Math.random() < dt * 5) spark(x + oars[i].sd * 2.9, G.y + .1, -S + rnd(1.5), rnd(1), rnd(1, 2.6), rnd(1), .4, .1, foamC, .7); }
   rudder.rotation.y = G.st * .5; helm.rotation.y = G.st * .3; flag.rotation.y = -1.25 + Math.sin(t * .8) * .15 + G.st * .4;
   // об'єкти на воді
   halo.length = 0; if (boltT > 0 && (boltT -= dt) <= 0) bolt.visible = false; if (bolt.visible) bolt.material.opacity = clamp(boltT * 6);
@@ -1203,6 +1217,6 @@ function tune(raw) { // підлаштування якості під прис�
 }
 let last = 0;
 function loop(now) { requestAnimationFrame(loop); pad(); const raw = (now - last) / 1000; last = now; if (G.mode === 'pause' || document.hidden) return; frame(clamp(raw, .001, .05)); tune(raw); }
-if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish, hurt, FINDS, HELS, get som() { return som; }, gshots, fleet, get sea() { return sea; }, get swell() { return swell; }, SEA_L, VL, get isles() { return isles; }, get path() { return path; }, get hb() { return hb; }, lightAt, castle, alarm, shipHit, get hell() { return hell; }, wave, tune, smooth, Q, get landC() { return landGeo.map(l => l.c); }, get gen() { return gen; } });
+if (window.__test) window.__test({ scene, G, setSeason, frame, start, step, show, STAGES, END, inp, cam, ren, get ents() { return ents; }, resize, setLap: v => lap = v, save, track, sheet, get run() { return run; }, persist, toTitle, paint, pad, riverH, get B() { return B; }, boss, pathAt, primary, U, finish, hurt, FINDS, HELS, get som() { return som; }, gshots, fleet, get sea() { return sea; }, get swell() { return swell; }, SEA_L, VL, say, talk, SAY, get isles() { return isles; }, get path() { return path; }, get hb() { return hb; }, lightAt, castle, alarm, shipHit, get hell() { return hell; }, wave, tune, smooth, Q, get landC() { return landGeo.map(l => l.c); }, get gen() { return gen; } });
 else { wakeOk = true; requestAnimationFrame(n => { last = n; loop(n); }); }
 })();
