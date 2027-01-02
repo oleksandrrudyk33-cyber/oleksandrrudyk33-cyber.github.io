@@ -21,6 +21,33 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+apples(){
+const {run,click}=createGame()
+run(`fresh(true);p.talk=true;const origApple=[p.x,p.z,p.coins,p.pots];journal()`)
+click('Яблука Рути');click('До саду')
+run(`function playFruit(fail=false,late=false){
+ let n=0,bounced=false
+ while(training&&n++<4500){
+  const t=training,dx=t.mark.x-p.x,dz=t.mark.z-p.z,d=Math.hypot(dx,dz)
+  const hold=late&&t.index===0&&!t.bounce
+  if(t.bounce)bounced=true
+  joy=[0,0]
+  if(!fail&&!t.fruit.hidden&&d>(hold?1.43:.28))joy=[dx/d,dz/d]
+  advance(1)
+ }
+ assert(!training&&n<4500)
+ if(late)assert(bounced)
+ assert.deepEqual([p.x,p.z],origApple.slice(0,2))
+}
+playFruit(true);assert(!p.appleBest&&p.coins===origApple[2])`)
+click('Повторити')
+run('playFruit(false,true);assert.equal(p.appleBest,7);assert.equal(p.coins,origApple[2]+18);assert.equal(p.pots,origApple[3]+1)')
+click('Повторити');run('playFruit();assert(unpack(bundle(p)).appleBest===7&&p.coins===origApple[2]+23&&p.pots===origApple[3]+1)')
+click('Повторити');run('advance(80);menu();const beforePause=training.wait;advance(120);assert.equal(beforePause,training.wait)')
+click('Вийти із саду');run('assert(!training&&p.coins===origApple[2]+23)')
+console.log('PASS orchard movement, missed basket, bounce capture, replay income, save, pause and exit')
+
+},
 spark(){
 const {run,click}=createGame()
 run(`fresh(true);p.talk=true;const startSpark=p.coins;trainingBook()`)
