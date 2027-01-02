@@ -1687,6 +1687,7 @@ $('btnSpeed').onclick = () => { snd('click'); ui.speed = ui.speed % 3 + 1; P.spe
   /* дотик до поля бою: щит, якщо бос замахнувся, інакше удар */
   $('stage').addEventListener('pointerdown', ev => { if (R && R.cine && !ui.modal) { if (R.cine.t > .3) R.cine.t = Math.max(R.cine.t, R.cine.T - .2); return; } if (ui.modal || !R || R.state !== 'run' || (ev.target.closest && ev.target.closest('button,.pk'))) return; if (winding(R) && skReady('b')) useSkill('b'); else useSkill('s'); }); }
 window.addEventListener('keydown', e => {
+  if (EXT.craftT.f && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) EXT.craftT.fh(EXT.craftT.f); return; }
   if (EXT.fistT.f) { const k = { ArrowLeft: 'l', a: 'l', 'ф': 'l', ArrowRight: 'r', d: 'r', 'в': 'r', ArrowDown: 'b', s: 'b', 'і': 'b', ' ': 'p', Enter: 'z', ArrowUp: 'z' }[e.key]; if (k) { e.preventDefault(); if (!e.repeat) EXT.fistT.act(k); return; } }
   if (EXT.siegeT.s) { const S = EXT.siegeT.s; if (S.phase === 'pick' && '123'.includes(e.key)) { EXT.siegeT.pick(S, S.pick[e.key - 1]); return; } if (e.key === 'q' || e.key === 'й') { EXT.siegeT.vol(S); return; } if (e.key === 'e' || e.key === 'у') { EXT.siegeT.oil(S); return; } }
   if (EXT.raceT.r) { const k = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ' ': 'u' }[e.key]; if (k) { e.preventDefault(); EXT.raceT.act(k); return; } }
@@ -1717,6 +1718,7 @@ let moodT = 0, stepT = 0, idleN = 0;
 function curMood() {
   if (!R) return 'camp';
   if (R.state === 'victory') return 'victory';
+  const gm = EXT.gameMood(); if (gm) return gm;
   if (ui.modal || ui.panel === 'camp' || ui.panel === 'fun' || R.state === 'dead') return 'camp';
   const h = R.hero; if (!h) return 'travel';
   let near = false;

@@ -875,6 +875,62 @@ const EXT = (() => {
     save(); checkAch(); if (ui.panel === 'fun' && $('huntCv')) showFist(tx); return win;
   }
 
+  /* ярмарок і ковальня в 3D; без 3D лишаються давні смужки з маркером */
+  const mini = (cv, asp0, stepFn, drawFn, alive) => {
+    const rc = cv.getBoundingClientRect(), coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, q = P.q3 >= 2 ? .9 : Math.min(coarse ? 1.35 : 2, window.devicePixelRatio || 1), asp = Math.max(.8, Math.min(asp0, ((window.innerHeight || 800) - 230) / (rc.width || 420))); const fit = w => { cv.width = w; cv.height = Math.round(w * asp); }; fit(Math.max(200, Math.min(900, Math.round((rc.width || 420) * q)))); let last = performance.now(), fn = 0, fs = 0, err = 0; ui.hunt = 1;
+    const loop = now => { if (!alive()) return; if (!document.body.contains(cv)) { ui.hunt = 0; return; } if (now - last < 10.5) { requestAnimationFrame(loop); return; } const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; if (++fn > 12) fs += dt; if (fn === 52) { if (fs / 40 > .03 && cv.width > 260) fit(Math.round(cv.width * .74)); fn = fs = 0; } if (!document.hidden) { stepFn(dt); if (!alive()) return; try { drawFn(dt); } catch (e) { console.warn(e); if (++err > 3) { ui.hunt = 0; showCamp(); return; } } } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  };
+  const gtxt = (g, W, s, x, y, z, c) => { const k = W / 400; g.font = '800 ' + z * k + 'px "Alegreya Sans","Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4 * k; g.strokeStyle = 'rgba(10,20,26,.85)'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
+  let rA = null, fA = null;
+  function rangeNew() { const A = { shot: 0, score: 0, res: [], over: 0, end: 0, t: 0, cheer: 0 }; rangeSet(A); return A; }
+  function rangeSet(A) { const i = A.shot; A.d = [14, 17, 20, 18, 22][i]; A.amp = [0, 0, 0, .5, .7][i]; A.w = i ? Math.round(rnd(-3, 3)) : 0; if (i && !A.w) A.w = Math.random() < .5 ? -1 : 1; A.bx = rnd(-.5, .5); A.by = rnd(-.25, .35); A.X = A.bx; A.Y = A.by; A.mz = 0; A.draw = 0; A.hold = null; A.arr = null; A.stuck = []; A.ready = 1; A.wait = 0; A.ph = Math.random() * 9; }
+  const windZ = A => A.w * .075 * (A.d / 16);
+  function rangeStep(A, dt) {
+    A.t += dt; if (A.cheer > 0) A.cheer -= dt; A.mz = A.amp * Math.sin(A.t * 1.25); if (A.pop) { A.pop.t += dt; if (A.pop.t > 1.2) A.pop = null; }
+    if (A.hold) { A.ht = (A.ht || 0) + dt; A.draw = Math.min(1, A.ht / .7); } else { A.ht = 0; A.draw = Math.max(0, A.draw - dt * 5); }
+    const tired = Math.max(0, (A.ht || 0) - 3) * .5, sw = .17 * (A.d / 16) * (1.5 - A.draw + tired); A.X = A.bx + sw * Math.sin(A.t * 2.1 + A.ph) + sw * .4 * Math.sin(A.t * 4.7); A.Y = A.by + sw * .8 * Math.sin(A.t * 2.9 + A.ph * 2);
+    if (A.arr) { A.arr.t += dt; if (A.arr.t >= A.arr.T) { const a = A.arr, z = a.wz + a.w - A.mz, y = a.y, r = Math.hypot(z, y), pt = r < .62 ? Math.max(1, Math.min(10, Math.ceil(10 * (1 - r / .62) + .35))) : 0; A.arr = null; A.stuck = [{ y: pt ? y : Math.max(-1.2, y), z, miss: !pt, r: rnd(-.05, .05), q: rnd(-.04, .04) }]; A.pf = { y, z, miss: !pt }; A.score += pt; A.res.push(pt); A.pop = { s: pt ? '+' + pt + (pt === 10 ? '! Десятка!' : '') : 'Повз', t: 0, c: pt > 7 ? '#ffe27a' : pt ? '#fff0c8' : '#ffb09a' }; if (pt > 7) A.cheer = 1.5; snd(pt > 7 ? 'crit' : pt ? 'hit' : 'dodge'); A.shot++; A.wait = 1.15; } }
+    else if (A.wait > 0) { A.wait -= dt; if (A.wait <= 0) { if (A.shot >= 5) A.over = 1; else rangeSet(A); } }
+  }
+  function rangeLoose(A) { if (!A.hold || A.arr || A.wait > 0) return; const ok = A.ht > .3; A.hold = null; if (!ok) return; A.ready = 0; A.arr = { t: 0, T: .28 + A.d * .012, wz: A.X, w: windZ(A), y: A.Y }; snd('swing'); }
+  function goRange() {
+    const A = rA = rangeNew(); frame('Ярмарок: стрільба', '<div class="huntw"><canvas id="huntCv"></canvas><div class="hunth"><span id="hT"></span><span id="hA"></span><span id="hS"></span></div></div><p class="hint">Тримай палець і веди приціл, відпусти, щоб вистрілити. Вітер зносить стрілу: цілься назустріч йому.</p>'); const cv = $('huntCv');
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); if (A.arr || A.wait > 0) return; A.hold = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (z) {} }); cv.addEventListener('pointermove', e => { if (!A.hold) return; const b = cv.getBoundingClientRect(), s = .62 / ((A.ru || .2) * (b.width || 400)) * .62; A.bx = Math.max(-1.6, Math.min(1.6, A.bx + (e.clientX - A.hold.x) * s)); A.by = Math.max(-1.1, Math.min(1.1, A.by - (e.clientY - A.hold.y) * s)); A.hold = { x: e.clientX, y: e.clientY }; }); cv.addEventListener('pointerup', () => rangeLoose(A)); cv.addEventListener('pointercancel', () => { A.hold = null; });
+    mini(cv, 1.15, dt => { rangeStep(A, dt); if (A.over) { rA = null; ui.hunt = 0; archEnd(A.score); setTimeout(() => { if (!rA && G3.dropRange) G3.dropRange(); }, 30000); } }, dt => { G3.range(cv, A, dt); rangeOver(cv, A); const set = (i, v) => { const e = $(i); if (e && e.textContent !== v) e.textContent = v; }; set('hT', 'Постріл ' + Math.min(5, A.shot + 1) + ' з 5'); set('hA', A.d + ' м'); set('hS', 'Очок ' + A.score); }, () => rA === A);
+  }
+  function rangeOver(cv, A) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = W / 400, n = Math.abs(A.w), x0 = W / 2, y0 = 52 * k; gtxt(g, W, n ? 'Вітер ' + (A.w < 0 ? '← ' : '') + n + (A.w > 0 ? ' →' : '') : 'Безвітряно', x0, y0, 19, n > 1 ? '#bfe8ff' : '#e8f4f0');
+    if (A.ready) { const x = A.u * W, y = A.v * H, r = (15 + 13 * (1 - A.draw)) * k; g.lineWidth = 2.6 * k; for (const [c, o] of [['rgba(10,20,26,.8)', 1.5 * k], [A.draw >= 1 ? '#ffe27a' : '#fff', 0]]) { g.strokeStyle = c; g.beginPath(); g.arc(x + o, y + o, r, 0, 7); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.moveTo(x + o + Math.cos(a) * r * .55, y + o + Math.sin(a) * r * .55); g.lineTo(x + o + Math.cos(a) * r * 1.45, y + o + Math.sin(a) * r * 1.45); } g.stroke(); } g.fillStyle = '#ff5a3a'; g.beginPath(); g.arc(x, y, 2.6 * k, 0, 7); g.fill(); }
+    if (A.pop) { g.globalAlpha = Math.min(1, 2.4 - A.pop.t * 2); gtxt(g, W, A.pop.s, W / 2, H * (.3 - A.pop.t * .04), 32, A.pop.c); g.globalAlpha = 1; } if (!A.shot && !A.hold && A.ready) gtxt(g, W, 'Натисни й тримай', W / 2, H * .8, 20, '#ffe9a0');
+  }
+  function forgeNew() { return { hits: 0, score: 0, t: 0, per: 1.55, n: 0, heat: 1, sw: null, over: 0, res: [], shake: 0, wait: .7 }; }
+  function forgeHit(S) { if (S.wait > 0 || S.over || S.win) return; const e = Math.abs(S.t - S.per), pt = e < .05 ? 10 : e < .11 ? 7 : e < .2 ? 4 : e < .34 ? 1 : 0; forgeMark(S, pt); }
+  function forgeMark(S, pt) { S.score += pt; S.res.push(pt); S.hits += pt > 3 ? 1 : pt ? .5 : .2; S.n++; S.sw = 0; S.land = pt; S.pop = { t: 0, s: pt === 10 ? 'Іскри летять! +10' : pt === 7 ? 'Добре! +7' : pt === 4 ? '+4' : pt ? 'Слабко +1' : 'Не влучив', c: pt > 6 ? '#ffe27a' : pt ? '#fff0c8' : '#ffb09a' }; S.t = 0; S.wait = .55; S.per = Math.max(.92, S.per - .12) * rnd(.94, 1.06); S.heat = Math.max(.35, 1 - S.n * .1); }
+  function forgeStep(S, dt) {
+    if (S.shake > 0) S.shake -= dt * 6; if (S.pop) { S.pop.t += dt; if (S.pop.t > 1) S.pop = null; } if (S.sw != null) { const a = S.sw; S.sw += dt / .32; if (a < .5 && S.sw >= .5) { snd('anvil'); S.sp = 6 + S.land * 3; S.shake = .4 + S.land * .12; } if (S.sw >= 1) S.sw = null; }
+    if (S.n >= 6) { S.end = (S.end || 0) + dt; if (S.end > .5) S.win = 1; if (S.end > 1.7) S.over = 1; return; } if (S.wait > 0) { S.wait -= dt; return; } S.t += dt; if (S.t > S.per + .36) forgeMark(S, 0);
+  }
+  function goForge() {
+    const S = fA = forgeNew(), look = heroLook(); frame('Ковальня: гартування', '<div class="huntw"><canvas id="huntCv"></canvas><div class="hunth"><span id="hT"></span><span id="hS"></span></div></div><p class="hint">Бий, щойно кільце зійдеться з колом. Шість ударів, і щоразу швидше.</p>'); const cv = $('huntCv'); cv.addEventListener('pointerdown', e => { e.preventDefault(); forgeHit(S); });
+    mini(cv, 1.1, dt => { forgeStep(S, dt); if (S.over) { fA = null; ui.hunt = 0; anvEnd(S.score); setTimeout(() => { if (!fA && G3.dropForge) G3.dropForge(); }, 30000); } }, dt => { G3.forge(cv, S, look, dt); forgeOver(cv, S); const set = (i, v) => { const e = $(i); if (e && e.textContent !== v) e.textContent = v; }; set('hT', 'Удар ' + Math.min(6, S.n + 1) + ' з 6'); set('hS', 'Очок ' + S.score); }, () => fA === S);
+  }
+  function forgeOver(cv, S) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = W / 400, x = S.u * W, y = S.v * H, R = 34 * k; if (S.n < 6) { g.lineWidth = 4 * k; g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke(); if (S.wait <= 0) { const u = S.t / S.per, r = R * Math.max(.3, 1 + 3.2 * (1 - u)), near = Math.abs(S.t - S.per) < .11; g.lineWidth = (near ? 8 : 5) * k; g.strokeStyle = near ? '#ffe27a' : '#ff8a3a'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } }
+    if (S.pop) { g.globalAlpha = Math.min(1, 2 - S.pop.t * 2); gtxt(g, W, S.pop.s, W / 2, H * (.24 - S.pop.t * .05), 28, S.pop.c); g.globalAlpha = 1; } if (S.win) gtxt(g, W, 'Готово!', W / 2, H * .24, 36, '#ffd84a');
+  }
+
+  function anvEnd(sc) {
+      const ms = pdn(), mn = sc >= 50 ? 3 : sc >= 36 ? 2 : sc >= 20 ? 1 : 0;
+      const it = genItem(ms, { min: mn, boost: sc / 40 }); let tx = 'Підсумок: ' + sc + ' з 60. ';
+      if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += 'Виріб: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx += 'Сумка повна: виріб продано за ' + fmt(sellPrice(it)) + ' з.'; }
+      save(); frame('Ковальня: гартування', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('anvil', 2) > 0 ? '<button class="btn big" data-a="fanvil">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
+  }
+  function archEnd(sc) {
+      const ms = pdn(), g = sc >= 15 ? Math.round(sc * (6 + 2.6 * ms)) : 0; P.gold += g;
+      let tx = 'Підсумок: ' + sc + ' з 50 очок. ' + (g ? 'Приз: +' + fmt(g) + ' з.' : 'Без призу — цілься краще!');
+      if (sc >= 40) { const it = genItem(ms, { min: 2, boost: 1 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' Скарб: ' + it.name + '!'; } else { P.gold += sellPrice(it); } }
+      save(); frame('Ярмарок: стрільба', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('arch', 3) > 0 ? '<button class="btn big" data-a="farch">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
+  }
   const cmCost = lv => Math.round(250 * Math.pow(1.7, lv));
   const compOf = () => { const x = ensure(); return COMPS.find(c => c.id === x.cw && c.ok()) || COMPS.find(c => c.id === 'guard' && c.ok()) || COMPS.find(c => c.id === 'dog' && c.ok()) || null; };
   const compMul = c => { c = c || compOf(); return c ? c.m + c.l * (ensure().cm | 0) : 0; };
@@ -892,6 +948,7 @@ const EXT = (() => {
   function showAnvil(first) {
     ensure(); const left = triesLeft('anvil', 2);
     if (first && left < 1) { frame('Ковальня: гартування', '<p class="flavor">Горн остигає: завтра коваль знову стане до роботи.</p>'); return; }
+    if (use3d() && G3.forge) { ensure().tries.anvil++; save(); goForge(); return; }
     anv = { hit: 0, score: 0, pos: 0, dir: 1, sp: 2.2 + Math.random() * .6, run: 1 };
     frame('Ковальня: гартування', '<p class="flavor">Коваль простягає тобі молот: «Бий, коли залізо найжаркіше!» Шість ударів: тисни «Бити!», коли маркер у центрі розжареної смуги.</p><div class="arch" id="aBar"><i class="z3"></i><i class="z2"></i><i class="z1"></i><b id="aMk"></b></div><p class="gold" id="aMsg">Удар 1 з 6</p><div class="btns"><button class="btn big" data-a="anhit">Бити!</button></div><p class="hint">Спроб на сьогодні: ' + left + ' з 2. Чим точніше — тим рідкісніший виріб.</p>');
     clearInterval(anv.tm); anv.tm = setInterval(() => { const mk = $('aMk'); if (!mk || !anv || ui.panel !== 'fun') { if (anv) clearInterval(anv.tm); return; } anv.pos += anv.dir * anv.sp; if (anv.pos > 100) { anv.pos = 100; anv.dir = -1; } if (anv.pos < 0) { anv.pos = 0; anv.dir = 1; } mk.style.left = anv.pos + '%'; }, 16);
@@ -901,16 +958,14 @@ const EXT = (() => {
     if (!anv || !anv.run) return; const d = Math.abs(anv.pos - 50), pts = d < 4 ? 10 : d < 11 ? 7 : d < 22 ? 4 : d < 38 ? 1 : 0;
     anv.score += pts; anv.hit++; snd('anvil'); const m = $('aMsg');
     if (anv.hit >= 6) {
-      anv.run = 0; clearInterval(anv.tm); const sc = anv.score, ms = pdn(), mn = sc >= 50 ? 3 : sc >= 36 ? 2 : sc >= 20 ? 1 : 0;
-      const it = genItem(ms, { min: mn, boost: sc / 40 }); let tx = 'Підсумок: ' + sc + ' з 60. ';
-      if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += 'Виріб: ' + it.name + '!'; } else { P.gold += sellPrice(it); tx += 'Сумка повна: виріб продано за ' + fmt(sellPrice(it)) + ' з.'; }
-      save(); frame('Ковальня: гартування', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('anvil', 2) > 0 ? '<button class="btn big" data-a="fanvil">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
+      anv.run = 0; clearInterval(anv.tm); anvEnd(anv.score);
     } else { if (m) m.textContent = 'Удар ' + (anv.hit + 1) + ' з 6 · очок: ' + anv.score + (pts ? ' (+' + pts + ')' : ' (повз)'); anv.sp += .22; }
   }
   let arch = null;
   function showArch(first) {
     ensure(); const left = triesLeft('arch', 3);
     if (first && left < 1) { frame('Ярмарок: стрільба', '<p class="flavor">Мішені на сьогодні вже порожні: завтра повертайся.</p>'); return; }
+    if (use3d() && G3.range) { ensure().tries.arch++; save(); goRange(); return; }
     arch = { shot: 0, score: 0, pos: 0, dir: 1, sp: 1.5 + Math.random() * .6, run: 1, res: [] };
     frame('Ярмарок: стрільба', '<p class="flavor">П\'ять пострілів. Тисни «Вогонь!», коли рухомий маркер на золотому колі.</p><div class="arch" id="aBar"><i class="z3"></i><i class="z2"></i><i class="z1"></i><b id="aMk"></b></div><p class="gold" id="aMsg">Постріл 1 з 5</p><div class="btns"><button class="btn big" data-a="ashot">Вогонь!</button></div><p class="hint">Спроб на сьогодні: ' + left + ' з 3. 15+ очок — золото, 40+ — скарб.</p>');
     clearInterval(arch.tm); arch.tm = setInterval(() => { const mk = $('aMk'); if (!mk || !arch || ui.panel !== 'fun') { if (arch) clearInterval(arch.tm); return; } arch.pos += arch.dir * arch.sp; if (arch.pos > 100) { arch.pos = 100; arch.dir = -1; } if (arch.pos < 0) { arch.pos = 0; arch.dir = 1; } mk.style.left = arch.pos + '%'; }, 16);
@@ -920,10 +975,7 @@ const EXT = (() => {
     if (!arch || !arch.run) return; const d = Math.abs(arch.pos - 50), pts = d < 5 ? 10 : d < 13 ? 7 : d < 26 ? 4 : d < 42 ? 1 : 0;
     arch.score += pts; arch.shot++; snd(pts >= 7 ? 'crit' : 'hit'); const m = $('aMsg');
     if (arch.shot >= 5) {
-      arch.run = 0; clearInterval(arch.tm); const sc = arch.score, ms = pdn(), g = sc >= 15 ? Math.round(sc * (10 + 5 * ms)) : 0; P.gold += g;
-      let tx = 'Підсумок: ' + sc + ' з 50 очок. ' + (g ? 'Приз: +' + fmt(g) + ' з.' : 'Без призу — цілься краще!');
-      if (sc >= 40) { const it = genItem(ms, { min: 2, boost: 1 }); if (P.bag.length < MAXBAG) { P.bag.push(it); noteItem(it); tx += ' Скарб: ' + it.name + '!'; } else { P.gold += sellPrice(it); } }
-      save(); frame('Ярмарок: стрільба', '<p class="gold">' + tx + '</p><div class="btns">' + (triesLeft('arch', 3) > 0 ? '<button class="btn big" data-a="farch">Ще раз</button>' : '') + '<button class="btn" data-a="camp">До табору</button></div>');
+      arch.run = 0; clearInterval(arch.tm); archEnd(arch.score);
     } else { if (m) m.textContent = 'Постріл ' + (arch.shot + 1) + ' з 5 · очок: ' + arch.score + (pts ? ' (+' + pts + ')' : ' (мимо)'); arch.sp += .25; }
   }
 
@@ -1025,5 +1077,5 @@ const EXT = (() => {
       }
     });
   }
-  return { fistT: { get f() { return fbF; }, mk: fistNew, step: fistStep, act: fistAct, fin: finishFist, over: fistOver, R: FBR, set(f) { fbF = f; } }, siegeT: { get s() { return sgS; }, mk: siegeNew, step: siegeStep, fire: siegeFire, pick: siegePick, vol: siegeVolley, oil: siegeOil, fin: finishSiege, hurt: siegeHurt, hud: siegeHud, U: SGU, set(s) { sgS = s; } }, raceT: { get r() { return race; }, mk: raceNew, step: raceStep, act: raceAct, fin: finishRace, set(r) { race = r; } }, compOf, compNews, triNote, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
+  return { gameMood: () => sgS || fbF ? 'battle' : race || hunt ? 'travel' : rA || fA ? 'fair' : '', craftT: { get a() { return rA; }, get f() { return fA; }, rn: rangeNew, rs: rangeStep, rl: rangeLoose, ro: rangeOver, fn: forgeNew, fs: forgeStep, fh: forgeHit, fo: forgeOver }, fistT: { get f() { return fbF; }, mk: fistNew, step: fistStep, act: fistAct, fin: finishFist, over: fistOver, R: FBR, set(f) { fbF = f; } }, siegeT: { get s() { return sgS; }, mk: siegeNew, step: siegeStep, fire: siegeFire, pick: siegePick, vol: siegeVolley, oil: siegeOil, fin: finishSiege, hurt: siegeHurt, hud: siegeHud, U: SGU, set(s) { sgS = s; } }, raceT: { get r() { return race; }, mk: raceNew, step: raceStep, act: raceAct, fin: finishRace, set(r) { race = r; } }, compOf, compNews, triNote, huntT: { get h() { return hunt; }, step: huntStep, shoot: huntShoot, draw: huntDraw, go: doHunt, spawn: huntSpawn }, compMul, hint, mastLv, mastBonus, mastKill, typeOf, typeMul, TNAME, TDESC, enemyClass, ensure, cleanX, qEv, claimable, noteRun, offline, tick, funHtml, registerPerks, onRunStart, addEvents, startEvent, install, EVT, sceneFor, sceneMenu };
 })();

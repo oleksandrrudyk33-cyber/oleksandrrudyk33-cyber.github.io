@@ -116,6 +116,12 @@ const SND = (() => {
       if (i % 32 === 16) bell(N(2), t, .05, d); if (i % 64 === 48) bell(N(-10), t, .05, d);
       if (i % 64 === 40) sopilka(N(MIN[5]), t, 2.2, .07, d);
     } },
+    fair: { bpm: 104, vol: .8, tick(th, i, t, d) {   // ярмарковий награш
+      if (i % 32 === 0) dudka(N(-12), t, 8, .035, d);
+      if (i % 4 === 0) buben(t, i % 8 === 0 ? .06 : .035, d, i % 8 === 0); if (i % 8 === 6) buben(t, .025, d, false);
+      if (i % 2 === 0) gusli(N(MAJ[[0, 2, 4, 2, 1, 3, 4, 3][i / 2 % 8 | 0]]), t, .09, d);
+      if (i % 16 === 0) nextPhrase(MAJ.slice(3)); if (i % 2 === 0 && phrase && phraseI < phrase.length && i % 64 > 15) { sopilka(N(phrase[phraseI]), t, .32, .065, d); phraseI++; }
+    } },
     victory: { bpm: 96, vol: .9, once: 24, tick(th, i, t, d) {
       const mel = [0, 2, 4, 5, 4, 5, 7, 9]; if (i < 8 && i % 1 === 0) { sopilka(N(MAJ[Math.min(mel[i] % 8, MAJ.length - 1)] ), t, .5, .1, d); }
       if (i % 2 === 0 && i < 16) gusli(N(MAJ[[0, 2, 3, 2][i / 2 % 4 | 0]]), t, .11, d);
