@@ -80,6 +80,7 @@ h1{font-size:78px}
 em{font-style:normal;font-weight:800;color:var(--gold);white-space:nowrap}
 .bank{font-weight:800;font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums lining-nums}
 .duo{display:flex;gap:10px;margin-top:14px}.duo button{flex:1 1 auto;padding:12px 8px;font-size:18px}#title .duo button{width:auto}#day.new::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#7fe8cd;margin-left:8px;vertical-align:.1em}
+.duo.first{margin-top:0}#title .first button{font-size:20px;padding:14px 10px}#sea{background:#1f6f92;box-shadow:0 4px 0 #134c66}#sea:hover{background:#267fa6}#sea:active{box-shadow:0 1px 0 #134c66}#sea.new::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#7fe8cd;margin-left:8px;vertical-align:.1em}.sea #beads{display:none}
 .toYard.dot::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--gold);margin-left:8px;vertical-align:.1em}
 .bank{white-space:nowrap}.panel h2{line-height:1.05}#pick{margin:0 0 14px}#pick .top{display:flex;align-items:baseline;gap:12px;font-weight:700;margin-bottom:7px}#pickStars{color:var(--gold)}#pick .bank{margin-left:auto}
 #seas{display:flex;gap:6px;margin-bottom:8px}#title #seas button{flex:1;width:auto;min-height:44px;padding:6px 4px;font-size:17px;background:rgba(255,248,234,.14);box-shadow:none;border-radius:5px}#title #seas button.on{background:var(--gold);color:#3a2206}#seas small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:2px}#seas button:disabled{opacity:.4}
@@ -153,7 +154,7 @@ body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba
     <h1>Дев’ять порогів</h1>
     <p>Проведіть козацьку чайку Дніпром від Кодака до Хортиці: між камінням, вирами й колодами, крізь грозу та ніч.</p>
     <div id="pick" hidden><div class="top"><span id="pickName"></span><span id="pickStars"></span><span class="bank"></span></div><div id="seas" role="group" aria-label="Пора року" hidden></div><div id="pickRow" role="group" aria-label="З якого порога почати"></div><div id="pickBest"></div></div>
-    <button id="go" type="button">Відчалити</button>
+    <div class="duo first"><button id="go" type="button">Відчалити</button><button id="sea" type="button" hidden>Чорне море</button></div>
     <div class="duo"><button class="alt toYard" type="button">Верф</button><button class="alt toTasks" type="button">Накази</button><button class="alt" id="day" type="button">Похід дня</button></div>
     <p class="keys" id="keys"><span class="tch">Ведіть пальцем ліворуч або праворуч, і човен поверне. «Веслуй!» додає ходу. Бочка смоли лагодить борти.</span><span class="kbd">Стрілки або A і D повертають, пробіл додає ходу, P ставить паузу, M вимикає звук. Бочка смоли лагодить борти.</span></p>
   </div>
@@ -174,7 +175,7 @@ body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba
 <section id="tasks" class="panel" hidden aria-label="Накази кошового"><header><h2>Накази кошового</h2><span class="bank"></span></header><div class="body"><p id="taskSum"></p><ul id="taskList"></ul><h3 id="findSum"></h3><ul id="findList"></ul></div><footer><button class="back" type="button">Назад</button></footer></section>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
 <script src="three.min.js"></script>
-<script src="game.js?v=11"></script>
+<script src="game.js?v=12"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
