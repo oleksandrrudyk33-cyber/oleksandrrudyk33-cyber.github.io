@@ -178,7 +178,7 @@ const View=(()=>{
       else if(e.e==='meteor')await meteor(e);
       else if(e.e==='aim'){mark=e.i;Snd.sfx('tick',2);}
       else if(e.e==='flip')await turnOver(e);
-      else if(e.e==='power')await power(e);
+      else if(e.e==='power'||e.e==='rage')await power(e);
       else if(e.e==='finale'){e.put.forEach((q,n)=>at(n*95,()=>{const s=tiles.get(q.id);if(!s)return;s.sp=q.sp;s.t=-1;born(s,q.i);V.hooks.finale&&V.hooks.finale(n);Snd.sfx('tick',n);}));await V.wait(e.put.length*95+260);}
     }
     sync();V.busy=false;return total;
@@ -275,8 +275,8 @@ const View=(()=>{
   }
   function flip(s,t){tween(260,k=>{s.sx=Math.abs(Math.cos(k*3.14159));if(k>.5)s.t=t;},()=>{s.sx=1;s.t=t;});}
   async function power(e){
-    if(V.hooks.power)await V.hooks.power(e);
-    e.put.forEach((q,n)=>{const p=V.hooks.powerEl().getBoundingClientRect();const k=q.sp;at(n*140,()=>add({k:'img',keep:1,im:spr[k],x:0,y:0,x0:p.left+p.width/2,y0:p.top,mx:(p.left+cx(q.i))/2,my:cy(q.i)-120,tx:cx(q.i),ty:cy(q.i),s0:26,s1:V.u,life:430,cb:()=>{const s=tiles.get(q.id);if(s){s.sp=q.sp;s.t=-1;born(s,q.i);Snd.sfx('born');}}}));});
+    const mad=e.e==='rage';if(mad){if(V.hooks.rage)await V.hooks.rage(e);}else if(V.hooks.power)await V.hooks.power(e);
+    e.put.forEach((q,n)=>{const p=(mad&&V.hooks.bossEl()||V.hooks.powerEl()).getBoundingClientRect();const k=q.sp;at(n*140,()=>add({k:'img',keep:1,im:spr[k],x:0,y:0,x0:p.left+p.width/2,y0:p.top,mx:(p.left+cx(q.i))/2,my:cy(q.i)-120,tx:cx(q.i),ty:cy(q.i),s0:26,s1:V.u,life:430,cb:()=>{const s=tiles.get(q.id);if(s){s.sp=q.sp;s.t=-1;born(s,q.i);Snd.sfx('born');}}}));});
     for(const t of e.turn||[]){const s=tiles.get(t.id);if(s)at((t.i%W)*35,()=>flip(s,t.t));}
     if(e.boss)at(200,()=>{Snd.sfx('punch');V.hooks.boss&&V.hooks.boss(e.boss,1);});
     await V.wait(e.put.length?e.put.length*140+640:e.turn?560:e.moves?500:e.boss?450:60);

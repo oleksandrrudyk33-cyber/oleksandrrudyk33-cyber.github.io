@@ -320,6 +320,9 @@ class Board{
       if(this.debt.some(x=>x)){
         if(!this.debtHit)this.spread(ev,1);
       }
+      const b=this.boss;
+      if(b&&!b.calm&&!b.rage&&b.hp>0&&b.hp<=b.max/2&&this.moves>0){ // друга фаза: б'є частіше, але губить по дорозі спецфішки
+        b.rage=1;b.every=Math.max(2,b.every-1);b.left=Math.min(b.left,b.every)+1;const e={e:'rage',put:[]};ev.push(e);this.putSpecial('bomb',e.put);this.putSpecial('r',e.put);}
       if(this.boss&&this.boss.hp>0&&this.moves>0){this.boss.left--;if(this.boss.left<=0){this.boss.left=this.boss.every;this.attack(ev);}}
     }
     this.debtHit=false;this.calm(ev);
