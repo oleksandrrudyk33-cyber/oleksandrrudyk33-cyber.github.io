@@ -21,6 +21,32 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+touchTrials(){
+const {run,click}=createGame()
+run(`fresh(true);p.talk=true;p.lessons=[2];beginFalcon()
+const actionBtn=$('hit'),tapTrial=()=>actionBtn.onpointerdown({pointerId:2,preventDefault(){},pointerType:'touch'})
+assert(actionBtn.textContent.startsWith('Стрибок'));tapTrial();advance(14);paint()
+assert(!pressHit&&!plunge&&airborne&&!falconReady())
+advance(17);paint();assert(falconReady()&&actionBtn.textContent.startsWith('Бий зараз'))
+tapTrial();advance(90);assert(!training&&p.falcon&&!pressHit)
+`)
+click('До гри')
+run(`p.vault.prize=true;startBells();settings.hand=0;settings.autoRun=1;settings.floatPad=1
+const fp=(type,y)=>$('fx')['on'+type]({pointerId:9,pointerType:'touch',type,clientX:56,clientY:y})
+let activeFinger=false,passBell=-1
+for(let i=0;i<3500&&training;i++){
+ const b=training.bells[training.hits],x=b.bob.x
+ if(Math.abs(x)>1.45&&x*b.omega>0&&p.z-b.z<1.7)passBell=training.hits
+ let push=p.z-b.z>1.55||passBell===training.hits
+ if(push&&!activeFinger){fp('pointerdown',240);fp('pointermove',191)}
+ if(!push&&activeFinger)fp('pointerup',191)
+ activeFinger=push;advance(1)
+}
+assert(!training&&p.bellBest===0&&!stickRun&&!joy[1])
+`)
+console.log('PASS two taps for Falcon and touch-only stick for clean vault route')
+
+},
 falcon(){
 const {run,click}=createGame()
 run(`fresh(true);p.talk=true;beginFalcon();assert(!training);p.lessons=[2];const startCoins=p.coins,startPlanks=p.wood; journal()`)
