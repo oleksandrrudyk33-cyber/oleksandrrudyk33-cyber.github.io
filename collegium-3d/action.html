@@ -1685,14 +1685,16 @@ function drawPlan(canvas,goal){
  g.strokeStyle='#355569';g.lineWidth=1;
  for(let x=50;x<790;x+=50){g.beginPath();g.moveTo(x,24);g.lineTo(x,326);g.stroke()}
  for(let y=25;y<330;y+=50){g.beginPath();g.moveTo(28,y);g.lineTo(772,y);g.stroke()}
+ traceBrook(g,a=>[X(a),Y(a)]);
  function dot(a,color,r){g.fillStyle=color;g.beginPath();g.arc(X(a),Y(a),r,0,7);g.fill()}
- const places=memoryTrip?[npc,...lecterns]:room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...traders,...lecterns])];
+ const places=memoryTrip?[npc,...lecterns]:room?[station,keeper,exitDoor]:[gate,stairs,...(p.below?[]:[npc,bench,shop,drums,...(bank.hidden?[]:[bank]),...traders,...lecterns])];
  if(!room){
   if(!satchel.hidden)letterIcon(g,X(satchel),Y(satchel),13);
   for(const a of suppliesOut)if(!a.hidden)dot(a,a.kind==='wood'?'#dfac71':'#9be67c',7);
   for(const a of records)if(!a.hidden)dot(a,'#ffd58a',11);
   for(const chest of caches)if(!chest.hidden)dot(chest,'#ffae36',12);
   if(atWell())dot(well,'#83cbdc',11);
+  if(!bank.hidden){g.fillStyle='#d1ffed';g.font='bold 18px system-ui';g.fillText('Вудка',X(bank)-23,Y(bank)+28)}
   if(!memoryTrip&&!p.below&&p.trail<3)dot(tracks[p.trail],'#ec9854',8);
   if(p.trail===3&&!fox.hidden)dot(fox,'#ffa26c',7);
   for(let a of crates)if(!a.hidden){g.fillStyle='#946a47';g.fillRect(X(a)-13,Y(a)-13,26,26)}
@@ -1818,6 +1820,21 @@ function examCard(){
  [...(examReady()&&!p.examPaid?[['Забрати нагороду',claim]]:[]),...(!p.examPaid&&!room&&!p.below?[['Потренуватися · Ритм двобою',()=>lessonCard(6)]]:[]),['До гри',resume]])
 }
 const biteTimes=[2.25,3.35,1.95,2.85,3.6];
+const bank={x:1.23,z:4.93,name:'Вудка Рути',get hidden(){return !hasBrook()||!!training||!!memoryTrip||!p.talk}};
+function hasBrook(){return !room&&!p.below&&(p.i===7||p.i===11)}
+function traceBrook(g,project){
+ if(!hasBrook())return;
+ g.save();g.beginPath();
+ for(let i=-20;i<=20;i++){
+  const x=.29*i;
+  const a=project({x,z:brookZ(x)-brookWidth(x)});
+  if(i===-20)g.moveTo(...a);else g.lineTo(...a)
+ }
+ for(let i=20;i>=-20;i--){
+  const x=.29*i;g.lineTo(...project({x,z:brookZ(x)+brookWidth(x)}))
+ }
+ g.closePath();g.fillStyle=p.i===7&&p.done.length<3?'#86794198':'#369eacc4';g.fill();g.restore()
+}
 function fishCard(){
  modal('Срібний карась','На березі Рута вчить ловити рибу. Поплавець спершу похитується. Коли він пірне й з’явиться золоте коло, торкнися поплавця або натисни «Підсікти»'+(controller.id!==null?' · A':touchUI?'':' · C')+'.<br><br>П’ять закидів. За трьох карасів отримаєш '+(p.fishBest>=3?'6 монет':'16 монет, далі по 6')+'. За п’ятьох Рута додасть зілля.'+(p.fishBest?'<br>Рекорд · '+p.fishBest+'/5':''),[['До річки',startFish],['До гри',resume]])
 }
@@ -2171,7 +2188,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=174;
+const gameVersion=175;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -3686,6 +3703,18 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
     }
     if(rand()<.65)crown(s*(5.6+rand()),.26,z,1.1+rand(),.6+rand(),1.6,pick(['57594c','646653','454a41']))
    }
+  }
+  if((i===7||i===11)&&!training&&!memoryTrip){
+   const ash=bank;
+   cyl('75462a',0,.27,0,[.302,.265,.52],ash);
+   for(const y of [.094,.432,.54])cyl('cb994c',0,y,0,[.312,.314,.048],ash);
+   cyl('392823',0,.562,0,[.26,.26,.014],ash);
+   for(const s of [-1,1]){
+    cyl('c3914a',s*.136,.996,0,[.03,.014,1.17],ash);
+    for(const y of [.72,1.03,1.34])cyl('503420',s*.136,y,0,[.026,.026,.043],ash)
+   }
+   oval('e55e38',0,.57,.21,.166,.212,.16,ash);
+   oval('fff2d2',0,.52,.21,.154,.109,.159,ash)
   }
   if(i===7||i===11){
    // Shallow ford. Adjacent strips share their bank vertices.
@@ -5497,7 +5526,7 @@ function springPower(){
 }
 function brookZ(x){return 3.05+.32*sin(x*.78)+.16*cos(1.51*x)}
 function brookWidth(x){return 1.02+.12*sin(1.89*x)}
-function ford(x,z){return !room&&!p.below&&(p.i===7||p.i===11)&&Math.abs(z-brookZ(x))<brookWidth(x)}
+function ford(x,z){return hasBrook()&&Math.abs(z-brookZ(x))<brookWidth(x)}
 function splash(x,z,heavy){
  if(settings.motion)return;
  ripples.push({x,z,t:ticks,heavy});
@@ -5755,6 +5784,7 @@ function solid(a){
  if(!p.below&&p.i<2)for(let x of [-3.8,3.8])for(let z of [9,1,-7,-14])pushAway(a,{x,z},rad+.19);
  for(let b of sites)if(!b.hidden)pushAway(a,b,rad+.43);
  if(atWell())pushAway(a,well,rad+1.04);
+ if(!bank.hidden)pushAway(a,bank,rad+.308);
  if(!p.below)pushAway(a,npc,rad+.32);
  else{
   for(let x of [-5.98,5.98])for(let z=-15;z<=15;z+=5)pushAway(a,{x,z},rad+.41);
@@ -6303,6 +6333,7 @@ function interact(){
  let c=chapters[p.i];
  if(room)return interiorUse(a);
  if(memoryTrip&&a!==npc&&a!==well&&!lecterns.includes(a)&&!sites.includes(a))return memoryMenu();
+ if(a===bank&&!bank.hidden)return fishCard();
  if(a===well)return hearWell();
  if(a===satchel&&!a.hidden)return postStep();
  if(suppliesOut.includes(a))return gather(a);
@@ -6537,7 +6568,7 @@ function move(dt){
   const options=!p.talk?[npc]:memoryTrip.field==='rescued'?sites.filter(a=>!a.hidden):memoryTrip.field==='echoes'?[...sites.filter(a=>!a.hidden),well]:lecterns;
   near=bestInteraction(options.filter(a=>dist(a,p)<2.15));return
  }
- near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(satchel.hidden?[]:[satchel]),...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...suppliesOut.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===stairs?1.65:2.15)))
+ near=bestInteraction([...(p.below?[]:[npc,shop,bench,drums,...(bank.hidden?[]:[bank]),...(satchel.hidden?[]:[satchel]),...(atWell()?[well]:[]),...tracks.filter(a=>!a.hidden),...caches.filter(a=>!a.hidden),...suppliesOut.filter(a=>!a.hidden),...records.filter(a=>!a.hidden),...traders,...lecterns]),...sites.filter(a=>!a.hidden),gate,stairs].filter(a=>dist(a,p)<(a===bank?1.42:a===stairs?1.65:2.15)))
 }
 function lean(){return Math.sin(Math.PI*clamp((.65-dash)/.29,0,1))}
 function bodyDip(){return -(settings.motion?.075:impactDip)*sin(landing/.19*Math.PI)-.13*lean()-.065*(swing>0?sin(Math.PI*swing/.26):0)}
@@ -6655,6 +6686,7 @@ function drawRadar(w,h,yaw,goal){
  ctx.strokeStyle='#7d9ea78c';ctx.lineWidth=1.3/unit;
  const extent=training?.orchard?4:training?5.1:5.9,low=training?.orchard?-13:training?-10.3:-17,high=training?.orchard?11:training?5:14.7;
  ctx.strokeRect(-extent-p.x,low-p.z,extent*2,high-low);
+ traceBrook(ctx,a=>[a.x-p.x,a.z-p.z]);
  ctx.fillStyle='#b28a57';
  for(const a of crates)if(!a.hidden)ctx.fillRect(a.x-p.x-.65,a.z-p.z-.65,1.3,1.3);
  ctx.restore();
@@ -6664,6 +6696,7 @@ function drawRadar(w,h,yaw,goal){
   ctx.lineTo(...local(goal));ctx.strokeStyle='#ffdb7e91';ctx.lineWidth=1.8;ctx.stroke()
  }
  if(!training){
+  if(!bank.hidden)circle(...local(bank),3.6,'#ffdb8c','#245749');
   if(!satchel.hidden)letterIcon(ctx,...local(satchel),5);
   for(const a of suppliesOut)if(!a.hidden){
    const [x,y]=local(a);
@@ -6933,6 +6966,7 @@ function paint(){
    }
   }
  }
+ if(!bank.hidden&&dist(p,bank)<7)label(bank,bank.name,1.83,'#aaffea');
  if(!memoryTrip&&!training&&!p.below&&!room&&dist(p,drums)<9)label(drums,drums.name,1.98,'#ffdb8a');
  for(let a of traders)if(dist(p,a)<10)label(a,a.name,2.62,'#ffdb8a');
  if(!p.below&&p.i===5){
