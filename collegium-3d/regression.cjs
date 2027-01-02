@@ -21,6 +21,19 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+riverCloaks(){
+const h=createGame(),{run,click}=h
+run(`fresh(true);p.talk=true;p.appleBest=6;p.fishBest=4;p.glideBest=5
+assert(!validDye(16)&&!validDye(17)&&!validDye(18))
+p.appleBest=7;p.fishBest=5;p.glideBest=4;dyes()`)
+for(const [n,title] of [[16,'Перлина броду'],[17,'Спіле яблуко'],[18,'Вільний політ']]){
+ click(title);run('assert(validDye(p.dye)==='+n+');paint()')
+ const restored=createGame(h.storage);restored.click('Продовжити')
+ restored.run('assert(p.dye==='+n+');paint()')
+}
+console.log('PASS fishing, orchard and moving platform embroideries, locks, wear and reload')
+
+},
 fishing(){
 const {run,click}=createGame()
 run(`fresh(true);p.talk=true;p.items.push('crossbow');p.weapon='crossbow';const homeFish=[p.x,p.z,p.coins,p.pots];journal()`)
@@ -611,7 +624,14 @@ goals(){
 const {run,click,buttons}=createGame()
 run('fresh(true);p.talk=true;menu()')
 click('Здобутки подорожі')
-require('assert').equal(buttons.length,18)
+require('assert').equal(buttons.length,21)
+for(const [title,link,begin,flag,exit] of [
+ ['Перлина броду','До річки','До річки','fishing','endFish'],
+ ['Спіле яблуко','До саду','До саду','orchard','endOrchard'],
+ ['Вільний політ','До платформ','На платформи','glide','endJumps']
+]){
+ click(title);click(link);click(begin);run('assert(training.'+flag+');'+exit+'();resume();milestones()')
+}
 click('Хід маятників');require('assert').equal(buttons.length,2);click('Назад')
 click('Крила ластівки');click('До стежки');click('Почати стрибки')
 run('assert(training.course);endJumps();resume();go("work");milestones()')
