@@ -255,7 +255,7 @@ async function win(){
   if(L===BILL)await finale();if(L===MOON)await finale2();if(L===LAST)await finale3();
   if(S.wins%4===0&&L>3&&!boss)await event();
   if(S.level<=LAST)await hop(L,S.level);else{mapKey='';drawMap();}
-  drawNav();if(S.level>=RECMIN&&!S.tut.rec){S.tut.rec=1;save();if(await recNews())return;}if(await newQuests())return;
+  drawNav();if(S.level>=RECMIN&&!S.tut.rec&&(S.tut.md||[]).includes('puz')){S.tut.rec=1;S.tut.md=(S.tut.md||[]).concat('rec');save();if(await recNews())return;}if(await modeNews())return;if(await newQuests())return;
   if(L<3)openLevel(S.level);
 }
 async function lose(){
@@ -518,7 +518,7 @@ const ACH=[
 ];
 function checkAch(){for(const a of ACH){if(S.ach[a.id]||!a.test())continue;S.ach[a.id]=1;const c=Math.round(reward(Math.min(S.level,LAST))*.3);S.cash+=c;toast('Трофей: '+a.name+' (+'+uah(c)+')');Snd.sfx('goal');save();}}
 let achTab=0;
-function drawAch(){const n=ACH.filter(a=>S.ach[a.id]).length,el=$('#s-ach');el.innerHTML=`<div class="seg"><button data-seg="0" class="${achTab?'':'on'}">Трофеї</button><button data-seg="1" class="${achTab?'on':''}">Альбом${albBadge()?'<span class="dot">!</span>':''}</button></div>`+(achTab?albHtml():`<div class="hd"><h2>Трофеї</h2><span>${n} з ${ACH.length}</span></div><div class="ach">`+ACH.map(a=>`<div class="card ${S.ach[a.id]?'ready':'no'}">${S.ach[a.id]?a.badge:medal('?','#d8d2e2')}<b>${a.name}</b><small>${a.desc}</small></div>`).join('')+'</div>');}
+function drawAch(){const n=ACH.filter(a=>S.ach[a.id]).length,el=$('#s-ach');el.innerHTML=`<div class="seg"><button data-seg="0" class="${achTab?'':'on'}">Трофеї</button><button data-seg="1" class="${achTab===1?'on':''}">Альбом${albBadge()?'<span class="dot">!</span>':''}</button><button data-seg="2" class="${achTab===2?'on':''}">Рекорди</button></div>`+(achTab===2?recordsHtml():achTab?albHtml():`<div class="hd"><h2>Трофеї</h2><span>${n} з ${ACH.length}</span></div><div class="ach">`+ACH.map(a=>`<div class="card ${S.ach[a.id]?'ready':'no'}">${S.ach[a.id]?a.badge:medal('?','#d8d2e2')}<b>${a.name}</b><small>${a.desc}</small></div>`).join('')+'</div>');}
 $('#s-ach').addEventListener('click',e=>{const s=e.target.closest('[data-seg]');if(s){achTab=+s.dataset.seg;Snd.sfx('tap');drawAch();$('#s-ach').scrollTop=0;return;}albClick(e);});
 
 /* ---------- налаштування ---------- */
@@ -546,6 +546,7 @@ async function start(snap){
   else if(S.level>BILL&&!S.tut.sky){S.tut.sky=1;if(S.level>MOON)S.tut.gal=1;save();modal({top:`<div class="eart" style="height:170px;overflow:hidden">${scenery(8)}</div>`,title:'Дорога йде далі!',body:'Після острова чекають порт, завод ракет, Місяць, Марс і край галактики. П’ятдесят рівнів і п’ять босів.',buttons:[{label:'Поїхали!',cls:'pink'}]});}
   else if(S.level>MOON&&!S.tut.gal){S.tut.gal=1;save();modal({top:`<div class="eart" style="height:190px;overflow:hidden;display:block"><div style="height:760px;margin-top:-425px">${scenery(11)}</div></div>`,title:'Далі буде Марс!',body:'Два нові розділи: Марс і край галактики. Двадцять рівнів, портали, метеорити, гравітація навпаки й двоє босів.',buttons:[{label:'Поїхали!',cls:'pink'}]});}
   else if(!S.wins&&S.level===1)modal({top:`<div class="eart" style="height:220px;overflow:hidden">${char(0)}</div>`,title:'Лавка. Зима. Нуль гривень',body:'Далі тільки вгору. До мільярда лишилось якихось 70 рівнів.',buttons:[{label:'Встати з лавки',cls:'pink',fn:()=>openLevel(1)}]});
+  else modeNews();
 }
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>JSON.parse(JSON.stringify(S)));
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data?hot.data:{});
