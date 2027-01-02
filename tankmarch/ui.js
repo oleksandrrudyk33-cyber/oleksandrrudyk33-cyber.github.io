@@ -18,6 +18,7 @@ function shopItems(tab){
   const ev=Object.keys(EVO).filter(k=>EVO[k].tier===TIER[T.kind]+1);
   if(ev.length){h+=`<div class="sub">Пересісти на іншу машину (екіпаж і покращення залишаються)</div>`;
    for(const k of ev){const K=TANKS[k],u=EVO[k];h+=`<div class="it"><div><b>${K.name}</b><span>${K.note} Броня лоб/борт ${K.armor.f}/${K.armor.s}, перезарядка ${K.reload} с.</span></div><button class="buy" data-evo="${k}" ${cr>=u.cost?'':'disabled'}>${u.cost}</button></div>`;}}
+  {const P=Object.keys(G.pk);if(P.length)h+=`<div class="sub">Трофеї: ${P.map(k=>TRO[k][0]+(G.pk[k]>1?' ×'+G.pk[k]:'')).join(', ')}</div>`;}
   h+=`<div class="sub">Покращення танка</div>`;
   for(const k in UPG){const lv=G.up[k];if(lv>=UPG[k].max)continue;if(k==='blowout'&&(TANKS[T.kind].blowout))continue;h+=`<div class="it"><div><b>${UPG[k].n} · ${lv}→${lv+1}</b><span>${UPG[k].d(lv+1)}</span></div><button class="buy" data-up="${k}" ${cr>=upCost(k)?'':'disabled'}>${upCost(k)}</button></div>`;}
  }
@@ -38,16 +39,16 @@ const mode = m => { document.body.className = (document.body.classList.contains(
 function showOv(h, m) { const o = $('ov'); o.innerHTML = `<div class="p">${h}</div>`; o.style.display = 'flex'; mode(m); }
 function hideOv() { $('ov').style.display = 'none'; $('ov').innerHTML = ''; mode(''); }
 const timeTxt = () => `${Math.floor(G.t / 60)} хв ${Math.floor(G.t % 60)} с`;
-const GEN = ['Вовчанська', 'Шебекіна', 'Курська', 'Орла', 'Тули', 'Серпухова', 'Москви'];
 function showShop(first, reset) {
   const old = document.querySelector('#ov .list'), st = old && !reset ? old.scrollTop : 0, tab = G.tab || 0;
   const notes = G.restNotes && G.restNotes.length && !first ? `<p>${G.restNotes.join('<br>')}</p>` : '';
   const np = G.T.crew.reduce((a, c) => a + Math.max(0, picks(c)), 0), tabs = ['Колона', 'Удари', 'Танк', 'Екіпаж' + (np ? ` <i>${np}</i>` : '')].map((t, i) => `<button type="button" data-tab="${i}" class="${i === tab ? 'on' : ''}">${t}</button>`).join('');
-  const H = G.hold, title = H ? `Оборона: хвиля ${H.next.w}` : G.day ? `Рейд дня: ${DAYS[G.day.m].n}` : G.replay ? 'Рейд: ' + LOCS[G.nextLoc].n : first ? (G.plus ? `Виток ${G.plus + 1}: збір колони` : 'Збір колони') : `Штаб постачання · лінію біля ${GEN[G.nextLoc - 1]} прорвано`;
-  showOv(`<div class="hd"><h2>${title}</h2><button type="button" class="go" id="goon">${H ? 'До бою' : first || G.replay ? 'Вирушити' : 'Вперед: ' + LOCS[G.nextLoc].n}</button></div><div class="stats"><span>Кредити: <b>${G.credits}</b></span><span>Знищено: <b>${G.kills}</b></span><button type="button" id="adv" data-adv="1">Закупити за мене</button></div><div class="tasks">${H ? `<span>Іде: ${[...new Set(H.next.q)].map(k => WN[k]).join(', ')}${H.next.arty ? ', арта' : ''}</span><span>Блокпост: ${Math.round(G.post.hp / G.post.mhp * 100)}%</span>` : tasksHtml(G.nextLoc)}</div>${notes}<div class="tabs">${tabs}</div><div class="list">${shopItems(tab)}</div>`, 'shop');
+  const H = G.hold, title = H ? `Оборона: хвиля ${H.next.w}` : G.day ? `Рейд дня: ${DAYS[G.day.m].n}` : G.replay ? 'Рейд: ' + LOCS[G.nextLoc].n : first ? (G.plus ? `Виток ${G.plus + 1}: збір колони` : 'Збір колони') : 'Штаб постачання';
+  showOv(`<div class="hd"><h2>${title}</h2><button type="button" class="go" id="goon">${H ? 'До бою' : first || G.replay ? 'Вирушити' : 'Вперед: ' + LOCS[G.nextLoc].n}</button></div><div class="stats"><span>Кредити: <b>${G.credits}</b></span><span>Знищено: <b>${G.kills}</b></span><button type="button" id="adv" data-adv="1">Закупити за мене</button></div><div class="tasks">${H ? `<span>Іде: ${[...new Set(H.next.q)].map(k => WN[k]).join(', ')}${H.next.arty ? ', арта' : ''}</span><span>Блокпост: ${Math.round(G.post.hp / G.post.mhp * 100)}%</span>` : tasksHtml(G.nextLoc)}</div>${notes}${G.offer ? `<div class="tro"><u>Трофей на вибір</u>${G.offer.map(k => `<button type="button" data-tro="${k}"><b>${TRO[k][0]}</b><span>${TRO[k][1]}</span></button>`).join('')}</div>` : ''}<div class="tabs">${tabs}</div><div class="list">${shopItems(tab)}</div>`, 'shop');
   const lst = document.querySelector('#ov .list'); lst.scrollTop = st;
   document.querySelectorAll('#ov [data-tab]').forEach(b => b.onclick = () => { G.tab = +b.dataset.tab; showShop(first, true); });
   lst.onclick = e => { const b = e.target.closest('[data-unit],[data-abil],[data-evo],[data-up],[data-sk]'); if (!b || b.disabled) return; shopBuy(b); SFX.buy(); showShop(first, false); };
+  document.querySelectorAll('#ov [data-tro]').forEach(b => b.onclick = () => { takeTrophy(b.dataset.tro); saveGame('shop', snapshot()); SFX.win(1); showShop(first, false); });
   $('adv').onclick = () => { shopBuy($('adv')); SFX.buy(); showShop(first, false); };
   $('goon').onclick = () => { if (G.hold) { hideOv(); holdGo(); return; } if (!G.replay) { META.max = Math.max(META.max || 0, G.nextLoc); saveMeta(); } G.cp = snapshot(); saveGame('level'); hideOv(); G.state = 'play'; enterLoc(G.nextLoc); };
 }
@@ -81,7 +82,7 @@ function showResult(w) { if (w.day) return showDay(w); SFX.win(w.got.filter(Bool
   showOv(`<h2>${last && !G.replay ? 'Москву взято!' : LOCS[w.L].n + ': прорив!'}</h2><div class="big3">${w.got.map((v, i) => `<div style="--i:${i}" class="${v ? 'got' : ''}">${ST(v)}<span>${q[i]}</span></div>`).join('')}</div><div class="stats"><span>Час: <b>${Math.floor(w.t / 60)}:${String(Math.floor(w.t % 60)).padStart(2, '0')}</b>${w.rec ? ' рекорд' : ''}</span><span>Знищено: <b>${w.kills}</b></span><span>Втрати: <b>${w.lost}</b></span>${w.bonus ? `<span>Премія: <b>+${w.bonus}</b></span>` : ''}</div>${medalLine()}<div class="row">${G.replay ? '<button type="button" class="go" id="toMap">До локацій</button><button type="button" class="alt" id="again">Ще раз</button>' : last ? `<button type="button" class="go" id="plus">Виток ${G.plus + 2}: вороги сильніші</button><button type="button" class="alt" id="toMap">До локацій</button>` : '<button type="button" class="go" id="next">У штаб</button>'}</div>`, last ? 'end won' : 'end res');
   if ($('next')) $('next').onclick = () => showShop(false, true); if ($('toMap')) $('toMap').onclick = showLocs; if ($('again')) $('again').onclick = () => startRaid(w.L); if ($('plus')) $('plus').onclick = nextPlus;
 }
-function victory() { if (G.state !== 'play') return; const w = finishLoc(); G.state = 'won'; if (!G.replay) { META.wins = (META.wins || 0) + 1; saveMeta(); repairAll(); const sn = plusSnap(); G.cp = null; G.shopSnap = sn; saveGame('shop', sn); } showResult(w); }
+function victory() { if (G.state !== 'play') return; const w = finishLoc(); G.state = 'won'; if (!G.replay) { META.wins = (META.wins || 0) + 1; saveMeta(); repairAll(); makeOffer(); const sn = plusSnap(); G.cp = null; G.shopSnap = sn; saveGame('shop', sn); } showResult(w); }
 const plusSnap = () => Object.assign(snapshot(), { loc: 0, x: 0, y: 0, plus: G.plus + 1 });
 /* новий виток: техніка, екіпаж і кредити лишаються, вороги міцніші */
 function nextPlus() { restoreSnap(G.shopSnap); G.state = 'rest'; G.tab = 0; showShop(true, true); }

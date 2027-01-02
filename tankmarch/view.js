@@ -201,7 +201,7 @@ function marks() {
   for (const a of friends()) if (!a.dead && (a.isPost || a.hp < a.mhp)) { const x = X(a.x), z = X(a.y); proj(x, H(x, z) + 4.2, z, p1); if (!p1.off) bar(p1.x, p1.y, 36, a.hp / a.mhp, a.hp / a.mhp > .5 ? '#8fdc62' : a.hp / a.mhp > .25 ? '#ffb83d' : '#ff5a3a'); }
   if (scope.on) { // куди насправді дивиться гармата
     const x = X(T.x + Math.cos(T.tur) * scope.r), z = X(T.y + Math.sin(T.tur) * scope.r); proj(x, H(x, z) + .8, z, p1); const ok = Math.abs(angDiff(T.tur, scope.a)) < .03 && T.reload <= 0; if (!p1.b) { hx.strokeStyle = ok ? '#a4e36f' : '#ffab4a'; hx.lineWidth = 3; hx.beginPath(); hx.arc(p1.x, p1.y, 24, 0, TAU); hx.stroke(); }
-    hx.fillStyle = 'rgba(12,14,9,.6)'; hx.fillRect(W / 2 - 70, Hh * .69, 140, 5); hx.fillStyle = '#ffcf4a'; hx.fillRect(W / 2 - 70, Hh * .69, 140 * scope.t / SCT, 5);
+    hx.fillStyle = 'rgba(12,14,9,.6)'; hx.fillRect(W / 2 - 70, Hh * .69, 140, 5); hx.fillStyle = '#ffcf4a'; hx.fillRect(W / 2 - 70, Hh * .69, 140 * scope.t / scope.max, 5);
   }
   if (G.state === 'play') {
     const rl = T.reload > 0 ? 1 - T.reload / S.reload : 1;
@@ -226,8 +226,8 @@ const mouse = { x: 0, y: 0, seen: false };
 const pad = {}, scope = { on: false, a: 0, r: 500, t: 0, cd: 0 }, SCT = 7, SCCD = 12;
 function setScope(v) {
   if (v === scope.on || (v && (G.state !== 'play' || scope.cd > 0))) return; scope.on = G.scope = v; document.body.classList.toggle('scope', v); input.fire = false;
-  if (v) { const T = G.T, e = G.at && !G.at.e.dead ? G.at.e : pickTarget()?.e; scope.a = clamp(angDiff(e ? Math.atan2(e.y - T.y, e.x - T.x) : T.tur, -PI / 2), -1.2, 1.2) - PI / 2; scope.r = e ? clamp(dist(e.x, e.y, T.x, T.y), 180, 950) : 520; scope.t = SCT; snd.ok('sc', .1) && snd.tone(700, 260, .3, .08, 'triangle'); }
-  else { scope.cd = SCCD * (1 - clamp(scope.t / SCT, 0, .8)); camYaw = clamp(camYaw, -.5, .5); mouse.seen = false; }
+  if (v) { const T = G.T, e = G.at && !G.at.e.dead ? G.at.e : pickTarget()?.e; scope.a = clamp(angDiff(e ? Math.atan2(e.y - T.y, e.x - T.x) : T.tur, -PI / 2), -1.2, 1.2) - PI / 2; scope.r = e ? clamp(dist(e.x, e.y, T.x, T.y), 180, 950) : 520; scope.t = scope.max = SCT + 2 * pk('scope'); snd.ok('sc', .1) && snd.tone(700, 260, .3, .08, 'triangle'); }
+  else { scope.cd = SCCD * (1 - clamp(scope.t / scope.max, 0, .8)); camYaw = clamp(camYaw, -.5, .5); mouse.seen = false; }
 }
 function aimScope(dx, dy) { scope.a = clamp(scope.a + dx * .0016 + PI / 2, -1.2, 1.2) - PI / 2; scope.r = clamp(scope.r * (1 - dy * .0045), 160, 960); }
 function frame3(dt) {
