@@ -21,6 +21,27 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+guardArmIK(){
+const {run}=createGame()
+run(`fresh(true)
+for(const boss of [true,false])for(const ranged of [true,false]){
+ const k=boss?1.55:1
+ for(let n=0;n<=120;n++){
+  const e={boss,ranged,wind:Math.max(0,1-n/90),total:1,follow:n>=90?.36*(120-n)/30:0}
+  const attack=enemyMotion(e),[upper,fore]=guardArm(e,attack)
+  for(const b of [upper,fore]){
+   const l=Math.hypot(...b.slice(3,6))/k
+   assert(b.every(Number.isFinite)&&l>=.411&&l<.424)
+  }
+  for(let j=0;j<3;j++)assert(Math.abs(upper[j]+upper[j+3]-fore[j])<.00001)
+  const wrist=[(ranged?.49:.41)*k,.85*k+attack.y,-(ranged?.32:.46)*k+attack.z]
+  for(let j=0;j<3;j++)assert(Math.abs(fore[j]+fore[j+3]-wrist[j])<.00001)
+ }
+}
+`)
+console.log('PASS wrist to hilt and elbow continuity over 484 melee, caster and boss poses')
+
+},
 tapFloat(){
 const {run,sandbox}=createGame()
 sandbox.innerWidth=390;sandbox.innerHeight=844
