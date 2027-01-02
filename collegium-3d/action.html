@@ -2063,7 +2063,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=163;
+const gameVersion=164;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2599,7 +2599,19 @@ function finishBells(won=false){
  modal(won?'Третій дзвін':'Повернення до двору',won?'Ударів · '+misses+'　Найкраще · '+p.bellBest+(reward?'<br>Нагорода · '+reward+' монет.':'')+(misses?'':'<br>У спорядженні доступний плащ «Тиша бронзи».'):'Спробу завершено.',[['До гри',resume],['Повторити',startBells]])
 }
 function glideCard(){
- modal('На крилах вітру','Чотири платформи ковзають упоперек двору. Стій на дошках, щоб їхати разом з ними. Стрибай трохи наперед. Бірюзова крапка враховує рух цілі до приземлення.<br><br>'+(p.glideBest?'Рекорд · '+p.glideBest+' стрибків':'Перше проходження · 25 монет'),[['На платформи',()=>startJumps(true)],['Назад',jumpCard]])
+ modal('На крилах вітру','Чотири платформи ковзають упоперек двору. Стій на дошках, щоб їхати разом з ними. Пунктир показує, куди доїде платформа, якщо стрибнути зараз. У польоті бірюзова крапка означає влучання.<br><br>'+(p.glideBest?'Рекорд · '+p.glideBest+' стрибків':'Перше проходження · 25 монет'),[['На платформи',()=>startJumps(true)],['Назад',jumpCard]])
+}
+// Solve the descending crossing of the deck using the same gravity as leap().
+function deckLead(){
+ if(!training?.glide||training.finished)return null;
+ const a=crates[training.hits];
+ if(!a)return null;
+ const vy=airborne?rise:altitude===0&&crates.some(c=>dist(p,c)<4.4)?8.45:7.45;
+ const disc=vy*vy+40*(altitude-crateTop);
+ if(disc<0)return null;
+ const eta=(vy+Math.sqrt(disc))/20;
+ if(eta<=0)return null;
+ return {x:glideX(a.n,training.railTime+eta),z:a.z,eta}
 }
 function glideX(n,t){
  return (.62+.11*n)*sin(t*(1.07+n*.08)+n*2.35)
@@ -6738,6 +6750,20 @@ function paint(){
   }
  }
  if(training?.course){
+  const lead=deckLead();
+  if(lead){
+   const a=crates[training.hits],dx=lead.x-a.x;
+   if(Math.abs(dx)>.14){
+    const h=crateTop+.11;
+    ctx.save();
+    ctx.setLineDash([4,4]);
+    ring(lead,.4,'#b1edff',0,Math.PI*2,h);
+    ctx.restore();
+    if(Math.abs(dx)>.52){
+     for(let i=1;i<=3;i++)ring({x:a.x+dx*i/4,z:a.z},.036,'#d4faff',0,Math.PI*2,h)
+    }
+   }
+  }
   for(const a of crates){
    const active=a.n===training.hits,color=active?'#ffd468':a.n<training.hits?'#78fff0':'#b8c6dc';
    ring(a,.54,color,0,Math.PI*2,crateTop+.045);
