@@ -298,16 +298,19 @@ function frame(dt) {
 }
 let cine = 0, prev = 0, shadowDue = false, shadowN = 0, q0 = 0;
 function loop(t) {
-  requestAnimationFrame(loop); if (window.__manual) return; const raw = t - prev; if (raw < (mode === 'play' || mode === 'build' || stage.active ? 9.5 : 24)) return; // на швидких екранах досить 60 кадрів, у меню 30: телефон менше гріється
+  requestAnimationFrame(loop); if (window.__manual) return; const raw = t - prev, busy = fly || stage.active || queue.length || ptr.size || held || done || Math.abs(view.yaw - view.ty) + Math.abs(view.pitch - view.tp) + Math.abs(view.zoom - view.tz) > .004, rest = okN > 1 && calm > 700; if (busy) calm = 0; if (raw < ((mode === 'play' && (busy || !rest)) || mode === 'build' || stage.active ? 9.5 : 24)) return; calm += raw; // гравець цілиться й нічого не рухається: вистачить 30 кадрів
+   // на швидких екранах досить 60 кадрів, у меню 30: телефон менше гріється
    prev = t; const dt = Math.min(.05, raw / 1000); frame(dt);
   // автоспрощення: повільні кадри знижують щабель аж до найлегшого. Якщо й він не допоміг (телефон сам обмежує кадри), вертаємо середній.
-  if (mode !== 'play' || raw > 300 || document.hidden) return; qT += raw; if (++qN < 70) return; const ms = qT / qN; qT = qN = 0; fps = Math.round(1000 / ms); if (qLock) return;
-  if (ms < 21) { slowN = 0; return; } if (++slowN < (qPrev ? 1 : 2)) return; if (!qPrev) { qPrev = ms; q0 = q; }
-  if (q < Q.length - 1) setQ(q + 1, 1); else { if (ms > qPrev * .9) setQ(Math.max(q0, 2), 1); qLock = true; }
+  if (mode !== 'play' || raw > 300 || document.hidden || (rest && !busy)) return; qT += raw; if (++qN < (okN ? 70 : 45)) return; const ms = qT / qN; qT = qN = 0; fps = Math.round(1000 / ms); if (qLock) return;
+  if (ms < 21) { slowN = 0; okN++; return; } okN = 0; if (++slowN < (qPrev ? 1 : 2)) return; if (!qPrev) { qPrev = ms; q0 = q; }
+  if (q < Q.length - 1) setQ(q + (ms > 42 && q < 3 ? 2 : 1), 1); else { okN = 9; if (ms > qPrev * .9) setQ(Math.max(q0, 2), 1); qLock = true; }
 }
-let slowN = 0, fps = 0, gfx = 0; const GFX = [['авто', -1], ['найкраща', 0], ['середня', 2], ['легка', 4]];
+// перший щабель за відеочипом: слабким одразу легший, щоб гра не починалася з ривків
+function guess() { if (!matchMedia('(pointer:coarse)').matches) return 0; let r = ''; try { const g = ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); r = String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch {} return /Mali-(T|4|G3|G5[127])|PowerVR|Adreno \(TM\) ([345]\d\d|6[01]\d)/.test(r) || navigator.deviceMemory <= 3 ? 3 : 1; }
+let okN = 0, calm = 0, slowN = 0, fps = 0, gfx = 0; const GFX = [['авто', -1], ['найкраща', 0], ['середня', 2], ['легка', 4]];
 function gfxText() { $('gfx').textContent = `Графіка: ${GFX[gfx][0]}` + (fps ? `, зараз ${fps} ${plural(fps, 'кадр', 'кадри', 'кадрів')} за секунду` : ''); }
-function setGfx(v) { gfx = v; const n = GFX[v][1]; qLock = n >= 0; qPrev = slowN = 0; setQ(n < 0 ? 1 : n, 1); }
+function setGfx(v) { gfx = v; const n = GFX[v][1]; qLock = n >= 0; qPrev = slowN = okN = 0; setQ(n < 0 ? guess() : n, 1); }
 $('gfx').onclick = () => { setGfx((gfx + 1) % GFX.length); fps = 0; try { localStorage.setItem('obval.gfx', gfx); } catch {} gfxText(); };
 
 
@@ -331,7 +334,7 @@ addEventListener('resize', () => { size(); free(); }); document.addEventListener
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('msg').textContent = 'Екран перезапустився. Оновіть сторінку, поступ збережено.'; document.body.classList.remove('ready'); $('ui').hidden = true; });
 
 /* ---------- старт ---------- */
-load(); S.mute(!st.sound); S.musicOn(st.music); const qs = new URLSearchParams(location.search); q = +(qs.get('q') ?? localStorage.getItem('obval.q2') ?? (matchMedia('(pointer:coarse)').matches ? 1 : 0)) || 0; if (qs.has('q')) qLock = true; else { const g = +localStorage.getItem('obval.gfx') || 0; if (g > 0 && g < GFX.length) { gfx = g; qLock = true; q = GFX[g][1]; } }
+load(); S.mute(!st.sound); S.musicOn(st.music); const qs = new URLSearchParams(location.search); q = +(qs.get('q') ?? localStorage.getItem('obval.q2') ?? guess()) || 0; if (qs.has('q')) qLock = true; else { const g = +localStorage.getItem('obval.gfx') || 0; if (g > 0 && g < GFX.length) { gfx = g; qLock = true; q = GFX[g][1]; } }
 openLoc(st.loc); setGun(st.model); $('go').textContent = st.best.some(b => b) || B.shots ? 'Продовжити' : 'Грати'; go('title');
 // посилання на споруду друга
 function friend() { const m = /^#s=(\w{24})$/.exec(location.hash), c = m && C.decode(m[1]); if (!c) return; history.replaceState(null, '', location.pathname + location.search); if (!openMine(m[1])) return; day.friend = true; go('title'); $('go').textContent = 'Прийняти виклик'; $('tText').textContent = `Вам надіслали споруду: ${B.parts.length} деталей, ${day.shots} ${plural(day.shots, 'постріл', 'постріли', 'пострілів')}. Зможете скласти її всю?`; }

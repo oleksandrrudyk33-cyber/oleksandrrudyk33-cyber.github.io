@@ -46,7 +46,7 @@ export class Stage3D {
   hideNow(i) { const o = this.P[i]; o.live = false; o.pool.hide(o.s); }
   chunk(src, name, p, sc, vel, spin, dmg = .3) {
     const pool = this.ch[name], s = pool.n; if (pool.m.count <= s) pool.m.count = s + 1; pool.n = (pool.n + 1) % pool.cap; const old = pool.own[s]; if (old) old.dead = true;
-    const o = { pool, s, p: p.clone(), q: new Q().setFromEuler(new T.Euler(rnd(0, 6), rnd(0, 6), rnd(0, 6))), sc, col: src.col, mat: src.mat, dmg, hot: 0, seed: Math.random(), v: vel, w: spin, rest: 0, delay: 0, hits: 0, chunk: true };
+    const o = { pool, s, p: p.clone(), q: new Q().setFromEuler(new T.Euler(rnd(0, 6), rnd(0, 6), rnd(0, 6))), sc, col: src.col, mat: src.mat, dmg, hot: 0, seed: Math.random(), v: vel.clone(), w: spin, rest: 0, delay: 0, hits: 0, chunk: true };
     pool.own[s] = o; c0.copy(src.col).multiplyScalar(rnd(.72, 1.02)); pool.color(s, c0); this.sync(o); pool.set(s, o.p, o.q, o.sc); this.bodies.push(o); this.wake(); return o;
   }
   // деталь розлітається на уламки
