@@ -139,7 +139,7 @@ function newCrew(role,lvl){const used=G&&G.T?G.T.crew.map(c=>c.cs):[];const free
 function newGame(state){
  G={state:state||'play',t:0,loc:0,up:{},enemies:[],proj:[],fx:[],crates:[],mines:[],smokes:[],arty:[],decals:[],msgs:[],kills:0,shots:0,shake:0,banner:null,
   spawnT:3,artyT:15,bossSpawned:false,bossDead:false,endT:0,warnT:0,minesSeen:false,aim:{x:0,y:-300},locKills:0,locStart:0,lastCall:{},S:null,dist:0,at:null,atT:0,
-  allies:[],fires:[],drones:[],ab:{mlrs:0,fpv:0},credits:250,fh:-Math.PI/2,lineBuilt:false,lineBroken:false,lineObjs:[],lineEndY:-LEN+90,objTotal:0,objLeft:0,mlrsCd:0,nextLoc:0,tab:0,restNotes:[],run:newRun(),replay:false,plus:0};
+  allies:[],fires:[],drones:[],ab:{mlrs:0,fpv:0},credits:250,fh:-Math.PI/2,lineBuilt:false,lineBroken:false,lineObjs:[],lineEndY:-LEN+90,objTotal:0,objLeft:0,mlrsCd:0,nextLoc:0,tab:0,restNotes:[],run:newRun(),replay:false,plus:0,day:null};
  for(const k in UPG)G.up[k]=0;
  const T=G.T={isP:true,r:24,x:0,y:0,v:0,hull:-Math.PI/2,tur:-Math.PI/2,kind:'t64',crew:[],mod:{},ammo:[0,0],shell:0,reload:0,fuel:100,fire:0,era:{f:0,s:0},wear:{f:1,s:1,r:1,t:1},smoke:0,smokeCd:0,kazCd:0,rwsCd:0,fl:[],recoil:0,stopT:0,cap:null};
  for(const r of ['commander','gunner','driver'])T.crew.push(newCrew(r)); // у 2D позивні часом повторювались
@@ -193,7 +193,7 @@ function bigBoom(x,y,r){SFX.boom();fxExp(x,y,r,'#ffb040');fxExp(x,y,r*.6,'#fff2a
 
 /* ================= ворог ================= */
 function spawnEnemy(type,x,y,o){
- const c=EN[type],sc=(1+G.loc*.14)*(1+.3*G.plus);
+ const c=EN[type],sc=(1+G.loc*.14)*(1+.3*G.plus)*dm('hp',1);
  const e={id:++uid,type,x:clamp(x,-620,620),y,r:c.r,hp:c.hp*((type==='tank'||type==='bunker'||type==='cp')?sc:1+.3*G.plus),cd:rnd(1,3),t:0,hull:0,tur:0,state:0,lock:0,fl:0,dead:false,vx:0,vy:0,ph:rnd(0,TAU)};
  e.mhp=e.hp;
  if(type==='tank'||type==='boss'){e.hull=e.tur=Math.atan2(G.T.y-y,G.T.x-x);}
@@ -203,7 +203,7 @@ function spawnEnemy(type,x,y,o){
 }
 function inSmoke(x,y){for(const s of G.smokes){if(s.age<s.life&&dist(x,y,s.x,s.y)<s.r*.9)return true;}return false;}
 function killEnemy(e,by){
- if(e.dead)return;e.dead=true;G.kills++;G.locKills++;G.run.kill[e.type]=(G.run.kill[e.type]||0)+1;
+ if(e.dead)return;e.dead=true;G.kills++;stat(e.type);G.locKills++;G.run.kill[e.type]=(G.run.kill[e.type]||0)+1;
  {const rw=Math.round((REW[e.type]||0)*(1+.05*G.loc)*(sk('commander','host')?1.15:1));if(rw){G.credits+=rw;if(rw>=15)fxTxt(e.x,e.y-28,'+'+rw+' кр.','#ffe070',1);}}
  addXP('commander',e.type==='boss'?200:e.type==='tank'?14:e.type==='atgm'?8:4);
  if(by==='gunner')addXP('gunner',e.type==='boss'?200:e.type==='tank'?40:e.type==='atgm'?16:8);
@@ -677,7 +677,7 @@ function updateDirector(dt){
  if(G.spawnT<=0){
   G.spawnT=(G.lineBuilt&&!G.lineBroken?1.8:1)*(Math.max(2,6.5-L*.55)*Math.max(.6,1-.1*G.plus)+rnd(0,1.5));
   if(act<9+2*L){
-   const inLine=G.lineBuilt&&!G.lineBroken,w=inLine?[['drone',1]]:[['inf',5],['drone',3],['atgm',L>=1?2.6:0],['tank',L>=2?2.2:0],['mines',2],['hog',1.2]];
+   const inLine=G.lineBuilt&&!G.lineBroken,w=inLine?[['drone',1]]:[['inf',5],['drone',3*dm('drone',1)],['atgm',(L>=1?2.6:dm('atgm',0)&&1.5)*dm('atgm',1)],['tank',(L>=2?2.2:dm('tank',0)&&1)*dm('tank',1)],['mines',2],['hog',1.2]];
    let sum=0;for(const x of w)sum+=x[1];let r=Math.random()*sum,t='inf';for(const x of w){r-=x[1];if(r<=0){t=x[0];break;}}
    if(t==='inf'){const c=aheadPos(560,740,.9),n=rint(2,3+Math.floor(L/2));for(let i=0;i<n;i++)spawnEnemy('inf',c.x+rnd(-70,70),c.y+rnd(-50,50));}
    else if(t==='drone'){const n=rint(2,3+Math.floor(L*.7));const ba=rnd(0,TAU);for(let i=0;i<n;i++){const a=Math.random()<.7?-Math.PI/2+rnd(-1.2,1.2):ba+rnd(-.5,.5);spawnEnemy('drone',T.x+Math.cos(a)*rnd(650,800),T.y+Math.sin(a)*rnd(650,800));}
@@ -689,10 +689,10 @@ function updateDirector(dt){
   }
  }
  // події: вертоліт, колона постачання, склад боєприпасів
- if(L>=3&&(G.heliT-=dt)<=0&&!G.enemies.some(e=>e.type==='heli')){G.heliT=30;const a=-Math.PI/2+rnd(-.9,.9),s=Math.random()<.5?-1:1;spawnEnemy('heli',T.x+Math.cos(a)*820,T.y+Math.sin(a)*820,{ev:1,p0:rnd(0,6),dir:s,cd:4,hull:-a,x:T.x+Math.cos(a)*820});banner('ВЕРТОЛІТ!','#ff6040');say(cmdr(),'Вертоліт! Зенітка й кулемет, працюйте!','w');SFX.warn();}
+ if((L>=3||dm('heli',0))&&(G.heliT-=dt*dm('heli',1))<=0&&!G.enemies.some(e=>e.type==='heli')){G.heliT=30;const a=-Math.PI/2+rnd(-.9,.9),s=Math.random()<.5?-1:1;spawnEnemy('heli',T.x+Math.cos(a)*820,T.y+Math.sin(a)*820,{ev:1,p0:rnd(0,6),dir:s,cd:4,hull:-a,x:T.x+Math.cos(a)*820});banner('ВЕРТОЛІТ!','#ff6040');say(cmdr(),'Вертоліт! Зенітка й кулемет, працюйте!','w');SFX.warn();}
  if(!G.lineBuilt&&(G.truckT-=dt)<=0){G.truckT=rnd(26,38);const n=L>=3?3:2,y0=T.y-560;if(y0>-(L+1)*LEN+1500){for(let i=0;i<n;i++)spawnEnemy('truck',roadX(y0-i*85)+rnd(-8,8),y0-i*85,{ev:1,off:rnd(-10,10),hull:-Math.PI/2});say(cmdr(),'Їхня колона постачання! Не дай утекти, там кредити.','y');}}
  if(!G.depotOn&&-T.y>=L*LEN+G.depotY){G.depotOn=true;const s=Math.random()<.5?-1:1,y=T.y-720,x=roadX(y)+s*rnd(190,300);spawnEnemy('depot',x,y,{ev:1});for(let i=0;i<3;i++)spawnEnemy('inf',x+rnd(-70,70),y+rnd(30,70),{hold:true});say(cmdr(),'Бачу їхній склад боєприпасів. Рване гарно!','y');}
- if(L>=2){G.artyT-=dt;if(G.artyT<=0){G.artyT=rnd(13,20)*ease('arty',1);const n=ease('n',3+Math.floor(L/2)),px=T.x+Math.cos(T.hull)*T.v*2,py=T.y+Math.sin(T.hull)*T.v*2;
+ if(L>=2||dm('arty',0)){G.artyT-=dt*dm('arty',1);if(G.artyT<=0){G.artyT=rnd(13,20)*ease('arty',1);const n=ease('n',3+Math.floor(L/2)),px=T.x+Math.cos(T.hull)*T.v*2,py=T.y+Math.sin(T.hull)*T.v*2;
   for(let i=0;i<n;i++)G.arty.push({x:clamp(px+rnd(-130,130),-620,620),y:py+rnd(-130,130),t:1.7+i*.35+(sk('commander','radio')?.6:0),r:85});say(cmdr(),'Арта! Вивалюймо з-під обстрілу!','w','arty');banner('АРТОБСТРІЛ!','#ff6040');SFX.warn();}}
 }
 function checkProgress(dt){
@@ -719,12 +719,53 @@ function update(dt){
 /* ================= зірки: окреме збереження, переживає нову гру ================= */
 const MKEY='tankmarch3d.stars.v1';
 let META={s:{},best:{},cps:{},wins:0};
+/* лічильники для медалей за весь час */
+const stat=(k,n=1)=>{const s=META.st||(META.st={});s[k]=(s[k]||0)+n;};
+/* рейд дня: локація й особлива умова однакові для всіх цього дня */
+const DAYS=[
+ {n:'Рій',t:'Дронів утричі більше',drone:3},
+ {n:'Вогняний вал',t:'Артилерія б’є вдвічі частіше',arty:2},
+ {n:'Загартований ворог',t:'Ворог на третину міцніший, кредитів у півтора раза більше',hp:1.33,cr:1.5},
+ {n:'Засідка',t:'Ракетних розрахунків удвічі більше',atgm:2.2},
+ {n:'Полювання згори',t:'Вертольоти прилітають удвічі частіше',heli:2},
+ {n:'Танковий клин',t:'Танків удвічі більше',tank:2.2}
+];
+const dm=(k,d)=>G&&G.day?DAYS[G.day.m][k]||d:d;
+const dayKey=(t=new Date())=>t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate();
+const dayOf=(t=new Date())=>{const n=Math.round(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5);return{k:dayKey(t),n,L:(n*3+Math.floor(n/7))%NLOC,m:(n*5+Math.floor(n/6))%DAYS.length};};
+const PTS={inf:10,drone:15,atgm:40,tank:80,truck:40,heli:150,depot:120,bunker:60,cp:100,boss:400,hog:2};
+function finishDay(got){
+ const R=G.run,d=G.day;let p=0;for(const k in R.kill)p+=(PTS[k]||10)*R.kill[k];
+ const q=[['Знищені цілі',p],['Завдання',(got[1]+got[2])*300],['Швидкість',Math.max(0,Math.round((180-R.t)*6))],['Уціліла колона',G.allies.filter(a=>!a.dead).length*100]],sum=q.reduce((a,b)=>a+b[1],0);
+ const D=META.day||(META.day={k:0,best:0,n:-9,row:0,days:0,top:0}),first=D.k!==d.k;
+ if(first){D.row=D.n===d.n-1?D.row+1:1;D.days++;D.best=0;}const rec=!first&&sum>D.best;D.k=d.k;D.n=d.n;D.best=Math.max(D.best,sum);D.top=Math.max(D.top,sum);
+ return{q,sum,best:D.best,rec,row:D.row};
+}
+const S_=k=>(META.st||{})[k]||0;
+const MEDALS=[
+ ['first','Перший прорив','Прорвати лінію біля Вовчанська',()=>starsOf(0)?1:0,1],
+ ['moscow','Кінцева зупинка','Дійти до Москви й прорвати лінію',()=>META.wins||0,1],
+ ['stars','Зоряний марш','Зібрати 21 зірку',()=>allStars(),21],
+ ['drone','Чисте небо','Збити 150 дронів',()=>S_('drone'),150],
+ ['tank','Бронебій','Знищити 60 танків',()=>S_('tank'),60],
+ ['heli','Ловець гвинтів','Збити 10 вертольотів',()=>S_('heli'),10],
+ ['truck','Порожній склад','Знищити 25 вантажівок постачання',()=>S_('truck'),25],
+ ['depot','Феєрверк','Підірвати 10 складів боєприпасів',()=>S_('depot'),10],
+ ['keep','Усі додому','Пройти 10 локацій без втрат у колоні',()=>S_('keep'),10],
+ ['crew','Залізний екіпаж','Пройти 10 локацій, не втративши нікого з екіпажу',()=>S_('crew'),10],
+ ['lap','Другий виток','Пройти всі сім локацій двічі',()=>META.wins||0,2],
+ ['day','Щоденна служба','Пройти рейд дня сім разів',()=>(META.day||{}).days||0,7]
+];
+/* нові медалі після зміни лічильників */
+function newMedals(){const M=META.md||(META.md={}),r=[];for(const q of MEDALS)if(!M[q[0]]&&q[3]()>=q[4]){M[q[0]]=1;r.push(q);}if(r.length)saveMeta();return r;}
 try{META=Object.assign(META,JSON.parse(localStorage.getItem(MKEY))||{});}catch(e){}
 const saveMeta=()=>{try{localStorage.setItem(MKEY,JSON.stringify(META));}catch(e){}};
 const starsOf=L=>{const a=META.s[L]||[0,0,0];return a[0]+a[1]+a[2];}, allStars=()=>LOCS.reduce((a,_,i)=>a+starsOf(i),0);
 /* підсумок локації: зірки цього разу, нові зірки, премія */
 function finishLoc(){
- const R=G.run,L=G.loc,got=[1,...TASKS[L].map(q=>q.ok(R)?1:0)],old=META.s[L]||[0,0,0],fresh=got.map((v,i)=>v&&!old[i]?1:0);
+ const R=G.run,L=G.loc,got=[1,...TASKS[L].map(q=>q.ok(R)?1:0)];if(!R.lost&&G.allies.length)stat('keep');if(!R.crew)stat('crew');
+ if(G.day){const day=finishDay(got);saveMeta();return{L,got,fresh:[0,0,0],bonus:0,t:R.t,rec:false,kills:G.locKills,lost:R.lost,day};}
+ const old=META.s[L]||[0,0,0],fresh=got.map((v,i)=>v&&!old[i]?1:0);
  META.s[L]=old.map((v,i)=>v||got[i]?1:0);const b=META.best[L],rec=!b||R.t<b;if(rec)META.best[L]=Math.round(R.t*10)/10;
  const bonus=G.replay?0:(got[1]+got[2])*(20+8*L);G.credits+=bonus;saveMeta();
  return{L,got,fresh,bonus,t:R.t,rec:rec&&!!b,kills:G.locKills,lost:R.lost};
@@ -750,8 +791,8 @@ function openRest(){
 }
 function snapshot(){const T=G.T;return{loc:G.nextLoc,credits:G.credits,up:{...G.up},ab:{...G.ab},kills:G.kills,shots:G.shots,t:G.t,kind:T.kind,crew:T.crew.map(c=>({...c})),allies:G.allies.map(a=>a.type),plus:G.plus,x:T.x,y:T.y};}
 function restoreSnap(snap){
- const keepCp=G.cp,keepShop=G.shopSnap,rp=G.replay;
- newGame();G.cp=keepCp;G.shopSnap=keepShop;G.replay=rp;G.plus=snap.plus||0;
+ const keepCp=G.cp,keepShop=G.shopSnap,rp=G.replay,dy=G.day;
+ newGame();G.cp=keepCp;G.shopSnap=keepShop;G.replay=rp;G.day=dy;G.plus=snap.plus||0;
  G.credits=snap.credits;G.up={...snap.up};G.ab={...snap.ab};G.kills=snap.kills;G.shots=snap.shots;G.t=snap.t;
  const T=G.T;T.kind=snap.kind;T.crew=snap.crew.map(c=>({...c,sk:c.sk||[]}));refit(T);T.x=snap.x;T.y=-snap.loc*LEN;
  for(const t of snap.allies)addAlly(t);
@@ -778,8 +819,8 @@ const upCost=k=>45+35*G.up[k];
 /* рейд: пройдена локація окремо від кампанії, з однаковим для всіх бюджетом */
 const RAID=[250,650,1100,1800,2600,3600,4800];
 const maxLoc=()=>{let m=META.max||0;for(const k in META.s)m=Math.max(m,+k+(META.s[k][0]?1:0));return Math.min(NLOC-1,m);};
-function startRaid(L){
- newGame();G.replay=true;G.state='rest';G.nextLoc=L;G.T.y=-L*LEN;G.credits=RAID[L];for(const c of G.T.crew)c.lvl=Math.min(5,1+Math.round(L*.67));
+function startRaid(L,day){
+ newGame();G.replay=true;G.day=day||null;G.state='rest';G.nextLoc=L;G.T.y=-L*LEN;G.credits=Math.round(RAID[L]*dm('cr',1));for(const c of G.T.crew)c.lvl=Math.min(5,1+Math.round(L*.67));
  G.shopSnap=snapshot();restoreSnap(G.shopSnap);G.state='rest';showShop(L===0,true);
 }
 /* порадник купує сам: спершу колона, далі захист і вогонь по черзі */
