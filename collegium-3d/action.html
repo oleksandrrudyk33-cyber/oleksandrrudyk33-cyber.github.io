@@ -1498,7 +1498,7 @@ function route(){
  if(room==='stars')return solvedSky()?[exitDoor,'Коло відновлено']:[windGuide&&dials.includes(windGuide.goal)?windGuide.goal:station,'На північ · '+p.orbit.filter(v=>!v).length+'/3'];
  if(mapPin){
   const {goal,title,track}=mapPin;
-  if(goal.hidden||track!==p.track||dist(p,goal)<1.7||training||memoryTrip)mapPin=null;
+  if(goal.hidden||track!==p.track||(mapPin.work?p.talk||goal!==npc:dist(p,goal)<1.7)||training||memoryTrip)mapPin=null;
   else return [goal,'◇ '+title]
  }
  if(training?.siege){
@@ -2033,6 +2033,24 @@ function journal(){
  if(p.trail<3)add('fox','Лисячий слід · '+p.trail+'/3 · супутниця');
  if(p.i>=1&&!memoryTrip&&!(p.post>=3))add('post','Лист без адреси · '+(p.post||0)+'/3');
  const incomeStart=entries.length;
+ if(!room&&!p.below&&!p.talk&&!memoryTrip){
+  for(const [title,work,tip] of [
+   ['Срібний карась',fishCard,'Спіймай трьох карасів за п’ять закидів.'],
+   ['Яблука Рути',appleCard,'Спіймай п’ять яблук із семи.']
+  ]){
+   entries.push([title+' · спершу '+npc.name,()=>{
+    const close=dist(p,npc)<2.15&&!airborne&&!altitude;
+    modal(title,tip+'<br><br>Спочатку поговори з наставником цього розділу. Після розмови відкриється вибрана вправа.',[
+     [(close?'Поговорити · ':'Показати шлях · ')+npc.name,()=>{
+       mapPin={goal:npc,title:npc.name+' · '+title,track:p.track,work};
+       resume();
+       if(close){near=npc;interact()}else{guideTo(npc);paint();tell('Спочатку поговори · '+npc.name)}
+     }],
+     ['Назад до журналу',()=>{resume();journal()}],['До гри',resume]
+    ])
+   }])
+  }
+ }
  if(!room&&!p.below&&p.talk&&!memoryTrip)entries.push([(p.fishBest>=3?'✓ ':'')+'Срібний карась · '+(p.fishBest>=3?'6 монет':'16 монет'),fishCard]);
  if(!room&&!p.below&&p.talk)entries.push([(p.appleBest>=5?'✓ ':'')+'Яблука Рути · '+(p.appleBest>=5?'5 монет':'18 монет і зілля'),appleCard]);
  if(p.job>=0)add('guild',(p.packed?'Доставити · ':'Виготовити · ')+guild[p.job][0]);
@@ -2206,7 +2224,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=176;
+const gameVersion=177;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -6373,7 +6391,13 @@ function interact(){
   return modal('Підземелля · Дві чаші','Під плитами чути кроки. Запали дві чаші, здолай вартового і дістань Серце вітру зі скрині. Коли в нього лишиться половина здоров’я, перестрибни вогняну хвилю за блакитною підказкою. Нагорода — бойове вміння «Подих вітру», 30 монет і +5 до удару. Люк позаду поверне тебе на поверхню.',[['Спуститися',()=>changeDepth(true)],['Залишитися',resume]])
  }
  if(a===npc){
-  function accept(h){if(h)p.house=h;p.talk=true;save();resume();if(inArchive()&&p.folio<3)tell('Рукопис · '+folios[p.folio][1]);if(traders.length)tell('Ринок · дошки купують ліворуч, трави праворуч')}
+  function accept(h){
+   const work=!p.talk&&mapPin?.goal===npc&&mapPin.work;
+   if(work)mapPin=null;
+   if(h)p.house=h;p.talk=true;
+   if(!save())return menuAfterError();
+   resume();if(work)return work();
+   if(inArchive()&&p.folio<3)tell('Рукопис · '+folios[p.folio][1]);if(traders.length)tell('Ринок · дошки купують ліворуч, трави праворуч')}
   let houses=['Верба · лікування','Вовк · сильніший удар','Полин · швидше відновлення сили','Грім · потужніше Слово'];
   modal(c[1],c[2]+(p.i===9&&p.rescued<3?'<br><br>За кожним замком чекає учень. Виведи їх до мене по одному чи разом. Біля стін палає вогонь, тримайся середини зали.'+(p.vault.prize?' Стань ближче до стіни й застосуй «Вітер», щоб загасити ділянку на 6 секунд.':''):'')+(inArchive()&&p.folio<3?'<br><br>Додатково · «Рукопис тиші». Прочитай три знаки, щоб швидше відновлювати силу. Підказки є в меню «Речі».<br>'+folios[p.folio][1]:''),p.i===1&&!p.house?houses.map(h=>[h,()=>accept(h.split(' ')[0])]):[['У дорогу',()=>accept()]])
  }else if(a===bench||a===shop){go(a===bench?"work":"store")
