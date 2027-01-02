@@ -222,7 +222,7 @@ body.inTitle #panel a{color:#c6d9e4;font-size:13px;background:none;border:none;p
 #keys #hit[data-charge]::before{mask:linear-gradient(90deg,black 46%,transparent 46% 54%,black 54%)}
 #keys #dodge[data-star]{--tint:#86edff}
 #keys #dodge[data-star="0"]{color:#aaf8ff}
-#ui.course #keys,#ui.course #bag{display:none}
+ #ui.fishing #pad,#ui.fishing #run,#ui.course #keys,#ui.course #bag{display:none}
 #ui.course #jump{bottom:65px}
 #ui.falcon #keys button:not(#hit),#ui.falcon :is(#cycle,#jump,#bag,#gust,#run){display:none}
 #ui.falcon #keys{grid-template-columns:1fr;bottom:calc(30px + var(--edgeB,0px))}
@@ -1456,6 +1456,7 @@ function route(){
   const urgent=targets().find(e=>e.breach&&e.wind>0);
   return [urgent||find()||watchGate,'Печатки '+training.seals+'/3 · Тіні '+targets().length]
  }
+ if(training?.fishing)return [training.bob,training.wait?training.message:bite(training)?'Підсікай!':'Чекай на клювання'];
  if(training?.orchard)return [training.mark,training.fruit?.hidden?'У кошику · '+training.hits+'/7':'Спіймай яблуко · '+(training.index+1)+'/7'];
  if(training?.drill)return [enemies[0],training.hits>=3?'Вправу виконано':training.loaded?'Збий кулю · '+training.hits+'/3':'Перехоплено · '+training.hits+'/3'];
  if(training?.falcon)return [crates[0],plunge||training.finished?'Удар згори':falconReady()?'Бий зараз':airborne?'Чекай золота':'Стрибни на ящику'];
@@ -1771,6 +1772,60 @@ function examCard(){
  modal('Іспит Луки','«Коли тінь замахнеться, виріши, чи зустріти удар, чи пропустити повз себе».<br><br>'+examProgress()+'<br><br>Двічі відбий удар в останню мить і двічі зроби вчасний ривок. Порядок довільний. Зараховуються бої в історії та підземеллі. Рахунок зберігається між розділами.<br><br>'+(p.examPaid?'Нагороду отримано.':'Нагорода · 20 монет і зілля.'),
  [...(examReady()&&!p.examPaid?[['Забрати нагороду',claim]]:[]),...(!p.examPaid&&!room&&!p.below?[['Потренуватися · Ритм двобою',()=>lessonCard(6)]]:[]),['До гри',resume]])
 }
+const biteTimes=[2.25,3.35,1.95,2.85,3.6];
+function fishCard(){
+ modal('Срібний карась','На березі Рута вчить ловити рибу. Поплавець спершу похитується. Коли він пірне й з’явиться золоте коло, натисни «Підсікти»'+(controller.id!==null?' · A':touchUI?'':' · C')+'.<br><br>П’ять закидів. За трьох карасів отримаєш '+(p.fishBest>=3?'6 монет':'16 монет, далі по 6')+'. За п’ятьох Рута додасть зілля.'+(p.fishBest?'<br>Рекорд · '+p.fishBest+'/5':''),[['До річки',startFish],['До гри',resume]])
+}
+function startFish(){
+ if(training||room||p.below||memoryTrip||!p.talk)return;
+ if(!save())return menuAfterError();
+ training={origin:p,yaw:angle,j:0,fishing:true,hits:0,index:0,time:0,wait:0,bob:{x:.88,y:.15,z:3},catchModel:{x:0,y:0,z:0,hidden:true}};
+ p=JSON.parse(JSON.stringify(p));
+ Object.assign(p,{i:7,talk:true,packed:false,track:'story',done:[0,1,2],dead:[0,1,2],trail:3,restFox:true,weapon:'',crateChapter:7,crateLife:[0,0,0,0]});
+ p.vault.prize=false;enter();enemies.forEach(e=>e.hidden=true);
+ p.x=0;p.z=5.35;p.rot=0;angle=.3;
+ resume();padLabels(controller.id!==null);paint()
+}
+function bite(t){return !t.wait&&t.time>=biteTimes[t.index]}
+function hookFish(t,late=false){
+ if(paused||t!==training||t.wait)return;
+ t.caught=!late&&bite(t);
+ if(t.caught)t.hits++;
+ t.wait=1.35;
+ t.message=t.caught?'Карась! · '+t.hits+'/5':late?'Зірвався':'Зарано · чекай кола';
+ splash(t.bob.x,t.bob.z,true)
+}
+function stepFish(t,dt){
+ const b=t.bob,f=t.catchModel;
+ if(t.wait){
+  t.wait=Math.max(0,t.wait-dt);
+  const k=1-t.wait/1.35;
+  f.hidden=!t.caught;
+  f.x=b.x-.32*k;f.y=.27+(settings.motion?.45:.96*sin(Math.PI*k));f.z=b.z+1.44*k;
+  f.dir=settings.motion?0:.3*sin(k*17);
+  if(!t.wait){
+   f.hidden=true;t.time=0;
+   if(++t.index===5)return endFish(true)
+  }
+ }else{
+  t.time+=dt;
+  if(t.time>=biteTimes[t.index]+2.15)hookFish(t,true)
+ }
+ b.x=.88+(settings.motion?0:.17*sin(t.time*1.65));
+ b.y=bite(t)?.046:.18+(settings.motion?0:.036*sin(t.time*6));
+ b.z=brookZ(b.x)-.26
+}
+function endFish(complete=false){
+ if(!training?.fishing)return;
+ const {origin,yaw,hits}=training;
+ training=null;p=origin;
+ const won=complete&&hits>=3,pay=won?(p.fishBest>=3?6:16):0;
+ if(complete){p.fishBest=Math.max(p.fishBest||0,hits);p.coins+=pay;if(hits===5)p.pots++}
+ const {x,z,rot}=p;enter();Object.assign(p,{x,z,rot});angle=yaw;solid(p);
+ padLabels(controller.id!==null);
+ if(!save())return menuAfterError();
+ modal('Срібний карась',complete?'Улов · '+hits+'/5'+(won?'<br>Рута заплатила '+pay+' монет.'+(hits===5?' Зілля +1.':''):'<br>Для продажу потрібно три карасі.'):'Риболовлю перервано.',[['До гри',resume],['Повторити',startFish]])
+}
 function appleCard(){
  modal('Яблука Рути','Пробіжи через осінній сад. Стань у золоте коло, доки яблуко не впало. Якщо спізнишся, ще можеш спіймати його після першого відскоку.<br><br>Блакитне кільце вказує наступне дерево. Рута платить за п’ять яблук із семи. За всі сім вона додасть траву для ремесел.<br><br>'+(p.appleBest>=5?'За кожен наступний кошик отримаєш 5 монет.':'Перший кошик · 18 монет і зілля. Наступні · по 5 монет.')+(p.appleBest?'<br>Найкраще · '+p.appleBest+'/7':''),[['До саду',startOrchard],['До гри',resume]])
 }
@@ -1906,6 +1961,7 @@ function journal(){
  if(p.trail<3)add('fox','Лисячий слід · '+p.trail+'/3 · супутниця');
  if(p.i>=1&&!memoryTrip&&!(p.post>=3))add('post','Лист без адреси · '+(p.post||0)+'/3');
  const incomeStart=entries.length;
+ if(!room&&!p.below&&p.talk&&!memoryTrip)entries.push([(p.fishBest>=3?'✓ ':'')+'Срібний карась · '+(p.fishBest>=3?'6 монет':'16 монет'),fishCard]);
  if(!room&&!p.below&&p.talk)entries.push([(p.appleBest>=5?'✓ ':'')+'Яблука Рути · '+(p.appleBest>=5?'5 монет':'18 монет і зілля'),appleCard]);
  if(p.job>=0)add('guild',(p.packed?'Доставити · ':'Виготовити · ')+guild[p.job][0]);
  entries.push(['Книга ремесел · '+p.seals.length+'/7'+(isMaster()?' · ★ '+commission(urgentOrder())+' мон.':''),guildBook]);
@@ -2070,7 +2126,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=167;
+const gameVersion=168;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -2102,7 +2158,7 @@ function applySettings(){
  document.body?.classList?.toggle('steady',!!settings.motion);
  $('ui').classList.toggle('touchUI',touchUI);
  if(controller.id!==null)padLabels(true);else if(touchUI){
-  for(const [id,name] of Object.entries({bag:'Речі',cast:'Світи',jump:'Стрибок',guard:'Захист',dodge:'Ривок',cycle:'↻',out:'Вийти'}))$(id).textContent=name
+  for(const [id,name] of Object.entries({bag:'Речі',cast:'Світи',jump:training?.fishing?'Підсікти':'Стрибок',guard:'Захист',dodge:'Ривок',cycle:'↻',out:'Вийти'}))$(id).textContent=name
  }
  $('ui').classList.toggle('leftHand',!!settings.hand);
  zoom=zoomSteps[settings.distance];followDistance=zoom
@@ -2202,6 +2258,7 @@ function validState(raw){
   if(a.glideBest!=null&&(!Number.isSafeInteger(a.glideBest)||a.glideBest<4))return null;
   if(a.jumpBest!=null&&(!Number.isSafeInteger(a.jumpBest)||a.jumpBest<4))return null;
   if(a.work3D!=null&&(a.work3D!==true||a.job<0||a.packed))return null;
+  if(a.fishBest!=null&&(!Number.isSafeInteger(a.fishBest)||a.fishBest<0||a.fishBest>5))return null;
   if(a.appleBest!=null&&(!Number.isSafeInteger(a.appleBest)||a.appleBest<0||a.appleBest>7))return null;
   if(a.sparkWon!=null&&a.sparkWon!==true)return null;
   if(a.falcon!=null&&(a.falcon!==true||!a.lessons?.includes(2)))return null;
@@ -2261,7 +2318,7 @@ function unpack(text){
   if(!['story','post','gather','lights','ledger','rescue','amber','well','work','bracer','guild','fox','vault','bell','book','wood','herbs','store','drums'].includes(a.track))delete a.track;
   if(a.trail!=null&&![0,1,2,3].includes(a.trail)||a.restFox!=null&&typeof a.restFox!=='boolean')return null;
   if(a.lessons!=null&&!ints(a.lessons,lessons.length))return null;
-  const keep='work3D appleBest sparkWon falcon workSteps bellBest post relayWon glideBest jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
+  const keep='work3D fishBest appleBest sparkWon falcon workSteps bellBest post relayWon glideBest jumpBest wardMode orbit windBest ironBow gathered thunderWon lights receipts settlement camp rescued mirrorWon masterJobs windShots duelWon amber bracer parries evades examPaid stormWon watchWon plus history echoes lifeUsed lessons trail restFox i f hp mp level coins herbs pots xp sy house atk done dead talk crafted talents folio drums wood seals job packed dye vault crateChapter crateLife items weapon charm errand track verdict below end'.split(' ');
   a.vault={prize:a.vault.prize,lit:a.vault.lit,dead:a.vault.dead};
   return Object.fromEntries(keep.filter(k=>Object.hasOwn(a,k)).map(k=>[k,a[k]]))
  }catch{return null}
@@ -2780,6 +2837,7 @@ function trainingMenu(){
  if(training?.siege){if(!paused)watchMenu();return}
  if(!training)return;
  const {j}=training;
+ if(training.fishing)return modal('Срібний карась','Улов · '+training.hits+'/5',[['Продовжити',resume],['Змотати вудку',()=>endFish()]]);
  if(training.orchard)return modal('Яблука Рути','У кошику · '+training.hits+'/7',[['Продовжити',resume],['Вийти із саду',()=>endOrchard()]]);
  if(training.drill)return modal('Синя іскра','Перехоплено · '+training.hits+'/3　Випущено · '+training.fired+'/5',[['Продовжити',resume],['Завершити спробу',()=>endDrill()]]);
  if(training.falcon)return modal('Сокіл над двором','Зачепи дві цілі одним ударом згори.',[['Продовжити',resume],['Завершити спробу',()=>finishFalcon()]]);
@@ -4161,6 +4219,21 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   }
   for(let j=start;j<list.length;j++)list[j][13]=true
  }
+ if(training?.fishing){
+  const b=training.bob,f=training.catchModel;
+  oval('fff1ca',0,0,0,.158,.235,.158,b);
+  oval('ec482b',0,.073,0,.15,.14,.15,b);
+  cyl('ffca62',0,.18,0,[.019,.014,.17],b);
+  oval('759b91',0,0,0,.66,.32,.151,f);
+  oval('c1d6bf',.02,-.044,0,.55,.231,.162,f);
+  oval('e0bb64',-.322,.061,0,.174,.20,.041,f);
+  oval('cf9455',-.322,-.062,0,.174,.19,.041,f);
+  oval('566e64',-.06,.123,0,.21,.14,.038,f);
+  for(const s of [-1,1]){
+   oval('16202c',.192,.032,s*.064,.052,.052,.024,f);
+   oval('c09555',.005,-.067,s*.074,.128,.082,.045,f)
+  }
+ }
  if(training?.orchard){
   const apple=training.fruit;
   oval('ce3320',-.061,0,0,.36,.448,.45,apple);
@@ -4177,7 +4250,7 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    }
   }
  }
- if(training&&!training.bells&&!training.orchard){
+ if(training&&!training.bells&&!training.orchard&&!training.fishing){
   for(let z=-10;z<=5;z++)for(let side of [-1,1]){
    cyl('533121',side*5.52,.62,z,[.092,.083,1.24]);
    for(let y of [.36,.92])box('995f37',side*5.52,y,z,[.069,.136,1.01])
@@ -4548,6 +4621,12 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   oval('b17b42',0,-.39,0,.135,.028,.144,sword)
  });
  gearParts('basic',()=>{
+  if(training?.fishing){
+   box('734123',0,0,-.07,[.06,.06,.49],sword);
+   box('c79150',0,0,-.954,[.032,.032,1.34],sword);
+   for(let j=0;j<5;j++)box('573e29',0,0,-.32*j-.31,[.044,.044,.059],sword);
+   return
+  }
   if(training?.orchard){
    // The grip is the origin of the hand rig. All contents move with it.
    cyl('955025',0,-.417,0,[.224,.292,.246],sword);
@@ -5381,6 +5460,7 @@ function forecastJump(){
 }
 function wardJump(){return ward&&!ward.passed&&ward.age>=1.43}
 function leap(){
+ if(training?.fishing)return hookFish(training);
  if(training?.drill)return;
  if(paused||room||airborne&&(edgeGrace<=0||plunge))return;
  if(landing>0||dash>.45||guard>0){
@@ -5989,7 +6069,7 @@ function stepQuarrel(b,dt){
   if(enemy){hurt(enemy,b.power+(b.iron?12:0),0);if(training?.range){scoreLesson(8,enemy);training.rail=0;enemy.x=0;enemy.z=training.hits<3?-5:-7}b.t=0;return}
  }
 }
-function combat(k,direction){if(training?.orchard||training?.drill&&k!=='hit'||room||training?.course||training?.bells||training?.falcon&&(!airborne||k!=='hit'))return;
+function combat(k,direction){if(training?.fishing||training?.orchard||training?.drill&&k!=='hit'||room||training?.course||training?.bells||training?.falcon&&(!airborne||k!=='hit'))return;
  if(paused)return;
  if(!p.talk&&['hit','cast'].includes(k)){
   if(near===npc)return quickGuide();
@@ -6238,7 +6318,7 @@ function move(dt){
   jumpBuffer-=dt;
   if(landing<=0&&dash<=.45&&guard<=0&&swing<=0)leap()
  }
- const [vx,vz]=training?.drill?[0,0]:movementInput();
+ const [vx,vz]=training?.drill||training?.fishing?[0,0]:movementInput();
  steer(vx,vz,dt);gravity(dt);stepMantle(dt);catchLight();if(paused)return;
  if(pendingDodge){
   const request=pendingDodge;
@@ -6334,6 +6414,7 @@ function move(dt){
  }
  bolts=bolts.filter(b=>b.t>0);
  if(training?.windTrial&&training.shots>=8&&!training.finished&&!bolts.some(b=>b.quarrel))return leaveLesson(false);
+ if(training?.fishing){near=null;p.rot=0;angle=.30;stepFish(training,dt);return}
  if(training?.orchard){near=null;stepApple(training,dt);return}
  if(training?.drill){near=null;updateDrill(training,dt);return}
  if(training?.bells){near=null;stepBells(training,dt);return}
@@ -6557,6 +6638,10 @@ function paint(){
   pBlade.z=p.z-arm*sin(p.rot)-.125*cos(p.rot);
   pBlade.y=mainBody.y+1.014+.18*spread;
   if(p.weapon!=='staff')pBlade.tilt+=.38*spread
+ }
+ if(training?.fishing){
+  pBlade.x=p.x+.36;pBlade.z=p.z-.32;pBlade.dir=0;pBlade.y=mainBody.y+1.065;
+  pBlade.tilt=.21+(settings.motion?0:training.wait?.53*sin(training.wait*Math.PI/1.35):.027*sin(ticks*3))
  }
  if(training?.orchard){
   const arm=.555;
@@ -6793,6 +6878,18 @@ function paint(){
    ring({x,z},.6,'#70e8ff97');
    ring({x,z},.11,'#b2edff')
   }
+ }
+ if(training?.fishing){
+  const t=training,b=t.bob,ready=bite(t),color=ready?'#ffdb68':'#d1f7ff';
+  const [u,v,d]=proj(pBlade.x,pBlade.y+1.62*sin(pBlade.tilt),pBlade.z-1.62*cos(pBlade.tilt));
+  const [r,s,z]=proj(b.x,b.y+.23,b.z);
+  if(d>.1&&z>.1){
+   ctx.save();ctx.strokeStyle='#f2f8e6ce';ctx.lineWidth=1.4;ctx.beginPath();
+   ctx.moveTo(u,v);ctx.quadraticCurveTo((u+r)*.5,(v+s)*.5+8,r,s);ctx.stroke();ctx.restore()
+  }
+  ring(b,ready?.43:.21,color,0,Math.PI*2,.129);
+  if(ready)ring(b,.55,color,0,Math.PI*2*clamp(1-(t.time-biteTimes[t.index])/2.15,0,1),.129);
+  label(b,t.wait?t.message:ready?'Підсікай!':'Чекай…',t.wait&&t.caught?1.72:.84,color)
  }
  if(training?.orchard&&!training.fruit.hidden){
   const t=training;
@@ -7173,7 +7270,8 @@ function paint(){
  $("ui").classList.toggle("falcon",!!(training?.falcon||training?.drill));
  $("ui").classList.toggle("drill",!!training?.drill);
  $("ui").classList.toggle("bells",!!training?.bells);
- $("ui").classList.toggle("course",!!(training?.course||training?.bells||training?.orchard));$("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
+ $("ui").classList.toggle("fishing",!!training?.fishing);
+ $("ui").classList.toggle("course",!!(training?.course||training?.bells||training?.orchard||training?.fishing));$("ui").classList.toggle("indoor",!!room);$("out").hidden=!room;
  let [goal,pinned]=route();
  drawRadar(w,h,viewYaw,goal);
  drawTags();
@@ -7190,7 +7288,7 @@ function paint(){
   }
  }
  const gamepad=controller.id!==null;
- const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(training?.thunder?'Громовий лицар':training?.mirror?'Князь':training?.duel?'Двобій':training?.storm?'Гроза':training?.siege?'Брама':training?.orchard?'Сад Рути':training?.drill?'Синя іскра':training?.falcon?'Сокіл':training?.bells?'Маятники':training?.course?'Стежка':training?'Двір двобоїв':memoryTrip?'Спогад':p.below?'Дві чаші':room?(room==='stars'?'Обсерваторія':room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+(training?.relay?(training.relay.stage+1)+'/3':training?.duel?(training.mirror?(training.glass?'I':'II'):enemies[1].enraged?'II':'I'):training?.siege?'Хвиля '+(training.wave+1)+'/3':training?.orchard?training.hits+'/7':training?.drill?training.fired+'/5':training?.falcon?training.hits+'/2':training?.bells?'Ударів '+training.misses:training?.course?'Стрибків '+training.jumps:training?'Вправа '+(training.j+1):memoryTrip?.field==='lights'?wispCount()+'/5':memoryTrip?p[memoryTrip.field]+'/3':p.sy+'/7')+'<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
+ const goalHtml='<small>'+(gamepad?'View':touchUI?'Журнал':'Журнал · M')+'</small><b>'+(training?.thunder?'Громовий лицар':training?.mirror?'Князь':training?.duel?'Двобій':training?.storm?'Гроза':training?.siege?'Брама':training?.fishing?'Риболовля':training?.orchard?'Сад Рути':training?.drill?'Синя іскра':training?.falcon?'Сокіл':training?.bells?'Маятники':training?.course?'Стежка':training?'Двір двобоїв':memoryTrip?'Спогад':p.below?'Дві чаші':room?(room==='stars'?'Обсерваторія':room==='work'?'Майстерня':'Лавка Корнія'):c[0])+'</b> · '+(training?.relay?(training.relay.stage+1)+'/3':training?.duel?(training.mirror?(training.glass?'I':'II'):enemies[1].enraged?'II':'I'):training?.siege?'Хвиля '+(training.wave+1)+'/3':training?.fishing?'Закид '+(training.index+1)+'/5':training?.orchard?training.hits+'/7':training?.drill?training.fired+'/5':training?.falcon?training.hits+'/2':training?.bells?'Ударів '+training.misses:training?.course?'Стрибків '+training.jumps:training?'Вправа '+(training.j+1):memoryTrip?.field==='lights'?wispCount()+'/5':memoryTrip?p[memoryTrip.field]+'/3':p.sy+'/7')+'<br>'+task+'　'+arrow+' '+Math.round(dist(p,goal))+' м';
  if(goalHtml!==previousGoal){$('goal').innerHTML=goalHtml;previousGoal=goalHtml}
  const remaining=pointsLeft(p.talents);
  $('top').classList.toggle('points',remaining>0);
@@ -7218,6 +7316,7 @@ function paint(){
  $('guard').disabled=airborne||guardCD>0||p.mp<12;
  $('cast').disabled=airborne||spell>0||p.mp<spellCost();$('dodge').disabled=!canQueueDodge();
  $('dodge').classList.toggle('buffered',!!pendingDodge);
+ if(training?.fishing&&bite(training))reaction='jump';
  for(const id of ['guard','jump','dodge'])$(id).classList.toggle('react',id===reaction&&!$(id).disabled&&!pendingDodge);
  $('heal').disabled=p.hp>=maxHealth()||!p.pots;
  const windButton=$('gust');
@@ -7261,7 +7360,7 @@ function combatMeters(hit,roll){
  }
 }
 function padLabels(connected){
- const labels={bag:['Речі','I','↑'],cast:['Світи','K','RB'],jump:['Стрибок','C','A'],guard:['Захист','F','LB'],dodge:['Ривок','L','B'],cycle:['↻','T','→'],out:['Вийти','R','B']};
+ const labels={bag:['Речі','I','↑'],cast:['Світи','K','RB'],jump:[training?.fishing?'Підсікти':'Стрибок','C','A'],guard:['Захист','F','LB'],dodge:['Ривок','L','B'],cycle:['↻','T','→'],out:['Вийти','R','B']};
  for(const [id,[label,k,b]] of Object.entries(labels))$(id).textContent=label+(connected?' · '+b:touchUI?'':' · '+k)
 }
 function clearPad(){
