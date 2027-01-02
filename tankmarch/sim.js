@@ -130,6 +130,9 @@ const TRO={
 };
 const pk=k=>G.pk[k]||0;
 function makeOffer(){const a=Object.keys(TRO).filter(k=>pk(k)<4),r=[];while(r.length<3&&a.length)r.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);G.offer=r;}
+/* зайві кредити пізньої гри: ще один вибір трофея, щоразу дорожчий */
+const troCost=()=>450+250*(G.tb||0), canBuyTro=()=>!G.offer&&(G.loc>=3||G.plus>0||(G.hold&&G.hold.w>=6)||G.nextLoc>=4)&&Object.keys(TRO).some(k=>pk(k)<4);
+function buyTrophy(){if(!canBuyTro()||G.credits<troCost())return false;G.credits-=troCost();G.tb=(G.tb||0)+1;makeOffer();return true;}
 function takeTrophy(k){if(!G.offer||!G.offer.includes(k))return;G.pk[k]=pk(k)+1;G.offer=null;refit(G.T);formUp();}
 const SKAT=[2,4], picks=c=>SKAT.filter(l=>c.lvl>=l).length-(c.sk||[]).length;
 const sk=(r,k)=>{const c=G.T.crew.find(c=>c.role===r);return !!(c&&c.alive&&c.sk&&c.sk.includes(k));};
@@ -858,10 +861,10 @@ function openRest(){
  G.restNotes=repairAll();G.nextLoc=G.loc+1;G.T.y=-G.nextLoc*LEN;
  makeOffer();formUp();G.tab=0;G.shopSnap=snapshot();saveGame('shop',G.shopSnap);showResult(won);
 }
-function snapshot(){const T=G.T;return{loc:G.nextLoc,credits:G.credits,up:{...G.up},ab:{...G.ab},kills:G.kills,shots:G.shots,t:G.t,kind:T.kind,crew:T.crew.map(c=>({...c})),allies:G.allies.map(a=>a.type),plus:G.plus,pk:{...G.pk},offer:G.offer,x:T.x,y:T.y};}
+function snapshot(){const T=G.T;return{loc:G.nextLoc,credits:G.credits,up:{...G.up},ab:{...G.ab},kills:G.kills,shots:G.shots,t:G.t,kind:T.kind,crew:T.crew.map(c=>({...c})),allies:G.allies.map(a=>a.type),plus:G.plus,pk:{...G.pk},offer:G.offer,tb:G.tb||0,x:T.x,y:T.y};}
 function restoreSnap(snap){
  const keepCp=G.cp,keepShop=G.shopSnap,rp=G.replay,dy=G.day;
- newGame();G.cp=keepCp;G.shopSnap=keepShop;G.replay=rp;G.day=dy;G.plus=snap.plus||0;G.pk={...(snap.pk||{})};G.offer=snap.offer||null;
+ newGame();G.cp=keepCp;G.shopSnap=keepShop;G.replay=rp;G.day=dy;G.plus=snap.plus||0;G.pk={...(snap.pk||{})};G.offer=snap.offer||null;G.tb=snap.tb||0;
  G.credits=snap.credits;G.up={...snap.up};G.ab={...snap.ab};G.kills=snap.kills;G.shots=snap.shots;G.t=snap.t;
  const T=G.T;T.kind=snap.kind;T.crew=snap.crew.map(c=>({...c,sk:c.sk||[]}));refit(T);T.x=snap.x;T.y=-snap.loc*LEN;
  for(const t of snap.allies)addAlly(t);
