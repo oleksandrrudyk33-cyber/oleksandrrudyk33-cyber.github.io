@@ -1781,7 +1781,7 @@ function examCard(){
 }
 const biteTimes=[2.25,3.35,1.95,2.85,3.6];
 function fishCard(){
- modal('Срібний карась','На березі Рута вчить ловити рибу. Поплавець спершу похитується. Коли він пірне й з’явиться золоте коло, натисни «Підсікти»'+(controller.id!==null?' · A':touchUI?'':' · C')+'.<br><br>П’ять закидів. За трьох карасів отримаєш '+(p.fishBest>=3?'6 монет':'16 монет, далі по 6')+'. За п’ятьох Рута додасть зілля.'+(p.fishBest?'<br>Рекорд · '+p.fishBest+'/5':''),[['До річки',startFish],['До гри',resume]])
+ modal('Срібний карась','На березі Рута вчить ловити рибу. Поплавець спершу похитується. Коли він пірне й з’явиться золоте коло, торкнися поплавця або натисни «Підсікти»'+(controller.id!==null?' · A':touchUI?'':' · C')+'.<br><br>П’ять закидів. За трьох карасів отримаєш '+(p.fishBest>=3?'6 монет':'16 монет, далі по 6')+'. За п’ятьох Рута додасть зілля.'+(p.fishBest?'<br>Рекорд · '+p.fishBest+'/5':''),[['До річки',startFish],['До гри',resume]])
 }
 function startFish(){
  if(training||room||p.below||memoryTrip||!p.talk)return;
@@ -2133,7 +2133,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=169;
+const gameVersion=170;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -6329,6 +6329,7 @@ function move(dt){
   if(landing<=0&&dash<=.45&&guard<=0&&swing<=0)leap()
  }
  const [vx,vz]=training?.drill||training?.fishing?[0,0]:movementInput();
+ if(training?.fishing)look=0;
  steer(vx,vz,dt);gravity(dt);stepMantle(dt);catchLight();if(paused)return;
  if(pendingDodge){
   const request=pendingDodge;
@@ -6612,7 +6613,7 @@ function paint(){
  let w=innerWidth,h=innerHeight;if($('fx').width!==w||$('fx').height!==h){$('fx').width=w;$('fx').height=h}
  ctx.clearRect(0,0,w,h);
  hitAreas=[];let back=followDistance;
- const viewYaw=angle+combatView;
+ const viewYaw=training?.fishing?.30:angle+combatView;
  const pivotX=p.x+cos(viewYaw)*shoulder,pivotZ=p.z-sin(viewYaw)*shoulder;
  for(let [v,b,lo,hi] of room?[[pivotX,sin(viewYaw),-5.28,5.28],[pivotZ,cos(viewYaw),-6,8.96]]:[[pivotX,sin(viewYaw),-6,6],[pivotZ,cos(viewYaw),-16.8,15.7]]){
   if(Math.abs(b)<.01)continue;
@@ -6893,9 +6894,14 @@ function paint(){
   const t=training,b=t.bob,ready=bite(t),color=ready?'#ffdb68':'#d1f7ff';
   const [u,v,d]=proj(pBlade.x,pBlade.y+1.62*sin(pBlade.tilt),pBlade.z-1.62*cos(pBlade.tilt));
   const [r,s,z]=proj(b.x,b.y+.23,b.z);
+  const [tx,ty]=proj(b.x,.129,b.z);
+  const [edgeX]=proj(b.x+.55,.129,b.z);
+  const [lx,ly]=proj(b.x,.84,b.z);
+  t.target=z>.1?{x:tx,y:ty,r:clamp(Math.abs(edgeX-tx)+15,42,90),lx,ly,w,h}:null;
   if(d>.1&&z>.1){
    ctx.save();ctx.strokeStyle='#f2f8e6ce';ctx.lineWidth=1.4;ctx.beginPath();
-   ctx.moveTo(u,v);ctx.quadraticCurveTo((u+r)*.5,(v+s)*.5+8,r,s);ctx.stroke();ctx.restore()
+   const [ex,ey]=t.caught&&t.wait&&!t.catchModel.hidden?proj(t.catchModel.x+.19,t.catchModel.y+.025,t.catchModel.z):[r,s];
+   ctx.moveTo(u,v);ctx.quadraticCurveTo((u+ex)*.5,(v+ey)*.5+(ready||t.wait?1:8),ex,ey);ctx.stroke();ctx.restore()
   }
   ring(b,ready?.43:.21,color,0,Math.PI*2,.129);
   if(ready)ring(b,.55,color,0,Math.PI*2*clamp(1-(t.time-biteTimes[t.index])/2.15,0,1),.129);
@@ -7475,7 +7481,15 @@ function placeStick(x,y){
  pad.style.left=(x-r)+'px';pad.style.top=(y-r)+'px';pad.style.transform='none';pad.style.bottom='auto'
 }
 function stickScale(){return [.72,1,1.28][settings.stroke]||1}
-$('fx').onpointerdown=e=>{if(paused)return;if(e.pointerType==='mouse'&&e.button===2){combat('guard');return}let joypad=e.pointerType!=='mouse'&&(settings.hand?e.clientX>innerWidth*.53:e.clientX<innerWidth*.47);
+$('fx').onpointerdown=e=>{if(paused)return;
+ if(training?.fishing){
+  const a=training.target;
+  if(!a||a.w!==innerWidth||a.h!==innerHeight||e.button>0||e.isPrimary===false)return;
+  if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<=a.r||
+     Math.abs(e.clientX-a.lx)<52&&Math.abs(e.clientY-a.ly)<22)hookFish(training);
+  return
+ }
+ if(e.pointerType==='mouse'&&e.button===2){combat('guard');return}let joypad=e.pointerType!=='mouse'&&(settings.hand?e.clientX>innerWidth*.53:e.clientX<innerWidth*.47);
  if(joypad&&[...touches.values()].some(t=>t.joypad))return;
  if(!joypad&&e.pointerType==='touch'){
   const other=[...touches.values()].filter(a=>a.touch&&!a.joypad);
@@ -7583,7 +7597,7 @@ function freezeBeat(hidden){
 document.addEventListener?.('visibilitychange',()=>{freezeBeat(document.hidden);if(document.hidden)window.onblur()});
 $('gust').onpointerdown=e=>{e.preventDefault();castGust()};
 $('jump').onpointerdown=e=>{e.preventDefault();leap()};
-$('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
+$('run').onclick=()=>{runHeld=!runHeld};$('fx').onwheel=e=>{if(!paused&&!training?.fishing)zoom=clamp(zoom+e.deltaY*.003,3.55,5.4)};
 for(let id of ['cast','dodge','heal','guard'])$(id).onpointerdown=e=>{e.preventDefault();combat(id)};
 $('top').onclick=()=>{if(!paused)talents()};$('goal').onpointerdown=e=>{
  if(paused||e.button!==0||goalPress)return;
