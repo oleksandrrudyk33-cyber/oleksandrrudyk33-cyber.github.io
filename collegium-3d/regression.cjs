@@ -21,6 +21,24 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+ford(){
+const {run}=createGame()
+run(`fresh(true)
+for(const i of [7,11]){
+ p.i=i;enter();p.talk=true
+ settings.motion=false;assert(!ripples.length)
+ p.x=0;p.z=brookZ(0);assert(ford(0,p.z)&&!ford(0,p.z+1.3))
+ leavePrint(0,-.75,.75);assert(ripples.length===1&&!snowSteps.length)
+ airborne=true;altitude=.03;rise=-7;gravity(1/90)
+ assert(ripples.length===2&&ripples[1].heavy);paint()
+ settings.motion=true;leavePrint(0,-.8,.8);assert(ripples.length===2)
+}
+p.i=5;enter();p.talk=true;assert(!ford(0,brookZ(0))&&!ripples.length)
+leavePrint(0,.8,.8);assert(snowSteps.length===1)
+`)
+console.log('PASS day and moonlit ford, footsteps, landing ripples, reduced motion, snow')
+
+},
 posture(){
 const {run}=createGame()
 run(`fresh(true);startJumps()
