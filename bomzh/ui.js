@@ -65,7 +65,7 @@ const TABS=[['map','Шлях',`<svg viewBox="0 0 100 100"><path d="M50 94 Q18 58
  ['ach','Трофеї',`<svg viewBox="0 0 100 100"><path d="M26 12 H74 V40 Q74 62 50 64 Q26 62 26 40Z" fill="#ffc21a" ${st(7)}/><path d="M26 20 H10 Q10 44 28 46 M74 20 H90 Q90 44 72 46" fill="none" ${st(6)}/><path d="M50 64 V80 M30 90 H70" ${st(9)}/></svg>`]];
 function drawNav(){
   const q=questBadge(),l=ITEMS.filter(i=>!S.owned[i.id]&&tierOpen(S,i.tier)&&afford(S,i.cost)).length+(newLooks().length?1:0),u=UPS.filter(x=>up(S,x.id)<x.max&&S.cash>=x.cost(up(S,x.id))).length,cur=document.body.dataset.screen;
-  const html=TABS.map(([k,n,svg])=>{const d={quests:q,life:l,ups:u,ach:Math.min(9,albBadge())}[k]||0;return `<button data-go="${k}" aria-selected="${cur===k}">${ico(svg)}${n}${d?`<span class="dot">${d}</span>`:''}</button>`;}).join('');
+  const html=TABS.map(([k,n,svg])=>{const d={quests:q,life:l,ups:u+(S.level>=RECMIN?recFree(S):0),ach:Math.min(9,albBadge())}[k]||0;return `<button data-go="${k}" aria-selected="${cur===k}">${ico(svg)}${n}${d?`<span class="dot">${d}</span>`:''}</button>`;}).join('');
   const el=$('#nav');if(el._h!==html){el._h=html;el.innerHTML=html;}
 }
 function go(k){if(document.body.dataset.screen==='game')return;document.body.dataset.screen=k;({map:drawMap,quests:drawQuests,life:drawLife,ups:drawUps,ach:drawAch})[k]();drawNav();if(k!=='map')$('#s-'+k).scrollTop=0;}
@@ -126,9 +126,9 @@ async function openLevel(L,again){
   const c=levelCfg(L);if(L<3&&!S.wins)return startLevel(L);
   const hs=Object.keys(HELPERS).filter(h=>S.helpers[h]);
   modal({title:isBoss(L)?'Бос: '+c.boss.n:'Рівень '+L,top:isBoss(L)?bossArt(c.boss):'',body:isBoss(L)?'«'+c.boss.say+'»':'',
-    html:(L===S.level&&L>4?hotHtml():'')+(isBoss(L)?`<div class="chips">${chip(SPR['t'+c.boss.weak],'б’є втричі сильніше')}</div><p>${c.boss.tip}.</p>`:`<div class="chips">${goalChips(c)}</div>`)+(hs.length?`<div class="pickh">${hs.map(h=>`<button data-h="${h}" class="${S.helper===h?'on':''}" aria-label="${HELPERS[h].n}">${WHO[h]}</button>`).join('')}</div><p id="hd"></p>`:''),
+    html:(L===S.level&&L>4?hotHtml():'')+(isBoss(L)?`<div class="chips">${chip(SPR['t'+c.boss.weak],'б’є втричі сильніше')}</div><p>${c.boss.tip}.</p>`:`<div class="chips">${goalChips(c)}</div>`)+(hs.length?`<div class="pickh">${hs.map(h=>`<button data-h="${h}" class="${S.helper===h?'on':''}" aria-label="${HELPERS[h].n}">${WHO[h]}</button>`).join('')}</div><p id="hd"></p>`:'')+recRow(S),
     buttons:[{label:'Грати',cls:'pink',fn:()=>startLevel(L)},{label:'Назад',cls:'ghost'}],
-    ready:v=>{const d=()=>{const e=v.querySelector('#hd');if(e&&S.helper)e.innerHTML=`<b>${HELPERS[S.helper].n}:</b> ${HELPERS[S.helper].desc[S.helpers[S.helper]-1].toLowerCase()}`;};d();
+    ready:v=>{const rg=v.querySelector('[data-recgo]');if(rg)rg.onclick=()=>{v.remove();Snd.sfx('tap');go('ups');};const d=()=>{const e=v.querySelector('#hd');if(e&&S.helper)e.innerHTML=`<b>${HELPERS[S.helper].n}:</b> ${HELPERS[S.helper].desc[S.helpers[S.helper]-1].toLowerCase()}`;};d();
       v.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{S.helper=b.dataset.h;Snd.sfx(S.helper==='dog'?'bark':'tap');v.querySelectorAll('[data-h]').forEach(x=>x.classList.toggle('on',x===b));d();save();});}});
 }
 function raidOffer(){
@@ -153,13 +153,13 @@ function buildBoard(cfg,L){
   G.tut=Object.assign({m:t.boost?null:B.best(0),step:0},t);return B;
 }
 async function startLevel(L,raid,day){
-  G.rush=null;$('#mv small').textContent='ходи';$('#mid').className='mid';$('#stage').classList.remove('rs');G.raid=!!raid;G.day=!!day;G.L=L;const cfg=day?dayCfg(S):raid?raidCfg(S):levelCfg(L);cfg.moves+=up(S,'moves')+(raid||day?0:mercy(S,L));cfg.start=day?cfg.dstart:startSpecials(S,L);
+  G.rush=null;$('#mv small').textContent='ходи';$('#mid').className='mid';$('#stage').classList.remove('rs');G.raid=!!raid;G.day=!!day;G.L=L;const cfg=day?dayCfg(S):raid?raidCfg(S):levelCfg(L);cfg.moves+=up(S,'moves')+(raid||day?0:mercy(S,L));cfg.start=day?cfg.dstart:startSpecials(S,L);const rs=raid||day?'':recApply(S,cfg);
   Object.assign(G,{ch:0,cont:0,boosted:false,active:false,busy:false,earned:[0,0,0,0],cfg});
-  G.B=buildBoard(cfg,L);G.max=G.B.moves;G.shown={};for(const g of G.B.goals)G.shown[g.k]=0;G.hp=G.B.boss?G.B.boss.hp:0;
+  G.B=buildBoard(cfg,L);if(cfg.recLate)G.B.boss.left+=cfg.recLate;G.max=G.B.moves;G.shown={};for(const g of G.B.goals)G.shown[g.k]=0;G.hp=G.B.boss?G.B.boss.hp:0;
   await View.ready;
   await wipe(()=>{document.body.dataset.screen='game';paint($('#gbg'),chapterOf(L),1);drawHud();View.resize();});
-  Snd.song=chapterOf(L);Snd.mode=G.B.boss?'boss':'game';if(G.B.boss){Snd.sfx('boss');say(raid?'Це моя точка!':'Ну все, тримайся!');}else say(day?cfg.tw.n+'!':HI[rnd(HI.length)]);
-  await View.load(G.B);G.active=true;G.idle=Date.now();tutStep();
+  Snd.song=chapterOf(L);Snd.mode=G.B.boss?'boss':'game';if(G.B.boss){Snd.sfx('boss');say(raid?'Це моя точка!':'Ну все, тримайся!');}else say(rs||day&&cfg.tw.n+'!'||HI[rnd(HI.length)]);
+  await View.load(G.B);if(!raid&&!day&&S.helper&&recHas(S,'chick')){G.ch=Math.ceil(helperNeed(S,S.helper)/2);charge();}G.active=true;G.idle=Date.now();tutStep();
 }
 const HI=['Поїхали!','Зараз усе буде','Руки пам’ятають','До роботи','Ще один крок'];
 const helperSvg=()=>S.helper?WHO[S.helper]:'';
@@ -210,7 +210,7 @@ View.hooks={
   shuffle(){bubble('Перемішуємо!',1100);},debt(){if(!S.tut.debt){S.tut.debt=1;bubble('Борги ростуть! Збирай поруч, щоб порвати');}},
   async attack(e){const f=$('#bossfig');if(!f)return;f.classList.remove('atk');void f.offsetWidth;f.classList.add('atk');Snd.sfx('boss');bubble({box:'Бос ставить коробки!',chain:'Арешт! Збий ланцюги матчем',lure:'Переманює твої монети!',throw:'Кидок! Усе перемішалось',debt:'Нові борги!',safe:'Сховався за сейф і лікується',audit:'Колір під забороною!',cont:'Нові контейнери!',press:'Штампує ящики!',cats:'Кличе підмогу й лікується',rock:'Кидає каміння!',flip:'Перевертає гравітацію!'}[e.atk],1500);G.B.boss&&hud();if(e.heal){G.hp+=e.heal;hud();}await View.wait(330);},
   async power(e){const el=$('#help');G.ch=0;charge();el&&el.classList.remove('full');if(el)View.burstAt(el,'#ffc21a',20);Snd.sfx(e.kind==='dog'?'bark':'born');View.big({dog:'ГАВ!',baba:'Ану геть!',wife:'Ти зможеш!',vasya:'Свіжий товар!',tolik:'Є питання?',hacker:'Зламав!'}[e.kind],'#fff');if(e.moves)G.rush?rushTime(e.moves*2):hud();await View.wait(420);},
-  finale(n){$('#moves').textContent=Math.max(0,G.left-n-1);},slow(){}
+  finale(n){$('#moves').textContent=Math.max(0,G.left-n-1);},slow(){S.opt.lite=true;applyOpt();save();}
 };
 let bhT=0;function bossHit(d,big){const f=$('#bossfig');if(!f)return;G.hp=Math.max(0,G.hp-d);G.dmg=(G.dmg||0)+d;$('#bhp').style.width=G.hp/G.B.boss.max*100+'%';$('#bhpt').textContent=G.hp;if(performance.now()-bhT>130||big){bhT=performance.now();hitEl2(f,'hurt');const r=f.getBoundingClientRect();View.text('−'+G.dmg,r.left+r.width/2+rnd(20)-10,r.top+24,big?34:24,'#ff4a80');G.dmg=0;Snd.sfx('punch');}}
 const hitEl2=(e,c)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c);};
@@ -251,17 +251,17 @@ async function win(){
   if(L===BILL)await finale();if(L===MOON)await finale2();if(L===LAST)await finale3();
   if(S.wins%4===0&&L>3&&!boss)await event();
   if(S.level<=LAST)await hop(L,S.level);else{mapKey='';drawMap();}
-  drawNav();if(await newQuests())return;
+  drawNav();if(S.level>=RECMIN&&!S.tut.rec){S.tut.rec=1;save();if(await recNews())return;}if(await newQuests())return;
   if(L<3)openLevel(S.level);
 }
 async function lose(){
   const B=G.B;mood('sad');Snd.sfx('lose');say('Ех...');
   if(G.raid){S.weakFor=3;count(S,'raid');save();await ask({title:'Точку відбили',body:'Дохід просів на 3 рівні. Нічого, ще повернемось.',buttons:[{label:'Далі'}]});await toMap();return openLevel(S.level,true);}
-  const hot=!G.day&&G.L===S.level&&S.level>4&&S.hot>=3;const c=contCost(S,G.cont),miss=B.goals.filter(g=>g.have<g.need).map(g=>g.k==='boss'?chip(SPR.heart,'ще '+(g.need-g.have)):chip(GICO[g.k],'ще '+(g.need-g.have))).join('');
+  const hot=!G.day&&G.L===S.level&&S.level>4&&S.hot>=3;const c=Math.round(contCost(S,G.cont)*(recHas(S,'cheese')?.5:1)),miss=B.goals.filter(g=>g.have<g.need).map(g=>g.k==='boss'?chip(SPR.heart,'ще '+(g.need-g.have)):chip(GICO[g.k],'ще '+(g.need-g.have))).join('');
   const v=await ask({title:'Ходи закінчились',body:B.goals.reduce((a,g)=>a+g.need-g.have,0)<9?'Зовсім трохи не вистачило:':'Лишилось зробити:',chips:miss+(hot?`<span class="chip hotc">Кураж ${S.hot}</span>`:''),buttons:[{label:`+5 ходів за ${uah(c)}`,cls:'pink',v:'more',off:S.cash<c},{label:'Ще раз',v:'again'},{label:'На мапу',cls:'ghost',v:'map'}]});
   if(v==='more'){S.cash-=c;G.cont++;G.boosted=true;B.moves+=5;G.active=true;G.idle=Date.now();mood('happy');Snd.sfx('buy');hud();save();return;}
   if(G.day){save();if(v==='again')return startLevel(G.L,false,true);return toMap();}
-  loseLevel(S,G.L);save();const m=mercy(S,G.L);if(v==='again'){if(m)toast('Друзі підтримали: +'+m+' '+plural(m,'хід','ходи','ходів'));return startLevel(G.L);}
+  loseLevel(S,G.L,recHas(S,'dust'));save();const m=mercy(S,G.L);if(v==='again'){if(m)toast('Друзі підтримали: +'+m+' '+plural(m,'хід','ходи','ходів'));return startLevel(G.L);}
   await toMap();
 }
 async function wonDay(){
@@ -275,8 +275,9 @@ function openDay(){
   const c=dayCfg(S);modal({top:weekHtml((S.week||0)%7-1),title:c.tw.n,body:c.tw.t,html:`<div class="chips">${goalChips(c)}</div>`,buttons:[{label:'Грати',cls:'pink',fn:()=>startLevel(Math.min(S.level,LAST),false,true)},{label:'Потім',cls:'ghost'}]});
 }
 const hotHtml=()=>{const n=S.hot||0;return `<div class="hot ${n>=3?'on':''}"><b>Кураж ${n}</b>${HOT.map(h=>`<span class="${n>=h[0]?'on':''}">${ico(SPR[h[1]==='r'?'v':h[1]])}<i>${n>=h[0]?'✓':n+'/'+h[0]}</i></span>`).join('')}</div>`;};
+async function recNews(){S.rec=recOn(S);const v=await ask({top:`<div style="width:170px;margin:auto">${recArt(S)}</div>`,title:'Фірмова шаурма!',body:'Баба Галя склала власний рецепт. Клади інгредієнти в «Команді», і вони допоможуть на кожному рівні. Згодом відкриються нові.',buttons:[{label:'До рецепта',cls:'pink',v:'go'},{label:'Потім',cls:'ghost'}]});if(v==='go'){go('ups');return true;}return false;}
 async function toMap(){await wipe(()=>{View.stop();View.showHand(null);bubble();document.body.dataset.screen='map';Snd.mode='map';mapKey='';drawMap();drawNav();});}
-$('#pause').onclick=()=>{if(!G.active||G.busy)return;Snd.sfx('tap');modal({title:'Пауза',html:optHtml(),ready:optWire,buttons:[{label:'Грати далі',cls:'pink'},{label:'Вийти на мапу',cls:'ghost',fn:async()=>{if(!G.active)return;G.active=false;if(G.rush)G.rush.over=true;if(G.B.turn>0&&!G.raid&&!G.day&&!G.rush)loseLevel(S,G.L);if(G.raid)S.weakFor=3;save();await toMap();}}]});};
+$('#pause').onclick=()=>{if(!G.active||G.busy)return;Snd.sfx('tap');modal({title:'Пауза',html:optHtml(),ready:optWire,buttons:[{label:'Грати далі',cls:'pink'},{label:'Вийти на мапу',cls:'ghost',fn:async()=>{if(!G.active)return;G.active=false;if(G.rush)G.rush.over=true;if(G.B.turn>0&&!G.raid&&!G.day&&!G.rush)loseLevel(S,G.L,recHas(S,'dust'));if(G.raid)S.weakFor=3;save();await toMap();}}]});};
 
 /* ---------- введення ---------- */
 let sw=null;
@@ -469,11 +470,14 @@ function drawUps(){
   for(const u of UPS){const l=up(S,u.id),m=l>=u.max,c=m?0:u.cost(l);h+=`<div class="card row ${m?'owned':''}"><div class="pic pd">${UP_ICO[u.id]}</div><div><div class="r2"><h3>${u.name}</h3><span class="tag">${m?'максимум':l+' / '+u.max}</span></div><p>${u.desc}</p></div>${m?'':`<div class="act">${costs({cash:Math.round(c)})}<button class="btn sm" data-up="${u.id}" ${S.cash>=c?'':'disabled'}>Купити</button></div>`}</div>`;}
   h+=`<div class="hd"><h2>Бустери</h2><span>На один раз</span></div>`;
   for(const b of BOOSTS){const c=boostCost(S,b);h+=`<div class="card row"><div class="pic pd">${BOOST_ICO[b.id]}</div><div><div class="r2"><h3>${b.name}</h3><span class="tag">є ${S.boost[b.id]}</span></div><p>${b.desc}</p></div><div class="act">${costs({cash:c})}<button class="btn sm" data-boost="${b.id}" ${S.cash>=c?'':'disabled'}>Купити</button></div></div>`;}
-  $('#s-ups').innerHTML=h;
+  $('#s-ups').innerHTML=recHtml(S)+h;
 }
 $('#s-ups').addEventListener('click',e=>{
   const u=e.target.closest('[data-up]'),b=e.target.closest('[data-boost]'),h=e.target.closest('[data-help]');
-  if(h){S.helper=h.dataset.help;Snd.sfx(S.helper==='dog'?'bark':'tap');}
+  const ig=e.target.closest('[data-ing]'),il=e.target.closest('[data-ingl]');
+  if(il){Snd.sfx('tap');return toast('Відкриється з рівня '+il.dataset.ingl);}
+  if(ig){recToggle(S,ig.dataset.ing);Snd.sfx(recHas(S,ig.dataset.ing)?'goal':'tap');if(recHas(S,ig.dataset.ing))View.burstAt(ig,ING.find(x=>x.id===ig.dataset.ing).c,16);S.tut.rec=1;}
+  else if(h){S.helper=h.dataset.help;Snd.sfx(S.helper==='dog'?'bark':'tap');}
   else if(u){const x=UPS.find(y=>y.id===u.dataset.up),c=x.cost(up(S,x.id));if(S.cash<c||up(S,x.id)>=x.max)return;S.cash-=c;S.ups[x.id]=up(S,x.id)+1;Snd.sfx('buy');View.burstAt(u,'#5fd13a',22);}
   else if(b){const x=BOOSTS.find(y=>y.id===b.dataset.boost),c=boostCost(S,x);if(S.cash<c)return;S.cash-=c;S.boost[x.id]++;Snd.sfx('buy');View.burstAt(b,'#ffc21a',14);}
   else return;save();const y=$('#s-ups').scrollTop;drawUps();$('#s-ups').scrollTop=y;drawNav();
@@ -486,7 +490,7 @@ const ACH=[
  A('k1','Перша тисяча','₴1000 на рахунку','1т','#ffc21a',()=>S.cash>=1e3),A('m1','Мільйонер','₴1 млн на рахунку','1М','#ffc21a',()=>S.cash>=1e6),A('b1','Мільярдер','Пройди весь шлях','1Б','#ffc21a',()=>S.won),
  A('t3','Підприємець','Дійди до 3 етапу життя','III','#14b8a6',()=>tier(S)>=3),A('t4','Малиновий піджак','Дійди до 4 етапу','IV','#e8336d',()=>tier(S)>=4),A('t5','Магнат','Дійди до 5 етапу','V','#6b4de0',()=>tier(S)>=5),
  A('c4','Каскад ×4','Чотири вибухи за хід','×4','#4fd1ff',()=>S.stat.maxCombo>=4),A('c7','Каскад ×7','Сім вибухів за хід','×7','#4fd1ff',()=>S.stat.maxCombo>=7),
- A('w10','Десять рівнів','Пройди 10 рівнів','10','#7acb3f',()=>S.wins>=10),A('w30','Тридцять рівнів','Пройди 30 рівнів','30','#7acb3f',()=>S.wins>=30),A('w70','Увесь шлях','Пройди 70 рівнів','70','#7acb3f',()=>S.level>BILL),A('w100','До Місяця й далі','Пройди 100 рівнів','100','#9be7ff',()=>S.level>LAST),
+ A('w10','Десять рівнів','Пройди 10 рівнів','10','#7acb3f',()=>S.wins>=10),A('w30','Тридцять рівнів','Пройди 30 рівнів','30','#7acb3f',()=>S.wins>=30),A('w70','Увесь шлях','Пройди 70 рівнів','70','#7acb3f',()=>S.level>BILL),A('w100','До Місяця й далі','Пройди 100 рівнів','100','#9be7ff',()=>S.level>MOON),
  A('cont','Докер','Відкрий 60 контейнерів','60','#ff7a3d',()=>(S.cnt.cont||0)>=60),A('cats','Котолов','Упіймай 25 місячних котів','МЯУ','#a9b6d3',()=>(S.cnt.cat||0)>=25),
  A('bo1','Перший бос','Переможи боса','БОС','#e8336d',()=>S.stat.bosses>=1),A('bo3','Три боси','Переможи трьох','×3','#e8336d',()=>S.stat.bosses>=3),
  A('s60','Шістдесят зірок','Збери 60 зірок','60','#ffc21a',()=>allStars()>=60),A('s150','Зоряна людина','Збери 150 зірок','150','#ffc21a',()=>allStars()>=150),
@@ -508,9 +512,9 @@ function drawAch(){const n=ACH.filter(a=>S.ach[a.id]).length,el=$('#s-ach');el.i
 $('#s-ach').addEventListener('click',e=>{const s=e.target.closest('[data-seg]');if(s){achTab=+s.dataset.seg;Snd.sfx('tap');drawAch();$('#s-ach').scrollTop=0;return;}albClick(e);});
 
 /* ---------- налаштування ---------- */
-const optHtml=()=>['music:Музика','sfx:Звуки','vib:Вібрація'].map(x=>{const[k,n]=x.split(':');return `<div class="opt">${n}<button class="sw" role="switch" data-o="${k}" aria-label="${n}" aria-checked="${!!S.opt[k]}"></button></div>`;}).join('');
+const optHtml=()=>['music:Музика','sfx:Звуки','vib:Вібрація','lite:Легка графіка'].map(x=>{const[k,n]=x.split(':');return `<div class="opt">${n}<button class="sw" role="switch" data-o="${k}" aria-label="${n}" aria-checked="${!!S.opt[k]}"></button></div>`;}).join('');
 function optWire(v){v.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=b.dataset.o;S.opt[k]=!S.opt[k];b.setAttribute('aria-checked',S.opt[k]);applyOpt();save();Snd.wake();Snd.sfx('tap');if(k==='vib')View.buzz(30);});}
-function applyOpt(){Snd.fxOn=S.opt.sfx;View.vib=S.opt.vib;Snd.setMusic(S.opt.music);}
+function applyOpt(){document.body.classList.toggle('lite',!!S.opt.lite);if(View.low!==!!S.opt.lite){View.low=!!S.opt.lite;View.fxSize();if(document.body.dataset.screen==='game')View.resize();}Snd.fxOn=S.opt.sfx;View.vib=S.opt.vib;Snd.setMusic(S.opt.music);}
 function settings(){Snd.sfx('tap');modal({title:'Налаштування',html:optHtml(),ready:optWire,buttons:[{label:'Готово',cls:'pink'},{label:'Почати спочатку',cls:'ghost',fn:()=>modal({title:'Почати спочатку?',body:'Увесь прогрес зникне, і ти знову опинишся на лавці.',buttons:[{label:'Лишити як є'},{label:'Так, на лавку',cls:'pink',fn:()=>{const o=S.opt;S=fresh();S.opt=o;save();shownCash=0;mapKey='';drawTop();go('map');}}]})}]});}
 
 /* ---------- старт ---------- */
