@@ -21,6 +21,33 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+fishing(){
+const {run,click}=createGame()
+run(`fresh(true);p.talk=true;p.items.push('crossbow');p.weapon='crossbow';const homeFish=[p.x,p.z,p.coins,p.pots];journal()`)
+click('Срібний карась');click('До річки')
+run(`assert($('jump').textContent.includes('Підсікти'))
+function landFish(){
+ let n=0
+ while(training&&n++<3500){
+  if(bite(training)){
+   const prev=training.hits
+   $('jump').onpointerdown({preventDefault(){}})
+   leap();assert(training.hits===prev+1&&!airborne)
+   advance(10);assert(!training.catchModel.hidden);paint()
+  }
+  advance(1)
+ }
+ assert(!training&&p.fishBest===5&&p.weapon==='crossbow'&&p.x===homeFish[0]&&p.z===homeFish[1])
+}
+leap();assert(training.wait&&!training.hits);advance(145);trainingMenu()`)
+click('Змотати вудку')
+run('assert(!training&&p.coins===homeFish[2])')
+click('Повторити');run('landFish();assert(p.coins===homeFish[2]+16&&p.pots===homeFish[3]+1)')
+click('Повторити');run('settings.motion=true;landFish();assert(p.coins===homeFish[2]+22&&unpack(bundle(p)).fishBest===5)')
+click('Повторити');run('advance(3600);assert(!training&&p.coins===homeFish[2]+22&&p.fishBest===5)')
+console.log('PASS fishing touch, early and late misses, exit, gear, payout, repeat and save')
+
+},
 purify(){
 const {run}=createGame()
 run(`fresh(true);p.i=7;enter();p.talk=true;p.x=0;p.z=brookZ(0);p.mp=1
