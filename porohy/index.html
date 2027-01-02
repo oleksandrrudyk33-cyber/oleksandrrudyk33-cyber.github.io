@@ -112,6 +112,7 @@ em{font-style:normal;font-weight:800;color:var(--gold);white-space:nowrap}
 #taskSum{color:var(--dim);margin-bottom:6px}
 #hint{position:absolute;left:24px;right:24px;bottom:31%;text-align:center;font-size:22px;font-weight:800;opacity:0;transition:opacity .4s}#hint.on{opacity:1}
 /* кінець і пауза */
+[data-mode="win"] #over{background:rgba(8,32,42,.5);animation:veil .9s 4.5s both}@keyframes veil{from{opacity:0;visibility:hidden}}
 .veil{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(8,32,42,.72)}
 .more #title p:not(.keys){display:none}.more #title #pick{margin-top:14px}.veil{overflow-y:auto;touch-action:pan-y}.veil>div{max-width:520px;width:100%;margin:auto}.row button{flex:0 0 auto}
 .veil h2{font-size:54px}.veil p{font-size:19px;margin:10px auto 0;color:var(--dim);max-width:440px}
@@ -184,7 +185,7 @@ body[data-mode=win] #over{background:rgba(8,32,42,.5);text-shadow:0 1px 4px rgba
 <section id="voy" class="panel" hidden aria-label="Морські походи"><header><h2>Чорне море</h2><span class="bank"></span></header><div class="body"><ul id="voyList"></ul></div><footer><button class="back" type="button">Назад</button></footer></section>
 <div id="fatal" hidden>Гра не змогла запустити 3D у цьому браузері. Спробуйте оновити сторінку або відкрити її в Chrome.</div>
 <script src="three.min.js"></script>
-<script src="game.js?v=20"></script>
+<script src="game.js?v=21"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
