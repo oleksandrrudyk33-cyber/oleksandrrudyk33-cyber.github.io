@@ -179,10 +179,11 @@ const SPR={
  fist:`<svg${X}><rect x="28" y="64" width="44" height="32" fill="#1d1d2b" ${st(5)}/><rect x="16" y="22" width="68" height="50" rx="18" fill="#f3b88f" ${st(5)}/><path d="M33 24 V46 M50 22 V46 M67 24 V46 M20 52 Q50 44 62 56" fill="none" ${st(4)}/></svg>`
 };
 /* контейнери: колір і значок фішки, яка їх відкриває */
-['#ffc21a','#5fd13a','#8d6bff','#ff4a80','#3cc8ff'].forEach((c,t)=>{
-  const inner=SPR['t'+t].replace(X,' x="24" y="28" width="52" height="52" viewBox="0 0 100 100"');
-  SPR['c'+t]=`<svg${X}><rect x="5" y="8" width="90" height="86" rx="5" fill="${c}" ${st(5)}/><path d="M17 12 V90 M29 12 V90 M71 12 V90 M83 12 V90" stroke="${INK}" stroke-opacity=".28" stroke-width="5"/><path d="M5 19 H95 M5 85 H95" ${st(4)}/><circle cx="50" cy="53" r="29" fill="#fffdf4" ${st(4)}/>${inner}</svg>`;
-});
+const contArt=t=>{
+  const c=['#ffc21a','#5fd13a','#8d6bff','#ff4a80','#3cc8ff'][t],inner=SPR['t'+t].replace(X,' x="24" y="28" width="52" height="52" viewBox="0 0 100 100"');
+  return `<svg${X}><rect x="5" y="8" width="90" height="86" rx="5" fill="${c}" ${st(5)}/><path d="M17 12 V90 M29 12 V90 M71 12 V90 M83 12 V90" stroke="${INK}" stroke-opacity=".28" stroke-width="5"/><path d="M5 19 H95 M5 85 H95" ${st(4)}/><circle cx="50" cy="53" r="29" fill="#fffdf4" ${st(4)}/>${inner}</svg>`;
+};
+for(let t=0;t<5;t++)SPR['c'+t]=contArt(t);
 SPR.cont=`<svg${X}><rect x="5" y="16" width="90" height="70" rx="5" fill="#ff7a3d" ${st(5)}/><path d="M19 20 V82 M33 20 V82 M67 20 V82 M81 20 V82" stroke="${INK}" stroke-opacity=".3" stroke-width="5"/><path d="M50 16 V86 M43 44 V58 M57 44 V58" ${st(5)}/></svg>`;
 const catArt=`<path d="M78 84 Q98 78 90 56" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M78 84 Q98 78 90 56" fill="none" stroke="#8a93ad" stroke-width="6" stroke-linecap="round"/><path d="M24 92 Q20 62 50 62 Q80 62 76 92Z" fill="#aab3cc" ${st(5)}/><path d="M38 92 Q36 74 50 74 Q64 74 62 92Z" fill="#fff"/><path d="M22 40 L18 8 L42 22Z M78 40 L82 8 L58 22Z" fill="#8a93ad" ${st(5)}/><path d="M24 26 L23 16 L32 22Z M76 26 L77 16 L68 22Z" fill="#ff9ec0"/><ellipse cx="50" cy="44" rx="32" ry="27" fill="#aab3cc" ${st(5)}/><path d="M50 18 V30 M41 19 L43 29 M59 19 L57 29" stroke="#6d7690" stroke-width="5" stroke-linecap="round"/><ellipse cx="37" cy="42" rx="8" ry="10" fill="#d7ff6b" ${st(3.5)}/><ellipse cx="63" cy="42" rx="8" ry="10" fill="#d7ff6b" ${st(3.5)}/><ellipse cx="38" cy="43" rx="2.800" ry="7" fill="${INK}"/><ellipse cx="62" cy="43" rx="2.800" ry="7" fill="${INK}"/><path d="M45 53 H55 L50 59Z" fill="#ff4a80" ${st(2.5)}/><path d="M50 59 Q46 66 40 62 M50 59 Q54 66 60 62 M26 54 L8 50 M26 59 L9 62 M74 54 L92 50 M74 59 L91 62" fill="none" ${st(3)}/>`;
 SPR.cat=`<svg${X}>${catArt}</svg>`;

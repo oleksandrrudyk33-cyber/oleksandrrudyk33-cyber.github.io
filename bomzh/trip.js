@@ -73,7 +73,7 @@ const tripS=()=>S.trip||(S.trip={best:0,med:0,all:0,day:'',n:0,run:null});
 const tripLeft=()=>{const R=tripS();return Math.max(0,3-(R.day===new Date().toDateString()?R.n:0));};
 /* дорога: попередня зупинка, ця й кілька наступних */
 const tripRoad=d=>{const a=Math.max(0,d-1);return `<div class="trw">${[0,1,2,3,4].map(i=>{const k=a+i;return `<div class="${k<d?'done':k===d?'now':''} ${isCustoms(k)?'cus':''}"><i>${k<d?'✓':k+1}</i><small>${stopName(k)}</small></div>`;}).join('')}</div>`;};
-const perkList=r=>Object.keys(r.p).map(id=>`<div class="pkl"><span class="ico">${PICO[id]}</span><p><b>${perk(id).n}${r.p[id]>1?' ×'+r.p[id]:''}</b><br>${perk(id).d}</p></div>`).join('');
+const perkList=r=>Object.keys(r.p).map(id=>`<div class="pkl"><span class="ico">${PICO[id]}</span><p><b>${perk(id).n}${r.p[id]>1?' ×'+r.p[id]:''}</b><br>${perkD(perk(id))}</p></div>`).join('');
 function openTrip(){
   const R=tripS(),r=R.run,left=tripLeft();Snd.sfx('tap');
   if(r)return modal({title:'Ходка триває',html:tripRoad(r.d)+perkList(r),body:`Далі ${isCustoms(r.d)?'митниця':stopName(r.d)}. У запасі ${r.bank} ${plural(r.bank,'хід','ходи','ходів')}.`,buttons:[{label:'Поїхали далі',cls:'pink',fn:tripGo},{label:'Завершити ходку',cls:'ghost',fn:()=>tripEnd(true)}]});
@@ -113,7 +113,7 @@ async function tripWin(){
 function tripPick(){
   const r=tripS().run;G.trip=r;
   return new Promise(res=>{const m=TMED.indexOf(r.d);
-    const v=modal({title:m>=0?MED_N[m+1]+'!':'Зупинок позаду: '+r.d,html:tripRoad(r.d)+`<p class="tp">${r.bank?`Із собою ${r.bank} ${plural(r.bank,'хід','ходи','ходів')}. `:''}Що візьмеш у дорогу?</p><div class="pks">${r.off.map(id=>`<button data-pk="${id}"><span class="ico">${PICO[id]}</span><span><b>${perk(id).n}</b>${perk(id).d}${r.p[id]?`<small>вже є ${r.p[id]}</small>`:''}</span></button>`).join('')}</div>`,buttons:[{label:'Перепочити на мапі',cls:'ghost',fn:async()=>{G.trip=null;if(document.body.dataset.screen==='game')await toMap();res();}}]});
+    const v=modal({title:m>=0?MED_N[m+1]+'!':'Зупинок позаду: '+r.d,html:tripRoad(r.d)+`<p class="tp">${r.bank?`Із собою ${r.bank} ${plural(r.bank,'хід','ходи','ходів')}. `:''}Що візьмеш у дорогу?</p><div class="pks">${r.off.map(id=>`<button data-pk="${id}"><span class="ico">${PICO[id]}</span><span><b>${perk(id).n}</b>${perkD(perk(id))}${r.p[id]?`<small>вже є ${r.p[id]}</small>`:''}</span></button>`).join('')}</div>`,buttons:[{label:'Перепочити на мапі',cls:'ghost',fn:async()=>{G.trip=null;if(document.body.dataset.screen==='game')await toMap();res();}}]});
     v.querySelectorAll('[data-pk]').forEach(b=>b.onclick=async()=>{if(!r.off)return;const id=b.dataset.pk;r.off=null;tripTake(r,id);if(id==='gift')['hammer','rocket','moves'].forEach(x=>S.boost[x]++);save();Snd.sfx('buy');View.burstAt(b,'#ffc21a',24);b.classList.add('got');await sleep(330);v.remove();res();tripGo();});});
 }
 async function tripLose(){

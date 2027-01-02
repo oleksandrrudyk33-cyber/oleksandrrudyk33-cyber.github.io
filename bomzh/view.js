@@ -11,6 +11,8 @@ const View=(()=>{
   V.flip=false;const vy=r=>V.flip?H-1-r:r;
   /* ---- картинки ---- */
   V.ready=Promise.all(Object.entries(SPR).map(([k,s])=>new Promise(r=>{const im=new Image();im.onload=im.onerror=()=>{raw[k]=im;r();};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);})));
+  const load1=k=>new Promise(r=>{const im=new Image();im.onload=()=>{raw[k]=im;r();};im.onerror=()=>r();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SPR[k]);});
+  V.reskin=l=>V.ready=V.ready.then(()=>Promise.all(l.map(load1))).then(()=>{if(Object.keys(spr).length)bake();});
   function bake(){
     const px=Math.max(8,Math.round(V.u*V.dpr));spr={};
     for(const k in raw){const c=document.createElement('canvas');c.width=c.height=px;try{c.getContext('2d').drawImage(raw[k],0,0,px,px);}catch(e){}spr[k]=c;}
@@ -63,9 +65,9 @@ const View=(()=>{
     raf=0;inF=true;const real=now-last;last=now;const dt=Math.max(0,Math.min(real,60))*V.speed;V.time+=dt;
     if(real<200){frames++;if(real>26)slow++;if(frames>=120){if(slow>70&&!V.low){V.low=true;V.resize();V.fxSize&&V.fxSize();V.hooks.slow&&V.hooks.slow();}frames=slow=0;}}
     const run=anims;anims=[];const keep=[];
-    for(const a of run){if(V.time<a.t){keep.push(a);continue;}const k=Math.min(1,(V.time-a.t)/a.dur);a.fn(k);if(k<1)keep.push(a);else if(a.end)a.end();}
+    for(const a of run){if(V.time<a.t){keep.push(a);continue;}const k=Math.min(1,(V.time-a.t)/a.dur);try{a.fn(k);}catch(e){console.error(e);}if(k<1)keep.push(a);else if(a.end)try{a.end();}catch(e){console.error(e);}}
     anims=keep.concat(anims);
-    if(V.on)draw();fx(dt);inF=false;
+    try{if(V.on)draw();fx(dt);}catch(e){console.error(e);}inF=false;
     if((V.on||parts.length||anims.length)&&!V.freeze)raf=requestAnimationFrame(frame);
   }
   document.addEventListener('visibilitychange',()=>{last=performance.now();});

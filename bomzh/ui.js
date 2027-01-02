@@ -85,7 +85,7 @@ function lazyScenes(){
 }
 function drawMap(){
   const cur=Math.min(S.level,LAST),key=S.level+':'+JSON.stringify(S.stars)+JSON.stringify(S.chest)+heroKey();
-  playbar();seasonUi();rushBtn();tripBtn();Snd.song=chapterOf(cur);if(key===mapKey)return;mapKey=key;
+  skinNews();playbar();seasonUi();rushBtn();tripBtn();Snd.song=chapterOf(cur);if(key===mapKey)return;mapKey=key;
   let h='';
   for(let ch=1;ch<=NCH;ch++){
     const off=ch>chapterOf(cur);
@@ -305,7 +305,7 @@ View.cv.addEventListener('pointercancel',()=>{sw=null;});
 $('#tools').addEventListener('click',e=>{
   if(e.target.closest('[data-perks]')){if(can())showPerks();return;}
   Snd.wake();const h=e.target.closest('#help'),b=e.target.closest('[data-b]');if(!can())return;
-  if(h){const need=helperNeed(S,S.helper);if(G.ch<need){const c=COMPANION[S.helper].t;bubble(HELPERS[S.helper].n+': збери ще '+(need-G.ch)+' '+['монет','шаурми','книжок','пейджерів','діамантів'][c],1800);Snd.sfx('tap');return;}
+  if(h){const need=helperNeed(S,S.helper);if(G.ch<need){const c=COMPANION[S.helper].t;bubble(HELPERS[S.helper].n+': збери ще '+(need-G.ch)+' '+tn(c),1800);Snd.sfx('tap');return;}
     count(S,'power');View.armed=null;return void run(G.B.power(S.helper,S.helpers[S.helper]-1),{free:1}).then(tools);}
   if(!b)return;const id=b.dataset.b,B=BOOSTS.find(x=>x.id===id);
   if(!S.boost[id]){const c=boostCost(S,B);modal({title:B.name,html:`<div class="chips">${chip(BOOST_ICO[id],'×1')}</div>`,body:B.desc,buttons:[{label:'Купити за '+uah(c),cls:'pink',off:S.cash<c,fn:()=>{S.cash-=c;S.boost[id]++;Snd.sfx('buy');save();tools();}},{label:'Назад',cls:'ghost'}]});return;}
@@ -395,12 +395,12 @@ async function newQuests(){ // нові справи показуємо одни
   const v=await ask({top:talk(q.who,WHON[q.who],q.text),chips:chip(qIco(q),q.n)+rewardChips(q),buttons:[{label:'Домовились',v:0},{label:'Усі справи',cls:'ghost',v:1}]});if(v)go('quests');return !!v;
 }
 const qIco=q=>({win:SPR.star,win3:SPR.star,boom:SPR.bomb,rocket:SPR.v,bomb:SPR.bomb,bird:SPR.bird,disco:SPR.disco,mix:UP_ICO.combo,casc4:UP_ICO.combo,clean:SPR.fist,boss7:SPR.b3,rushc:RUSH_ICO,gum:GUM,day:DAY_ICO,boss10:SPR.catK,boss12:SPR.star,port:SPR.rock,trip:TRIP_ICO,recwin:SPR.t1,power:q.who&&S.helper?WHO[S.helper]:SPR.heart}[q.k]||GICO[q.k]||SPR.star);
-const qText=q=>({rushc:'Нагодуй клієнтів у «Годину пік»',gum:'Розгорни жуйок',day:'Пройди рівнів дня',t0:'Збери монет',t1:'Збери шаурми',t2:'Збери книжок',t4:'Збери діамантів',box:'Розбий перешкод: коробок, ящиків, сейфів',rocket:'Зроби ракет',bomb:'Зроби петард',bird:'Поклич голубів',disco:'Зроби диско-куль',mix:'Поєднай дві спецфішки',win:'Пройди рівнів',win3:'Пройди рівнів на 3 зірки',casc4:'Каскадів із 4 вибухів',ice:'Розбий лід',bag:'Спусти сумок',chain:'Збий ланцюгів',debt:'Порви розписок',cont:'Відкрий контейнерів',cat:'Упіймай котів',boss10:'Переможи кота-імператора',boss12:'Переможи податкову',trip:'Проїдь зупинок у човникових ходках',recwin:'Перемагай із фірмовою шаурмою',power:'Поклич помічника',clean:'Пройди рівнів без бустерів',boom:'Підірви спецфішок',boss7:'Переможи аудитора'}[q.k]);
+const qText=q=>({rushc:'Нагодуй клієнтів у «Годину пік»',gum:'Розгорни жуйок',day:'Пройди рівнів дня',t0:'Збери '+tn(0),t1:'Збери '+tn(1),t2:'Збери '+tn(2),t3:'Збери '+tn(3),t4:'Збери '+tn(4),box:'Розбий перешкод: коробок, ящиків, сейфів',rocket:'Зроби ракет',bomb:'Зроби петард',bird:'Поклич голубів',disco:'Зроби диско-куль',mix:'Поєднай дві спецфішки',win:'Пройди рівнів',win3:'Пройди рівнів на 3 зірки',casc4:'Каскадів із 4 вибухів',ice:'Розбий лід',bag:'Спусти сумок',chain:'Збий ланцюгів',debt:'Порви розписок',cont:'Відкрий контейнерів',cat:'Упіймай котів',boss10:'Переможи кота-імператора',boss12:'Переможи податкову',trip:'Проїдь зупинок у човникових ходках',recwin:'Перемагай із фірмовою шаурмою',power:'Поклич помічника',clean:'Пройди рівнів без бустерів',boom:'Підірви спецфішок',boss7:'Переможи аудитора'}[q.k]);
 const rewardChips=q=>(q.rw.h?chip(WHO[q.rw.h],'у команду'):'')+(q.rw.up?chip(WHO[q.rw.up],S.helpers[q.rw.up]?'сильніше':'у команду'):'')+(q.rw.c?chip(SPR.cash,uah(reward(Math.min(S.level,LAST))*q.rw.c*.4)):'')+(q.rw.b||[]).map(b=>chip(BOOST_ICO[b],'+1')).join('');
 function drawQuests(){
   syncQuests(S);syncDaily(S,new Date());const el=$('#s-quests');
   const D=S.daily,ok=dReady(S);
-  let h=`<div class="hd"><h2>Справи на сьогодні</h2><span>${D.streak?'Днів поспіль: '+D.streak:''}</span></div><div class="card daily ${ok?'ready':''}">${D.list.map(q=>{const v=dHave(S,q);return `<div class="d"><b>${q.t}</b><div class="bar"><i style="width:${v/q.n*100}%"></i><span>${v} / ${q.n}</span></div></div>`;}).join('')}${D.got?'<span class="tag">Скриню забрано. Завтра будуть нові.</span>':`<button class="btn sm" data-daily ${ok?'':'disabled'}>Забрати скриню</button>`}</div>`;
+  let h=`<div class="hd"><h2>Справи на сьогодні</h2><span>${D.streak?'Днів поспіль: '+D.streak:''}</span></div><div class="card daily ${ok?'ready':''}">${D.list.map(q=>{const v=dHave(S,q);return `<div class="d"><b>${/^t\d$/.test(q.k)?'Збери '+q.n+' '+tn(+q.k[1]):q.t}</b><div class="bar"><i style="width:${v/q.n*100}%"></i><span>${v} / ${q.n}</span></div></div>`;}).join('')}${D.got?'<span class="tag">Скриню забрано. Завтра будуть нові.</span>':`<button class="btn sm" data-daily ${ok?'':'disabled'}>Забрати скриню</button>`}</div>`;
   const act=QUESTS.filter(q=>S.q[q.id]&&!S.q[q.id].s).sort((a,b)=>(qReady(S,b)?1:0)-(qReady(S,a)?1:0)||b.ch-a.ch),done=QUESTS.filter(q=>S.q[q.id]&&S.q[q.id].s).length;
   h+=`<div class="hd"><h2>Історії</h2><span>${done} з ${QUESTS.length}</span></div>`;
   if(!act.length)h+=`<div class="card"><p>Поки що всі справи зроблено. Нові з’являться на шляху.</p></div>`;
@@ -439,9 +439,10 @@ function wardrobe(){
   Snd.sfx('tap');const fresh_=newLooks().map(([,x])=>x.id);S.tut.looks=allLooks().filter(([,x])=>lookOpen(S,x)).map(([,x])=>x.id);save();
   const T=Math.max(1,tier(S)),thumb=(k,x)=>`<svg viewBox="${k==='coat'?'42 92 116 104':'40 -8 120 120'}">${char(T>6&&k!=='coat'?6:T,{bare:1,look:x?{[k]:x.id}:{}})}</svg>`;
   const wp=()=>`<svg viewBox="0 -18 200 242">${char(tier(S),{bare:1})}</svg>`;
-  const rows=()=>Object.entries({hat:'Шапки',eyes:'Окуляри',coat:'Одяг'}).map(([k,n])=>`<b>${n}</b><div class="wrow">${[null].concat(LOOKS[k].filter(x=>!x.f||S.flags[x.f]||x.f==='album'||xmasYear())).map(x=>{const o=!x||lookOpen(S,x),on=(S.look[k]||'')===(x?x.id:'');return `<button data-k="${k}" data-l="${x?x.id:''}" class="${on?'on':''} ${o?'':'no'}" aria-label="${x?x.n:'Звичайне'}">${thumb(k,x)}${o?(x&&fresh_.includes(x.id)?'<i class="dot">!</i>':''):`<span>${x.f==='album'?ico(GUM)+ALB_N:x.f?ico(TREE_ICO())+x.t:x.w?ico(DAY_ICO)+x.w:ico(SPR.star)+x.s}</span>`}</button>`;}).join('')}</div>`).join('');
+  const rows=()=>Object.entries({hat:'Шапки',eyes:'Окуляри',coat:'Одяг'}).map(([k,n])=>`<b>${n}</b><div class="wrow">${[null].concat(LOOKS[k].filter(x=>!x.f||S.flags[x.f]||x.f==='album'||xmasYear())).map(x=>{const o=!x||lookOpen(S,x),on=(S.look[k]||'')===(x?x.id:'');return `<button data-k="${k}" data-l="${x?x.id:''}" class="${on?'on':''} ${o?'':'no'}" aria-label="${x?x.n:'Звичайне'}">${thumb(k,x)}${o?(x&&fresh_.includes(x.id)?'<i class="dot">!</i>':''):`<span>${x.f==='album'?ico(GUM)+ALB_N:x.f?ico(TREE_ICO())+x.t:x.w?ico(DAY_ICO)+x.w:ico(SPR.star)+x.s}</span>`}</button>`;}).join('')}</div>`).join('')+skinRow();
   modal({title:'Гардероб',html:`<div class="wprev eart">${wp()}</div><p id="wn">Нові речі відкриваються за зірки й рівні дня.</p><div class="wrows">${rows()}</div>`,buttons:[{label:'Готово',cls:'pink',fn:()=>{if(document.body.dataset.screen==='life')drawLife();drawNav();checkAch();}}],
-    ready:v=>{v.querySelector('.wrows').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,x=LOOKS[k].find(y=>y.id===b.dataset.l),n=v.querySelector('#wn');
+    ready:v=>{v.querySelector('.wrows').onclick=e=>{const sk=e.target.closest('[data-skin]');if(sk){const x=SKINS.find(y=>y.id===sk.dataset.skin),n=v.querySelector('#wn');if(!x.open()){Snd.sfx('bad');n.textContent='Фішки «'+x.n+'»: '+x.why();return;}S.look.tile=x.id;Snd.sfx('goal');save();applySkin();n.textContent='Фішки: '+x.n.toLowerCase();sk.parentNode.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===sk));return;}
+      const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,x=LOOKS[k].find(y=>y.id===b.dataset.l),n=v.querySelector('#wn');
       if(x&&!lookOpen(S,x)){Snd.sfx('bad');n.textContent=x.n+(x.f==='album'?`: вкладишів ${albHave()} з ${ALB_N}`:x.f?`: іграшок на ялинці ${Math.min((S.xm||{n:0}).n,x.t)} з ${x.t}`:x.w?`: пройди рівнів дня ${Math.min(S.week||0,x.w)} з ${x.w}`:`: зірок ${allStars()} з ${x.s}`);return;}
       S.look[k]=x?x.id:'';Snd.sfx('goal');save();n.textContent=x?x.n:'Як завжди';v.querySelector('.wprev').innerHTML=wp();b.parentNode.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===b));tickTop();};}});
 }
@@ -536,7 +537,7 @@ async function start(snap){
   let old=false;try{old=load(snap);}catch(e){S=fresh();}
   if(S.owned.partner&&!S.helpers.wife)S.helpers.wife=1;
   try{if(old)S.opt.music=localStorage.getItem('bomzh_snd')!=='0';}catch(e){}
-  applyOpt();shownCash=S.cash;syncQuests(S);syncDaily(S,new Date());drawTop();document.body.dataset.screen='map';drawMap();drawNav();tickTop();
+  applyOpt();applySkin();shownCash=S.cash;syncQuests(S);syncDaily(S,new Date());drawTop();document.body.dataset.screen='map';drawMap();drawNav();tickTop();
   if(old){save();await ask({top:`<div class="eart" style="height:190px;overflow:hidden">${char(tier(S))}</div>`,title:'Гра оновилась!',body:`Гроші, покупки й трофеї на місці, ти на рівні ${S.level}. Тепер є мапа, справи, помічники й справжні боси. Можна йти далі або пройти новий шлях від лавки.`,buttons:[{label:'Продовжити',cls:'pink'},{label:'Почати з лавки',cls:'ghost',fn:()=>{const o=S.opt;S=fresh();S.opt=o;save();shownCash=0;mapKey='';drawTop();go('map');}}]});}
   else if(S.level>BILL&&!S.tut.sky){S.tut.sky=1;if(S.level>MOON)S.tut.gal=1;save();modal({top:`<div class="eart" style="height:170px;overflow:hidden">${scenery(8)}</div>`,title:'Дорога йде далі!',body:'Після острова чекають порт, завод ракет, Місяць, Марс і край галактики. П’ятдесят рівнів і п’ять босів.',buttons:[{label:'Поїхали!',cls:'pink'}]});}
   else if(S.level>MOON&&!S.tut.gal){S.tut.gal=1;save();modal({top:`<div class="eart" style="height:190px;overflow:hidden;display:block"><div style="height:760px;margin-top:-425px">${scenery(11)}</div></div>`,title:'Далі буде Марс!',body:'Два нові розділи: Марс і край галактики. Двадцять рівнів, портали, метеорити, гравітація навпаки й двоє босів.',buttons:[{label:'Поїхали!',cls:'pink'}]});}
