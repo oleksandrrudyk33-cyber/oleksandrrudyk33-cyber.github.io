@@ -244,7 +244,7 @@ async function win(){
   else await View.wait(500);
   if(G.raid){const cash=Math.round(reward(L)*1.5);S.cash+=cash;S.stat.defended++;count(S,'raid');count(S,'raidwin');save();checkAch();await ask({title:'Точка твоя!',body:'Конкурент пішов торгувати на інший ринок.',chips:chip(SPR.cash,'+'+uah(cash)),buttons:[{label:'Далі'}]});await toMap();return openLevel(S.level,true);}
   if(G.day)return wonDay();
-  const r=winLevel(S,L,left,G.max,{boss,boosted:G.boosted}),toys=xmasAdd(r.first?r.st:1),gum=r.first?addGum(r.st===3?2:1):0;S.tut['l'+L]=1;syncQuests(S);save();checkAch();
+  const r=winLevel(S,L,left,G.max,{boss,boosted:G.boosted}),toys=xmasAdd(r.first?r.st:1),gum=r.first?addGum(r.st===3?2:1):0;S.tut['l'+L]=1;if(recOn(S).length)count(S,'recwin');syncQuests(S);save();checkAch();
   [0,1,2].forEach(i=>{if(i<r.st)setTimeout(()=>{Snd.sfx('star',i);const e=$$('.stars .on')[i];if(e)View.burstAt(e,'#ffc21a',16);},430+i*350);});
   let chips=chip(SPR.cash,'+'+uah(r.cash+G.earned[0]))+chip(SPR.t1,'+'+fmt(r.res+G.earned[1]))+chip(SPR.t2,'+'+fmt(r.res+G.earned[2]))+chip(SPR.t3,'+'+fmt(r.res+G.earned[3]));
   const cnt={};r.gift.forEach(b=>cnt[b]=(cnt[b]||0)+1);for(const b in cnt)chips+=chip(BOOST_ICO[b],'+'+cnt[b]);if(gum)chips+=chip(GUM,'+'+gum);if(toys)chips+=chip(TREE_ICO(),'+'+toys);
@@ -394,8 +394,8 @@ async function newQuests(){ // нові справи показуємо одни
   for(const q of fresh_)S.q[q.id].n=1;save();const q=fresh_[0];
   const v=await ask({top:talk(q.who,WHON[q.who],q.text),chips:chip(qIco(q),q.n)+rewardChips(q),buttons:[{label:'Домовились',v:0},{label:'Усі справи',cls:'ghost',v:1}]});if(v)go('quests');return !!v;
 }
-const qIco=q=>({win:SPR.star,win3:SPR.star,boom:SPR.bomb,rocket:SPR.v,bomb:SPR.bomb,bird:SPR.bird,disco:SPR.disco,mix:UP_ICO.combo,casc4:UP_ICO.combo,clean:SPR.fist,boss7:SPR.b3,rushc:RUSH_ICO,gum:GUM,day:DAY_ICO,boss10:SPR.catK,boss12:SPR.star,port:SPR.rock,power:q.who&&S.helper?WHO[S.helper]:SPR.heart}[q.k]||GICO[q.k]||SPR.star);
-const qText=q=>({rushc:'Нагодуй клієнтів у «Годину пік»',gum:'Розгорни жуйок',day:'Пройди рівнів дня',t0:'Збери монет',t1:'Збери шаурми',t2:'Збери книжок',t4:'Збери діамантів',box:'Розбий перешкод: коробок, ящиків, сейфів',rocket:'Зроби ракет',bomb:'Зроби петард',bird:'Поклич голубів',disco:'Зроби диско-куль',mix:'Поєднай дві спецфішки',win:'Пройди рівнів',win3:'Пройди рівнів на 3 зірки',casc4:'Каскадів із 4 вибухів',ice:'Розбий лід',bag:'Спусти сумок',chain:'Збий ланцюгів',debt:'Порви розписок',cont:'Відкрий контейнерів',cat:'Упіймай котів',boss10:'Переможи кота-імператора',boss12:'Переможи податкову',power:'Поклич помічника',clean:'Пройди рівнів без бустерів',boom:'Підірви спецфішок',boss7:'Переможи аудитора'}[q.k]);
+const qIco=q=>({win:SPR.star,win3:SPR.star,boom:SPR.bomb,rocket:SPR.v,bomb:SPR.bomb,bird:SPR.bird,disco:SPR.disco,mix:UP_ICO.combo,casc4:UP_ICO.combo,clean:SPR.fist,boss7:SPR.b3,rushc:RUSH_ICO,gum:GUM,day:DAY_ICO,boss10:SPR.catK,boss12:SPR.star,port:SPR.rock,trip:TRIP_ICO,recwin:SPR.t1,power:q.who&&S.helper?WHO[S.helper]:SPR.heart}[q.k]||GICO[q.k]||SPR.star);
+const qText=q=>({rushc:'Нагодуй клієнтів у «Годину пік»',gum:'Розгорни жуйок',day:'Пройди рівнів дня',t0:'Збери монет',t1:'Збери шаурми',t2:'Збери книжок',t4:'Збери діамантів',box:'Розбий перешкод: коробок, ящиків, сейфів',rocket:'Зроби ракет',bomb:'Зроби петард',bird:'Поклич голубів',disco:'Зроби диско-куль',mix:'Поєднай дві спецфішки',win:'Пройди рівнів',win3:'Пройди рівнів на 3 зірки',casc4:'Каскадів із 4 вибухів',ice:'Розбий лід',bag:'Спусти сумок',chain:'Збий ланцюгів',debt:'Порви розписок',cont:'Відкрий контейнерів',cat:'Упіймай котів',boss10:'Переможи кота-імператора',boss12:'Переможи податкову',trip:'Проїдь зупинок у човникових ходках',recwin:'Перемагай із фірмовою шаурмою',power:'Поклич помічника',clean:'Пройди рівнів без бустерів',boom:'Підірви спецфішок',boss7:'Переможи аудитора'}[q.k]);
 const rewardChips=q=>(q.rw.h?chip(WHO[q.rw.h],'у команду'):'')+(q.rw.up?chip(WHO[q.rw.up],S.helpers[q.rw.up]?'сильніше':'у команду'):'')+(q.rw.c?chip(SPR.cash,uah(reward(Math.min(S.level,LAST))*q.rw.c*.4)):'')+(q.rw.b||[]).map(b=>chip(BOOST_ICO[b],'+1')).join('');
 function drawQuests(){
   syncQuests(S);syncDaily(S,new Date());const el=$('#s-quests');
@@ -509,7 +509,7 @@ const ACH=[
  A('trip4','Човник','Проїдь 4 зупинки за одну ходку','4','#3cc8ff',()=>!!S.trip&&S.trip.best>=4),A('trip13','Сім морів','Проїдь 13 зупинок за одну ходку','13','#ffc21a',()=>!!S.trip&&S.trip.best>=13),
  A('xmas','Дух свята','Забери всі подарунки під ялинкою','СВЯТО','#43bb5a',()=>!!S.flags.xdeer),
  A('look','Модник','Вдягни шапку, окуляри й обновку','ШИК','#ff8fb0',()=>!!(S.look.hat&&S.look.eyes&&S.look.coat)),A('till','Касир','Забери виручку 30 разів','₴','#4cc36b',()=>(S.cnt.till||0)>=30),
- A('q14','Своя людина','Виконай 14 справ','14','#b8e986',()=>Object.values(S.q).filter(q=>q.s).length>=14),A('q28','Легенда району','Виконай усі справи','54','#b8e986',()=>QUESTS.every(q=>S.q[q.id]&&S.q[q.id].s)),A('all','Усе куплено','Купи все в «Житті»','ВСЕ','#ffc21a',()=>ITEMS.every(i=>S.owned[i.id]))
+ A('q14','Своя людина','Виконай 14 справ','14','#b8e986',()=>Object.values(S.q).filter(q=>q.s).length>=14),A('q28','Легенда району','Виконай усі справи','58','#b8e986',()=>QUESTS.every(q=>S.q[q.id]&&S.q[q.id].s)),A('all','Усе куплено','Купи все в «Житті»','ВСЕ','#ffc21a',()=>ITEMS.every(i=>S.owned[i.id]))
 ];
 function checkAch(){for(const a of ACH){if(S.ach[a.id]||!a.test())continue;S.ach[a.id]=1;const c=Math.round(reward(Math.min(S.level,LAST))*.3);S.cash+=c;toast('Трофей: '+a.name+' (+'+uah(c)+')');Snd.sfx('goal');save();}}
 let achTab=0;
