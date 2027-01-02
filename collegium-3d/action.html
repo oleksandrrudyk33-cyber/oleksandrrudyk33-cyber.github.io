@@ -415,7 +415,11 @@ for(let index=inspect?1:0;index<objects.length;index++){
      const rim=Math.max(0,(-.65*u+.3*v+.64*w)/len);
      smooth.push(.65+.56*keyLight+.4*rim**3)
     }
-    point(r*cos(a),y,r*sin(a));
+    if(crown&&objects[index][8]==='leaf'&&j&&j<M){
+     const seed=P[0]*3.71+P[2]*2.45+P[1]*.84;
+     const radius=r*(1+.19*sin(3*a+seed+j)+.08*cos(2*a+seed));
+     point(radius*cos(a+.17*j),y+.084*sin(seed+2*a+j),radius*sin(a+.17*j))
+    }else point(r*cos(a),y,r*sin(a));
     if(j){let k=(j-1)*N+i,l=(j-1)*N+(i+1)%N;quad(k,l,l+N,k+N)}
    }
   }
@@ -429,7 +433,18 @@ for(let index=inspect?1:0;index<objects.length;index++){
   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
   colors.push(.61+.65*abs(.44*x+.75*y+.48*z)/(Math.hypot(x,y,z)||1))
  }
- parts.push({smooth,stitch,crest,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
+ let bounds=null;
+ if(id<0&&!objects[index][7]&&V.length){
+  const pad=objects[index][8]==='pine'?.32:objects[index][8]?.23:.02;
+  let low=Infinity,high=-Infinity,r2=0;
+  for(let k=0;k<V.length;k+=3){
+   low=Math.min(low,V[k+1]);high=Math.max(high,V[k+1]);
+   r2=Math.max(r2,(V[k]-P[0])**2+(V[k+2]-P[2])**2)
+  }
+  bounds={low:low-pad,high:high+pad,radius:Math.sqrt(r2)+pad}
+ }
+ const axisAligned=bounds&&A[0]>0&&B[1]>0&&C[2]>0&&!A[1]&&!A[2]&&!B[0]&&!B[2]&&!C[0]&&!C[1];
+ parts.push({axisBox:axisAligned&&kind==='BoxMesh',closedBall:axisAligned&&(kind==='SphereMesh'||kind==='Crown'),bounds,smooth,stitch,crest,ground:index===0,binding:id===13&&T.length>864?T.splice(864):null,leg:objects[index][15],watch:objects[index][13],seal:objects[index][14],attack:objects[index][12],bone:objects[index][11],joint:objects[index][10],material:objects[index][7]?.fire?(h==='ffc475'?4:3):h==='ffc475'?1:['c6934b','e9f4ff','e0ad52','91c3dd'].includes(h)?2:objects[index][7]||id>=0?.8:0,wear:objects[index][9],actor:objects[index][7],foliage:objects[index][8],id,V:new Float32Array(V),Q:new Float32Array(V.length),T,colors,P,r:objects[index][8]==='bark'?8:objects[index][8]==='pine'?P[1]+2:kind==='BoxMesh'?Math.hypot(...D)*.5:kind==='CylinderMesh'?D[0]+D[2]:2,h,rgb:parseInt(h,16)})
 }
 let W,H,F,Y,pixels,depth,image,sky,shade;
 function softwareSky(slot,yaw){
@@ -559,7 +574,13 @@ return function draw(state,width,height){
    rgb= tone(rgb>>16,255)<<16 | tone(rgb>>8&255,226)<<8 | tone(rgb&255,170)
   }
   let d=id<0&&!entity?(camX-P[0])*su+(camZ-P[2])*cu:dist;
-  if(id<0&&!entity&&(d+r<.1||abs((P[0]-camX)*cu-(P[2]-camZ)*su)>d*W/(2*F)+r*2))continue;
+  if(part.bounds){
+   const {low,high,radius}=part.bounds,far=d+radius;
+   if(far<.08||abs((P[0]-camX)*cu-(P[2]-camZ)*su)>far*W/(2*F)+radius)continue;
+   if(low>camY+Math.max(0,Y)*far/F||high<camY-Math.max(0,H-Y)*far/F)continue
+  }
+  if(part.foliage==='bark'&&d>(gpu?15:10))continue;
+  if(part.foliage==='spray'&&d>(settings.quality===0?0:!gpu?8:settings.quality===1?13:18))continue;
   if(part.foliage==='grass'&&d>(settings.quality===0?8:16))continue;
   let breeze=part.foliage&&!settings.motion?sin(1.9*ticks+P[2]*.84+P[0]*.6)+.34*sin(3.4*ticks+P[0]):0;
   if(id>=0&&id<10)continue;
@@ -572,7 +593,7 @@ return function draw(state,width,height){
   const flinch=entity?.max&&!inspect?hitPose(entity):null;
   const attack=entity?.max&&(entity.wind>0||entity.follow>0)?enemyMotion(entity):null;
   const stride=part.joint===2?.37*sin(ticks*3.3):part.joint?part.joint*.65*fox.walk*sin(fox.pace):0;
-  if(gpu&&!inspect&&!entity&&id<0&&(!part.foliage||part.foliage==='pine')){
+  if(gpu&&!inspect&&!entity&&id<0&&(!part.foliage||part.foliage==='pine'||part.foliage==='bark')){
    gpu.mesh(V,T,winter&&part.h==='1c3933'?0xc8d6e4:rgb,part.material);
    continue
   }
@@ -582,7 +603,7 @@ return function draw(state,width,height){
    let x=V[i],y=V[i+1],z=V[i+2];
    if(part.foliage==='pine'&&settings.quality>0)x+=breeze*.00089*y*y;
    if(part.foliage==='grass'){x+=breeze*.24*y;z+=breeze*.07*y}
-   else if(part.foliage==='leaf'){x+=breeze*.093;z+=breeze*.041}
+   else if(part.foliage==='leaf'||part.foliage==='spray'){x+=breeze*.093;z+=breeze*.041}
    if(stride){
     if(part.joint===2)x+=stride*(z-.36);
     else{z+=stride*(.47-y);y+=Math.max(0,-stride)*.123}
@@ -693,7 +714,16 @@ return function draw(state,width,height){
     for(let i=0;i<edge.length;i+=3)tri(Q,edge[i]*3,edge[i+1]*3,edge[i+2]*3,col)
   }
   let red=rgb>>16,green=rgb>>8&255,blue=rgb&255;
+  // Skip far faces of closed static solids only if the near plane cannot slice them.
+  const whole=part.bounds&&d>part.bounds.radius+.1;
+  const sides=whole&&part.axisBox;
+  const sphere=whole&&part.closedBall;
   for(let i=0;i<T.length;i+=3){
+   if(sides&&!(i<6?camZ<V[2]:i<12?camZ>V[23]:i<18?camX<V[0]:i<24?camX>V[21]:i<30?camY<V[1]:camY>V[22]))continue;
+   if(sphere){
+    const a=T[i]*3,b=T[i+1]*3,c=T[i+2]*3;
+    if((Q[b]-Q[a])*(Q[c+1]-Q[a+1])<=(Q[b+1]-Q[a+1])*(Q[c]-Q[a]))continue
+   }
    if(projected)tri(projected,T[i]*3,T[i+1]*3,T[i+2]*3,0,shade);
    let f=colors[i/3]*light*(1-fog);
    if(id===13)f*=1.19;
@@ -1916,7 +1946,7 @@ try{
 }catch{}
 const zoomSteps=[3.65,4.35,5.35],sensitivity=[.66,1,1.43];
 const touchUI=!!navigator.maxTouchPoints&&(!window.matchMedia||window.matchMedia('(pointer:coarse)').matches);
-const gameVersion=156;
+const gameVersion=157;
 const pacing={factor:1,elapsed:0,frames:0,recover:0,skip:5,slowest:0,report:null};
 function frameInfo(){
  const a=pacing.report;
@@ -3270,6 +3300,21 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
   const path=z=>1.06*sin(.32*z+.45)+.29*cos(.67*z);
   function crown(x,y,z,w,h,d,color,kind){
    list.push(['Crown',color,[w,0,0],[0,h,0],[0,0,d],[x,y,z],null,null,kind])
+   if(kind!=='leaf'||Math.abs(z)>19)return;
+   // Sprays follow the rim of each mass, with different silhouettes for shrubs.
+   const count=!gpu?8:y<2?12:18,groups=[[],[],[]],phase=x*5.22+z*1.93+y*.85;
+   for(let k=0;k<count;k++){
+    const a=phase+k*2.39996,l=.4+.085*sin(4*a+phase);
+    const dx=w*l*cos(a),dz=d*l*sin(a),dy=h*(.17*sin(2.3*a)-.075);
+    const size=(.105+.036*sin(5.7*a))*w;
+    const center=[dx,dy,dz],tip=[dx+.93*size*cos(a),dy-size*(.55+.51*cos(3*a)),dz+.93*size*sin(a)];
+    for(const side of [-1,1]){
+     const q=a+side*.69;
+     const v=[dx+size*.64*cos(q),dy+.25*size*sin(a*3+side),dz+size*.64*sin(q)];
+     groups[(k+(side>0?1:0))%3].push(center,v,tip)
+    }
+   }
+   groups.forEach((v,k)=>list.push(['Cloth',leaves[(Math.max(0,leaves.indexOf(color))+k)%leaves.length],...unit,[x,y,z],v,null,'spray']))
   }
   function strip(color,x,z,v,kind){list.push(['Cloth',color,...unit,[x,0,z],v,null,kind])}
   function spruce(x,z,height,span){
@@ -3328,16 +3373,40 @@ look=0;room=null;p.items??=[];p.weapon??="";p.charm??="";p.errand??=0;forgeStep=
    }
   }
   for(let side of [-1,1])for(let j=0;j<17;j++){
-   let x=side*(6.35+rand()*.94),z=17-j*2.3+rand()*.55,height=5+2*rand(),birch=j%3===1;
+   let x=side*(6.32+rand()*2.24),z=16.86-j*2.3+rand()*1.43,height=4.22+3.92*rand(),birch=(j*7+(side>0?3:0))%11<4;
    cyl(birch?'c0b89c':'573d2a',x,height/2,z,[.32,.16,height]);
-   if(birch)for(let q=1;q<8;q++)cyl('574c41',x,q*.56,z,[.34-q*.014,.34-q*.014,.06+rand()*.065]);
+   const phase=j*2.73+side*1.08;
+   // Flared roots and irregular bark markings share the same trunk axis.
+   const roots=[],scars=[];
+   for(let n=0;n<5;n++){
+    const a=phase+n*1.257,width=.17+.046*cos(3*a),length=.69+.19*sin(7*a);
+    const root=(d,w,y)=>[d*cos(a)+w*sin(a),y,d*sin(a)-w*cos(a)];
+    const A=root(.22,width,.032),B=root(.22,-width,.032),C=root(.24,0,.48+.21*sin(5*a)),D=root(length,0,.039);
+    roots.push(A,C,D,C,B,D)
+   }
+   strip(birch?'8f8976':'422e22',x,z,roots,'bark');
+   for(let n=0;n<(birch?24:13);n++){
+    const a=n*2.39996+phase,y=.29+n*(height-.65)/(birch?24:13),width=birch?.065+.076*(1+sin(8*a)):.026;
+    const point=(y,w)=>{
+     const r=.328-y*.16/height;
+     return [r*cos(a)+w*sin(a),y,r*sin(a)-w*cos(a)]
+    };
+    const H=birch?.035+.047*(1+cos(5*a)):.38+.135*cos(2*a);
+    scars.push(point(y,-width),point(y+H,width*.29),point(y+.018,width))
+   }
+   strip(birch?'50473e':'422c1e',x,z,scars,'bark');
+   if(j%3===0){
+    const y=height*.46,zs=sin(phase);
+    list.push(['CylinderMesh','51392b',[.75,side*.66,0],[-side*.66,.75,zs*.3],[0,0,1],[x-side*.61,y+.52,z+zs*.26],[.135,.037,1.82]]);
+    crown(x-side*1.22,y+1.23,z+zs*.5,1.52,1.17,1.39,leaves[(j+1)%leaves.length],'leaf')
+   }
    for(let u of [-1,1]){
     let length=1.25+rand();
     list.push(['CylinderMesh','60452e',[.65,u*.65,0],[-u*.75,.72,0],[0,0,1],[x-u*.375*length,height-.92,z],[.15,.07,length]]);
     crown(x-u*.76*length,height-.12,z,3.8,2.2+rand(),3.5,pick(leaves),'leaf')
    }
    crown(x,height+1,z,4,3.2,4,pick(leaves),'leaf');
-   crown(x,.55,z,2.4,1.35,2.3,pick(leaves),'leaf');
+   crown(x-side*(.32+.37*cos(phase)),.49,z,1.88+.68*sin(phase),.96+.6*(1+cos(phase)),1.97,pick(leaves),'leaf');
    spruce(side*(10+rand()*2),z,8+rand()*5,2.58)
   }
   for(let z of [-21,20])for(let k=-5;k<=5;k++){
