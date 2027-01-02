@@ -171,6 +171,8 @@ export function shoot(b, target, at, tier, r, mega, spec) {
   const order = P.map((_, i) => i).filter(i => b.hp[i] > 0 && i !== target && d(i) < 1.7).sort((x, y) => d(x) - d(y));
   order.unshift(target);
   if (spec === 1) { const X = b.sup.box, R1 = SPEC[1].r; res.froze = order.concat(P.map((_, i) => i).filter(i => b.hp[i] > 0 && !order.includes(i))).filter(i => { let s = 0; for (let a = 0; a < 3; a++) s += Math.max(0, X[i].min[a] - at[a], at[a] - X[i].max[a]) ** 2; return s < R1 * R1; }); for (const i of res.froze) b.hp[i] = Math.ceil(b.hp[i] / 2); }
+  // головоломка: один постріл забирає рівно одну деталь
+  if (b.pure) { order.length = 1; b.hp[target] = 1; }
   const list = spec > 1 ? line(b, at, spec, target) : order, all = spec > 1 ? Math.max(power, Math.round(resistance(4, b.scale) * 1.05)) : 0;
   for (let s = 0; s < (all ? list.length : Math.min(width, list.length)); s++) {
     const i = list[s], h = hit(b.hp[i], b.max[i], all || parcel(tier, power, s, r[1]), P[i].k);
