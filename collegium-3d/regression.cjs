@@ -21,6 +21,37 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+rails(){
+const {run,click}=createGame()
+run('fresh(true);p.talk=true;journal()')
+click('Стежка над двором');click('На крилах');click('На платформи')
+run(`function ride(){
+ for(let i=0;i<4;i++){
+  const goal=route()[0]
+  angle=Math.atan2(p.x-glideX(i,training.railTime+.85),p.z-goal.z)
+  joy=[0,-1];advance(i?12:5);leap();assert(airborne)
+  const before=goal.x
+  assert(forecastJump()&&goal.x===before)
+  for(let n=0;n<110&&airborne;n++){
+   if(Math.abs(p.z-goal.z)<.38)joy=[0,0]
+   advance(1)
+  }
+  assert(training.hits===i+1,'miss '+i+' '+p.x+' '+p.z)
+  joy=[0,0];advance(34)
+  if(i<3){
+   const rel=p.x-goal.x;advance(65)
+   assert(Math.abs(rel-(p.x-goal.x))<.015)
+  }
+ }
+ assert(paused&&!training&&p.glideBest===4&&p.coins===35&&!p.jumpBest)
+}
+ride()`)
+click('Повторити');run('ride();assert(unpack(bundle(p)).glideBest===4)')
+click('Повторити');run('trainingMenu()');click('Завершити спробу')
+run('assert(!training&&p.coins===35)')
+console.log('PASS moving platforms, carry, forecast, four jumps, record and return')
+
+},
 beatArt(){
 const {run,buttons,sandbox}=createGame()
 const create=sandbox.document.createElement
