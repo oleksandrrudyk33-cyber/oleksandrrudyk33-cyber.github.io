@@ -21,6 +21,26 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+riverBank(){
+for(const chapter of [7,11]){
+ const {run,click}=createGame()
+ run(`fresh(true);p.i=${chapter};enter();p.talk=false;assert(bank.hidden)
+ p.talk=true;assert(!bank.hidden);journal()
+ const sheet=document.createElement('canvas');sheet.getBoundingClientRect=()=>({left:0,top:0,width:800,height:350})
+ drawPlan(sheet,npc);sheet.onclick({clientX:400-(bank.z+1)*21,clientY:175+bank.x*21})`)
+ click('Вудка Рути')
+ run(`assert(route()[0]===bank&&windGuide.goal===bank)
+ p.x=bank.x;p.z=bank.z+.31;advance(3)
+ assert(near===bank&&dist(p,bank)>.6);interact()`)
+ click('До річки')
+ run('assert(training.fishing&&bank.hidden);trainingMenu()')
+ click('Змотати вудку')
+ run(`assert(!training&&p.i===${chapter}&&!bank.hidden&&dist(p,bank)<1)
+ resume();p.below=true;assert(bank.hidden&&!hasBrook())`)
+}
+console.log('PASS river map pin, bank collision, interaction, night return, cellar isolation')
+
+},
 guardLesson(){
 const {run,click}=createGame()
 run(`fresh(false);p.talk=true;const origGuard=[p.coins,p.hp,p.x,p.z];trainingBook()`)
