@@ -21,6 +21,27 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+deck(){
+const {run}=createGame()
+run(`fresh(true);startJumps(true);
+function aimFrom(y){
+ altitude=y;airborne=false;landing=0
+ const before=deckLead()
+ leap()
+ assert(Math.abs(before.eta-deckLead().eta)<.0001)
+ let t=0
+ while(altitude>crateTop||rise>0){
+  assert(Math.abs(deckLead().x-before.x)<.00001)
+  assert(++t<100)
+  altitude+=rise/90-10/8100;rise-=20/90;moveRails(1/90)
+ }
+ assert(Math.abs(crates[0].x-before.x)<.012)
+}
+aimFrom(0);aimFrom(crateTop)
+training.finished=true;assert(!deckLead());endJumps(false);assert(!deckLead())`)
+console.log('PASS launch and midair deck prediction from street and crate height')
+
+},
 rails(){
 const {run,click}=createGame()
 run('fresh(true);p.talk=true;journal()')
