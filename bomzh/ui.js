@@ -85,7 +85,7 @@ function lazyScenes(){
 }
 function drawMap(){
   const cur=Math.min(S.level,LAST),key=S.level+':'+JSON.stringify(S.stars)+JSON.stringify(S.chest)+heroKey();
-  skinNews();playbar();seasonUi();rushBtn();tripBtn();Snd.song=chapterOf(cur);if(key===mapKey)return;mapKey=key;
+  skinNews();playbar();seasonUi();rushBtn();tripBtn();puzBtn();Snd.song=chapterOf(cur);if(key===mapKey)return;mapKey=key;
   let h='';
   for(let ch=1;ch<=NCH;ch++){
     const off=ch>chapterOf(cur);
@@ -153,7 +153,7 @@ function buildBoard(cfg,L){
   G.tut=Object.assign({m:t.boost?null:B.best(0),step:0},t);return B;
 }
 async function startLevel(L,raid,day){
-  G.rush=null;G.trip=null;$('#mv small').textContent='ходи';$('#mid').className='mid';$('#stage').classList.remove('rs');G.raid=!!raid;G.day=!!day;G.L=L;const cfg=day?dayCfg(S):raid?raidCfg(S):levelCfg(L);cfg.moves+=up(S,'moves')+(raid||day?0:mercy(S,L));cfg.start=day?cfg.dstart:startSpecials(S,L);const rs=raid||day?'':recApply(S,cfg);
+  G.rush=null;G.trip=G.pz=null;$('#mv small').textContent='ходи';$('#mid').className='mid';$('#stage').classList.remove('rs');G.raid=!!raid;G.day=!!day;G.L=L;const cfg=day?dayCfg(S):raid?raidCfg(S):levelCfg(L);cfg.moves+=up(S,'moves')+(raid||day?0:mercy(S,L));cfg.start=day?cfg.dstart:startSpecials(S,L);const rs=raid||day?'':recApply(S,cfg);
   Object.assign(G,{ch:0,cont:0,boosted:false,active:false,busy:false,earned:[0,0,0,0],cfg});
   G.B=buildBoard(cfg,L);if(cfg.recLate)G.B.boss.left+=cfg.recLate;G.max=G.B.moves;G.shown={};for(const g of G.B.goals)G.shown[g.k]=0;G.hp=G.B.boss?G.B.boss.hp:0;
   await View.ready;
@@ -167,7 +167,7 @@ function drawHud(){
   const B=G.B;$('#glvl').textContent=G.day?'Рівень дня':G.raid?'Бій за точку':B.boss?'Бос, рівень '+G.L:'Рівень '+G.L;
   $('#hero').innerHTML=`<div class="cw0" id="cw">${heroSvg()}</div>`;
   if(B.boss){const b=B.boss;$('#mid').innerHTML=`<div class="boss"><div class="bossfig" id="bossfig"><svg viewBox="0 0 78 92"><rect width="78" height="92" fill="${b.bg}"/>${person(39,146,1.12,b.o)}</svg></div><div class="binfo"><div class="bar"><i id="bhp" style="width:100%"></i><span id="bhpt"></span></div><div>${ico(SPR['t'+b.weak])}<span>×3</span><span id="ban" style="margin-left:auto"></span></div><div id="batk"></div></div></div>`;}
-  $('#mid').classList.toggle('g3',B.goals.length>2);
+  $('#mid').classList.toggle('g3',B.goals.length>2);$('#mid').classList.toggle('g5',B.goals.length>3);
   if(!B.boss)$('#mid').innerHTML=B.goals.map(g=>`<div class="goal" data-g="${g.k}">${ico(GICO[g.k])}<span></span></div>`).join('');
   tools();hud();
 }
@@ -177,6 +177,7 @@ function hud(){
   for(const g of B.goals){const el=$(`.goal[data-g="${g.k}"]`);if(!el)continue;const left=Math.max(0,g.need-G.shown[g.k]);el.lastElementChild.textContent=left||'✓';el.classList.toggle('ok',!left);}
 }
 function tools(){
+  $('#tools').classList.toggle('pz',!!G.pz);if(G.pz){$('#tools').innerHTML=puzTools();return;}
   const h=S.helper,need=h?helperNeed(S,h):1,p=Math.min(100,G.ch/need*100);
   $('#tools').innerHTML=(h?`<button class="help ${p>=100?'full':''}" id="help" style="--p:${p}%" aria-label="${HELPERS[h].n}">${WHO[h]}${ico(SPR['t'+COMPANION[h].t])}</button>`:'<span class="help none">?</span>')+
     (G.trip?perkStrip():BOOSTS.map(b=>`<button class="bst ${View.armed===b.id?'on':''} ${G.tut&&G.tut.boost===b.id&&!View.armed?'glow':''}" data-b="${b.id}" aria-label="${b.name}: ${S.boost[b.id]}">${BOOST_ICO[b.id]}<b class="${S.boost[b.id]?'':'z'}">${S.boost[b.id]||'+'}</b></button>`).join(''));
@@ -222,14 +223,14 @@ async function run(ev,opt){
   const B=G.B,st=B.stat,waves=B.waves||0;if(!G.rush)$('#moves').textContent=B.moves;
   if(ev.some(e=>e.e==='clear'&&e.hits.length>6))mood('throw');
   await View.play(ev);
-  if(!G.rush)earnTiles(S,st.tiles,waves,G.L).forEach((v,i)=>G.earned[i]+=v);if(waves>=4)count(S,'casc4');S.stat.maxCombo=Math.max(S.stat.maxCombo,waves);applyStats(S,B);
+  if(!G.rush&&!G.pz)earnTiles(S,st.tiles,waves,G.L).forEach((v,i)=>G.earned[i]+=v);if(waves>=4)count(S,'casc4');S.stat.maxCombo=Math.max(S.stat.maxCombo,waves);applyStats(S,B);
   for(const g of B.goals)if(g.k!=='boss')G.shown[g.k]=Math.max(G.shown[g.k],0);
   G.busy=false;G.idle=Date.now();if(B.boss)G.hp=B.boss.hp;
   if(G.trip&&!(opt&&opt.free))tripTurn(waves);
   await settle(opt);return true;
 }
 async function settle(){
-  const B=G.B;if(!G.active)return;if(G.rush)return rushSettle();
+  const B=G.B;if(!G.active)return;if(G.rush)return rushSettle();if(G.pz)return puzSettle();
   if(B.done()){G.active=false;await View.wait(420);for(const g of B.goals)G.shown[g.k]=g.need;hud();return win();}
   setTimeout(()=>{if(G.busy||G.B!==B)return;for(const g of B.goals)G.shown[g.k]=g.have;hud();},650);hud();charge();tools();checkAch();save();
   if(B.moves<=0){G.active=false;await View.wait(500);return lose();}
@@ -281,14 +282,14 @@ function openDay(){
 const hotHtml=()=>{const n=S.hot||0;return `<div class="hot ${n>=3?'on':''}"><b>Кураж ${n}</b>${HOT.map(h=>`<span class="${n>=h[0]?'on':''}">${ico(SPR[h[1]==='r'?'v':h[1]])}<i>${n>=h[0]?'✓':n+'/'+h[0]}</i></span>`).join('')}</div>`;};
 async function recNews(){S.rec=recOn(S);const v=await ask({top:`<div style="width:170px;margin:auto">${recArt(S)}</div>`,title:'Фірмова шаурма!',body:'Баба Галя склала власний рецепт. Клади інгредієнти в «Команді», і вони допоможуть на кожному рівні. Згодом відкриються нові.',buttons:[{label:'До рецепта',cls:'pink',v:'go'},{label:'Потім',cls:'ghost'}]});if(v==='go'){go('ups');return true;}return false;}
 async function toMap(){await wipe(()=>{View.stop();View.showHand(null);bubble();document.body.dataset.screen='map';Snd.mode='map';mapKey='';drawMap();drawNav();});}
-$('#pause').onclick=()=>{if(!G.active||G.busy)return;Snd.sfx('tap');modal({title:'Пауза',html:optHtml(),ready:optWire,buttons:[{label:'Грати далі',cls:'pink'},{label:'Вийти на мапу',cls:'ghost',fn:async()=>{if(!G.active)return;G.active=false;if(G.rush)G.rush.over=true;if(G.B.turn>0&&!G.raid&&!G.day&&!G.rush&&!G.trip)loseLevel(S,G.L,recHas(S,'dust'));if(G.raid)S.weakFor=3;save();await toMap();}}]});};
+$('#pause').onclick=()=>{if(!G.active||G.busy)return;Snd.sfx('tap');modal({title:'Пауза',html:optHtml(),ready:optWire,buttons:[{label:'Грати далі',cls:'pink'},{label:'Вийти на мапу',cls:'ghost',fn:async()=>{if(!G.active)return;G.active=false;if(G.rush)G.rush.over=true;if(G.B.turn>0&&!G.raid&&!G.day&&!G.rush&&!G.trip&&!G.pz)loseLevel(S,G.L,recHas(S,'dust'));if(G.raid)S.weakFor=3;save();await toMap();}}]});};
 
 /* ---------- введення ---------- */
 let sw=null;
 const can=()=>G.active&&!G.busy&&!View.busy&&!$('.veil');
 async function doMove(a,b){
   G.idle=Date.now();View.setHint(null);View.showHand(null);View.sel=-1;
-  const B=G.B,ev=B.move(a,b);if(!ev){if(B.swappable(a)&&B.swappable(b)&&B.near(a,b))View.nope(a,b);else Snd.sfx('bad');return;}
+  const B=G.B,pc=G.pz&&B.moves>0?[puzCells(),B.moves]:null;if(G.pz&&B.moves<=0)return Snd.sfx('bad');const ev=B.move(a,b);if(ev&&pc)G.pz.hist.push(pc);if(!ev){if(B.swappable(a)&&B.swappable(b)&&B.near(a,b))View.nope(a,b);else Snd.sfx('bad');return;}
   await run(ev);
 }
 View.cv.addEventListener('pointerdown',e=>{Snd.wake();if(!can())return;const i=View.pick(e.clientX,e.clientY);if(i<0)return;sw={i,x:e.clientX,y:e.clientY,done:false};try{View.cv.setPointerCapture(e.pointerId);}catch(_){}});
@@ -304,6 +305,7 @@ View.cv.addEventListener('pointerup',()=>{
 });
 View.cv.addEventListener('pointercancel',()=>{sw=null;});
 $('#tools').addEventListener('click',e=>{
+  const pz=e.target.closest('[data-pzb]');if(pz){if(G.pz&&can()&&!pz.disabled)puzBtn2(pz.dataset.pzb);return;}
   if(e.target.closest('[data-perks]')){if(can())showPerks();return;}
   Snd.wake();const h=e.target.closest('#help'),b=e.target.closest('[data-b]');if(!can())return;
   if(h){const need=helperNeed(S,S.helper);if(G.ch<need){const c=COMPANION[S.helper].t;bubble(HELPERS[S.helper].n+': збери ще '+(need-G.ch)+' '+tn(c),1800);Snd.sfx('tap');return;}
@@ -325,7 +327,7 @@ function tutStep(after){
   bubble(t.t,t.boost?0:6000);if(t.m)View.showHand(t.m);if(t.boost)tools();
 }
 setInterval(()=>{ // підказка, коли гравець думає довго
-  if(!can()||View.hint||View.armed||G.tut||Date.now()-G.idle<6500)return;const m=G.B.best(0);if(m)View.setHint(m);
+  if(!can()||G.pz||View.hint||View.armed||G.tut||Date.now()-G.idle<6500)return;const m=G.B.best(0);if(m)View.setHint(m);
 },700);
 
 /* ---------- фінал і події ---------- */
@@ -508,6 +510,7 @@ const ACH=[
  A('b12','Громадянин галактики','Переможи міжгалактичну податкову','∞','#8d6bff',()=>!!S.cnt.boss12),A('w120','Сто двадцять','Дійди до краю мапи','120','#3cc8ff',()=>S.level>120),
  A('alb1','Колекціонер','Збери одну сторінку альбому','МІЙ','#ff8fb0',()=>!!S.alb&&Object.keys(S.alb.got).length>0),A('alb6','Заздрість усієї школи','Збери весь альбом','ALL','#ffc21a',()=>!!S.flags.album),
  A('rush','Король черги','Нагодуй 24 клієнти за одну годину пік','ПІК','#4fd1ff',()=>!!S.rush&&S.rush.best>=24),A('rushall','Сто ситих','Нагодуй 100 клієнтів у години пік','100','#8fdc3c',()=>!!S.rush&&S.rush.all>=100),
+ A('puz10','Шаховий погляд','Розв’яжи 10 задач','10','#5fd13a',()=>!!S.puz&&puzN()>=10),A('puzall','Термос Федора','Розв’яжи всі задачі','ФЕД','#ffc21a',()=>!!S.puz&&puzN()>=PUZZLES.length),
  A('trip4','Човник','Проїдь 4 зупинки за одну ходку','4','#3cc8ff',()=>!!S.trip&&S.trip.best>=4),A('trip13','Сім морів','Проїдь 13 зупинок за одну ходку','13','#ffc21a',()=>!!S.trip&&S.trip.best>=13),
  A('xmas','Дух свята','Забери всі подарунки під ялинкою','СВЯТО','#43bb5a',()=>!!S.flags.xdeer),
  A('look','Модник','Вдягни шапку, окуляри й обновку','ШИК','#ff8fb0',()=>!!(S.look.hat&&S.look.eyes&&S.look.coat)),A('till','Касир','Забери виручку 30 разів','₴','#4cc36b',()=>(S.cnt.till||0)>=30),

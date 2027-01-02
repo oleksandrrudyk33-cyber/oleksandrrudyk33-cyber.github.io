@@ -41,13 +41,13 @@ const View=(()=>{
       if(belt[vy(r)*W+q]){c.fillStyle=INK;c.fillRect(x,y+u*.06,u,u*.88);c.fillStyle='#66718c';c.fillRect(x,y+u*.12,u,u*.76);c.fillStyle='#8b96b3';for(let k=0;k<4;k++){c.beginPath();c.arc(x+u*(.125+k*.25),y+u*.12,u*.04,0,7);c.arc(x+u*(.125+k*.25),y+u*.88,u*.04,0,7);c.fill();}}
     }
   }
-  V.load=B=>{
+  V.load=(B,quick)=>{
     V.B=B;tiles.clear();parts=[];anims=[];V.sel=-1;V.hint=null;V.hand=null;V.armed=null;shake=0;ghost=[];
     hole=B.hole.slice();box=B.box.slice();boxK=B.box.slice();ice=B.ice.slice();chain=B.chain.slice();debt=B.debt.slice();cont=B.cont.slice();cat=B.cat.slice();catOff={};belt=B.belt.slice();port=B.port.slice();mark=B.meteor?B.meteor.i:-1;V.flip=B.up;beltK=0;popAt=new Array(W*H).fill(0);
     V.resize();
-    for(let i=0;i<W*H;i++){const t=B.t[i];if(!t)continue;const s=mk(t.id,t.t,t.sp,i);const r=i/W|0,c=i%W;
+    for(let i=0;i<W*H;i++){const t=B.t[i];if(!t)continue;const s=mk(t.id,t.t,t.sp,i);if(quick)continue;const r=i/W|0,c=i%W;
       s.y=r-H-1;const d=(H-r)*28+c*22;tween(520,k=>{s.y=(r-H-1)+(H+1)*easeBounce(k);},null,d);}
-    V.on=true;kick();return V.wait(980);
+    V.on=true;kick();return V.wait(quick?60:980);
   };
   V.stop=()=>{V.on=false;parts=[];anims=[];clearFx();};
   V.stats=()=>({tiles:tiles.size,anims:anims.length,parts:parts.length});

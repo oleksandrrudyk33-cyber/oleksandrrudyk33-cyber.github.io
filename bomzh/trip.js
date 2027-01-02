@@ -88,7 +88,7 @@ async function tripGo(){
   if(r.off)return tripPick();
   if(r.tries){r.bank=Math.max(0,r.bank-3);toast('Запізнились на автобус: −3 ходи');}r.tries++;save();
   const L=Math.min(S.level,LAST),rnd=rngFrom(r.seed+r.d*977+(r.tries-1)*31),cfg=tripCfg(r,rnd,levelCfg,MAPS);
-  Object.assign(G,{rush:null,raid:false,day:false,L,cont:0,ch:G.trip===r?G.ch:0,boosted:true,active:false,busy:false,earned:[0,0,0,0],tut:null,cfg,shown:{},sent:{}});G.trip=r;
+  Object.assign(G,{rush:null,pz:null,raid:false,day:false,L,cont:0,ch:G.trip===r?G.ch:0,boosted:true,active:false,busy:false,earned:[0,0,0,0],tut:null,cfg,shown:{},sent:{}});G.trip=r;
   $('#mv small').textContent='ходи';$('#mid').className='mid';$('#stage').classList.remove('rs');
   const B=G.B=new Board(cfg,rnd);if(r.p.tape)tripTape(B,r.p.tape*3,rnd);G.max=B.moves;for(const g of B.goals)G.shown[g.k]=g.have;G.hp=B.boss?B.boss.hp:0;
   await View.ready;
