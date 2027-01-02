@@ -65,5 +65,6 @@ const SFX = {
   win(n) { if (!snd.ok('win', 1)) return; snd.sting([[0, 0], [.14, 2], [.28, 4], [.42, 7], [.42, 4], [.42, 2], [.95, 9], [.95, 7], [.95, 4]], 220, .6); for (let i = 0; i < n; i++) snd.sting([[1.5 + i * .28, 11 + i * 2]], 220, .4, 1); },
   lose() { if (snd.ok('lose', 1)) snd.sting([[.5, 4], [.9, 3], [1.3, 2], [1.8, 0], [1.8, -3]], 146.8, 1); },
   buy() { if (snd.ok('buy', .06)) { snd.tone(520, 520, .07, .06, 'triangle'); snd.tone(780, 780, .16, .06, 'triangle', undefined, .07); snd.hiss(.06, 4200, 2600, .07, 'bandpass', 2); } },
+  horn() { if (snd.ok('horn', 2)) for (const [t, l] of [[0, .5], [.7, 1.1]]) for (const f of [311, 370, 466]) snd.tone(f, f * .97, l, .09, 'sawtooth', undefined, t); },
   era() { if (snd.ok('era', .1)) snd.hiss(.3, 2600, 400, .5); }
 };

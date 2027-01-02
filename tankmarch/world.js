@@ -48,12 +48,14 @@ function applyPal() {
   U.uAmb.value.fromArray(pal.sky).multiplyScalar(pal.ai[0]); U.uLight.value.fromArray(pal.light).multiplyScalar(pal.li[0]);
 }
 
-/* рельєф */
+/* рельєф; RZ і RB — де лежить колія бронепоїзда і на якій висоті */
+let RZ = 0, RB = 0; const railMesh = new T3.Mesh(railG, M); railMesh.receiveShadow = true; railMesh.visible = false; scene.add(railMesh);
 const roadW = z => roadX(z / K) * K;
 function H(x, z) {
   const d = Math.abs(x - roadW(z)), a = Math.abs(x);
   let y = (vn(x * .021 + 60, z * .021 + 900) - .5) * (lk().city ? 1.2 : 3.4) + (vn(x * .09 + 30, z * .09 + 700) - .5) * .7 * sst(lk().rw - .7, lk().rw + 7, d);
   if (a > 76) { const s = x > 0 ? 40 : 90; y += lk().hill * sst(76, 135, a) * (5 + 17 * vn(z * .012 + s, x * .01 + s)) + (vn(x * .07 + s, z * .07 + 500) - .5) * 2.6 * sst(80, 100, a) * Math.min(1, lk().hill * 1.4); }
+  if (RZ) { const q = Math.abs(z - RZ); if (q < 17) y = lerp(RB, y, sst(4.5, 17, q)); }
   return y;
 }
 const gradH = (x, z, out, e = 1.6) => { out[0] = (H(x + e, z) - H(x - e, z)) / (2 * e); out[1] = (H(x, z + e) - H(x, z - e)) / (2 * e); return out; };
@@ -115,7 +117,7 @@ let rows = new Map(), falling = [], decKey = null, tufKey = null;
 /* як падає: 1 валиться, 2 плющиться, 3 розсипається на друзки, 0 стоїть */
 const KST = { bush: 2, fence: 2, bale: 2, barrier: 2, hut: 3, ruin: 3, block: 3, izba: 3, izbaN: 3, brick: 3, shed: 3, kiosk: 3, contA: 2, contB: 2, factory: 3, panel: 3, tower: 3, reactor: 3, cooler: 3, silo: 3 }; for (const k in DECOR) if (KST[k] === undefined) KST[k] = 1;
 const RAD = { birch: .8, izba: 3.2, izbaN: 3.2, brick: 3.2, shed: 2.8, kiosk: 2.6, contA: 2.8, contB: 2.8, lampost: .6, barrier: 1.4, samovar: 5, pylon: 1.6, wtower: 1.6, silo: 12, factory: 15, chimney: 2, cooler: 17, reactor: 18, panel: 11, tower: 9, oak: 1, poplar: .9, pine: 1, burnt: .7, bush: .9, hut: 3.2, ruin: 3.2, block: 8, bale: 1.2, pole: .6, fence: 1.6 };
-function item(k, x, z, r = 0, s = 1) { const j = Math.floor(z / CM); if (!rows.has(j)) rows.set(j, []); const it = { k, x, z, r, s, y: H(x, z), st: 0, t: 0, fa: 0, m: null, i: -1 }; rows.get(j).push(it); return it; }
+function item(k, x, z, r = 0, s = 1) { if (RZ && Math.abs(z - RZ) < 3.2 + Math.min(RAD[k] || 1, 7)) return { y: 0 }; const j = Math.floor(z / CM); if (!rows.has(j)) rows.set(j, []); const it = { k, x, z, r, s, y: H(x, z), st: 0, t: 0, fa: 0, m: null, i: -1 }; rows.get(j).push(it); return it; }
 function buildDecor(L) {
   rows = new Map(); falling = []; decKey = tufKey = null; const b = LOCS[L], j0 = -(L + 1) * LEN / CELL, j1 = -L * LEN / CELL + 3;
   const Q = lk(), wpick = (A, q) => { let t = 0; for (const e of A) t += e[1]; q *= t; for (const e of A) if ((q -= e[1]) <= 0) return e[0]; return A[0][0]; }, RD = Q.rw * 8 + 40;
@@ -207,4 +209,4 @@ function syncLine() {
     else { const z = o.y * K; for (let i = 0; i < 41; i++) { const x = -82 + i * 4.1; if (G.lineBroken && Math.abs(x - roadW(z)) < 11) continue; put(wires, m4.compose(v1.set(x, H(x, z) - .05, z), qt.setFromEuler(eu.set(0, (h2(i, 4) - .5) * .2, 0)), v2.setScalar(1))); } }
   wires.instanceMatrix.needsUpdate = trenches.instanceMatrix.needsUpdate = true;
 }
-function buildWorld(L) { L = curL = Math.min(L, LOOK.length - 1); const Q = lk(); groundU.uRW.value = Q.rw; groundU.uPaved.value = Q.paved; groundU.uWet.value = Q.rain; U.uSnow.value = Q.snow; rainM.visible = Q.rain > 0; snowM.visible = Q.flakes > 0; snowM.geometry.setDrawRange(0, Math.round(snowM.geometry.attributes.position.count * Q.flakes)); buildCells(L); groundU.uRoad.value.fromArray(rgb(LOOK[L].road)); groundU.uGate.value = -(L + 1) * LEN * K + 42; buildDecor(L); crush.clear(); for (const s of strips) s.c = null; buildSigns(L); }
+function buildWorld(L) { L = curL = Math.min(L, LOOK.length - 1); const Q = lk(); groundU.uRW.value = Q.rw; groundU.uPaved.value = Q.paved; groundU.uWet.value = Q.rain; U.uSnow.value = Q.snow; rainM.visible = Q.rain > 0; snowM.visible = Q.flakes > 0; snowM.geometry.setDrawRange(0, Math.round(snowM.geometry.attributes.position.count * Q.flakes)); RZ = 0; if (railY(L)) { const z = railY(L) * K; RB = H(roadW(z), z) + .15; RZ = z; } railMesh.visible = !!RZ; railMesh.position.set(0, RB, RZ); railMesh.updateMatrixWorld(); buildCells(L); groundU.uRoad.value.fromArray(rgb(LOOK[L].road)); groundU.uGate.value = -(L + 1) * LEN * K + 42; buildDecor(L); crush.clear(); for (const s of strips) s.c = null; buildSigns(L); }
