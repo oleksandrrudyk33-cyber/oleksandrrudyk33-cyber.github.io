@@ -21,6 +21,21 @@ const createGame=(storage=new Map(),file=process.env.FILE||require('path').join(
 }
 
 const suites={
+clearTags(){
+const {run}=createGame()
+run(`fresh(true);p.talk=true;p.x=sites[0].x-1.25;p.z=sites[0].z+2.6
+finishSite(sites[0],false)
+const widths=[],stroke=ctx.strokeText.bind(ctx)
+ctx.strokeText=(s,x,y)=>{if(s==='Зібрати трави')widths.push([x-ctx.measureText(s).width*.5,y,innerWidth,innerHeight]);stroke(s,x,y)}
+for(const [w,h] of [[720,405],[390,844],[844,390]]){
+ innerWidth=w;innerHeight=h;paint()
+}
+assert(widths.length>=2)
+for(const [left,y,w,h] of widths)assert(left>w/2+10||y<h*.49)
+`)
+console.log('PASS nearby plant label stays off hero across portrait and landscape')
+
+},
 beacons(){
 for(const chapter of [0,5]){
  const {run}=createGame()
