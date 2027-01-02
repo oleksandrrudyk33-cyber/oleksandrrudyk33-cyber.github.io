@@ -53,7 +53,7 @@ const later = (t, fn) => t > 0 ? queue.push({ t, fn }) : fn();
 let try_ = []; // приміряні, але ще не куплені слід і фарба
 function setGun(i) { if (gun) { scene.remove(gun.group); gun.dispose(); } gun = model(i, mmat); gun.id = i; gun.group.position.set(0, world.ground(0, LZ) - .01, LZ); gun.group.scale.setScalar(i === 9 ? .9 : 1.12); gun.group.rotation.y = -.08; scene.add(gun.group); paint(try_[1] ?? st.paint, i < 5); if (ammo) { scene.remove(ammo); ammo.geometry.dispose(); } loadShow = payload(i, mmat); loadShow.scale.setScalar(.92); gun.socket.add(loadShow); ammo = payload(i, mmat); ammo.visible = false; ammo.scale.setScalar(1.2); if (fly) { fly = null; } scene.add(ammo); gun.ammo = ammo; gun.t = 9; ren.shadowMap.needsUpdate = true; }
 
-function setup(parts, look, scale) { spec = 0;
+function setup(parts, look, scale) { spec = 0; snapN = snapT = 0; snapC = null;
   done = false; fly = null; target = -1; hotList = []; held = false; slow = 0; queue = []; world.build(look); setQ(q); B = R.newBoard(parts, day ? 0 : st.loc, scale); stage.load(parts, world); puffs.clear(); $('pops').textContent = '';
   if (gun) gun.group.position.y = world.ground(0, LZ) - .01; S.ambience(LOOK[look].fly === 'rain' ? 'rain' : LOOK[look].sea ? 'sea' : LOOK[look].fall ? 'fall' : 'wind'); S.tune(look);
 }
@@ -116,7 +116,7 @@ let toastT; function toast(t) { const e = $('toast'); e.textContent = t; e.class
 function go(m) {
   if (m !== 'play') $('pops').textContent = '';
   mode = m; marks.visible = m === 'build'; for (const k of ['play', 'title', 'shop', 'maps', 'win', 'build', 'medals', 'puzz']) $(k).hidden = k !== m; $('ui').hidden = false; held = false;
-  try_ = []; if (gun) paint(st.paint, gm() < 5); if (m === 'shop') { cand = st.model; setTab(0); } else if (gun && gun.id !== gm()) setGun(gm()); if (m === 'maps') maps(); if (m === 'build') builder(); if (m === 'medals') medals(); if (m === 'puzz') { const s = listOf === 'sg'; $('pzH').textContent = s ? 'Проти мулярів' : 'Головоломки'; $('pzT').textContent = s ? 'Що три постріли муляри повертають деталі на місце. Зваліть 85%, доки є снаряди. Відкрито локації, які ви вже пройшли.' : 'Один постріл забирає одну деталь. Знайдіть ту, без якої впаде все. Крапки показують, скільки є пострілів.'; s ? sgList() : puzList(); } if (m === 'title') dayBtn(); if (m === 'play') { hud(); forecast(); } if (m !== 'play' && m !== 'title') S.init(); free();
+  try_ = []; if (gun) paint(st.paint, gm() < 5); if (m === 'shop') { cand = st.model; setTab(0); } else if (gun && gun.id !== gm()) setGun(gm()); if (m === 'win') picture(); if (m === 'maps') maps(); if (m === 'build') builder(); if (m === 'medals') medals(); if (m === 'puzz') { const s = listOf === 'sg'; $('pzH').textContent = s ? 'Проти мулярів' : 'Головоломки'; $('pzT').textContent = s ? 'Що три постріли муляри повертають деталі на місце. Зваліть 85%, доки є снаряди. Відкрито локації, які ви вже пройшли.' : 'Один постріл забирає одну деталь. Знайдіть ту, без якої впаде все. Крапки показують, скільки є пострілів.'; s ? sgList() : puzList(); } if (m === 'title') dayBtn(); if (m === 'play') { hud(); forecast(); } if (m !== 'play' && m !== 'title') S.init(); free();
 }
 // вільна від панелі частина екрана: туди зсувається картинка
 const off = { x: 0, y: 0, f: 1, tx: 0, ty: 0, tf: 1 };
@@ -271,6 +271,7 @@ function land() {
     for (const x of r.steps) for (const i of x.fall || x.broke) stage.P[i].live = false;
     const big = r.fallen.length; for (const x of r.steps) if (x.smash !== undefined) { const h = B.parts[x.smash].p[1]; wait += Math.min(.5, Math.sqrt(h / 5.75) * .55); later(wait, () => smash(x)); wait += .2; } else if (x.fall) { later(wait, () => collapse(x.fall, p, live0)); wait += .22; } else { later(wait, () => boom(x)); wait += .15; }
     if (r.rest.length) { r.rest.forEach(i => { stage.P[i].live = false; }); wait += .3; later(wait, () => pop('Решта сиплеться', new T.Vector3(0, 1.6, p.z), 'big')); r.rest.forEach(i => { later(wait, () => { if (B.parts[i].boom) return boom({ boom: i, broke: [], hurt: [] }); const o = stage.P[i]; S.hit(o.mat, true, .6); dustAt(o.p, o.mat, 2, .9); stage.shatter(o, new T.Vector3(rnd(-.4, .4), 1, .3), 1.8); }); wait += .07; }); }
+    if (big > 9 && big > snapN) { snapN = big; snapT = wait + .42; } // найбільший обвал цієї споруди йде на знімок
     if (big > 2) later(Math.max(0, wait - (r.rest.length ? .5 : .2)), () => pop(`Обвал ×${big}`, new T.Vector3(p.x * .5, 2.6, p.z), 'big')); if (r.booms) st.boom = 1;
     if (!(day && (day.custom || day.goal))) { st.coins += r.points; const q = st.stat; q.fell = (q.fell || 0) + r.fallen.length; q.booms = (q.booms || 0) + r.booms; q.smash = (q.smash || 0) + (r.smash || 0); q.chain = Math.max(q.chain || 0, r.fallen.length); q.bigBoom = Math.max(q.bigBoom || 0, r.booms); if (f.mega) q.mega = (q.mega || 0) + 1; } if (r.points && !(day && day.goal)) pop('+' + r.points, p); else if (!r.points) pop('Тріщина', p, 'cr'); shake = Math.max(shake, r.broken.length ? .07 : .03);
   }
@@ -279,6 +280,17 @@ function land() {
   if (day && day.siege !== undefined && B.shots % SG.EVERY === 0) { const back = SG.mend(B, SG.crew(day.siege)); if (back.length) later(wait + .95, () => masons(back)); }
   if (f.i >= 0 && B.hp[f.i] <= 0 && target === f.i) aimPart(nearest(p)); else forecast(); hud(); save();
 }
+// знімок найбільшого обвалу: вирізаємо споруду з кадру й підписуємо
+let snapN = 0, snapT = 0, snapC = null;
+function snapshot() {
+  aim.show(false); ren.render(scene, cam); aim.show(mode === 'play' && !done && target >= 0);
+  const s = ren.domElement, W = 720, H = 540, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H; if (!g) return;
+  const v = (x, y, z) => { const p = new T.Vector3(x, y, z).project(cam); return [(p.x + 1) / 2 * s.width, (1 - p.y) / 2 * s.height]; }, l = v(-3.5, 1.5, -1.5)[0], r = v(3.5, 1.5, -1.5)[0], my = v(0, 1.55, -1.5)[1]; let w = Math.min(s.width, Math.max(60, (r - l) * 1.08)), h = w * H / W; if (h > s.height) { h = s.height; w = h * W / H; }
+  const x = clamp((l + r) / 2 - w / 2, 0, s.width - w), y = clamp(my - h * .52, 0, s.height - h); g.drawImage(s, x, y, w, h, 0, 0, W, H);
+  const f = g.createLinearGradient(0, H - 150, 0, H); f.addColorStop(0, 'rgba(16,20,28,0)'); f.addColorStop(1, 'rgba(16,20,28,.82)'); g.fillStyle = f; g.fillRect(0, H - 150, W, 150); g.lineJoin = 'round';
+  const t = (q, px, X, Y, col, al) => { g.font = `400 ${px}px Dela, sans-serif`; g.textAlign = al; g.strokeStyle = '#1d140c'; g.lineWidth = px * .22; g.strokeText(q, X, Y); g.fillStyle = col; g.fillText(q, X, Y); }; t(`Обвал ×${snapN}`, 54, 28, H - 32, '#ffc24a', 'left'); t('Лінія обвалу', 26, W - 28, H - 34, '#fff6e6', 'right'); snapC = c;
+}
+function picture() { const e = $('pic'); e.hidden = !snapC; if (!snapC) return; $('picI').src = snapC.toDataURL('image/jpeg', .82); $('picT').textContent = `Найбільший обвал: ${snapN} ${plural(snapN, 'деталь', 'деталі', 'деталей')}`; }
 const on = {
   built(o) { S.hit(o.mat, false, .6); dustAt(o.p, o.mat, 2, .6); },
   land(o, v) { if (v > 2.2 && (o.whole || Math.random() < .3)) { const k = Math.min(1, v / 7); S.hit(o.mat, k > .5, .28 * k + .06); dustAt(new T.Vector3(o.p.x, .1, o.p.z), o.mat, o.whole ? 2 : 1, .8); if (o.whole && v > 4) shake = Math.max(shake, .05); } },
@@ -306,7 +318,7 @@ function frame(dt) {
   if (view.shop > .002) { const k = view.shop, r = clamp(1.25 / (Math.tan(cam.fov * Math.PI / 360) * off.f), 4, 11); pA.set(.36 * r, .95 + .3 * r, LZ + .88 * r); lA.set(0, .86, LZ); pos.lerp(pA, k); look.lerp(lA, k); }
   const gy = world.ground(clamp(pos.x, -20, 20), pos.z) + .7; if (pos.y < gy) pos.y = gy; if (shake > .002) { pos.x += Math.sin(time * 71) * shake * .5; pos.y += Math.sin(time * 83 + 1) * shake * .5; } cam.position.copy(pos); cam.lookAt(look);
   const show = mode === 'play' && !fly && !done && view.shop < .1; aim.show(show); if (show) { gun.socket.getWorldPosition(wp); const a = [wp.x, wp.y, wp.z], b = [at.x, at.y, at.z], r = ranks()[1], t = tier(); aim.set((k, o) => R.arc(a, b, k, t, r, o), at, time); }
-  world.sky.position.copy(cam.position); ren.render(scene, cam);
+  world.sky.position.copy(cam.position); ren.render(scene, cam); if (snapT > 0 && (snapT -= sdt) <= 0) snapshot();
 }
 let cine = 0, prev = 0, shadowDue = false, shadowN = 0, q0 = 0;
 function loop(t) {
@@ -340,6 +352,7 @@ let camI = 0; $('cam').onclick = () => { camI = (camI + 1) % 4; [view.ty, view.t
 $('shopB').onclick = () => { if (!fly) sheet('shop'); }; $('mapB').onclick = () => { if (!fly) sheet('maps'); }; $('snd').onclick = () => { if (!st.sound) { st.sound = st.music = true; toast('Звук і музика'); } else if (st.music) { st.music = false; toast('Без музики'); } else { st.sound = false; toast('Тиша'); } S.init(); S.mute(!st.sound); S.musicOn(st.music); hud(); save(); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => go(from)); $('take').onclick = () => { st.model = cand; save(); go('play'); };
 $('go').onclick = () => { S.init(); go('play'); }; $('go2').onclick = () => { S.init(); sheet('maps'); }; $('again').onclick = () => { day ? reopen() : openLoc(st.loc, true); go('play'); }; for (const id of ['goDay', 'dayM']) $(id).onclick = () => { S.init(); if (!day || done || day.key !== key() || day.custom || day.goal) openDay(); go('play'); };
+$('pic').onclick = () => { const n = snapN; snapC && snapC.toBlob(async b => { const f = new File([b], 'obval.jpg', { type: 'image/jpeg' }), d = { files: [f], text: `Лінія обвалу: обвал на ${n} ${plural(n, 'деталь', 'деталі', 'деталей')}. ${location.origin + location.pathname}` }; try { if (navigator.canShare && navigator.canShare(d)) await navigator.share(d); else { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = 'obval.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast('Знімок збережено'); } } catch {} }, 'image/jpeg', .9); };
 $('share').onclick = async () => { if (day.puz !== undefined) { openPuz(day.puz, true); go('play'); return; } const my = day.custom, t = day.run ? `Лінія обвалу, «Лавина»: ${run.k - 1} ${plural(run.k - 1, 'споруда', 'споруди', 'споруд')} поспіль. А скільки складете ви?` : my ? `Споруда в «Лінії обвалу»: мій результат ${day.best}% за ${day.shots} ${plural(day.shots, 'постріл', 'постріли', 'пострілів')}. А ваш?` : `Лінія обвалу, споруда дня ${dateOf(day.key)}: ${st.day.f}% ${'★'.repeat(st.day.s)}`, url = location.origin + location.pathname + (my ? '#s=' + day.code : ''); try { if (navigator.share) await navigator.share({ text: t, url }); else { await navigator.clipboard.writeText(`${t} ${url}`); toast('Скопійовано'); } } catch {} }; $('wAgain').onclick = () => { day ? reopen() : openLoc(st.loc, true); go('play'); }; $('wNext').onclick = () => { if (day && day.siege !== undefined) { const nx = st.best.findIndex((b, j) => b && !st.sg[j]); if (nx >= 0 && 1 - B.left / B.parts.length >= day.goal / 100 - 1e-9) { openSiege(nx); go('play'); } else { listOf = 'sg'; from = 'play'; go('puzz'); } return; } if (day && day.puz !== undefined) { if (B && Math.floor((1 - B.left / B.parts.length) * 100 + 1e-6) >= day.goal && puzN() < PUZ.length) { openPuz(puzNext()); go('play'); } else { listOf = 'puz'; from = 'play'; go('puzz'); } return; } if (day && day.custom) { const f = day.friend; from = 'play'; openBuilder(f ? '' : day.code); return; } if (day) { openLoc(st.loc); go('play'); return; } if (st.loc + 1 < NAMES.length) { openLoc(st.loc + 1, true); go('play'); } else { from = 'play'; openLoc(st.loc, true); go('maps'); } };
 addEventListener('keydown', e => { if (e.key === 'Escape' && (mode === 'shop' || mode === 'maps' || mode === 'puzz')) go(from); if (e.key === 'Escape' && mode === 'medals') go('maps'); if (e.code === 'Space' && mode === 'play' && document.activeElement !== F) { e.preventDefault(); fire(); } });
 addEventListener('resize', () => { size(); free(); }); document.addEventListener('visibilitychange', () => { S.pause(document.hidden); held = false; prev = performance.now(); if (document.hidden) save(); });
@@ -350,5 +363,6 @@ load(); S.mute(!st.sound); S.musicOn(st.music); const qs = new URLSearchParams(l
 openLoc(st.loc); setGun(st.model); $('go').textContent = st.best.some(b => b) || B.shots ? 'Продовжити' : 'Грати'; go('title');
 // посилання на споруду друга
 function friend() { const m = /^#s=(\w{24})$/.exec(location.hash), c = m && C.decode(m[1]); if (!c) return; history.replaceState(null, '', location.pathname + location.search); if (!openMine(m[1])) return; day.friend = true; go('title'); $('go').textContent = 'Прийняти виклик'; $('tText').textContent = `Вам надіслали споруду: ${B.parts.length} деталей, ${day.shots} ${plural(day.shots, 'постріл', 'постріли', 'пострілів')}. Зможете скласти її всю?`; }
+if (document.fonts) document.fonts.load('400 20px Dela', '×0123456789').catch(() => {});
 friend(); addEventListener('hashchange', friend); size(); frame(.016); document.body.classList.add('ready'); requestAnimationFrame(t => { prev = t; loop(t); });
 window.OBVAL = { st, openSiege, SG, openPuz, PUZ, openRun, get run() { return run; }, openDay, openBuilder, C, get cfg() { return cfg; }, get cell() { return cell; }, get day() { return day; }, R, frame, openLoc, setGun, go, fire, aimPart, view, stage, setQ, ren, scene, cam, world, get B() { return B; }, get fly() { return fly; }, get done() { return done; }, get mode() { return mode; }, get target() { return target; }, get q() { return q; } };
